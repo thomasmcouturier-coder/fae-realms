@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://boh3x7wc4erjm"]
 
+[ext_resource type="Script" uid="uid://b43xhfmb1rk4b" path="res://clearing.gd" id="1_13fuj"]
 [ext_resource type="Texture2D" uid="uid://cdhu8yre1jkvx" path="res://my_assets/queen.png" id="1_sal3j"]
 [ext_resource type="Script" uid="uid://b4bsopgfdyr5j" path="res://sprite_2d.gd" id="2_af17t"]
 [ext_resource type="Texture2D" uid="uid://cqkaburmpws8o" path="res://my_assets/tree.png" id="3_s1ben"]
@@ -17,6 +18,7 @@ radius = 15.033297
 
 [node name="Clearing" type="Node2D" unique_id=484963734]
 y_sort_enabled = true
+script = ExtResource("1_13fuj")
 
 [node name="Fairy" type="CharacterBody2D" parent="." unique_id=937237875]
 position = Vector2(-0.99999976, 233)
@@ -60,3 +62,4 @@ scale = Vector2(1.0000001, 1)
 shape = SubResource("CircleShape2D_13fuj")
 
 [connection signal="body_entered" from="Seed" to="Seed" method="_on_body_entered"]
+[connection signal="fairy_entered_pickup" from="Seed" to="." method="_on_seed_fairy_entered_pickup"]
