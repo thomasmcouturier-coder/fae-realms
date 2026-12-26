@@ -19,6 +19,14 @@ func _check(condition: bool, description: String) -> void:
 		push_error("FAIL: " + description)
 
 
+func _canvas_z(item: CanvasItem) -> int:
+	var result := item.z_index
+	while item.z_as_relative and item.get_parent() is CanvasItem:
+		item = item.get_parent() as CanvasItem
+		result += item.z_index
+	return result
+
+
 func _click(control: Control) -> void:
 	_click_at(control.get_global_rect().get_center())
 
@@ -112,6 +120,10 @@ func _run() -> void:
 	var pond_flower := world._placements[3] as SacredPlant
 	await process_frame
 	_check(pond_flower.get_node("Light").visible, "pond light remains visible")
+	var pond_sprite := world.get_node("Pond/PondSprite") as Sprite2D
+	_check(_canvas_z(pond_sprite) < _canvas_z(pond_flower.get_node("Light")), "pond is drawn below the travelling light")
+	_check(_canvas_z(pond_sprite) < _canvas_z(fairy.get_node("FairySprite")), "pond is drawn below the fairy")
+	_check(_canvas_z(pond_sprite) < _canvas_z(world.get_node("Tree/TreeSprite")), "pond is drawn below the tree")
 	var initial_light_position: Vector2 = pond_flower.get_node("Light").global_position
 	pond_flower._process(0.5)
 	_check(pond_flower.get_node("Light").global_position != initial_light_position, "pond light still travels")
