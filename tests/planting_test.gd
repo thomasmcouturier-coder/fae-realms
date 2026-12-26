@@ -128,6 +128,39 @@ func _run() -> void:
 	pond_flower._process(0.5)
 	_check(pond_flower.get_node("Light").global_position != initial_light_position, "pond light still travels")
 
+	var distance_cases := [
+		[Vector2(390, 362), true, "near the left edge"],
+		[Vector2(826, 362), true, "near the right edge"],
+		[Vector2(608, 281), true, "near the upper edge"],
+		[Vector2(608, 443), true, "near the lower edge"],
+		[Vector2(253, 362), true, "within reach of the left edge"],
+		[Vector2(247, 362), false, "beyond reach of the left edge"],
+		[Vector2(963, 362), true, "within reach of the right edge"],
+		[Vector2(969, 362), false, "beyond reach of the right edge"],
+		[Vector2(608, 144), true, "within reach of the upper edge"],
+		[Vector2(608, 138), false, "beyond reach of the upper edge"],
+		[Vector2(608, 580), true, "within reach of the lower edge"],
+		[Vector2(608, 586), false, "beyond reach of the lower edge"],
+	]
+	for test_case in distance_cases:
+		pond_flower.global_position = test_case[0]
+		pond_flower._process(0.0)
+		_check(pond_flower.get_node("Light").visible == test_case[1], test_case[2])
+
+	var pond := world.get_node("Pond") as Area2D
+	var water_shape := pond.get_node("WaterShape") as CollisionShape2D
+	pond.global_position += Vector2(30, 20)
+	pond.rotation = 0.3
+	pond_flower.global_position = water_shape.to_global(Vector2(0, -228))
+	pond_flower._process(0.0)
+	_check(pond_flower.get_node("Light").visible, "range follows a moved and rotated pond")
+	pond_flower.global_position = water_shape.to_global(Vector2(0, -361))
+	pond_flower._process(0.0)
+	_check(not pond_flower.get_node("Light").visible, "range respects the rotated shape's edge")
+	pond.global_position = Vector2(608, 362)
+	pond.rotation = 0.0
+	pond_flower.global_position = Vector2(608, 240)
+
 	var tree := world._placements[0] as SanctuaryTree
 	tree.global_position = Vector2(500, 240)
 	await process_frame
@@ -137,6 +170,49 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(pond_flower.get_node("Plant/PlantSprite").modulate == Color.WHITE, "shade disappears with the tree")
+
+	var polygon := CollisionPolygon2D.new()
+	polygon.polygon = PackedVector2Array([
+		Vector2(-100, -20), Vector2(100, -20),
+		Vector2(100, 20), Vector2(-100, 20),
+	])
+	pond.add_child(polygon)
+	water_shape.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	pond_flower.global_position = pond.global_position + Vector2(115, 0)
+	pond_flower._process(0.0)
+	_check(pond_flower.get_node("Light").visible, "range works with a collision polygon")
+	pond_flower.global_position = pond.global_position + Vector2(263, 0)
+	pond_flower._process(0.0)
+	_check(not pond_flower.get_node("Light").visible, "polygon edge controls the range")
+
+	world.flower_seed_count = 1
+	fairy.global_position = Vector2(608, 240)
+	world._try_plant(Vector2(608, 350), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 1, "planting on a collision polygon is blocked")
+	fairy.global_position = Vector2(720, 240)
+	world._try_plant(Vector2(750, 240), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 0, "planting works when water uses a collision polygon")
+
+	polygon.polygon = PackedVector2Array([
+		Vector2(-100, -50), Vector2(100, -50), Vector2(100, 50),
+		Vector2(20, 50), Vector2(20, -10), Vector2(-20, -10),
+		Vector2(-20, 50), Vector2(-100, 50),
+	])
+	pond_flower.water_reach = 10.0
+	await physics_frame
+	await physics_frame
+	pond_flower.global_position = pond.global_position + Vector2(0, 35)
+	pond_flower._process(0.0)
+	_check(not pond_flower.get_node("Light").visible, "range respects a concave shoreline")
+	pond_flower.global_position = pond.global_position + Vector2(15, 35)
+	pond_flower._process(0.0)
+	_check(pond_flower.get_node("Light").visible, "range reaches the nearby side of a concave shoreline")
+	pond_flower.global_position = pond.global_position + Vector2(0, -40)
+	pond_flower._process(0.0)
+	_check(pond_flower.get_node("Light").visible, "points inside the water area are in range")
 
 	world.queue_free()
 	await process_frame

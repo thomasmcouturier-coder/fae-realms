@@ -44,9 +44,13 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 		_report_error("Assign the Fairy and Pond in the Clearing Inspector.")
 		return
 
-	var water_shape := pond.get_node_or_null("WaterShape") as CollisionShape2D
-	if water_shape == null or water_shape.shape == null or water_shape.disabled:
-		_report_error("Pond needs an enabled CollisionShape2D named WaterShape.")
+	var has_water_shape := false
+	for owner_id in pond.get_shape_owners():
+		if not pond.is_shape_owner_disabled(owner_id) and pond.shape_owner_get_shape_count(owner_id) > 0:
+			has_water_shape = true
+			break
+	if not has_water_shape:
+		_report_error("Pond needs an enabled collision shape or collision polygon.")
 		return
 
 	if not pond.monitorable or (pond.collision_layer & 2) == 0:
