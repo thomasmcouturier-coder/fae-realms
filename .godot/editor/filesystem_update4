@@ -2,3 +2,5 @@ res://clearing.tscn
 res://clearing.gd
 res://seed.gd
 res://sprite_2d.gd
+res://plant.tscn
+res://plant.gd

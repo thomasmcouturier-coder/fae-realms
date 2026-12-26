@@ -3,9 +3,11 @@
 [ext_resource type="Script" uid="uid://b43xhfmb1rk4b" path="res://clearing.gd" id="1_13fuj"]
 [ext_resource type="Texture2D" uid="uid://cdhu8yre1jkvx" path="res://my_assets/queen.png" id="1_sal3j"]
 [ext_resource type="Script" uid="uid://b4bsopgfdyr5j" path="res://sprite_2d.gd" id="2_af17t"]
+[ext_resource type="PackedScene" uid="uid://0g5mpmkecfxf" path="res://plant.tscn" id="2_kqdn3"]
 [ext_resource type="Texture2D" uid="uid://cqkaburmpws8o" path="res://my_assets/tree.png" id="3_s1ben"]
 [ext_resource type="Script" uid="uid://b2mksbn7hpjws" path="res://seed.gd" id="4_bt6l1"]
-[ext_resource type="Texture2D" uid="uid://diyirw3xx5rj8" path="res://my_assets/flower.png" id="4_krxr3"]
+[ext_resource type="Texture2D" uid="uid://o7dhq80m6csf" path="res://my_assets/seed.png" id="6_pcaps"]
+[ext_resource type="Texture2D" uid="uid://8m43m3jrbtj5" path="res://my_assets/pond.png" id="7_w85ei"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
@@ -14,14 +16,21 @@ radius = 18.110771
 size = Vector2(148, 31)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_13fuj"]
-radius = 15.033297
+radius = 8.0
 
-[node name="Clearing" type="Node2D" unique_id=484963734]
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_kqdn3"]
+radius = 61.0
+height = 396.0
+
+[node name="Clearing" type="Node2D" unique_id=484963734 node_paths=PackedStringArray("fairy", "pond")]
 y_sort_enabled = true
 script = ExtResource("1_13fuj")
+fairy = NodePath("Fairy")
+pond = NodePath("Pond")
+plant_scene = ExtResource("2_kqdn3")
 
 [node name="Fairy" type="CharacterBody2D" parent="." unique_id=937237875]
-position = Vector2(-0.99999976, 233)
+position = Vector2(208, 284)
 script = ExtResource("2_af17t")
 
 [node name="FairySprite" type="Sprite2D" parent="Fairy" unique_id=1941903438]
@@ -34,14 +43,14 @@ position = Vector2(0, 1)
 shape = SubResource("CircleShape2D_krxr3")
 
 [node name="TreeBody" type="StaticBody2D" parent="." unique_id=426776343]
-position = Vector2(500, 250)
+position = Vector2(962, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TreeBody" unique_id=2054409841]
 position = Vector2(4, 107.5)
 shape = SubResource("RectangleShape2D_w85ei")
 
 [node name="TreeAnchor" type="Node2D" parent="." unique_id=469724612]
-position = Vector2(508, 357)
+position = Vector2(970, 287)
 
 [node name="TreeSprite" type="Sprite2D" parent="TreeAnchor" unique_id=1132546333]
 position = Vector2(-8, -107)
@@ -49,17 +58,29 @@ scale = Vector2(0.08, 0.08)
 texture = ExtResource("3_s1ben")
 
 [node name="Seed" type="Area2D" parent="." unique_id=2109901520]
-position = Vector2(142, 248)
+position = Vector2(422, 80)
 script = ExtResource("4_bt6l1")
 
 [node name="SeedSprite" type="Sprite2D" parent="Seed" unique_id=243969234]
-position = Vector2(-9.5, -32.836864)
-scale = Vector2(0.025465839, 0.025465842)
-texture = ExtResource("4_krxr3")
+position = Vector2(-0.9999957, -3.8146973e-06)
+scale = Vector2(0.041101553, 0.041101556)
+texture = ExtResource("6_pcaps")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Seed" unique_id=2058545681]
 scale = Vector2(1.0000001, 1)
 shape = SubResource("CircleShape2D_13fuj")
+
+[node name="Pond" type="Area2D" parent="." unique_id=1363289799]
+position = Vector2(608, 362)
+collision_layer = 2
+
+[node name="WaterShape" type="CollisionShape2D" parent="Pond" unique_id=1528587863]
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_kqdn3")
+
+[node name="PondSprite" type="Sprite2D" parent="Pond" unique_id=1912562238]
+scale = Vector2(0.15535246, 0.15535247)
+texture = ExtResource("7_w85ei")
 
 [connection signal="body_entered" from="Seed" to="Seed" method="_on_body_entered"]
 [connection signal="fairy_entered_pickup" from="Seed" to="." method="_on_seed_fairy_entered_pickup"]

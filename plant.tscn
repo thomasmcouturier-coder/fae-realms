@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://0g5mpmkecfxf"]
+
+[ext_resource type="Texture2D" uid="uid://dvj6e6ybkshg1" path="res://my_assets/light.png" id="1_mbetm"]
+[ext_resource type="Script" uid="uid://gsfx7poi807v" path="res://plant.gd" id="1_qljma"]
+[ext_resource type="Texture2D" uid="uid://diyirw3xx5rj8" path="res://my_assets/flower.png" id="2_qljma"]
+
+[node name="plant" type="Node2D" unique_id=2082476739]
+script = ExtResource("1_qljma")
+
+[node name="Plant" type="Node2D" parent="." unique_id=213151287]
+
+[node name="PlantSprite" type="Sprite2D" parent="Plant" unique_id=1379835925]
+position = Vector2(0.9999999, -22)
+scale = Vector2(0.029813666, 0.029813666)
+texture = ExtResource("2_qljma")
+
+[node name="Light" type="Sprite2D" parent="." unique_id=943076964]
+position = Vector2(2, -49.999996)
+scale = Vector2(0.0055607045, 0.0055607054)
+texture = ExtResource("1_mbetm")
