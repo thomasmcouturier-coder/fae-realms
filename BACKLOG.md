@@ -196,6 +196,9 @@ and share only artwork and assets with appropriate permission.
 - [ ] Distinguish flower seeds and tree saplings in the shared inventory, then
       let the player choose and plant each kind. An invalid or failed placement
       must not consume its resource.
+- [ ] Playtest a graphical planting bar with resource counts, a clear selected
+      plant and feedback when planting is not possible. Clicking the bar must
+      not plant in the world behind it.
 - [ ] Save and reopen the world, retaining the shared inventory and planted
       trees. Define how incompatible or invalid saves are reported.
 - [ ] Play the loop: move, collect, plant, observe, save and reload. Record
@@ -205,6 +208,8 @@ and share only artwork and assets with appropriate permission.
 
 ### Next: small design experiments
 
+- [ ] Develop the planting interface into a cohesive, accessible game UI;
+      its visual design and wider inventory and menu features remain open.
 - [ ] Try a small planting experiment with one tree sapling and two flower
       seeds as simple pickups. A tree creates a shaded area; a flower placed in
       it shows one clear visual change. Test the interaction before adding

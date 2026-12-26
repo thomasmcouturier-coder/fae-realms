@@ -4,6 +4,8 @@ extends Node2D
 @export var water_reach: float = 160.0
 
 @onready var _light: Sprite2D = $Light
+@onready var _flower: Sprite2D = $Plant/PlantSprite
+@onready var _normal_color: Color = _flower.modulate
 
 var _pond: Area2D
 var _phase: float = 0.0
@@ -11,9 +13,16 @@ var _phase: float = 0.0
 
 func set_pond(pond: Area2D) -> void:
 	_pond = pond
-	print("MAGIC DEBUG: plant=", global_position, " pond=", pond.global_position, " distance=", global_position.distance_to(pond.global_position), " reach=", water_reach, " texture=", _light.texture, " scale=", _light.scale)
+
 
 func _process(delta: float) -> void:
+	var shaded := false
+	for node in get_tree().get_nodes_in_group("shade_trees"):
+		if node is SanctuaryTree and global_position.distance_to(node.global_position) <= node.shade_radius:
+			shaded = true
+			break
+	_flower.modulate = _normal_color * Color(0.55, 0.75, 1.0) if shaded else _normal_color
+
 	if not is_instance_valid(_pond):
 		_light.visible = false
 		return

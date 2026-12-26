@@ -1,0 +1,136 @@
+extends SceneTree
+
+var failures: Array[String] = []
+
+
+func _initialize() -> void:
+	create_timer(10.0).timeout.connect(_on_timeout)
+	call_deferred("_run")
+
+
+func _on_timeout() -> void:
+	push_error("Planting test timed out.")
+	quit(1)
+
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+
+func _click(control: Control) -> void:
+	_click_at(control.get_global_rect().get_center())
+
+
+func _click_at(position: Vector2) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = position
+		event.global_position = position
+		root.push_input(event, true)
+
+
+func _run() -> void:
+	var world = load("res://clearing.tscn").instantiate()
+	if world.get_script() == null:
+		push_error("Clearing script did not load.")
+		quit(1)
+		return
+	root.add_child(world)
+	await process_frame
+	await physics_frame
+
+	var fairy := world.get_node("Fairy") as CharacterBody2D
+	var flower_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton") as Button
+	var tree_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton") as Button
+	var first_seed := world.get_node("Seed") as ResourcePickup
+	var second_seed := world.get_node("FlowerSeed") as ResourcePickup
+	var sapling := world.get_node("Sapling") as ResourcePickup
+
+	_check(flower_button.button_pressed and not tree_button.button_pressed, "flower is selected initially")
+	_check(world.flower_seed_count == 0 and world.tree_sapling_count == 0, "inventory starts empty")
+	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world._placements.is_empty(), "planting without a seed does nothing")
+
+	fairy.global_position = first_seed.global_position
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	_check(world.flower_seed_count == 1, "walking over a seed collects it")
+	fairy.global_position = Vector2(208, 284)
+	second_seed._on_body_entered(fairy)
+	second_seed._on_body_entered(fairy)
+	sapling._on_body_entered(fairy)
+	_check(world.flower_seed_count == 2 and world.tree_sapling_count == 1, "pickups count once and remain separate")
+	_check(flower_button.text == "Flower: 2 (selected)" and tree_button.text == "Tree: 1", "buttons show inventory")
+
+	_click(tree_button)
+	_check(world._selected_resource == ResourcePickup.ResourceType.TREE_SAPLING, "tree button selects saplings")
+	_check(tree_button.button_pressed and not flower_button.button_pressed, "tree selection is visible")
+	_check(tree_button.text == "Tree: 1 (selected)", "selected plant is labelled")
+	_check(world._pending_clicks.is_empty(), "clicking the interface does not queue planting")
+
+	await physics_frame
+	world._try_plant(fairy.global_position, ResourcePickup.ResourceType.TREE_SAPLING)
+	_check(world.tree_sapling_count == 1 and world._placements.is_empty(), "tree cannot be planted over the fairy")
+	_click_at(Vector2(310, 284))
+	_click(flower_button)
+	_check(world._pending_clicks.size() == 1, "clicking the world queues one planting action")
+	await physics_frame
+	await physics_frame
+	_check(world.tree_sapling_count == 0 and world._placements.size() == 1, "valid tree planting spends one sapling")
+	_check(fairy.test_move(fairy.global_transform, Vector2(40, 0)), "planted tree blocks the fairy")
+	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._try_plant(Vector2(80, 284), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 0 and world._placements.size() == 3, "two flowers can be planted")
+	if world._placements.size() != 3:
+		quit(1)
+		return
+
+	await process_frame
+	await process_frame
+	var shaded_flower := world._placements[1] as SacredPlant
+	var distant_flower := world._placements[2] as SacredPlant
+	_check(shaded_flower.get_node("Plant/PlantSprite").modulate != Color.WHITE, "flower near tree is tinted")
+	_check(distant_flower.get_node("Plant/PlantSprite").modulate == Color.WHITE, "distant flower keeps its colour")
+
+	world.flower_seed_count = 1
+	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._try_plant(Vector2(5, 284), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._try_plant(Vector2(600, 284), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 1 and world._placements.size() == 3, "blocked, out-of-bounds and distant spots spend nothing")
+
+	fairy.global_position = Vector2(560, 240)
+	world._try_plant(Vector2(608, 362), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 1, "water cannot be planted on")
+	world._try_plant(Vector2(608, 240), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 0 and world._placements.size() == 4, "flower near pond can be planted")
+
+	var pond_flower := world._placements[3] as SacredPlant
+	await process_frame
+	_check(pond_flower.get_node("Light").visible, "pond light remains visible")
+	var initial_light_position: Vector2 = pond_flower.get_node("Light").global_position
+	pond_flower._process(0.5)
+	_check(pond_flower.get_node("Light").global_position != initial_light_position, "pond light still travels")
+
+	var tree := world._placements[0] as SanctuaryTree
+	tree.global_position = Vector2(500, 240)
+	await process_frame
+	_check(pond_flower.get_node("Plant/PlantSprite").modulate != Color.WHITE, "shade follows a moved tree")
+	_check(pond_flower.get_node("Light").visible, "shade does not disable the pond light")
+	tree.queue_free()
+	await process_frame
+	await process_frame
+	_check(pond_flower.get_node("Plant/PlantSprite").modulate == Color.WHITE, "shade disappears with the tree")
+
+	world.queue_free()
+	await process_frame
+	if failures.is_empty():
+		print("Planting tests passed.")
+		quit(0)
+	else:
+		print("%d planting test(s) failed." % failures.size())
+		quit(1)
