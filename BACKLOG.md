@@ -1,0 +1,341 @@
+# Fairy game: working backlog
+
+This is a working document, not a finished game design. Items marked as ideas or
+decisions are not commitments. Priorities describe the next useful learning
+step, not dates.
+
+## Direction so far
+
+- A chill, meditative game with rewarding, human-made artwork and inspiring,
+  playful ideas.
+- A 2D world drawn from an angled perspective. The initial prototype uses
+  Godot and GDScript.
+- Each player controls a primary fairy that can collect resources and decide
+  what to build or plant.
+- The game starts as single-player. Eventually, a second player can join, and
+  either player should be able to access the same world alone.
+- The world and inventory are shared. Players cooperate rather than compete.
+- Other fairies may eventually move and collect resources autonomously. Their
+  acquisition and behaviour are undecided and are not part of the first build.
+- For the initial prototype, collecting a resource credits the shared
+  inventory immediately. Carrying and magical delivery are later possibilities.
+- The player character is not attacked. Exploration and challenge must still
+  offer interest without undermining the calm tone.
+
+## Creative direction: a living sanctuary
+
+Explore, collect, plant or build, and observe the landscape respond. Progress
+could introduce new interactions and choices instead of primarily demanding
+larger quantities of the same resources.
+
+Sacred ponds and streams are central to the atmosphere and a candidate source
+of interactions. Other waters, landscapes and weather are later possibilities.
+The experience should reward curiosity and creation without requiring combat,
+production optimisation or repetitive grinding.
+
+Planting trees and creating forest scenes are central goals. Plants can be both
+things players grow and ingredients in the world's magic. The same world should
+support growing more of a known plant as well as discovering something new.
+
+The distinctive combination is a hypothesis, not a verified market gap:
+shared world, meditative creation, human-made art, and discoverable magical or
+natural interactions. Test the idea against other games and with players.
+
+### Ideas to explore, not requirements
+
+- **Playful resource delivery:** a fairy might carry a resource home, or cast a
+  spell that gives it legs so it runs to storage. Delivery must be charming
+  rather than a repetitive chore.
+- **Patterns and discoveries:** spatial arrangements of plants or structures
+  could influence weather, sky objects, magic, or other world changes.
+- **Buildable magic:** players might combine a small set of magical effects
+  into useful or surprising behaviours rather than only unlocking fixed spells.
+- **Living habitats:** plant combinations and landscape features might attract
+  different creatures or change the appearance of an area.
+- **Propagation:** flowers might provide seeds of the same kind, while trees
+  could provide saplings or tree seeds. Growing a known plant should not require
+  constant harvesting or turn into repetitive maintenance.
+- **Discovery through combinations:** ingredients such as seeds or magical
+  materials could interact with conditions such as water and tree shade to
+  reveal a new plant or resource. Whether the result appears directly, becomes
+  a seed, or is offered as a choice remains open.
+- **Environmental influences:** trees could create shaded areas that change a
+  flower's appearance or light. Water and, later, weather could contribute
+  other understandable conditions. These can be simple game rules inspired by
+  nature rather than a detailed ecological or lighting simulation.
+- **Flower populations:** flowers might reproduce when some remain, respond to
+  their surroundings, and disappear from the landscape if over-collected.
+  Explore the choice between collecting a flower now and leaving it to help the
+  patch reproduce. Distinguish disappearance from the landscape from permanent
+  extinction: a saved seed could restore a flower, while recovery without one
+  might involve exploration or a restoration project rather than grinding.
+- **A landscape's memory:** a vanished flower might leave a visible trace in the
+  soil. Recovery could involve finding a seed and restoring the conditions it
+  needs, making the history of a place part of the experience.
+- **Plants influence behaviour:** a flower might distract walking seeds from a
+  route, while another helps guide them. Players could observe and shape those
+  paths; wandering should be delightful rather than a frustrating loss of
+  resources.
+- **Water and weather:** ponds, streams, lakes, sea, rain and mist could shape
+  the feel of a place; their mechanics and extent remain undecided.
+- **Atmospheric patterns:** landscape arrangements could gradually influence
+  mist, music or the night sky. Explore feedback that rewards experimentation
+  without requiring exact, undisclosed shapes.
+- **Magical pathways:** overlapping influences might become visible as
+  fictional ley lines. They are a fantasy idea, not an established scientific
+  explanation of nature.
+- **Travelling lights:** a plant near water might attract a light. Explore
+  lights travelling between special places and creating visible, ley-line-like
+  connections that influence the world. Lights should be able to follow changes
+  in the landscape and update their routes or connections as places move or
+  change; the exact rules and response to obstacles remain to be designed.
+  Players travelling between connected places is another possibility, not a
+  decided rule.
+- **Flower-to-flower connections:** nearby plants could attract lights that
+  travel between them without requiring a pond. A nearby pond might respond
+  to a connection by filling with life, such as a water plant or goldfish.
+  Separate the general connection from the pond's particular response.
+- **Patterns create places:** a visible arrangement of connected flowers might
+  reveal a crystal structure that fairies could inhabit later. Explore
+  forgiving patterns and clear feedback rather than exact hidden layouts.
+- **Autonomous fairies:** additional fairies could eventually gather resources
+  according to rules to be designed, while making the world feel alive.
+
+## How novelty might work without generative AI
+
+- **Procedural generation:** rules and inputs, such as a random seed, generate
+  new arrangements from designed components. The same seed and compatible
+  rules can reproduce a result.
+- **Emergent behaviour:** simple interacting rules allow players to create
+  outcomes or machines the designer did not individually script. The rules
+  still define what is possible; this does not automatically invent new rules.
+- **Human-made art with variation:** combine, recolour, layer or arrange
+  artist-created pieces to produce variations while preserving the intended
+  visual style and the artist's permissions.
+- **Generative AI:** a separate possibility, not a prerequisite. It introduces
+  questions about quality, control, cost, rights and deployment. Set it aside
+  until there is a specific player problem it would solve.
+
+Minecraft is a useful comparison: it generates terrain procedurally and lets
+players combine redstone components into circuits. That does not mean it
+automatically invents arbitrary new game mechanics. A smaller version of the
+same principle could be a few carefully designed magical components whose
+combinations yield surprising results.
+
+### Science-inspired possibilities
+
+- **Pattern formation:** explore simple local rules that create spots, stripes
+  or branching-looking arrangements; investigate reaction-diffusion as
+  inspiration, without claiming a decorative effect is a scientific simulation.
+- **Fractals and self-similarity:** repeated arrangements at different scales
+  could inspire plant growth or optional spatial puzzles.
+- **Ecology:** relationships between habitat, plants and creatures could inspire
+  understandable interactions.
+- **Chaos theory:** investigate sensitivity to initial conditions separately;
+  not every irregular pattern or fractal is evidence of chaos.
+
+Any science connection should be accurate about what is real and what is
+fantasy. Avoid making exact hidden layouts or external research mandatory for
+ordinary progress; consider discoverable clues, feedback and accessible
+alternatives.
+
+## Roadmap: the Sacred Clearing
+
+The first scope goal is a small, polished single-player clearing with a sacred
+pond or stream, one controllable fairy, collecting and planting, one visible
+world response, and a save that can be reopened. This tests the experience
+without committing to a full economy, ecosystem or multiplayer implementation.
+The iterations are ordered by learning value, not calendar dates.
+
+1. **Understand and stabilise the existing project.** Inspect the scene tree
+   and current scripts on the development computer. Verify movement, tree
+   collision and seed pickup; do not assume earlier instructions were completed.
+   Done when the current behaviour and code are understood.
+2. **Complete a basic loop.** Move inventory from the fairy to the world;
+   collect a seed, show its count and spend one to plant. Reject invalid
+   placement without losing resources. Done when the loop works in one session.
+3. **Give water a presence.** Create one pleasant clearing with a sacred pond
+   or stream, using permitted artwork and appropriate visual or sound cues.
+   A static water area is sufficient; realistic fluid physics are not required.
+   Done when the space is navigable, readable and enjoyable to visit.
+4. **Test one response.** Add a small, observable interaction between water
+   and a plant, such as a visual change or lights. The exact behaviour is an
+   experiment, not a final rule. Done when someone can notice and investigate
+   the response without needing an external guide.
+5. **Persist the clearing.** Save and restore world inventory and planted
+   objects; handle errors visibly. Done when the result survives reopening.
+6. **Playtest and review.** Let people try the clearing; record confusion,
+   delight, repetitive actions and accessibility issues. Decide what to
+   improve, remove or test next rather than simply adding features.
+7. **Investigate cooperation early, before major expansion.** Explore how
+   either player can access the same world alone, and how simultaneous or
+   separate changes are resolved. A manually transferred save is only an
+   experiment, not a complete shared-world or conflict-resolution solution.
+
+The world inventory, action rules and saved state should not depend on a
+specific fairy or player. This supports future exploration but does not make
+the game multiplayer-ready by itself.
+
+For now, the people learning Godot make the project changes by hand, with
+explanations and review. Later agent-assisted editing is optional. Keep the
+learning work and design choices understandable enough to discuss and show,
+and share only artwork and assets with appropriate permission.
+
+## Backlog
+
+### Now: establish a playable core
+
+- [ ] Inspect the existing Godot project and its current pickup and movement
+      scripts before making changes.
+- [ ] Create one shared inventory for the current world, independent of fairy
+      and player instances; remove the prototype's personal seed count.
+- [ ] Make an eligible fairy collect a seed into that inventory immediately.
+      Ensure a pickup is credited only once and stays available if collection
+      cannot complete.
+- [ ] Display the shared seed count.
+- [ ] Distinguish flower seeds and tree saplings in the shared inventory, then
+      let the player choose and plant each kind. An invalid or failed placement
+      must not consume its resource.
+- [ ] Save and reopen the world, retaining the shared inventory and planted
+      trees. Define how incompatible or invalid saves are reported.
+- [ ] Play the loop: move, collect, plant, observe, save and reload. Record
+      what is satisfying, confusing or repetitive before adding systems.
+- [ ] Create a small sacred pond or stream in the clearing without requiring
+      realistic water simulation.
+
+### Next: small design experiments
+
+- [ ] Try a small planting experiment with one tree sapling and two flower
+      seeds as simple pickups. A tree creates a shaded area; a flower placed in
+      it shows one clear visual change. Test the interaction before adding
+      reproduction, weather or a crafting system.
+- [ ] Try lights travelling between two nearby flowers independently of a
+      pond, then let a nearby pond respond with one visible sign of life. A
+      static placeholder is sufficient; animation and simulation can wait.
+- [ ] Explore a forgiving flower-connection pattern that reveals a crystal
+      structure; fairy habitation is a separate, later possibility.
+- [ ] Explore discovery of a new plant or ingredient through a combination of
+      resources and observable conditions, such as water and tree shade.
+      Keep the result understandable and avoid making exact hidden recipes
+      mandatory.
+- [ ] Prototype one visible world response to a plant near water; compare it
+      with a version without the response.
+- [ ] After the basic planting loop works, try one light travelling visibly
+      between a plant and a pond. Treat it as a small visual experiment, not yet
+      a general path network or player-travel mechanic.
+- [ ] Explore how lights update their routes and connections as the landscape
+      changes, including moving or disappearing destinations and obstacles.
+      Distinguish following moving endpoints from finding a path around terrain.
+- [ ] Investigate obstacle-aware light routing later; the first moving light
+      can follow its endpoints without navigating around intervening objects.
+- [ ] Explore whether travelling lights can create visible connections that
+      influence nearby world interactions; investigate player travel separately.
+- [ ] Explore flower reproduction, over-collection and recovery from local
+      disappearance. Test whether care feels calming rather than obligatory.
+- [ ] Prototype one flower reproducing under one observable condition. Test
+      whether choosing to collect it or leave it to reproduce is interesting;
+      do not add permanent extinction to this first experiment.
+- [ ] Explore visible traces and seed-based restoration as a way for a place to
+      remember plants that have disappeared from the landscape.
+- [ ] Explore plants distracting or guiding walking seeds, and whether players
+      find those behaviours charming and understandable.
+- [ ] Explore gradual atmospheric responses to landscape patterns, such as
+      mist, music or changes to the night sky.
+- [ ] Experiment with one low-stakes pattern interaction and useful feedback.
+      Check whether players discover it without feeling forced to use a guide.
+- [ ] Prototype one whimsical delivery idea, such as a walking resource, and
+      evaluate whether watching or using it remains enjoyable.
+- [ ] Explore a tiny combination of magic effects with bounded, understandable
+      outcomes. Check whether discovery is fun without producing overwhelming
+      complexity.
+- [ ] Compare the experiments, choose a primary direction, and explicitly
+      set aside ideas that dilute it.
+
+### Later: progression and scope
+
+- [ ] Investigate progression through discoveries, new choices and world
+      changes rather than merely larger resource quantities.
+- [ ] Explore possible resource and building tiers, costs, accessibility, and
+      safeguards against repetitive grinding. Do not fix numbers prematurely.
+- [ ] Explore creature and dungeon interactions compatible with a calm game
+      where player characters are not attacked.
+- [ ] Define how autonomous fairies are gained and what they do; prototype
+      only after the player-controlled loop is enjoyable.
+- [ ] Still open: whether anything changes while 
+      nobody is playing; “no surprise offline 
+      losses” isn’t recorded as a starting 
+      principle.
+- [ ] Research comparable games and talk to potential players before claiming
+      the proposed audience or niche is underserved.
+
+### Later: shared-world cooperation
+
+- [ ] Define how a second player joins and how each player can access the same
+      world while the other is absent.
+- [ ] Compare local, hosted and other storage and connection options; assess
+      their cost, privacy, availability and operational burden.
+- [ ] Decide what happens when players make separate offline changes. Avoid
+      silently overwriting either player's progress.
+- [ ] Design one authoritative way to resolve simultaneous pickup and
+      spending requests, then synchronise the resulting world state.
+- [ ] Test simultaneous collection and spending, disconnection, recovery and
+      preservation of both players' work.
+
+## Decisions and open questions
+
+- [ ] **Creative focus:** which single experience should the game do
+      exceptionally well? Which attractive ideas should be set aside?
+- [ ] **Resource delivery:** keep immediate credit, use physical carrying, use
+      magic delivery, or allow more than one? The prototype uses immediate
+      credit only.
+- [ ] **Discovery:** how mysterious should world rules be, and how should the
+      game communicate them without forcing players to consult a guide?
+- [ ] **Creative generation:** which outcomes should be player-composed,
+      procedurally varied, handcrafted, or some combination?
+- [ ] **Progression:** which actions unlock possibilities, and how do we make
+      increased difficulty interesting rather than grindy?
+- [ ] **Growing and discovery:** how are seeds, saplings and magical
+      ingredients obtained? Which interactions propagate known species, and
+      which reveal new ones?
+- [ ] **Environmental influences:** how should tree shade, water and eventual
+      weather interact, and how can players understand their effects?
+- [ ] **Living-world recovery:** what counts as extinction, where can seeds
+      come from, and how much work should restoration require? Decide whether
+      and how a world changes while nobody is playing.
+- [ ] **Sacred water:** which aspects of water are atmospheric, interactive or
+      important to progression? What should remain optional?
+- [ ] **World persistence:** where does the shared world live, who can access
+      it, and how are conflicting changes resolved?
+- [ ] **Cooperation:** local, online, or both? How should joining, permissions
+      and shared spending work?
+- [ ] **Autonomous fairies:** how are they obtained, directed and represented?
+      What happens to them while nobody is playing?
+- [ ] **Art:** what variation is appropriate for the human-made artwork, and
+      what do the asset licences permit?
+
+## Design and engineering guardrails
+
+- Keep the world and inventory independent of any specific player or fairy.
+  Player and autonomous behaviour can later invoke the same world rules.
+- Keep current implementation single-player; do not build a networking
+  framework in advance. Shared-world saves and future synchronisation require
+  explicit design and testing.
+- Validate actions before changing shared state; failed actions must not lose
+  resources. Notify the interface after successful changes.
+- Separate saved game state from its visual presentation. Preserve placed
+  objects and inventory across reloads.
+- Prefer a few understandable interactions over a large, opaque simulation.
+  Reuse human-made art in ways consistent with its licences.
+- For the living-world experiments, start with visible, gradual and recoverable
+  decline and no surprise losses while nobody is playing. Revisit these as
+  design decisions rather than treating them as permanent rules.
+- Review the big picture periodically: what have we learned, what is the
+  primary experience, and what should we simplify or remove?
+
+## References for exploration
+
+- [Minecraft world generation overview](https://learn.microsoft.com/en-us/minecraft/creator/documents/world-generation)
+- [Minecraft redstone guide](https://learn.microsoft.com/en-us/minecraft/creator/documents/redstoneguide)
+- [Pattern formation: an introduction to mathematical modelling](https://opentextbooks.library.arizona.edu/mathematicalmodeling/chapter/pattern-formation/)
+- [Kamaeru: A Frog Refuge](https://store.steampowered.com/app/1978150/)
+- [Everafter Falls](https://store.steampowered.com/app/1416960/Everafter_Falls/)
