@@ -1,0 +1,13 @@
+6d3b77f294a95ad2bb592a87da89201d
+::res://::1798312061
+clearing.tscn::PackedScene::3385258002823950002::1798233580::0::1::::<><><>0<>0<><>::uid://cdhu8yre1jkvx::::res://my_assets/queen.png<>uid://b4bsopgfdyr5j::::res://sprite_2d.gd<>uid://cqkaburmpws8o::::res://my_assets/tree.png<>uid://b2mksbn7hpjws::::res://seed.gd<>uid://diyirw3xx5rj8::::res://my_assets/flower.png
+icon.svg::CompressedTexture2D::18018007242448466::1798224251::1798224260::1::::<><><>0<>0<>10b8b8a82d04a9d274bcaacc0c477c4f<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
+README.md::TextFile::-1::1798311720::0::1::::<><><>0<>0<><>::
+seed.gd::GDScript::4306931383256341706::1798233026::0::1::::<>Area2D<><>0<>0<><>::
+sprite_2d.gd::GDScript::4425080231285793625::1798232899::0::1::::Fairy<>CharacterBody2D<><>0<>0<><>::
+::res://my_assets/::1798225030
+explosion.png::CompressedTexture2D::5080238329258745166::1798222921::1798225026::1::::<><><>0<>0<>28e69477f705d0b7ef432eefa7fc7c31<>res://.godot/imported/explosion.png-abd8ce41a38e5cdeba62a150efe125be.ctex::
+flower.png::CompressedTexture2D::7770835160564688215::1798221817::1798225027::1::::<><><>0<>0<>9d74e16d33efcef05c4c27ea301849df<>res://.godot/imported/flower.png-a6b3e004956f04aea5d03a0a85894364.ctex::
+goat.png::CompressedTexture2D::1482118915772716380::1798222711::1798225028::1::::<><><>0<>0<>35b991e14a09cde6fda24f75df78802d<>res://.godot/imported/goat.png-10115e75a9f68b64eed3056ae1e0ad53.ctex::
+queen.png::CompressedTexture2D::4999133100671839537::1798223693::1798225028::1::::<><><>0<>0<>fad50a31f7a36790ae0a13babdc7dffa<>res://.godot/imported/queen.png-9ac968163280e83efe81cf70d293b256.ctex::
+tree.png::CompressedTexture2D::5916509506224057624::1798222192::1798225030::1::::<><><>0<>0<>74ac9dc203f776462a839c79be712db5<>res://.godot/imported/tree.png-7a748dd599ebeb68cd307acd2355ec30.ctex::

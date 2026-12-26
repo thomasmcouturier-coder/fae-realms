@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://boh3x7wc4erjm"]
+
+[ext_resource type="Texture2D" uid="uid://cdhu8yre1jkvx" path="res://my_assets/queen.png" id="1_sal3j"]
+[ext_resource type="Script" uid="uid://b4bsopgfdyr5j" path="res://sprite_2d.gd" id="2_af17t"]
+[ext_resource type="Texture2D" uid="uid://cqkaburmpws8o" path="res://my_assets/tree.png" id="3_s1ben"]
+[ext_resource type="Script" uid="uid://b2mksbn7hpjws" path="res://seed.gd" id="4_bt6l1"]
+[ext_resource type="Texture2D" uid="uid://diyirw3xx5rj8" path="res://my_assets/flower.png" id="4_krxr3"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
+radius = 18.110771
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_w85ei"]
+size = Vector2(148, 31)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_13fuj"]
+radius = 15.033297
+
+[node name="Clearing" type="Node2D" unique_id=484963734]
+y_sort_enabled = true
+
+[node name="Fairy" type="CharacterBody2D" parent="." unique_id=937237875]
+position = Vector2(-0.99999976, 233)
+script = ExtResource("2_af17t")
+
+[node name="FairySprite" type="Sprite2D" parent="Fairy" unique_id=1941903438]
+position = Vector2(-7, -61)
+scale = Vector2(0.04, 0.04)
+texture = ExtResource("1_sal3j")
+
+[node name="FairyCollisionShape2D" type="CollisionShape2D" parent="Fairy" unique_id=1264596385]
+position = Vector2(0, 1)
+shape = SubResource("CircleShape2D_krxr3")
+
+[node name="TreeBody" type="StaticBody2D" parent="." unique_id=426776343]
+position = Vector2(500, 250)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TreeBody" unique_id=2054409841]
+position = Vector2(4, 107.5)
+shape = SubResource("RectangleShape2D_w85ei")
+
+[node name="TreeAnchor" type="Node2D" parent="." unique_id=469724612]
+position = Vector2(508, 357)
+
+[node name="TreeSprite" type="Sprite2D" parent="TreeAnchor" unique_id=1132546333]
+position = Vector2(-8, -107)
+scale = Vector2(0.08, 0.08)
+texture = ExtResource("3_s1ben")
+
+[node name="Seed" type="Area2D" parent="." unique_id=2109901520]
+position = Vector2(142, 248)
+script = ExtResource("4_bt6l1")
+
+[node name="SeedSprite" type="Sprite2D" parent="Seed" unique_id=243969234]
+position = Vector2(-9.5, -32.836864)
+scale = Vector2(0.025465839, 0.025465842)
+texture = ExtResource("4_krxr3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Seed" unique_id=2058545681]
+scale = Vector2(1.0000001, 1)
+shape = SubResource("CircleShape2D_13fuj")
+
+[connection signal="body_entered" from="Seed" to="Seed" method="_on_body_entered"]
