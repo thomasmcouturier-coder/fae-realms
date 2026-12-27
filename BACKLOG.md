@@ -165,7 +165,9 @@ repeated everywhere? What should an awake pond give the player?
 
 Playtest feedback so far: the experiment is charming. The hint was too bright
 and is now a faint haze with fireflies. The result becomes cluttered. Moonbells
-show no planting hint, which may be good; keep it that way for now.
+show no planting hint, which may be good; keep it that way for now. The lights
+between flowers felt like aggressive lasers and are now a slow, spiralling
+breeze of motes. Overall, magic should feel soothing and aesthetic.
 
 ### Proposal: responsive plants and groves (not decided)
 

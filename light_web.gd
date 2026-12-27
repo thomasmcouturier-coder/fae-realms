@@ -11,17 +11,22 @@ class LightThread:
 	var a: SacredPlant
 	var b: SacredPlant
 	var in_loop: bool = false
+	var path: Curve2D
 
 class LightLoop:
 	var flowers: Array[SacredPlant] = []
 	var is_sigil: bool = false
 	var age: float = 0.0
+	var path: Curve2D
 
 
 @export var min_distance: float = 40.0
 ## How "open" a triangle must be. Prevents three flowers in a line from counting.
 @export var min_triangle_height: float = 25.0
-@export var light_speed: float = 60.0
+## How fast the breeze of light drifts, in pixels per second.
+@export var light_speed: float = 22.0
+## How far the motes spiral away from their path.
+@export var spiral_radius: float = 9.0
 
 @onready var _hint: Polygon2D = $Hint
 
@@ -33,10 +38,12 @@ var _flowers: Array[SacredPlant] = []
 var _growing: Array[SacredPlant] = []
 var _time: float = 0.0
 var _hint_thread: LightThread
+var _mote_texture: GradientTexture2D
 
 
 func _ready() -> void:
 	_hint.modulate.a = 0.0
+	_mote_texture = _make_mote_texture()
 
 
 func expect_flower(flower: SacredPlant) -> void:
@@ -62,6 +69,7 @@ func add_flower(flower: SacredPlant) -> void:
 		var thread := LightThread.new()
 		thread.a = other
 		thread.b = flower
+		thread.path = _open_path(other.global_position, flower.global_position)
 		threads.append(thread)
 
 	if not candidates.is_empty():
@@ -227,6 +235,7 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	var loop := LightLoop.new()
 	loop.flowers = flowers
 	loop.is_sigil = is_sigil
+	loop.path = _closed_path(flowers)
 	loops.append(loop)
 	_mark_loop_threads(loop)
 
@@ -289,22 +298,92 @@ func _draw() -> void:
 		if loop.is_sigil:
 			_draw_sigil(loop)
 	for thread in threads:
-		_draw_thread(thread)
+		if not thread.in_loop:
+			_draw_breeze(thread.path, thread.a, false, 0.75)
 	for loop in loops:
-		_draw_loop_lights(loop)
+		_draw_breeze(loop.path, loop.flowers[0], true, smoothstep(0.0, 2.0, loop.age))
 
 
-func _draw_thread(thread: LightThread) -> void:
-	var from := thread.a.global_position
-	var to := thread.b.global_position
-	var color := thread.a.light_color
-	var strength := 1.0 if thread.in_loop else 0.55
-	draw_line(from, to, Color(color, 0.16 * strength), 9.0, true)
-	draw_line(from, to, Color(color, 0.3 * strength), 4.0, true)
-	draw_line(from, to, Color(color.lightened(0.5), 0.8 * strength), 1.5, true)
-	if not thread.in_loop:
-		var progress := pingpong(_time * light_speed / from.distance_to(to), 1.0)
-		_draw_light(thread.a, from.lerp(to, progress), 14.0)
+func _make_mote_texture() -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 32
+	texture.height = 32
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture
+
+
+func _open_path(from: Vector2, to: Vector2) -> Curve2D:
+	var path := Curve2D.new()
+	var bow := (to - from).orthogonal() * 0.1
+	path.add_point(from, Vector2.ZERO, (to - from) / 3.0 + bow)
+	path.add_point(to, (from - to) / 3.0 - bow, Vector2.ZERO)
+	return path
+
+
+func _closed_path(flowers: Array[SacredPlant]) -> Curve2D:
+	var path := Curve2D.new()
+	var count := flowers.size()
+	for index in range(count + 1):
+		var here := flowers[index % count].global_position
+		var before := flowers[(index + count - 1) % count].global_position
+		var after := flowers[(index + 1) % count].global_position
+		var direction := (after - before).normalized()
+		path.add_point(here, -direction * here.distance_to(before) * 0.25, direction * here.distance_to(after) * 0.25)
+	return path
+
+
+## Motes spiral around a slowly meandering path, with a few short wisps of wind among them.
+func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: float) -> void:
+	var length := path.get_baked_length()
+	var color := flower.light_color.lightened(0.15)
+
+	for index in range(maxi(1, roundi(length / 110.0))):
+		var head := length * index / maxi(1, roundi(length / 110.0)) + _time * light_speed * 1.3
+		var side := 4.0 * sin(_time * 0.6 + index * 2.4)
+		var points := PackedVector2Array()
+		var colors := PackedColorArray()
+		for step in range(25):
+			var travelled := head - step * 4.0
+			# Do not join the end of an open path to its beginning.
+			if not closed and floorf(travelled / length) != floorf(head / length):
+				break
+			var along := step / 24.0
+			points.append(_breeze_point(path, travelled, length, closed, Vector2(0.0, side)))
+			colors.append(Color(color, 0.2 * strength * sin(PI * along) * _end_fade(travelled, length, closed)))
+		if points.size() > 1:
+			draw_polyline_colors(points, colors, 1.5, true)
+
+	for index in range(maxi(6, int(length / 10.0))):
+		var chance := fposmod(index * 0.618034, 1.0)
+		var other_chance := fposmod(index * 0.754878, 1.0)
+		var travelled := chance * length + _time * light_speed * (0.7 + 0.6 * other_chance)
+		var angle := _time * (0.8 + 0.7 * chance) + other_chance * TAU
+		var radius := spiral_radius * (0.35 + 0.65 * other_chance)
+		var spot := _breeze_point(path, travelled, length, closed, Vector2(sin(angle), cos(angle)) * radius)
+		# The far side of the spiral is smaller and dimmer, and gusts pass along the path.
+		var depth := 0.5 + 0.5 * sin(angle)
+		var gust := 0.6 + 0.4 * sin(TAU * 2.0 * travelled / length - _time * 0.9)
+		var alpha := strength * gust * (0.4 + 0.6 * depth) * _end_fade(travelled, length, closed)
+		var size := (6.0 + 6.0 * other_chance) * (0.7 + 0.3 * depth)
+		draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(color, alpha))
+
+
+func _breeze_point(path: Curve2D, travelled: float, length: float, closed: bool, offset: Vector2) -> Vector2:
+	var place := path.sample_baked_with_rotation(fposmod(travelled, length))
+	# Whole waves keep the meander seamless where a closed path meets itself.
+	var waves := maxf(1.0, roundf(length / 120.0))
+	var meander := 4.0 * sin(TAU * waves * travelled / length - _time * 0.5)
+	return place * ((offset + Vector2(0.0, meander)) * _end_fade(travelled, length, closed))
+
+
+func _end_fade(travelled: float, length: float, closed: bool) -> float:
+	return 1.0 if closed else sqrt(sin(PI * fposmod(travelled, length) / length))
 
 
 func _draw_sigil(loop: LightLoop) -> void:
@@ -313,9 +392,9 @@ func _draw_sigil(loop: LightLoop) -> void:
 	var c := loop.flowers[2].global_position
 	var color := loop.flowers[0].light_color
 	var appear := smoothstep(0.0, 1.5, loop.age)
-	var flash := maxf(0.0, 1.0 - loop.age / 1.5)
-	var pulse := 0.5 + 0.5 * sin(_time * 1.6)
-	draw_colored_polygon(PackedVector2Array([a, b, c]), Color(color, 0.1 + 0.06 * pulse + 0.4 * flash))
+	var flash := maxf(0.0, 1.0 - loop.age / 3.0)
+	var pulse := 0.5 + 0.5 * sin(_time * 0.8)
+	draw_colored_polygon(PackedVector2Array([a, b, c]), Color(color, 0.04 + 0.03 * pulse + 0.1 * flash))
 
 	# This ellipse touches the middle of every side, whatever shape the triangle has.
 	var center := (a + b + c) / 3.0
@@ -325,42 +404,12 @@ func _draw_sigil(loop: LightLoop) -> void:
 	for index in range(49):
 		var angle := TAU * index / 48.0
 		ring.append(center + (axis_one * cos(angle) + axis_two * sin(angle)) * appear)
-	var ink := Color(color.lightened(0.4), 0.45 + 0.25 * pulse)
+	var ink := Color(color.lightened(0.4), 0.16 + 0.1 * pulse)
 	draw_polyline(ring, ink, 1.5, true)
 
 	var star := PackedVector2Array()
 	for index in range(13):
-		var angle := TAU * index / 12.0 + _time * 0.15
+		var angle := TAU * index / 12.0 + _time * 0.06
 		var size := 0.92 if index % 2 == 0 else 0.4
 		star.append(center + (axis_one * cos(angle) + axis_two * sin(angle)) * size * appear)
 	draw_polyline(star, ink, 1.5, true)
-
-
-func _draw_loop_lights(loop: LightLoop) -> void:
-	var points := PackedVector2Array()
-	for flower in loop.flowers:
-		points.append(flower.global_position)
-	points.append(points[0])
-	var length := 0.0
-	for index in range(points.size() - 1):
-		length += points[index].distance_to(points[index + 1])
-	var count := maxi(3, int(length / 130.0))
-	for index in range(count):
-		var travelled := fposmod(_time * light_speed * 1.4 + length * index / count, length)
-		for trail in range(4):
-			var spot := _point_along(points, fposmod(travelled - trail * 7.0, length))
-			_draw_light(loop.flowers[0], spot, 18.0 - trail * 3.5, 1.0 - trail * 0.25)
-
-
-func _point_along(points: PackedVector2Array, travelled: float) -> Vector2:
-	for index in range(points.size() - 1):
-		var step := points[index].distance_to(points[index + 1])
-		if travelled <= step:
-			return points[index].move_toward(points[index + 1], travelled)
-		travelled -= step
-	return points[-1]
-
-
-func _draw_light(flower: SacredPlant, spot: Vector2, size: float, alpha: float = 1.0) -> void:
-	if flower.light_texture != null:
-		draw_texture_rect(flower.light_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(1, 1, 1, alpha))

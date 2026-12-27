@@ -28,7 +28,8 @@ The clearing and inventory currently reset when the game closes.
    around the pond wakes it, bringing lilies, goldfish and ripples.
 
 Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
-distance and triangle settings on the Clearing's LightWeb node.
+distance and triangle settings on the Clearing's LightWeb node. Its
+`light_speed` and `spiral_radius` control how the breeze of light moves.
 The Pond's WaterShape is a `CollisionPolygon2D` traced around the artwork. If
 the pond drawing changes, select WaterShape and drag its points to match.
 
