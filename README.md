@@ -13,15 +13,29 @@ Each plant can have up to 3 uncollected drops; walk over them to collect them.
 These prototype timings can be adjusted on the Clearing node in the Inspector.
 A tree waits to finish growing if the fairy is standing inside its trunk area.
 
-Trees tint nearby flowers blue to demonstrate shade. Flowers near the pond
-also have a travelling light. These effects are independent experiments.
+Trees tint nearby flowers blue to demonstrate shade.
 The clearing and inventory currently reset when the game closes.
 
-A flower's Water Reach is measured from the pond's collision area, not the
-centre of its image. The Pond can use an enabled `CollisionShape2D` or
-`CollisionPolygon2D`; adjust the collision outline to match the water artwork.
-The light still travels to the pond's centre.
+### Light and sigils experiment
+
+1. Two grown flowers of the same kind link with a thread of light when they are
+   40-140 pixels apart. Threads never cross each other or the water.
+2. After two red flowers link, the ground glows softly wherever a third one
+   would complete a triangle.
+3. A closed triangle becomes a sigil: light circulates and it leaves one
+   moonbell seed. Each flower can belong to only one sigil.
+4. Moonbells link up to 240 pixels apart. A closed ring of one kind of flower
+   around the pond wakes it, bringing lilies, goldfish and ripples.
+
+Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
+distance and triangle settings on the Clearing's LightWeb node.
+The Pond's WaterShape is a `CollisionPolygon2D` traced around the artwork. If
+the pond drawing changes, select WaterShape and drag its points to match.
+
+Art in `placeholder_art/` is temporary: SVG drawings written with AI assistance.
+Replace it with hand-drawn art by assigning a new texture to the sprite.
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.
-For propagation checks, use `res://tests/propagation_test.gd` instead.
+For propagation checks, use `res://tests/propagation_test.gd` instead,
+and for threads, sigils and the pond, `res://tests/sigil_test.gd`.

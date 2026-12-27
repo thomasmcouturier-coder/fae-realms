@@ -21,6 +21,7 @@ class PlantLifecycle:
 @export var pond: Area2D
 @export var plant_scene: PackedScene
 @export var tree_scene: PackedScene
+@export var moonbell_scene: PackedScene
 
 @export var planting_bounds: Rect2 = Rect2(0, 0, 1152, 648)
 @export var planting_reach: float = 150.0
@@ -33,14 +34,19 @@ class PlantLifecycle:
 
 @onready var _flower_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton
 @onready var _tree_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton
+@onready var _moonbell_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/MoonbellButton
+@onready var _web: LightWeb = $LightWeb
+@onready var _pond_life: PondLife = $Pond/PondLife
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
 
 var flower_seed_count: int = 0
 var tree_sapling_count: int = 0
+var moonbell_seed_count: int = 0
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
 var _lifecycles: Array[PlantLifecycle] = []
+var _pending_rewards: Array[Vector2] = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -58,12 +64,16 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		return
 	_rng.randomize()
+	_web.pond = pond
+	_web.thread_formed.connect(_on_thread_formed)
+	_web.sigil_formed.connect(_on_sigil_formed)
+	_web.pond_encircled.connect(_on_pond_encircled)
 	for child in get_children():
 		if child is SanctuaryTree:
 			_register_plant(child, ResourcePickup.ResourceType.TREE_SAPLING, false)
 		elif child is SacredPlant:
-			child.set_pond(pond)
-			_register_plant(child, ResourcePickup.ResourceType.FLOWER_SEED, false)
+			_register_plant(child, child.seed_type, false)
+			_web.add_flower(child)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,6 +85,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_advance_lifecycles(delta)
+	_give_sigil_rewards()
 	while not _pending_clicks.is_empty():
 		var click: Array = _pending_clicks.pop_front()
 		_try_plant(click[0], click[1])
@@ -113,6 +124,12 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 				return
 			scene = tree_scene
 			radius = tree_radius
+		ResourcePickup.ResourceType.MOON_SEED:
+			if moonbell_seed_count < 1:
+				_message.text = "Collect a moonbell seed before planting a moonbell."
+				return
+			scene = moonbell_scene
+			radius = plant_radius
 		_:
 			_report_error("Unknown planting resource.")
 			return
@@ -137,10 +154,10 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	if node == null:
 		_report_error("The selected plant scene could not be created.")
 		return
-	if resource_type == ResourcePickup.ResourceType.FLOWER_SEED:
-		if not node is SacredPlant or not (node.get_node_or_null("Light") is Sprite2D) or not (node.get_node_or_null("Plant/PlantSprite") is Sprite2D):
+	if resource_type != ResourcePickup.ResourceType.TREE_SAPLING:
+		if not node is SacredPlant or node.seed_type != resource_type or not (node.get_node_or_null("Plant/PlantSprite") is Sprite2D):
 			node.free()
-			_report_error("The flower scene needs its SacredPlant script, PlantSprite and Light.")
+			_report_error("The flower scene needs its SacredPlant script, matching seed type and PlantSprite.")
 			return
 	else:
 		var tree_body := node.get_node_or_null("TreeBody") as StaticBody2D
@@ -160,9 +177,13 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	var planted := node as Node2D
 	planted.global_position = target_position
 	if planted is SacredPlant:
-		planted.set_pond(pond)
-		flower_seed_count -= 1
-		_message.text = "Flower planted. It will grow and drop seeds."
+		_web.expect_flower(planted)
+		if resource_type == ResourcePickup.ResourceType.MOON_SEED:
+			moonbell_seed_count -= 1
+			_message.text = "Moonbell planted. Its light will reach far."
+		else:
+			flower_seed_count -= 1
+			_message.text = "Flower planted. It will grow and drop seeds."
 	else:
 		tree_sapling_count -= 1
 		_message.text = "Tree planted. It will grow and drop saplings."
@@ -217,6 +238,7 @@ func _advance_lifecycles(delta: float) -> void:
 				tree.add_to_group("shade_trees")
 			elif lifecycle.plant is SacredPlant:
 				lifecycle.plant.is_mature = true
+				_web.add_flower(lifecycle.plant)
 			lifecycle.is_mature = true
 			continue
 
@@ -257,34 +279,69 @@ func _tree_has_space_to_mature(tree: SanctuaryTree) -> bool:
 
 func _try_drop_seed(lifecycle: PlantLifecycle) -> bool:
 	var parent_radius := tree_radius if lifecycle.plant is SanctuaryTree else plant_radius
-	var distance := parent_radius + PICKUP_RADIUS + 4.0
+	var pickup := _try_spawn_pickup(lifecycle.resource_type, lifecycle.plant.global_position, parent_radius + PICKUP_RADIUS + 4.0)
+	if pickup == null:
+		return false
+	lifecycle.drops.append(pickup)
+	return true
+
+
+func _try_spawn_pickup(resource_type: int, center: Vector2, distance: float) -> ResourcePickup:
 	var start := _rng.randi_range(0, PICKUP_PLACEMENT_ATTEMPTS - 1)
 	for attempt in range(PICKUP_PLACEMENT_ATTEMPTS):
 		var angle := TAU * float((start + attempt) % PICKUP_PLACEMENT_ATTEMPTS) / float(PICKUP_PLACEMENT_ATTEMPTS)
-		var drop_position := lifecycle.plant.global_position + Vector2.from_angle(angle) * distance
+		var drop_position := center + Vector2.from_angle(angle) * distance
 		if not planting_bounds.grow(-PICKUP_RADIUS).has_point(drop_position):
 			continue
 		if not _is_clear(drop_position, PICKUP_RADIUS, true) or not _pickup_position_is_clear(drop_position, PICKUP_RADIUS):
 			continue
 
 		var node := PICKUP_SCENE.instantiate()
-		if node == null:
-			_report_error("The seed pickup scene could not be created.")
-			return false
 		var pickup := node as ResourcePickup
 		if pickup == null:
-			node.free()
+			if node != null:
+				node.free()
 			_report_error("The seed pickup scene needs the ResourcePickup script.")
-			return false
-		pickup.resource_type = lifecycle.resource_type
-		pickup.get_node("SeedSprite").visible = lifecycle.resource_type == ResourcePickup.ResourceType.FLOWER_SEED
-		pickup.get_node("SaplingSprite").visible = lifecycle.resource_type == ResourcePickup.ResourceType.TREE_SAPLING
+			return null
+		pickup.resource_type = resource_type as ResourcePickup.ResourceType
+		pickup.get_node("SeedSprite").visible = resource_type == ResourcePickup.ResourceType.FLOWER_SEED
+		pickup.get_node("SaplingSprite").visible = resource_type == ResourcePickup.ResourceType.TREE_SAPLING
+		pickup.get_node("MoonSeedSprite").visible = resource_type == ResourcePickup.ResourceType.MOON_SEED
 		pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
 		add_child(pickup)
 		pickup.global_position = drop_position
-		lifecycle.drops.append(pickup)
-		return true
-	return false
+		return pickup
+	return null
+
+
+func _give_sigil_rewards() -> void:
+	for index in range(_pending_rewards.size() - 1, -1, -1):
+		for distance in [0.0, 24.0, 48.0, 72.0]:
+			var pickup := _try_spawn_pickup(ResourcePickup.ResourceType.MOON_SEED, _pending_rewards[index], distance)
+			if pickup != null:
+				var sprite := pickup.get_node("MoonSeedSprite") as Sprite2D
+				var full_scale := sprite.scale
+				sprite.scale = Vector2.ZERO
+				pickup.create_tween().tween_property(sprite, "scale", full_scale, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				_pending_rewards.remove_at(index)
+				break
+
+
+func _on_thread_formed(_flower: SacredPlant) -> void:
+	_message.text = "A thread of light links your flowers."
+
+
+func _on_sigil_formed(flower: SacredPlant, center: Vector2) -> void:
+	if flower.gives_moon_seed:
+		_pending_rewards.append(center)
+		_message.text = "The light flows in a circle. A sigil awakens and leaves a gift!"
+	else:
+		_message.text = "Moonlight circles between the bells. What else could it circle?"
+
+
+func _on_pond_encircled() -> void:
+	_pond_life.wake()
+	_message.text = "Light circles the water, and the pond wakes up!"
 
 
 func _pickup_position_is_clear(drop_position: Vector2, radius: float) -> bool:
@@ -338,6 +395,9 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 		ResourcePickup.ResourceType.TREE_SAPLING:
 			tree_sapling_count += 1
 			_message.text = "Collected a tree sapling."
+		ResourcePickup.ResourceType.MOON_SEED:
+			moonbell_seed_count += 1
+			_message.text = "Collected a moonbell seed. Its light reaches far, perhaps even around the pond."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
@@ -357,11 +417,21 @@ func _on_tree_button_pressed() -> void:
 	_update_inventory_display()
 
 
+func _on_moonbell_button_pressed() -> void:
+	_selected_resource = ResourcePickup.ResourceType.MOON_SEED
+	_message.text = "Moonbell selected. Click the ground near the fairy."
+	_update_inventory_display()
+
+
 func _update_inventory_display() -> void:
 	var flower_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.FLOWER_SEED else ""
 	var tree_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.TREE_SAPLING else ""
+	var moonbell_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.MOON_SEED else ""
 	_flower_button.text = "Flower: %d%s" % [flower_seed_count, flower_selected]
 	_tree_button.text = "Tree: %d%s" % [tree_sapling_count, tree_selected]
+	_moonbell_button.text = "Moonbell: %d%s" % [moonbell_seed_count, moonbell_selected]
+	if moonbell_seed_count > 0:
+		_moonbell_button.show()
 
 
 func _report_error(message: String) -> void:

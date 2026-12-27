@@ -1,0 +1,122 @@
+extends SceneTree
+
+var failures: Array[String] = []
+var world: Node
+var web: LightWeb
+
+
+func _initialize() -> void:
+	create_timer(20.0).timeout.connect(_on_timeout)
+	call_deferred("_run")
+
+
+func _on_timeout() -> void:
+	push_error("Sigil test timed out.")
+	quit(1)
+
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+
+func _reset() -> void:
+	if world != null:
+		world.queue_free()
+		await process_frame
+	world = load("res://clearing.tscn").instantiate()
+	root.add_child(world)
+	web = world.get_node("LightWeb")
+	await process_frame
+	await physics_frame
+
+
+func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> SacredPlant:
+	world.flower_seed_count = 1
+	world.moonbell_seed_count = 1 if type == ResourcePickup.ResourceType.MOON_SEED else 0
+	world.get_node("Fairy").global_position = spot + Vector2(0, 60)
+	await physics_frame
+	await physics_frame
+	var before: int = world._placements.size()
+	world._try_plant(spot, type)
+	_check(world._placements.size() == before + 1, "can plant at %s: %s" % [spot, world._message.text])
+	if world._placements.size() == before:
+		return null
+	for state in world._lifecycles:
+		state.drop_timer = 100000.0
+	world._advance_lifecycles(world.growth_duration)
+	return world._placements[-1]
+
+
+func _run() -> void:
+	const MOON := ResourcePickup.ResourceType.MOON_SEED
+
+	await _reset()
+	await _grow(Vector2(200, 100))
+	_check(web.threads.is_empty() and not web.hint_is_active(), "one flower has no thread or hint")
+	var second := await _grow(Vector2(300, 120))
+	_check(web.threads.size() == 1 and web.hint_is_active(), "two nearby flowers link and hint")
+	world.flower_seed_count = 1
+	world._try_plant(Vector2(240, 180), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(not web.hint_is_active(), "hint rests while a fitting flower grows")
+	_check(web.loops.is_empty(), "a growing flower does not complete a sigil")
+	world._advance_lifecycles(world.growth_duration)
+	_check(web.loops.size() == 1 and web.loops[0].is_sigil, "an irregular triangle becomes a sigil")
+	_check(not world._moonbell_button.visible, "moonbells stay hidden until discovered")
+	world.get_node("Fairy").global_position = Vector2(100, 400)
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	var gifts := []
+	for pickup in get_nodes_in_group("resource_pickups"):
+		if pickup.resource_type == MOON:
+			gifts.append(pickup)
+	_check(gifts.size() == 1, "a sigil leaves exactly one moonbell seed")
+	if gifts.size() == 1:
+		world.moonbell_seed_count = 0
+		gifts[0]._on_body_entered(world.get_node("Fairy"))
+		_check(world.moonbell_seed_count == 1 and world._moonbell_button.visible, "collecting it reveals the moonbell")
+	await _grow(Vector2(330, 200))
+	_check(web.loops.size() == 1, "flowers in a sigil are not reused for another")
+	second.queue_free()
+	await process_frame
+	await process_frame
+	_check(web.loops.is_empty(), "removing a flower opens the sigil")
+
+	await _reset()
+	await _grow(Vector2(150, 100))
+	await _grow(Vector2(300, 100))
+	_check(web.threads.is_empty(), "flowers beyond reach do not link")
+	await _grow(Vector2(225, 103))
+	_check(web.threads.size() == 2 and web.loops.is_empty(), "a line of flowers is not a sigil")
+	await _grow(Vector2(225, 180), MOON)
+	_check(web.threads.size() == 2, "different kinds do not link")
+
+	await _reset()
+	await _grow(Vector2(608, 270), MOON)
+	await _grow(Vector2(608, 455), MOON)
+	_check(web.threads.is_empty(), "threads do not cross water")
+
+	await _reset()
+	for spot in [Vector2(150, 80), Vector2(350, 80), Vector2(250, 150)]:
+		await _grow(spot, MOON)
+	_check(web.loops.size() == 1 and world._pending_rewards.is_empty(), "a moonbell sigil glows without a seed gift")
+	_check(not world._pond_life.is_awake, "a loop beside the pond does not wake it")
+
+	await _reset()
+	var ring := [Vector2(350, 370), Vector2(490, 255), Vector2(712, 250), Vector2(858, 385), Vector2(735, 480), Vector2(505, 472)]
+	for index in range(ring.size()):
+		_check(not world._pond_life.is_awake, "an open ring leaves the pond asleep")
+		await _grow(ring[index], MOON)
+	_check(world._pond_life.is_awake, "an irregular closed ring wakes the pond")
+	_check(web.loops.size() == 1 and web.loops[0].flowers.size() == 6, "light follows all six ring flowers")
+
+	world.queue_free()
+	await process_frame
+	if failures.is_empty():
+		print("Sigil tests passed.")
+		quit(0)
+	else:
+		print("%d sigil test(s) failed." % failures.size())
+		quit(1)

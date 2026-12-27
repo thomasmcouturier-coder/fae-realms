@@ -135,16 +135,33 @@ natural interactions. Test the idea against other games and with players.
 - **Autonomous fairies:** additional fairies could eventually gather resources
   according to rules to be designed, while making the world feel alive.
 
-### Candidate core direction (under discussion, not decided)
+### Chosen core direction (being tested)
 
-Plant living patterns that channel magical light, and the land responds.
-Plants within range of each other connect, and lights travel along those
-connections. A closed shape lets light circulate and becomes a sigil; a ring
-around a pond might bring it to life. Responses yield new plants or materials
-with different connection behaviour, enabling new patterns. Recognise shapes
-by their structure, such as a loop or the number of points, with distance
-tolerances, rather than by exact coordinates. Test this with a small
-experiment before committing to it.
+**Plant living patterns that channel magical light, and the land responds.**
+This direction feels right to pursue; the individual rules below are still an
+experiment and can change after playtesting.
+
+- Grown plants of one kind connect within a distance range, and light travels
+  along the threads. Different kinds can have different ranges.
+- As in an electric circuit, light circulates only in a closed loop. A closed
+  loop becomes a sigil.
+- A loop around the pond acts like a coil around a centre and wakes the water.
+  This replaces the earlier light travelling between a flower and the pond,
+  which has been removed.
+- Shapes are recognised by structure and distance tolerance, never by exact
+  coordinates, so gardens can stay irregular and organic.
+- Hints show a soft area where a plant would fit, not one exact point.
+- Rewards open new arrangements instead of only increasing quantities. First
+  chain: red triangle, moonbell seed, longer threads, ring around the pond.
+
+Supports the core later: shade changing connections, influenced seeds, weather
+and waves changing the flow, crystals, atmospheric responses.
+Parked, not deleted: walking seeds, extinction and landscape memory, autonomous
+fairies, delivery, multiplayer, monsters and dungeons.
+
+Open questions: should hints appear only for sigils already discovered? Should
+mixed kinds be able to share a loop? How do we avoid one best layout being
+repeated everywhere? What should an awake pond give the player?
 
 ## How novelty might work without generative AI
 
@@ -253,6 +270,13 @@ and share only artwork and assets with appropriate permission.
 
 ### Next: small design experiments
 
+- [ ] Playtest the light and sigil experiment. Does it feel magical, does the
+      spacing still look organic, and do hints help without feeling like
+      paint-by-numbers?
+- [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;
+      trees currently keep a wide uniform distance from everything.
+- [ ] Replace the temporary moonbell, moonbell seed, water lily and goldfish in
+      `placeholder_art/` with hand-drawn art.
 - [ ] Develop the planting interface into a cohesive, accessible game UI;
       its visual design and wider inventory and menu features remain open.
 - [ ] Try a small planting experiment with one tree sapling and two flower
@@ -270,9 +294,6 @@ and share only artwork and assets with appropriate permission.
       mandatory.
 - [ ] Prototype one visible world response to a plant near water; compare it
       with a version without the response.
-- [ ] After the basic planting loop works, try one light travelling visibly
-      between a plant and a pond. Treat it as a small visual experiment, not yet
-      a general path network or player-travel mechanic.
 - [ ] Explore how lights update their routes and connections as the landscape
       changes, including moving or disappearing destinations and obstacles.
       Distinguish following moving endpoints from finding a path around terrain.

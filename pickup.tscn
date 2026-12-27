@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://seed.gd" id="1_pickup"]
 [ext_resource type="Texture2D" path="res://my_assets/seed.png" id="2_seed"]
 [ext_resource type="Texture2D" path="res://my_assets/tree.png" id="3_tree"]
+[ext_resource type="Texture2D" path="res://placeholder_art/moonbell_seed.svg" id="4_moon"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
 radius = 8.0
@@ -19,6 +20,12 @@ visible = false
 position = Vector2(0, -12)
 scale = Vector2(0.012, 0.012)
 texture = ExtResource("3_tree")
+
+[node name="MoonSeedSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -4)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("4_moon")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_pickup")
