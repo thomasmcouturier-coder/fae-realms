@@ -18,17 +18,24 @@ The clearing and inventory currently reset when the game closes.
 
 ### Light and sigils experiment
 
-1. Two grown flowers of the same kind link with a thread of light when they are
-   40-140 pixels apart. Threads never cross each other or the water.
+1. Two grown flowers link with a thread of light when they are 40-140 pixels
+   apart. Different kinds link too, using the shorter of their two reaches.
+   Threads never cross each other or the water, or run through another flower.
 2. After two red flowers link, the ground glows softly wherever a third one
    would complete a triangle.
 3. A closed triangle becomes a sigil: light circulates and it leaves one
-   moonbell seed. Each flower can belong to only one sigil.
-4. Moonbells link up to 240 pixels apart. A closed ring of one kind of flower
-   around the pond wakes it, bringing lilies, goldfish and ripples.
+   moonbell seed if all three flowers are red. Other mixes also form a sigil,
+   but leave no seed. Each flower can belong to only one sigil.
+4. Two moonbells link up to 240 pixels apart. A closed ring of flowers around
+   the pond wakes it. Red flowers make it sunlit, moonbells make it moonlit, and
+   a mix makes it twilit. The first ring decides this for good.
 5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
    the fairy, and each flower then holds one ripe seed; walk up to collect it.
-   Moss spreads over the ground, up to the shore inside a pond ring, and the light rests until the fairy is near.
+   Moss spreads over the ground, up to the shore inside a pond ring, and the
+   light rests until the fairy is near. Ivy joins the moss near grown trees, and
+   reeds grow along the far shore.
+6. Linked flowers respond to their neighbours: they grow slightly taller, lean
+   towards each other and borrow a little petal colour from other kinds.
 
 Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
 distance and triangle settings on the Clearing's LightWeb node. Its

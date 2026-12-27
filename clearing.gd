@@ -376,21 +376,35 @@ func _give_sigil_rewards() -> void:
 				break
 
 
-func _on_thread_formed(_flower: SacredPlant) -> void:
+func _on_thread_formed(flower: SacredPlant) -> void:
 	_message.text = "A thread of light links your flowers."
+	for other in _web.neighbours_of(flower):
+		if other.seed_type != flower.seed_type:
+			_message.text = "Different flowers link, and begin to share their colours."
+			return
 
 
-func _on_sigil_formed(flower: SacredPlant, center: Vector2) -> void:
-	if flower.gives_moon_seed:
+func _on_sigil_formed(flowers: Array[SacredPlant], center: Vector2) -> void:
+	if flowers.any(func(flower: SacredPlant) -> bool: return flower.seed_type != flowers[0].seed_type):
+		_message.text = "Different lights flow together into one mixed grove."
+	elif flowers[0].gives_moon_seed:
 		_pending_rewards.append(center)
 		_message.text = "The light flows in a circle. A sigil awakens and leaves a gift!"
 	else:
 		_message.text = "Moonlight circles between the bells. What else could it circle?"
 
 
-func _on_pond_encircled() -> void:
-	_pond_life.wake()
-	_message.text = "Light circles the water, and the pond wakes up!"
+func _on_pond_encircled(flowers: Array[SacredPlant]) -> void:
+	var warmth := 0.0
+	for flower in flowers:
+		warmth += flower.pond_warmth / flowers.size()
+	_pond_life.wake(warmth)
+	if warmth > 0.99:
+		_message.text = "Warm light circles the water, and a sunlit pond wakes up!"
+	elif warmth < 0.01:
+		_message.text = "Moonlight circles the water, and a moonlit pond wakes up!"
+	else:
+		_message.text = "Sun and moon circle the water together. Twilight wakes in the pond!"
 
 
 func _pickup_position_is_clear(drop_position: Vector2, radius: float) -> bool:

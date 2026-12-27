@@ -6,7 +6,7 @@ var web: LightWeb
 
 
 func _initialize() -> void:
-	create_timer(20.0).timeout.connect(_on_timeout)
+	create_timer(40.0).timeout.connect(_on_timeout)
 	call_deferred("_run")
 
 
@@ -117,8 +117,27 @@ func _run() -> void:
 	_check(web.threads.is_empty(), "flowers beyond reach do not link")
 	await _grow(Vector2(225, 103))
 	_check(web.threads.size() == 2 and web.loops.is_empty(), "a line of flowers is not a sigil")
-	await _grow(Vector2(225, 180), MOON)
-	_check(web.threads.size() == 2, "different kinds do not link")
+	var bell := await _grow(Vector2(225, 180), MOON)
+	_check(web.neighbours_of(bell).size() == 3 and web.loops.size() == 1, "different kinds link and form a mixed sigil")
+	_check(world._pending_rewards.is_empty(), "a mixed sigil gives no moonbell seed")
+	_check(bell.borrowed_amount > 0.0 and web.neighbours_of(bell)[0].borrowed_amount > 0.0, "linked kinds share colour")
+
+	await _reset()
+	await _grow(Vector2(150, 100))
+	await _grow(Vector2(330, 100), MOON)
+	_check(web.threads.is_empty(), "a mixed link uses the shorter reach")
+
+	await _reset()
+	await _grow(Vector2(200, 100))
+	await _grow(Vector2(250, 190), MOON)
+	await _grow(Vector2(300, 110), MOON)
+	_check(web.loops.size() == 1 and world._pending_rewards.is_empty(), "moonbells and a flower share a sigil")
+
+	await _reset()
+	await _grow(Vector2(200, 100))
+	await _grow(Vector2(300, 100))
+	await _grow(Vector2(250, 20), MOON)
+	_check(web.loops.size() == 1, "a moonbell can complete a triangle")
 
 	await _reset()
 	await _grow(Vector2(608, 270), MOON)
@@ -137,6 +156,7 @@ func _run() -> void:
 		_check(not world._pond_life.is_awake, "an open ring leaves the pond asleep")
 		await _grow(ring[index], MOON)
 	_check(world._pond_life.is_awake, "an irregular closed ring wakes the pond")
+	_check(world._pond_life.warmth == 0.0 and not world._pond_life.is_twilight(), "moonbells wake a moonlit pond")
 	_check(web.loops.size() == 1 and web.loops[0].flowers.size() == 6, "light follows all six ring flowers")
 	var shore_moss := 0
 	var wet_moss := 0
@@ -146,6 +166,19 @@ func _run() -> void:
 		if tuft.spot.distance_to(Vector2(608, 285)) < 20.0:
 			shore_moss += 1
 	_check(shore_moss > 0 and wet_moss == 0, "moss reaches the shore but not the water")
+
+	await _reset()
+	for spot in ring.slice(0, 5):
+		await _grow(spot, MOON)
+	await _grow(Vector2(610, 485))
+	await _grow(ring[5], MOON)
+	_check(world._pond_life.is_twilight(), "one red flower in the ring makes the pond twilit")
+
+	await _reset()
+	var mixed_ring := [Vector2(400, 300), Vector2(490, 255), Vector2(600, 240), Vector2(712, 250), Vector2(800, 300), Vector2(850, 385), Vector2(790, 460), Vector2(680, 485), Vector2(560, 480), Vector2(450, 455), Vector2(370, 385)]
+	for index in range(mixed_ring.size()):
+		await _grow(mixed_ring[index], MOON if index % 2 == 1 else ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(is_equal_approx(world._pond_life.warmth, 6.0 / 11.0), "every flower in a mixed ring counts, even beside longer threads")
 
 	world.queue_free()
 	await process_frame

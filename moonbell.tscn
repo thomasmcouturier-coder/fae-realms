@@ -18,6 +18,8 @@ script = ExtResource("1_plant")
 seed_type = 2
 connection_reach = 240.0
 light_color = Color(0.68, 0.76, 1, 1)
+petal_color = Color(0.72, 0.74, 1, 1)
+pond_warmth = 0.0
 light_texture = SubResource("GradientTexture2D_orb")
 
 [node name="Plant" type="Node2D" parent="."]

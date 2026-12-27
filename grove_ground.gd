@@ -3,17 +3,23 @@ extends Node2D
 ## Grows moss and tiny blooms on the ground of settled groves.
 ## Everything is worked out from flower positions, so the same grove always looks the same.
 
+enum Growth { MOSS, IVY, REED, BLOOM }
+
 class Tuft:
 	var spot: Vector2
 	var size: float
 	var delay: float
 	var mirrored: bool
-	var is_bloom: bool
+	var growth: Growth
 	var color: Color
 
 
 @export var moss_texture: Texture2D
 @export var bloom_texture: Texture2D
+## Creeps over the moss in the shade of grown trees.
+@export var ivy_texture: Texture2D
+## Stands along the far shore of the pond.
+@export var reed_texture: Texture2D
 ## Distance between tufts. Higher values leave more bare ground.
 @export var spacing: float = 9.0
 ## How far moss spreads outside a ring around the pond. Inside, it reaches the shore.
@@ -57,21 +63,40 @@ func add_grove(loop: LightWeb.LightLoop, is_water: Callable) -> void:
 		tuft.spot = spot
 		tuft.size = rng.randf_range(0.75, 1.2)
 		tuft.mirrored = rng.randf() < 0.5
-		tuft.is_bloom = rng.randf() < 0.07
-		tuft.color = loop.flowers[0].light_color.lightened(0.3) if tuft.is_bloom else Color.WHITE.darkened(rng.randf() * 0.12)
+		tuft.growth = _choose_growth(spot, rng.randf(), is_water)
+		tuft.color = Color.WHITE.darkened(rng.randf() * 0.12)
 		tuft.delay = INF
-		for point in points:
-			tuft.delay = minf(tuft.delay, spot.distance_to(point))
+		var nearest: SacredPlant
+		for flower in loop.flowers:
+			var distance := spot.distance_to(flower.global_position)
+			if distance < tuft.delay:
+				tuft.delay = distance
+				nearest = flower
+		if tuft.growth == Growth.BLOOM:
+			tuft.color = nearest.light_color.lightened(0.3)
 		farthest = maxf(farthest, tuft.delay)
 		tufts.append(tuft)
 	for tuft in tufts:
 		tuft.delay = tuft.delay / farthest * maxf(0.0, spread_duration - TUFT_GROW_TIME)
 	tufts.sort_custom(func(a: Tuft, b: Tuft) -> bool:
-		if a.is_bloom != b.is_bloom:
-			return b.is_bloom
+		if (a.growth == Growth.MOSS) != (b.growth == Growth.MOSS):
+			return a.growth == Growth.MOSS
 		return a.spot.y < b.spot.y)
 	_tufts[loop] = tufts
 	queue_redraw()
+
+
+func _choose_growth(spot: Vector2, chance: float, is_water: Callable) -> Growth:
+	if chance < 0.07:
+		return Growth.BLOOM
+	# The pond is drawn over this layer, so reeds only fit where water lies in front of them.
+	if chance < 0.45 and is_water.call(spot + Vector2(0, 9)) and not is_water.call(spot - Vector2(0, 14)):
+		return Growth.REED
+	if chance < 0.2:
+		for node in get_tree().get_nodes_in_group("shade_trees"):
+			if node is SanctuaryTree and spot.distance_to(node.global_position) <= node.shade_radius:
+				return Growth.IVY
+	return Growth.MOSS
 
 
 func remove_grove(loop: LightWeb.LightLoop) -> void:
@@ -110,11 +135,11 @@ func _draw() -> void:
 
 
 func _draw_tuft(tuft: Tuft, grown: float) -> void:
-	var texture := bloom_texture if tuft.is_bloom else moss_texture
+	var texture: Texture2D = [moss_texture, ivy_texture, reed_texture, bloom_texture][tuft.growth]
 	if texture == null:
 		return
-	var width := (9.0 if tuft.is_bloom else 38.0) * tuft.size
+	var width: float = [38.0, 40.0, 15.0, 9.0][tuft.growth] * tuft.size
 	var size := Vector2(width, width * texture.get_height() / texture.get_width())
 	draw_set_transform(tuft.spot, 0.0, Vector2(-grown if tuft.mirrored else grown, grown))
-	draw_texture_rect(texture, Rect2(Vector2(-size.x * 0.5, -size.y), size), false, Color(tuft.color, (0.85 if tuft.is_bloom else 0.4) * grown))
+	draw_texture_rect(texture, Rect2(Vector2(-size.x * 0.5, -size.y), size), false, Color(tuft.color, (0.4 if tuft.growth == Growth.MOSS else 0.85) * grown))
 	draw_set_transform(Vector2.ZERO)

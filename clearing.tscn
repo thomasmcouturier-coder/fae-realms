@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://grove_ground.gd" id="16_ground"]
 [ext_resource type="Texture2D" path="res://placeholder_art/moss.svg" id="17_moss"]
 [ext_resource type="Texture2D" path="res://placeholder_art/tiny_bloom.svg" id="18_bloom"]
+[ext_resource type="Texture2D" path="res://placeholder_art/ivy.svg" id="19_ivy"]
+[ext_resource type="Texture2D" path="res://placeholder_art/reed.svg" id="20_reed"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
@@ -48,6 +50,8 @@ z_index = -2
 script = ExtResource("16_ground")
 moss_texture = ExtResource("17_moss")
 bloom_texture = ExtResource("18_bloom")
+ivy_texture = ExtResource("19_ivy")
+reed_texture = ExtResource("20_reed")
 
 [node name="Hint" type="Polygon2D" parent="LightWeb"]
 z_index = -2

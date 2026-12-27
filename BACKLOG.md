@@ -180,6 +180,10 @@ exact rules may still change. The ideas behind them are in the next section.
 2. **Water and company.** An awake pond sends water along connected threads, and
    watered plants change visibly. Plants also respond to how many plants and
    kinds are close by. Start with existing sprites: size, colour and lean.
+   - **Company** (built, needs playtesting): different kinds link everywhere,
+     linked flowers grow, lean and share colour, and the mix of a pond ring
+     decides whether the pond is sunlit, moonlit or twilit.
+   - **Water** (next): the awake pond sends water along connected threads.
 3. **Saving.** Keep what cannot be worked out again: plants with kind, position
    and growth, seeds, inventory, given rewards and the awake pond. Threads, moss
    and plant looks should be recalculated. Move this earlier if losing a garden
@@ -192,15 +196,17 @@ Test for every new rule: can the player see it, does it affect something another
 rule uses, does it have a limit, and does it create a choice instead of one best
 answer? A rule that only changes looks is decoration, which is also fine.
 
-### Ideas for mixed rings and tree circles (not decided)
+### Ideas for mixed groves and tree circles
 
-- **Mixed pond rings:** today only one kind can close a ring, because different
-  kinds do not link. Different kinds could link using the shorter of their two
-  reaches, and the mix would decide the pond's character. Examples: red flowers
-  bring a warm, sunlit pond; moonbells a moonlit one; a mix blends both and
-  brings something neither can. Every mix should be lovely, never wrong.
-- **Responsive ring flowers:** neighbours of different kinds could borrow a
-  little of each other's colour. This belongs to "company" in step 2.
+- **Mixed links (decided and built):** different kinds link everywhere, using
+  the shorter of their two reaches. Every mix should be lovely, never wrong.
+- **Changing the pond's mood (open):** the first ring decides it for good. Should
+  a later ring or a replanted flower be able to change it?
+- **Mixed triangles (open):** they form a sigil but give no seed. Should each mix
+  have its own gift, or is the grove itself enough?
+- **Growth from the surroundings (started):** ivy grows near trees and reeds by
+  the water. Other ground plants could follow, such as ferns in deep shade.
+  Add one at a time, only where it stays pretty.
 - **Tree circles:** a loop around a tree currently acts like any other sigil.
   It could instead wake the tree, which then sends out shade as an awake pond
   sends out water. This belongs to step 4.
@@ -345,13 +351,15 @@ and share only artwork and assets with appropriate permission.
       beautiful, is the ripe seed easy to notice, and is resting light still
       readable? Decide whether trees should also hold seeds instead of
       scattering saplings.
-- [ ] Prototype responsive plants with two senses, water and company, and an
-      awake pond sending water along threads. Add shade feedback only if the
-      first two are fun and readable.
+- [ ] Playtest company (built): do mixed groves look better than single-kind
+      ones, is the shared colour noticeable but gentle, and do the three pond
+      moods feel different and equally lovely?
+- [ ] Add water as the second sense, with an awake pond sending it along
+      threads. Add shade feedback only if company and water are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;
       trees currently keep a wide uniform distance from everything.
-- [ ] Replace the temporary moonbell, moonbell seed, water lily, goldfish, moss
-      and tiny bloom in `placeholder_art/` with hand-drawn art.
+- [ ] Replace the temporary moonbell, moonbell seed, water lily, goldfish, moss,
+      ivy, reed and tiny bloom in `placeholder_art/` with hand-drawn art.
 - [ ] Develop the planting interface into a cohesive, accessible game UI;
       its visual design and wider inventory and menu features remain open.
 - [ ] Try a small planting experiment with one tree sapling and two flower

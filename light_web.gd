@@ -1,23 +1,25 @@
 class_name LightWeb
 extends Node2D
-## Links mature flowers of one kind with threads of light and recognises closed loops.
+## Links mature flowers with threads of light and recognises closed loops.
 ## This node must stay at the origin of the clearing: it draws in ground coordinates.
 
 signal thread_formed(flower: SacredPlant)
-signal sigil_formed(flower: SacredPlant, center: Vector2)
-signal pond_encircled
+signal sigil_formed(flowers: Array[SacredPlant], center: Vector2)
+signal pond_encircled(flowers: Array[SacredPlant])
 
 class LightThread:
 	var a: SacredPlant
 	var b: SacredPlant
 	var in_loop: bool = false
 	var path: Curve2D
+	var colors: Gradient
 
 class LightLoop:
 	var flowers: Array[SacredPlant] = []
 	var is_sigil: bool = false
 	var age: float = 0.0
 	var path: Curve2D
+	var colors: Gradient
 
 
 @export var min_distance: float = 40.0
@@ -49,7 +51,7 @@ var _mote_texture: GradientTexture2D
 
 func _ready() -> void:
 	_hint.modulate.a = 0.0
-	_mote_texture = _make_mote_texture()
+	_mote_texture = make_mote_texture()
 
 
 func expect_flower(flower: SacredPlant) -> void:
@@ -76,8 +78,10 @@ func add_flower(flower: SacredPlant) -> void:
 		thread.a = other
 		thread.b = flower
 		thread.path = _open_path(other.global_position, flower.global_position)
+		thread.colors = _blend_along(thread.path, [other, flower])
 		threads.append(thread)
 
+	_update_company()
 	if not candidates.is_empty():
 		thread_formed.emit(flower)
 	_look_for_sigil(flower, candidates)
@@ -97,6 +101,7 @@ func remove_flower(flower: SacredPlant) -> void:
 		thread.in_loop = false
 	for loop in loops:
 		_mark_loop_threads(loop)
+	_update_company()
 	_update_hint()
 
 
@@ -132,22 +137,20 @@ func _watch_removal(flower: SacredPlant) -> void:
 
 
 func _can_link(flower: SacredPlant, other: SacredPlant) -> bool:
-	if other.seed_type != flower.seed_type:
-		return false
 	var from := flower.global_position
 	var to := other.global_position
 	var distance := from.distance_to(to)
-	if distance < min_distance or distance > flower.connection_reach:
+	if distance < min_distance or distance > minf(flower.connection_reach, other.connection_reach):
 		return false
 	if _crosses_water(from, to):
 		return false
 	for third in _flowers:
-		if third != other and third.seed_type == flower.seed_type:
+		if third != other:
 			var nearest := Geometry2D.get_closest_point_to_segment(third.global_position, from, to)
 			if nearest.distance_to(third.global_position) < 10.0:
 				return false
 	for thread in threads:
-		if thread.a == other or thread.b == other or thread.a.seed_type != flower.seed_type:
+		if thread.a == other or thread.b == other:
 			continue
 		if Geometry2D.segment_intersects_segment(from, to, thread.a.global_position, thread.b.global_position) != null:
 			return false
@@ -175,7 +178,7 @@ func _triangle_height(a: Vector2, b: Vector2, c: Vector2) -> float:
 	return absf((b - a).cross(c - a)) / longest if longest > 0.0 else 0.0
 
 
-func _neighbours(flower: SacredPlant) -> Array[SacredPlant]:
+func neighbours_of(flower: SacredPlant) -> Array[SacredPlant]:
 	var result: Array[SacredPlant] = []
 	for thread in threads:
 		if thread.a == flower:
@@ -185,22 +188,39 @@ func _neighbours(flower: SacredPlant) -> Array[SacredPlant]:
 	return result
 
 
+func _update_company() -> void:
+	for flower in _flowers:
+		flower.set_company(neighbours_of(flower))
+
+
 func _look_for_sigil(flower: SacredPlant, linked: Array[SacredPlant]) -> void:
 	# Each flower belongs to one sigil at most, so dense patches do not multiply rewards.
+	# Three flowers of one kind go first, so mixed company never steals a moonbell seed.
+	var best: Array[SacredPlant] = []
 	for i in range(linked.size()):
 		if is_in_sigil(linked[i]):
 			continue
 		for j in range(i + 1, linked.size()):
-			if is_in_sigil(linked[j]) or not linked[j] in _neighbours(linked[i]):
+			if is_in_sigil(linked[j]) or not linked[j] in neighbours_of(linked[i]):
 				continue
 			var a := linked[i].global_position
 			var b := linked[j].global_position
 			var c := flower.global_position
 			if _triangle_height(a, b, c) < min_triangle_height:
 				continue
-			_add_loop([linked[i], linked[j], flower], true)
-			sigil_formed.emit(flower, (a + b + c) / 3.0)
-			return
+			var same_kind := linked[i].seed_type == flower.seed_type and linked[j].seed_type == flower.seed_type
+			if best.is_empty() or same_kind:
+				best = [linked[i], linked[j], flower]
+			if same_kind:
+				_complete_sigil(best)
+				return
+	if not best.is_empty():
+		_complete_sigil(best)
+
+
+func _complete_sigil(flowers: Array[SacredPlant]) -> void:
+	_add_loop(flowers, true)
+	sigil_formed.emit(flowers, (flowers[0].global_position + flowers[1].global_position + flowers[2].global_position) / 3.0)
 
 
 func _look_for_pond_ring(flower: SacredPlant) -> void:
@@ -214,7 +234,7 @@ func _look_for_pond_ring(flower: SacredPlant) -> void:
 	var queue: Array[SacredPlant] = [flower]
 	while not queue.is_empty():
 		var current: SacredPlant = queue.pop_front()
-		for next in _neighbours(current):
+		for next in neighbours_of(current):
 			var step := (current.global_position - center).angle_to(next.global_position - center)
 			var total: float = turn[current] + step
 			if not turn.has(next):
@@ -222,10 +242,33 @@ func _look_for_pond_ring(flower: SacredPlant) -> void:
 				parent[next] = current
 				queue.append(next)
 			elif absf(turn[next] - total) > PI:
-				_add_loop(_ring_between(current, next, parent), false)
+				var ring := _include_nearby(_ring_between(current, next, parent))
+				_add_loop(ring, false)
 				pond_is_encircled = true
-				pond_encircled.emit()
+				pond_encircled.emit(ring)
 				return
+
+
+## Far-reaching threads can skip flowers that visibly belong to the ring. Take them in,
+## so that every flower counts and light passes through all of them.
+func _include_nearby(ring: Array[SacredPlant]) -> Array[SacredPlant]:
+	var index := 0
+	while index < ring.size():
+		var a := ring[index]
+		var b := ring[(index + 1) % ring.size()]
+		var others := neighbours_of(b)
+		var found: SacredPlant = null
+		for flower in neighbours_of(a):
+			if flower in others and not flower in ring:
+				var nearest := Geometry2D.get_closest_point_to_segment(flower.global_position, a.global_position, b.global_position)
+				if nearest.distance_to(flower.global_position) <= 70.0:
+					found = flower
+					break
+		if found != null:
+			ring.insert(index + 1, found)
+		else:
+			index += 1
+	return ring
 
 
 func _ring_between(first: SacredPlant, second: SacredPlant, parent: Dictionary) -> Array[SacredPlant]:
@@ -253,6 +296,7 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	loop.flowers = flowers
 	loop.is_sigil = is_sigil
 	loop.path = _closed_path(flowers)
+	loop.colors = _blend_along(loop.path, flowers, true)
 	loops.append(loop)
 	_mark_loop_threads(loop)
 	_ground.add_grove(loop, func(spot: Vector2) -> bool: return _crosses_water(spot - Vector2(2, 0), spot + Vector2(2, 0)))
@@ -271,7 +315,7 @@ func _update_hint() -> void:
 	_hint_thread = null
 	for index in range(threads.size() - 1, -1, -1):
 		var thread := threads[index]
-		if not thread.a.gives_moon_seed or is_in_sigil(thread.a) or is_in_sigil(thread.b):
+		if not thread.a.gives_moon_seed or not thread.b.gives_moon_seed or is_in_sigil(thread.a) or is_in_sigil(thread.b):
 			continue
 		if _growing_flower_completes(thread):
 			continue
@@ -317,9 +361,9 @@ func _draw() -> void:
 			_draw_sigil(loop)
 	for thread in threads:
 		if not thread.in_loop:
-			_draw_breeze(thread.path, thread.a, false, 0.75, 1.0)
+			_draw_breeze(thread.path, thread.colors, false, 0.75, 1.0)
 	for loop in loops:
-		_draw_breeze(loop.path, loop.flowers[0], true, smoothstep(0.0, 2.0, loop.age), _resting_level(loop))
+		_draw_breeze(loop.path, loop.colors, true, smoothstep(0.0, 2.0, loop.age), _resting_level(loop))
 
 
 ## A new pattern shines fully for a moment before it settles.
@@ -334,7 +378,7 @@ func _glow_at(spot: Vector2, resting: float) -> float:
 	return lerpf(resting, 1.0, nearness)
 
 
-func _make_mote_texture() -> GradientTexture2D:
+static func make_mote_texture() -> GradientTexture2D:
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
@@ -368,10 +412,26 @@ func _closed_path(flowers: Array[SacredPlant]) -> Curve2D:
 	return path
 
 
+## Light takes on the colour of each flower that it passes.
+func _blend_along(path: Curve2D, flowers: Array[SacredPlant], closed: bool = false) -> Gradient:
+	var stops: Array[Array] = []
+	for index in range(flowers.size()):
+		var place := path.get_closest_offset(flowers[index].global_position) / path.get_baked_length()
+		if index == 0:
+			place = 0.0
+		stops.append([place, flowers[index].light_color.lightened(0.15)])
+	if closed:
+		stops.append([1.0, stops[0][1]])
+	stops.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array(stops.map(func(stop: Array) -> float: return stop[0]))
+	gradient.colors = PackedColorArray(stops.map(func(stop: Array) -> Color: return stop[1]))
+	return gradient
+
+
 ## Motes spiral around a slowly meandering path, with a few short wisps of wind among them.
-func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: float, resting: float) -> void:
+func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float, resting: float) -> void:
 	var length := path.get_baked_length()
-	var color := flower.light_color.lightened(0.15)
 
 	for index in range(maxi(1, roundi(length / 110.0))):
 		var head := length * index / maxi(1, roundi(length / 110.0)) + _time * light_speed * 1.3
@@ -385,7 +445,7 @@ func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: fl
 				break
 			var along := step / 24.0
 			points.append(_breeze_point(path, travelled, length, closed, Vector2(0.0, side)))
-			colors.append(Color(color, 0.2 * strength * _glow_at(points[-1], resting) * sin(PI * along) * _end_fade(travelled, length, closed)))
+			colors.append(Color(blend.sample(fposmod(travelled, length) / length), 0.2 * strength * _glow_at(points[-1], resting) * sin(PI * along) * _end_fade(travelled, length, closed)))
 		if points.size() > 1:
 			draw_polyline_colors(points, colors, 1.5, true)
 
@@ -401,7 +461,7 @@ func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: fl
 		var gust := 0.6 + 0.4 * sin(TAU * 2.0 * travelled / length - _time * 0.9)
 		var alpha := strength * _glow_at(spot, resting) * gust * (0.4 + 0.6 * depth) * _end_fade(travelled, length, closed)
 		var size := (6.0 + 6.0 * other_chance) * (0.7 + 0.3 * depth)
-		draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(color, alpha))
+		draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(blend.sample(fposmod(travelled, length) / length), alpha))
 
 
 func _breeze_point(path: Curve2D, travelled: float, length: float, closed: bool, offset: Vector2) -> Vector2:
@@ -420,7 +480,7 @@ func _draw_sigil(loop: LightLoop) -> void:
 	var a := loop.flowers[0].global_position
 	var b := loop.flowers[1].global_position
 	var c := loop.flowers[2].global_position
-	var color := loop.flowers[0].light_color
+	var color := (loop.flowers[0].light_color + loop.flowers[1].light_color + loop.flowers[2].light_color) / 3.0
 	var appear := smoothstep(0.0, 1.5, loop.age)
 	var flash := maxf(0.0, 1.0 - loop.age / 3.0)
 	var pulse := 0.5 + 0.5 * sin(_time * 0.8)
