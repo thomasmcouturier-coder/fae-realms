@@ -16,7 +16,7 @@ class Tuft:
 @export var bloom_texture: Texture2D
 ## Distance between tufts. Higher values leave more bare ground.
 @export var spacing: float = 9.0
-## How far moss spreads to either side of a ring around the pond.
+## How far moss spreads outside a ring around the pond. Inside, it reaches the shore.
 @export var ring_width: float = 16.0
 ## Seconds until the growth has spread from the flowers across the whole grove.
 @export var spread_duration: float = 12.0
@@ -33,23 +33,26 @@ func add_grove(loop: LightWeb.LightLoop, is_water: Callable) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(points)
 
-	var length := loop.path.get_baked_length()
-	var bounds := Rect2(points[0], Vector2.ZERO)
-	for point in points:
+	var outline := points if loop.is_sigil else loop.path.get_baked_points()
+	var margin := 0.0 if loop.is_sigil else ring_width
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
 		bounds = bounds.expand(point)
-	var attempts := int((bounds.get_area() if loop.is_sigil else length * ring_width * 2.0) / (spacing * spacing) * 8.0)
+	bounds = bounds.grow(margin)
+	var attempts := int(bounds.get_area() / (spacing * spacing) * 6.0)
+	var occupied: Dictionary = {}
 	var tufts: Array[Tuft] = []
 	var farthest := 1.0
 	for attempt in range(attempts):
-		var spot: Vector2
-		if loop.is_sigil:
-			spot = bounds.position + Vector2(rng.randf(), rng.randf()) * bounds.size
-			if not Geometry2D.is_point_in_polygon(spot, points):
-				continue
-		else:
-			spot = loop.path.sample_baked(rng.randf() * length) + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * ring_width
-		if is_water.call(spot) or _is_crowded(spot, tufts):
+		var spot := bounds.position + Vector2(rng.randf(), rng.randf()) * bounds.size
+		if _is_crowded(spot, occupied):
 			continue
+		if not Geometry2D.is_point_in_polygon(spot, outline):
+			if margin == 0.0 or loop.path.get_closest_point(spot).distance_to(spot) > margin:
+				continue
+		if is_water.call(spot):
+			continue
+		occupied[Vector2i((spot / spacing).floor())] = spot
 		var tuft := Tuft.new()
 		tuft.spot = spot
 		tuft.size = rng.randf_range(0.75, 1.2)
@@ -80,10 +83,14 @@ func tuft_count(loop: LightWeb.LightLoop) -> int:
 	return _tufts[loop].size() if _tufts.has(loop) else 0
 
 
-func _is_crowded(spot: Vector2, tufts: Array[Tuft]) -> bool:
-	for tuft in tufts:
-		if tuft.spot.distance_squared_to(spot) < spacing * spacing:
-			return true
+## Only nearby cells of a coarse grid are checked, so large groves stay fast.
+func _is_crowded(spot: Vector2, occupied: Dictionary) -> bool:
+	var cell := Vector2i((spot / spacing).floor())
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			var other = occupied.get(cell + Vector2i(x, y))
+			if other != null and spot.distance_squared_to(other) < spacing * spacing:
+				return true
 	return false
 
 

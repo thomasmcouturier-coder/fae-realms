@@ -192,6 +192,24 @@ Test for every new rule: can the player see it, does it affect something another
 rule uses, does it have a limit, and does it create a choice instead of one best
 answer? A rule that only changes looks is decoration, which is also fine.
 
+### Ideas for mixed rings and tree circles (not decided)
+
+- **Mixed pond rings:** today only one kind can close a ring, because different
+  kinds do not link. Different kinds could link using the shorter of their two
+  reaches, and the mix would decide the pond's character. Examples: red flowers
+  bring a warm, sunlit pond; moonbells a moonlit one; a mix blends both and
+  brings something neither can. Every mix should be lovely, never wrong.
+- **Responsive ring flowers:** neighbours of different kinds could borrow a
+  little of each other's colour. This belongs to "company" in step 2.
+- **Tree circles:** a loop around a tree currently acts like any other sigil.
+  It could instead wake the tree, which then sends out shade as an awake pond
+  sends out water. This belongs to step 4.
+- **Known gaps:** a sigil's gift can land behind a big tree and be hard to see.
+  Planted trees keep flowers at least 86 pixels away, so three red flowers
+  cannot enclose one; moonbells can.
+- **Shade today:** only a blue tint within 160 pixels of a grown tree. It has no
+  effect on growth, seeds or reach until step 4.
+
 ### Ideas behind responsive plants and groves
 
 Plants could adapt to their surroundings, like a responsive font. Each plant

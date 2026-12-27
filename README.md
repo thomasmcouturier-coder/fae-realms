@@ -28,7 +28,7 @@ The clearing and inventory currently reset when the game closes.
    around the pond wakes it, bringing lilies, goldfish and ripples.
 5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
    the fairy, and each flower then holds one ripe seed; walk up to collect it.
-   Moss spreads over the ground, and the light rests until the fairy is near.
+   Moss spreads over the ground, up to the shore inside a pond ring, and the light rests until the fairy is near.
 
 Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
 distance and triangle settings on the Clearing's LightWeb node. Its

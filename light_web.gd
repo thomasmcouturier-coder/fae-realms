@@ -255,7 +255,7 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	loop.path = _closed_path(flowers)
 	loops.append(loop)
 	_mark_loop_threads(loop)
-	_ground.add_grove(loop, func(spot: Vector2) -> bool: return _crosses_water(spot - Vector2(10, 0), spot + Vector2(10, 0)))
+	_ground.add_grove(loop, func(spot: Vector2) -> bool: return _crosses_water(spot - Vector2(2, 0), spot + Vector2(2, 0)))
 
 
 func _mark_loop_threads(loop: LightLoop) -> void:

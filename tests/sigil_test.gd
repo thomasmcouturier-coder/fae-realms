@@ -138,6 +138,14 @@ func _run() -> void:
 		await _grow(ring[index], MOON)
 	_check(world._pond_life.is_awake, "an irregular closed ring wakes the pond")
 	_check(web.loops.size() == 1 and web.loops[0].flowers.size() == 6, "light follows all six ring flowers")
+	var shore_moss := 0
+	var wet_moss := 0
+	for tuft in web._ground._tufts[web.loops[0]]:
+		if web._crosses_water(tuft.spot, tuft.spot + Vector2(1, 0)):
+			wet_moss += 1
+		if tuft.spot.distance_to(Vector2(608, 285)) < 20.0:
+			shore_moss += 1
+	_check(shore_moss > 0 and wet_moss == 0, "moss reaches the shore but not the water")
 
 	world.queue_free()
 	await process_frame
