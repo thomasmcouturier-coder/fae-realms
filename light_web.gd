@@ -27,10 +27,16 @@ class LightLoop:
 @export var light_speed: float = 22.0
 ## How far the motes spiral away from their path.
 @export var spiral_radius: float = 9.0
+## How visible light and sigils in a settled grove stay while no fairy is near.
+@export_range(0.0, 1.0, 0.05) var resting_glow: float = 0.3
+## Light in a settled grove wakes within this distance of the fairy.
+@export var waking_distance: float = 170.0
 
 @onready var _hint: Polygon2D = $Hint
+@onready var _ground: GroveGround = $GroveGround
 
 var pond: Area2D
+var fairy: Node2D
 var threads: Array[LightThread] = []
 var loops: Array[LightLoop] = []
 var pond_is_encircled: bool = false
@@ -83,6 +89,9 @@ func remove_flower(flower: SacredPlant) -> void:
 	_growing.erase(flower)
 	_flowers.erase(flower)
 	threads = threads.filter(func(thread: LightThread) -> bool: return thread.a != flower and thread.b != flower)
+	for loop in loops:
+		if flower in loop.flowers:
+			_ground.remove_grove(loop)
 	loops = loops.filter(func(loop: LightLoop) -> bool: return not flower in loop.flowers)
 	for thread in threads:
 		thread.in_loop = false
@@ -101,6 +110,14 @@ func completes_triangle(a: Vector2, b: Vector2, c: Vector2, reach: float) -> boo
 func is_in_sigil(flower: SacredPlant) -> bool:
 	for loop in loops:
 		if loop.is_sigil and flower in loop.flowers:
+			return true
+	return false
+
+
+## Flowers in any completed pattern are settled: they stop scattering seeds.
+func is_settled(flower: SacredPlant) -> bool:
+	for loop in loops:
+		if flower in loop.flowers:
 			return true
 	return false
 
@@ -238,6 +255,7 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	loop.path = _closed_path(flowers)
 	loops.append(loop)
 	_mark_loop_threads(loop)
+	_ground.add_grove(loop, func(spot: Vector2) -> bool: return _crosses_water(spot - Vector2(10, 0), spot + Vector2(10, 0)))
 
 
 func _mark_loop_threads(loop: LightLoop) -> void:
@@ -299,9 +317,21 @@ func _draw() -> void:
 			_draw_sigil(loop)
 	for thread in threads:
 		if not thread.in_loop:
-			_draw_breeze(thread.path, thread.a, false, 0.75)
+			_draw_breeze(thread.path, thread.a, false, 0.75, 1.0)
 	for loop in loops:
-		_draw_breeze(loop.path, loop.flowers[0], true, smoothstep(0.0, 2.0, loop.age))
+		_draw_breeze(loop.path, loop.flowers[0], true, smoothstep(0.0, 2.0, loop.age), _resting_level(loop))
+
+
+## A new pattern shines fully for a moment before it settles.
+func _resting_level(loop: LightLoop) -> float:
+	return lerpf(1.0, resting_glow, smoothstep(6.0, 12.0, loop.age))
+
+
+func _glow_at(spot: Vector2, resting: float) -> float:
+	if not is_instance_valid(fairy):
+		return 1.0
+	var nearness := 1.0 - smoothstep(waking_distance * 0.4, waking_distance, spot.distance_to(fairy.global_position))
+	return lerpf(resting, 1.0, nearness)
 
 
 func _make_mote_texture() -> GradientTexture2D:
@@ -339,7 +369,7 @@ func _closed_path(flowers: Array[SacredPlant]) -> Curve2D:
 
 
 ## Motes spiral around a slowly meandering path, with a few short wisps of wind among them.
-func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: float) -> void:
+func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: float, resting: float) -> void:
 	var length := path.get_baked_length()
 	var color := flower.light_color.lightened(0.15)
 
@@ -355,7 +385,7 @@ func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: fl
 				break
 			var along := step / 24.0
 			points.append(_breeze_point(path, travelled, length, closed, Vector2(0.0, side)))
-			colors.append(Color(color, 0.2 * strength * sin(PI * along) * _end_fade(travelled, length, closed)))
+			colors.append(Color(color, 0.2 * strength * _glow_at(points[-1], resting) * sin(PI * along) * _end_fade(travelled, length, closed)))
 		if points.size() > 1:
 			draw_polyline_colors(points, colors, 1.5, true)
 
@@ -369,7 +399,7 @@ func _draw_breeze(path: Curve2D, flower: SacredPlant, closed: bool, strength: fl
 		# The far side of the spiral is smaller and dimmer, and gusts pass along the path.
 		var depth := 0.5 + 0.5 * sin(angle)
 		var gust := 0.6 + 0.4 * sin(TAU * 2.0 * travelled / length - _time * 0.9)
-		var alpha := strength * gust * (0.4 + 0.6 * depth) * _end_fade(travelled, length, closed)
+		var alpha := strength * _glow_at(spot, resting) * gust * (0.4 + 0.6 * depth) * _end_fade(travelled, length, closed)
 		var size := (6.0 + 6.0 * other_chance) * (0.7 + 0.3 * depth)
 		draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(color, alpha))
 
@@ -394,17 +424,18 @@ func _draw_sigil(loop: LightLoop) -> void:
 	var appear := smoothstep(0.0, 1.5, loop.age)
 	var flash := maxf(0.0, 1.0 - loop.age / 3.0)
 	var pulse := 0.5 + 0.5 * sin(_time * 0.8)
-	draw_colored_polygon(PackedVector2Array([a, b, c]), Color(color, 0.04 + 0.03 * pulse + 0.1 * flash))
+	var center := (a + b + c) / 3.0
+	var glow := _glow_at(center, _resting_level(loop))
+	draw_colored_polygon(PackedVector2Array([a, b, c]), Color(color, glow * (0.04 + 0.03 * pulse + 0.1 * flash)))
 
 	# This ellipse touches the middle of every side, whatever shape the triangle has.
-	var center := (a + b + c) / 3.0
 	var axis_one := (c - center) * 0.5
 	var axis_two := (a - b) * 0.5 / sqrt(3.0)
 	var ring := PackedVector2Array()
 	for index in range(49):
 		var angle := TAU * index / 48.0
 		ring.append(center + (axis_one * cos(angle) + axis_two * sin(angle)) * appear)
-	var ink := Color(color.lightened(0.4), 0.16 + 0.1 * pulse)
+	var ink := Color(color.lightened(0.4), glow * (0.16 + 0.1 * pulse))
 	draw_polyline(ring, ink, 1.5, true)
 
 	var star := PackedVector2Array()

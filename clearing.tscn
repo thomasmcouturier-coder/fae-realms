@@ -16,6 +16,9 @@
 [ext_resource type="Script" path="res://pond_life.gd" id="13_life"]
 [ext_resource type="Texture2D" path="res://placeholder_art/water_lily.svg" id="14_lily"]
 [ext_resource type="Texture2D" path="res://placeholder_art/goldfish.svg" id="15_fish"]
+[ext_resource type="Script" path="res://grove_ground.gd" id="16_ground"]
+[ext_resource type="Texture2D" path="res://placeholder_art/moss.svg" id="17_moss"]
+[ext_resource type="Texture2D" path="res://placeholder_art/tiny_bloom.svg" id="18_bloom"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
@@ -39,6 +42,12 @@ moonbell_scene = ExtResource("10_moonbell")
 
 [node name="LightWeb" type="Node2D" parent="."]
 script = ExtResource("11_web")
+
+[node name="GroveGround" type="Node2D" parent="LightWeb"]
+z_index = -2
+script = ExtResource("16_ground")
+moss_texture = ExtResource("17_moss")
+bloom_texture = ExtResource("18_bloom")
 
 [node name="Hint" type="Polygon2D" parent="LightWeb"]
 z_index = -2

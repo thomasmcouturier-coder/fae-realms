@@ -169,7 +169,30 @@ show no planting hint, which may be good; keep it that way for now. The lights
 between flowers felt like aggressive lasers and are now a slow, spiralling
 breeze of motes. Overall, magic should feel soothing and aesthetic.
 
-### Proposal: responsive plants and groves (not decided)
+### Agreed order of the next steps
+
+Agreed on 2026-12-27. Playtest after each step before starting the next one; the
+exact rules may still change. The ideas behind them are in the next section.
+
+1. **Settled groves** (built, needs playtesting). Flowers in a completed pattern
+   hold one ripe seed instead of scattering several. Loose seeds drift to the
+   fairy, light rests until she comes near, and moss covers the ground.
+2. **Water and company.** An awake pond sends water along connected threads, and
+   watered plants change visibly. Plants also respond to how many plants and
+   kinds are close by. Start with existing sprites: size, colour and lean.
+3. **Saving.** Keep what cannot be worked out again: plants with kind, position
+   and growth, seeds, inventory, given rewards and the awake pond. Threads, moss
+   and plant looks should be recalculated. Move this earlier if losing a garden
+   starts to hurt.
+4. **Shade and longer moonbell reach.** Tall plants cast shade, and shade lets
+   moonbells connect farther. This tests the full chain: water, height, shade,
+   reach, new loop, water somewhere new.
+
+Test for every new rule: can the player see it, does it affect something another
+rule uses, does it have a limit, and does it create a choice instead of one best
+answer? A rule that only changes looks is decoration, which is also fine.
+
+### Ideas behind responsive plants and groves
 
 Plants could adapt to their surroundings, like a responsive font. Each plant
 senses a few simple values and changes. Surprises can emerge when one plant's
@@ -300,15 +323,17 @@ and share only artwork and assets with appropriate permission.
 - [ ] Playtest the light and sigil experiment. Does it feel magical, does the
       spacing still look organic, and do hints help without feeling like
       paint-by-numbers?
-- [ ] Prototype settled groves: one ripe seed per plant, fading threads and
-      ground growth. Check whether finished patterns look calm and beautiful.
+- [ ] Playtest settled groves (built): do finished patterns look calm and
+      beautiful, is the ripe seed easy to notice, and is resting light still
+      readable? Decide whether trees should also hold seeds instead of
+      scattering saplings.
 - [ ] Prototype responsive plants with two senses, water and company, and an
       awake pond sending water along threads. Add shade feedback only if the
       first two are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;
       trees currently keep a wide uniform distance from everything.
-- [ ] Replace the temporary moonbell, moonbell seed, water lily and goldfish in
-      `placeholder_art/` with hand-drawn art.
+- [ ] Replace the temporary moonbell, moonbell seed, water lily, goldfish, moss
+      and tiny bloom in `placeholder_art/` with hand-drawn art.
 - [ ] Develop the planting interface into a cohesive, accessible game UI;
       its visual design and wider inventory and menu features remain open.
 - [ ] Try a small planting experiment with one tree sapling and two flower

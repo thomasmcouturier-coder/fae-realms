@@ -85,6 +85,33 @@ func _run() -> void:
 	_check(web.loops.is_empty(), "removing a flower opens the sigil")
 
 	await _reset()
+	var first := await _grow(Vector2(200, 100))
+	var first_state = world._lifecycles[-1]
+	for count in range(2):
+		first_state.drop_timer = 0.01
+		world._advance_lifecycles(0.02)
+	_check(first_state.drops.size() == 2, "an unsettled flower scatters seeds")
+	await _grow(Vector2(300, 120))
+	await _grow(Vector2(240, 180))
+	world.get_node("Fairy").global_position = Vector2(100, 400)
+	world._advance_lifecycles(0.02)
+	_check(world.flower_seed_count == 2 and first_state.drops.is_empty(), "settling gathers loose seeds without losing any")
+	_check(web._ground.tuft_count(web.loops[0]) > 0, "moss grows in a settled grove")
+	for count in range(3):
+		first_state.drop_timer = 0.01
+		world._advance_lifecycles(0.02)
+	_check(first_state.drops.size() == 1 and first.is_ancestor_of(first_state.drops[0]), "a settled flower holds only one ripe seed")
+	first_state.drop_timer = 100000.0
+	world.get_node("Fairy").global_position = first.global_position
+	for count in range(3):
+		await physics_frame
+	_check(world.flower_seed_count == 3, "walking up to the flower collects its ripe seed once")
+	world._advance_lifecycles(0.02)
+	first_state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(first_state.drops.size() == 1, "another seed ripens after collecting")
+
+	await _reset()
 	await _grow(Vector2(150, 100))
 	await _grow(Vector2(300, 100))
 	_check(web.threads.is_empty(), "flowers beyond reach do not link")

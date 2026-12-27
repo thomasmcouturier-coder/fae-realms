@@ -26,10 +26,14 @@ The clearing and inventory currently reset when the game closes.
    moonbell seed. Each flower can belong to only one sigil.
 4. Moonbells link up to 240 pixels apart. A closed ring of one kind of flower
    around the pond wakes it, bringing lilies, goldfish and ripples.
+5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
+   the fairy, and each flower then holds one ripe seed; walk up to collect it.
+   Moss spreads over the ground, and the light rests until the fairy is near.
 
 Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
 distance and triangle settings on the Clearing's LightWeb node. Its
-`light_speed` and `spiral_radius` control how the breeze of light moves.
+`light_speed` and `spiral_radius` control how the breeze of light moves, and
+`resting_glow` sets how visible settled light stays. Moss settings are on GroveGround.
 The Pond's WaterShape is a `CollisionPolygon2D` traced around the artwork. If
 the pond drawing changes, select WaterShape and drag its points to match.
 

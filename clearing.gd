@@ -15,6 +15,7 @@ class PlantLifecycle:
 	var drop_timer: float = 0.0
 	var drops: Array[ResourcePickup] = []
 	var waiting_for_space: bool = false
+	var is_settled: bool = false
 
 
 @export var fairy: CharacterBody2D
@@ -65,6 +66,7 @@ func _ready() -> void:
 		return
 	_rng.randomize()
 	_web.pond = pond
+	_web.fairy = fairy
 	_web.thread_formed.connect(_on_thread_formed)
 	_web.sigil_formed.connect(_on_sigil_formed)
 	_web.pond_encircled.connect(_on_pond_encircled)
@@ -246,12 +248,19 @@ func _advance_lifecycles(delta: float) -> void:
 			var drop := lifecycle.drops[drop_index]
 			if not is_instance_valid(drop) or drop.is_queued_for_deletion():
 				lifecycle.drops.remove_at(drop_index)
-		if lifecycle.drops.size() >= max_drops_per_plant:
+		var settled := lifecycle.plant is SacredPlant and _web.is_settled(lifecycle.plant)
+		if settled and not lifecycle.is_settled:
+			_gather_loose_seeds(lifecycle)
+		lifecycle.is_settled = settled
+		if lifecycle.drops.size() >= (1 if settled else max_drops_per_plant):
 			continue
 
 		lifecycle.drop_timer -= delta
 		if lifecycle.drop_timer <= 0.0:
-			if _try_drop_seed(lifecycle):
+			if settled:
+				_ripen_seed(lifecycle)
+				lifecycle.drop_timer = _rng.randf_range(drop_interval_min, drop_interval_max)
+			elif _try_drop_seed(lifecycle):
 				lifecycle.drop_timer = _rng.randf_range(drop_interval_min, drop_interval_max)
 			else:
 				lifecycle.drop_timer = 2.0
@@ -286,6 +295,55 @@ func _try_drop_seed(lifecycle: PlantLifecycle) -> bool:
 	return true
 
 
+## Seeds already lying around a plant drift to the fairy when its grove settles.
+func _gather_loose_seeds(lifecycle: PlantLifecycle) -> void:
+	for pickup in lifecycle.drops:
+		pickup.fairy_entered_pickup.disconnect(_on_seed_fairy_entered_pickup)
+		pickup.remove_from_group("resource_pickups")
+		_add_to_inventory(pickup.resource_type)
+		var start := pickup.global_position
+		var tween := pickup.create_tween()
+		tween.tween_method(func(progress: float) -> void:
+			var target := fairy.global_position + Vector2(0, -40) if is_instance_valid(fairy) else start
+			pickup.global_position = start.lerp(target, progress) + Vector2(0, -30.0 * sin(PI * progress))
+			pickup.modulate.a = 1.0 - smoothstep(0.8, 1.0, progress)
+		, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_callback(pickup.queue_free)
+	lifecycle.drops.clear()
+	_update_inventory_display()
+
+
+## The seed hangs on the swaying stem, but is collected by walking up to the plant.
+func _ripen_seed(lifecycle: PlantLifecycle) -> void:
+	var pickup := _create_pickup(lifecycle.resource_type)
+	if pickup == null:
+		return
+	lifecycle.sprite.get_parent().add_child(pickup)
+	lifecycle.drops.append(pickup)
+	for child in pickup.get_children():
+		if child is Sprite2D and child.visible:
+			var full_scale: Vector2 = child.scale * 0.8
+			child.position = Vector2(9, -13)
+			child.scale = Vector2.ZERO
+			pickup.create_tween().tween_property(child, "scale", full_scale, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _create_pickup(resource_type: int) -> ResourcePickup:
+	var node := PICKUP_SCENE.instantiate()
+	var pickup := node as ResourcePickup
+	if pickup == null:
+		if node != null:
+			node.free()
+		_report_error("The seed pickup scene needs the ResourcePickup script.")
+		return null
+	pickup.resource_type = resource_type as ResourcePickup.ResourceType
+	pickup.get_node("SeedSprite").visible = resource_type == ResourcePickup.ResourceType.FLOWER_SEED
+	pickup.get_node("SaplingSprite").visible = resource_type == ResourcePickup.ResourceType.TREE_SAPLING
+	pickup.get_node("MoonSeedSprite").visible = resource_type == ResourcePickup.ResourceType.MOON_SEED
+	pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
+	return pickup
+
+
 func _try_spawn_pickup(resource_type: int, center: Vector2, distance: float) -> ResourcePickup:
 	var start := _rng.randi_range(0, PICKUP_PLACEMENT_ATTEMPTS - 1)
 	for attempt in range(PICKUP_PLACEMENT_ATTEMPTS):
@@ -296,18 +354,9 @@ func _try_spawn_pickup(resource_type: int, center: Vector2, distance: float) -> 
 		if not _is_clear(drop_position, PICKUP_RADIUS, true) or not _pickup_position_is_clear(drop_position, PICKUP_RADIUS):
 			continue
 
-		var node := PICKUP_SCENE.instantiate()
-		var pickup := node as ResourcePickup
+		var pickup := _create_pickup(resource_type)
 		if pickup == null:
-			if node != null:
-				node.free()
-			_report_error("The seed pickup scene needs the ResourcePickup script.")
 			return null
-		pickup.resource_type = resource_type as ResourcePickup.ResourceType
-		pickup.get_node("SeedSprite").visible = resource_type == ResourcePickup.ResourceType.FLOWER_SEED
-		pickup.get_node("SaplingSprite").visible = resource_type == ResourcePickup.ResourceType.TREE_SAPLING
-		pickup.get_node("MoonSeedSprite").visible = resource_type == ResourcePickup.ResourceType.MOON_SEED
-		pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
 		add_child(pickup)
 		pickup.global_position = drop_position
 		return pickup
@@ -390,19 +439,27 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 
 	match pickup.resource_type:
 		ResourcePickup.ResourceType.FLOWER_SEED:
-			flower_seed_count += 1
 			_message.text = "Collected a flower seed."
 		ResourcePickup.ResourceType.TREE_SAPLING:
-			tree_sapling_count += 1
 			_message.text = "Collected a tree sapling."
 		ResourcePickup.ResourceType.MOON_SEED:
-			moonbell_seed_count += 1
 			_message.text = "Collected a moonbell seed. Its light reaches far, perhaps even around the pond."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
+	_add_to_inventory(pickup.resource_type)
 	pickup.queue_free()
 	_update_inventory_display()
+
+
+func _add_to_inventory(resource_type: int) -> void:
+	match resource_type:
+		ResourcePickup.ResourceType.FLOWER_SEED:
+			flower_seed_count += 1
+		ResourcePickup.ResourceType.TREE_SAPLING:
+			tree_sapling_count += 1
+		ResourcePickup.ResourceType.MOON_SEED:
+			moonbell_seed_count += 1
 
 
 func _on_flower_button_pressed() -> void:
