@@ -62,6 +62,10 @@ func _run() -> void:
 	_check(world.flower_seed_count == 0 and world.tree_sapling_count == 0, "inventory starts empty")
 	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(world._placements.is_empty(), "planting without a seed does nothing")
+	world.flower_seed_count = 1
+	world._try_plant(second_seed.global_position, ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 1 and world._placements.is_empty(), "planting cannot cover a pickup")
+	world.flower_seed_count = 0
 
 	fairy.global_position = first_seed.global_position
 	await physics_frame
@@ -90,6 +94,12 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(world.tree_sapling_count == 0 and world._placements.size() == 1, "valid tree planting spends one sapling")
+	var growing_tree := world._placements[0] as SanctuaryTree
+	_check(not growing_tree.is_mature, "new tree starts growing")
+	world._advance_lifecycles(world.growth_duration)
+	await physics_frame
+	await physics_frame
+	_check(growing_tree.is_mature, "tree finishes growing")
 	_check(fairy.test_move(fairy.global_transform, Vector2(40, 0)), "planted tree blocks the fairy")
 	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
 	world._try_plant(Vector2(80, 284), ResourcePickup.ResourceType.FLOWER_SEED)
@@ -98,6 +108,7 @@ func _run() -> void:
 		quit(1)
 		return
 
+	world._advance_lifecycles(world.growth_duration)
 	await process_frame
 	await process_frame
 	var shaded_flower := world._placements[1] as SacredPlant
@@ -118,6 +129,7 @@ func _run() -> void:
 	_check(world.flower_seed_count == 0 and world._placements.size() == 4, "flower near pond can be planted")
 
 	var pond_flower := world._placements[3] as SacredPlant
+	world._advance_lifecycles(world.growth_duration)
 	await process_frame
 	_check(pond_flower.get_node("Light").visible, "pond light remains visible")
 	var pond_sprite := world.get_node("Pond/PondSprite") as Sprite2D

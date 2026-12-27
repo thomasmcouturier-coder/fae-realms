@@ -141,7 +141,7 @@ theme_override_constants/icon_max_width = 32
 
 [node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
 layout_mode = 2
-text = "Flower selected. Collect seeds and click the ground."
+text = "Select a plant, then click nearby. Walk over seeds to collect."
 autowrap_mode = 2
 
 [connection signal="body_entered" from="Seed" to="Seed" method="_on_body_entered"]

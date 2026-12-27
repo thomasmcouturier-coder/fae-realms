@@ -10,6 +10,7 @@ extends Node2D
 var _pond: Area2D
 var _phase: float = 0.0
 var _water_reach_shape := CircleShape2D.new()
+var is_mature: bool = true
 
 
 func set_pond(pond: Area2D) -> void:
@@ -24,7 +25,7 @@ func _process(delta: float) -> void:
 			break
 	_flower.modulate = _normal_color * Color(0.55, 0.75, 1.0) if shaded else _normal_color
 
-	if not is_instance_valid(_pond):
+	if not is_mature or not is_instance_valid(_pond):
 		_light.visible = false
 		return
 

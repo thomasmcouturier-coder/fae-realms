@@ -59,6 +59,16 @@ natural interactions. Test the idea against other games and with players.
   materials could interact with conditions such as water and tree shade to
   reveal a new plant or resource. Whether the result appears directly, becomes
   a seed, or is offered as a choice remains open.
+- **Influenced seeds:** explore whether a mature plant affected by another
+  plant, light, water, shade or weather can sometimes drop a different seed as
+  well as its own. Choose a first combination, result, visual clue and
+  probability through playtesting; none are decided yet.
+- **Interactions that compose:** a newly discovered plant could itself change
+  how lights or walking seeds behave. The individual rules would be designed;
+  unexpected outcomes could come from how players arrange and combine them.
+- **Readable, forgiving discovery:** explore visual hints and reliable access
+  to ordinary seeds so rare results feel inviting rather than like mandatory
+  grinding. How probability, guarantees and clues work remains undecided.
 - **Environmental influences:** trees could create shaded areas that change a
   flower's appearance or light. Water and, later, weather could contribute
   other understandable conditions. These can be simple game rules inspired by
@@ -76,6 +86,10 @@ natural interactions. Test the idea against other games and with players.
   route, while another helps guide them. Players could observe and shape those
   paths; wandering should be delightful rather than a frustrating loss of
   resources.
+- **Playful seed communities:** walking seeds might react to one another and
+  gather into surprising little groups, perhaps even a whimsical seed cult.
+  Explore this as a possible consequence of simple movement rules, not as a
+  promised feature.
 - **Water and weather:** ponds, streams, lakes, sea, rain and mist could shape
   the feel of a place; their mechanics and extent remain undecided.
 - **Atmospheric patterns:** landscape arrangements could gradually influence
