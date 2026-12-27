@@ -6,6 +6,8 @@ extends Node2D
 signal thread_formed(flower: SacredPlant)
 signal sigil_formed(flowers: Array[SacredPlant], center: Vector2)
 signal pond_encircled(flowers: Array[SacredPlant])
+## Emitted when flowers change while a ring surrounds the pond.
+signal pond_light_changed(warmth: float)
 
 class LightThread:
 	var a: SacredPlant
@@ -34,7 +36,7 @@ class LightLoop:
 ## Light in a settled grove wakes within this distance of the fairy.
 @export var waking_distance: float = 170.0
 
-## How much charge is left after it passes from one flower to the next.
+## How much charge or sky colour is left after it passes from one flower to the next.
 @export_range(0.1, 0.95, 0.05) var charge_carried: float = 0.85
 ## How many flowers in its shade a charged tree feeds directly.
 @export var leads_per_tree: int = 3
@@ -93,12 +95,7 @@ func add_flower(flower: SacredPlant) -> void:
 		return flower.global_position.distance_squared_to(x.global_position) < flower.global_position.distance_squared_to(y.global_position))
 	_flowers.append(flower)
 	for other in candidates:
-		var thread := LightThread.new()
-		thread.a = other
-		thread.b = flower
-		thread.path = _open_path(other.global_position, flower.global_position)
-		thread.colors = _blend_along(thread.path, [other, flower])
-		threads.append(thread)
+		_add_thread(other, flower)
 
 	_update_company()
 	if not candidates.is_empty():
@@ -106,6 +103,7 @@ func add_flower(flower: SacredPlant) -> void:
 	_look_for_sigil(flower, candidates)
 	_look_for_pond_ring(flower)
 	_update_hint()
+	_announce_pond_light()
 
 
 func remove_flower(flower: SacredPlant) -> void:
@@ -122,6 +120,53 @@ func remove_flower(flower: SacredPlant) -> void:
 		_mark_loop_threads(loop)
 	_update_company()
 	_update_hint()
+	_announce_pond_light()
+
+
+func grown_flowers() -> Array[SacredPlant]:
+	return _flowers
+
+
+## Threads and patterns depend on the order of planting, so they are saved as they are.
+func capture(plants: Array[Node2D]) -> Dictionary:
+	return {
+		"threads": threads.map(func(thread: LightThread) -> Array: return [plants.find(thread.a), plants.find(thread.b)]),
+		"loops": loops.map(func(loop: LightLoop) -> Dictionary: return {
+			"flowers": loop.flowers.map(func(flower: SacredPlant) -> int: return plants.find(flower)),
+			"is_sigil": loop.is_sigil,
+		}),
+	}
+
+
+## Brings back saved links without celebrating them or giving their gifts again.
+func restore(plants: Array[Node2D], saved: Dictionary) -> void:
+	for plant in plants:
+		if plant is SacredPlant:
+			_watch_removal(plant)
+			if plant.is_mature:
+				_flowers.append(plant)
+			else:
+				_growing.append(plant)
+	for pair in saved["threads"]:
+		_add_thread(plants[int(pair[0])], plants[int(pair[1])])
+	for entry in saved["loops"]:
+		var flowers: Array[SacredPlant] = []
+		for index in entry["flowers"]:
+			flowers.append(plants[int(index)])
+		_add_loop(flowers, entry["is_sigil"])
+		loops[-1].age = 1000.0
+		pond_is_encircled = pond_is_encircled or not entry["is_sigil"]
+	_update_company()
+	_update_hint()
+
+
+func _add_thread(a: SacredPlant, b: SacredPlant) -> void:
+	var thread := LightThread.new()
+	thread.a = a
+	thread.b = b
+	thread.path = _open_path(a.global_position, b.global_position)
+	thread.colors = _blend_along(thread.path, [a, b])
+	threads.append(thread)
 
 
 func completes_triangle(a: Vector2, b: Vector2, c: Vector2, reach: float) -> bool:
@@ -370,7 +415,6 @@ func _growing_flower_completes(thread: LightThread) -> bool:
 func spread_charge() -> void:
 	_charge_leads.clear()
 	var level: Dictionary = {}
-	var queue: Array[SacredPlant] = []
 	for tree in get_tree().get_nodes_in_group("awake_trees"):
 		if tree.charge <= 0.0:
 			continue
@@ -382,7 +426,36 @@ func spread_charge() -> void:
 		for flower in shaded.slice(0, leads_per_tree):
 			_charge_leads.append([_open_path(roots, flower.global_position), tree])
 			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
-			queue.append(flower)
+	_spread(level)
+	for flower in _flowers:
+		flower.charge = level.get(flower, 0.0)
+
+
+## Every flower connected to the ring colours the sky: 0 is night, 1 is day.
+## Flowers in the ring count fully, and others less with every step away from it.
+func pond_warmth() -> float:
+	var level: Dictionary = {}
+	for loop in loops:
+		if not loop.is_sigil:
+			for flower in loop.flowers:
+				level[flower] = 1.0
+	_spread(level)
+	var sum := 0.0
+	var total := 0.0
+	for flower in level:
+		sum += flower.pond_warmth * level[flower]
+		total += level[flower]
+	return sum / total if total > 0.0 else 0.0
+
+
+func _announce_pond_light() -> void:
+	if loops.any(func(loop: LightLoop) -> bool: return not loop.is_sigil):
+		pond_light_changed.emit(pond_warmth())
+
+
+## Lets any influence flow from its sources along the threads, weakening at every flower.
+func _spread(level: Dictionary) -> void:
+	var queue := level.keys()
 	while not queue.is_empty():
 		var current: SacredPlant = queue.pop_front()
 		var passed_on: float = level[current] * charge_carried
@@ -392,8 +465,6 @@ func spread_charge() -> void:
 			if passed_on > level.get(next, 0.0) + 0.001:
 				level[next] = passed_on
 				queue.append(next)
-	for flower in _flowers:
-		flower.charge = level.get(flower, 0.0)
 
 
 func _average_charge(flowers: Array[SacredPlant]) -> float:

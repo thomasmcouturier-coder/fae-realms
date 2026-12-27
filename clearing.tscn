@@ -240,6 +240,29 @@ layout_mode = 2
 text = "Select a plant, then click nearby. Walk over seeds to collect."
 autowrap_mode = 2
 
+[node name="NewGardenButton" type="Button" parent="Interface"]
+visible = false
+modulate = Color(1, 1, 1, 0.7)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -126.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 47.0
+grow_horizontal = 0
+focus_mode = 0
+text = "New garden"
+
+[node name="NewGardenDialog" type="ConfirmationDialog" parent="Interface"]
+title = "Start a new garden?"
+size = Vector2i(420, 140)
+ok_button_text = "Start new garden"
+cancel_button_text = "Keep this one"
+dialog_text = "This garden will be put aside. Its file is kept as garden_previous.json until you start another new garden."
+dialog_autowrap = true
+
+[connection signal="pressed" from="Interface/NewGardenButton" to="." method="_on_new_garden_button_pressed"]
+[connection signal="confirmed" from="Interface/NewGardenDialog" to="." method="_on_new_garden_confirmed"]
 [connection signal="body_entered" from="Seed" to="Seed" method="_on_body_entered"]
 [connection signal="fairy_entered_pickup" from="Seed" to="." method="_on_seed_fairy_entered_pickup"]
 [connection signal="body_entered" from="FlowerSeed" to="FlowerSeed" method="_on_body_entered"]

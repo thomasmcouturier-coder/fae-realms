@@ -68,6 +68,11 @@ func advance(delta: float) -> void:
 			_strike()
 
 
+## How much of the sky is hidden by storm clouds, from 0 to 1.
+func cloud_cover() -> float:
+	return _darkness / storm_darkness if storm_darkness > 0.0 else rain
+
+
 func _start_phase(next: Phase) -> void:
 	phase = next
 	match phase:

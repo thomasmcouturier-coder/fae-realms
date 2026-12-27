@@ -187,10 +187,10 @@ exact rules may still change. The ideas behind them are in the next section.
      before water): a mixed triangle gives twilight dew, dew wakes a tree,
      storms charge awake trees, and the charge flows along the threads.
    - **Water** (next): the awake pond sends water along connected threads.
-3. **Saving.** Keep what cannot be worked out again: plants with kind, position
-   and growth, seeds, inventory, given rewards and the awake pond. Threads, moss
-   and plant looks should be recalculated. Move this earlier if losing a garden
-   starts to hurt. Also keep dew and which trees are awake.
+3. **Saving** (built on 2026-12-28, moved before water). The garden saves itself and
+   keeps a backup. Threads and patterns are saved too, because they depend on the
+   order of planting. Moss, colours and the sky are worked out again.
+   New saved values need a default, so that older gardens still open.
 4. **Shade and longer moonbell reach.** Tall plants cast shade, and shade lets
    moonbells connect farther. This tests the full chain: water, height, shade,
    reach, new loop, water somewhere new.
@@ -243,13 +243,14 @@ new set of values, not a new rule.
 - **Weather (first version built):** rain helps young plants, and a storm charges
   trees. Bad weather is always an opportunity, never damage. Storms come on
   their own at first; calling one could be a later power.
-- **Sky in the pond (direction agreed, not built):** the pond's reflection follows
-  its flowers. Red flowers bring daylight, moonbells a starry night, and mixes
-  the times between, such as dawn or dusk. The existing pond mood already holds
-  this value. Start with the reflection only, not the whole clearing.
-- **Constellations and moon phases (later):** a grove could add its own
-  constellation to the night reflection, so the water remembers what was built.
-  Moon phases could change how far moonbells reach.
+- **Sky in the pond (built, needs playtesting):** red flowers bring daylight,
+  moonbells a starry night, and mixes the times between. The colour spreads from
+  all linked flowers by the same rule as lightning charge. Only the reflection
+  changes, not the whole clearing.
+- **Constellations (built, needs playtesting):** every grown flower is a star and
+  every finished pattern a constellation, so the water is a map of the garden.
+  Later, recognised shapes could mean something.
+- **Moon phases (later):** they could change how far moonbells reach.
 - **Walking trees or seeds (idea to reconsider):** a charged seed or sapling could
   walk to a place that suits it. It must stay charming and never lose resources.
 - **Colour as vibration:** real colours are light waves of different frequency.
@@ -394,7 +395,7 @@ and share only artwork and assets with appropriate permission.
 - [ ] Playtest a graphical planting bar with resource counts, a clear selected
       plant and feedback when planting is not possible. Clicking the bar must
       not plant in the world behind it.
-- [ ] Save and reopen the world, retaining the shared inventory and planted
+- [x] Save and reopen the world, retaining the shared inventory and planted
       trees. Define how incompatible or invalid saves are reported.
 - [ ] Play the loop: move, collect, plant, observe, save and reload. Record
       what is satisfying, confusing or repetitive before adding systems.
@@ -416,6 +417,8 @@ and share only artwork and assets with appropriate permission.
 - [ ] Playtest waking trees and storms (built): is it clear that dew is for trees,
       do storms feel soothing, do they come at a good pace, and is it fun to
       plan which flowers a tree feeds?
+- [ ] Playtest saving and the sky in the pond (built): does the garden come back as
+      you left it, can you steer the sky, and do you notice the constellations?
 - [ ] Add water as the second sense, with an awake pond sending it along
       threads. Add shade feedback only if company and water are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;

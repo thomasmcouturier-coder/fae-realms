@@ -164,7 +164,7 @@ func _run() -> void:
 		_check(not world._pond_life.is_awake, "an open ring leaves the pond asleep")
 		await _grow(ring[index], MOON)
 	_check(world._pond_life.is_awake, "an irregular closed ring wakes the pond")
-	_check(world._pond_life.warmth == 0.0 and not world._pond_life.is_twilight(), "moonbells wake a moonlit pond")
+	_check(world._pond_life.warmth == 0.0 and world._pond_life.starlight() == 1.0, "moonbells bring a starry night to the pond")
 	_check(web.loops.size() == 1 and web.loops[0].flowers.size() == 6, "light follows all six ring flowers")
 	var shore_moss := 0
 	var wet_moss := 0
@@ -174,13 +174,20 @@ func _run() -> void:
 		if tuft.spot.distance_to(Vector2(608, 285)) < 20.0:
 			shore_moss += 1
 	_check(shore_moss > 0 and wet_moss == 0, "moss reaches the shore but not the water")
+	await _grow(Vector2(300, 260))
+	var one_red: float = world._pond_life.warmth
+	_check(one_red > 0.0 and one_red < 1.0 / 7.0, "a flower linked to the ring warms the sky a little less than one in it")
+	await _grow(Vector2(100, 60))
+	_check(world._pond_life.warmth == one_red, "an unconnected flower leaves the sky alone")
+	world._pond_life.cloud_cover = 1.0
+	_check(world._pond_life.starlight() < 0.5, "storm clouds hide the stars")
 
 	await _reset()
 	for spot in ring.slice(0, 5):
 		await _grow(spot, MOON)
 	await _grow(Vector2(610, 485))
 	await _grow(ring[5], MOON)
-	_check(world._pond_life.is_twilight(), "one red flower in the ring makes the pond twilit")
+	_check(world._pond_life.warmth > 0.0 and world._pond_life.warmth < 0.5, "one red flower in a moonbell ring brings the first hint of dawn")
 
 	await _reset()
 	var mixed_ring := [Vector2(400, 300), Vector2(490, 255), Vector2(600, 240), Vector2(712, 250), Vector2(800, 300), Vector2(850, 385), Vector2(790, 460), Vector2(680, 485), Vector2(560, 480), Vector2(450, 455), Vector2(370, 385)]

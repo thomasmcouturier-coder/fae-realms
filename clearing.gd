@@ -3,6 +3,9 @@ extends Node2D
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
+const SAVE_PATH: String = "user://garden.json"
+## Short, because stopping the game from the Godot editor gives no chance to save.
+const SAVE_INTERVAL: float = 5.0
 
 class PlantLifecycle:
 	var plant: Node2D
@@ -41,6 +44,8 @@ class PlantLifecycle:
 @onready var _dew_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/DewButton
 @onready var _weather: Weather = $Weather
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
+@onready var _new_garden_button: Button = $Interface/NewGardenButton
+@onready var _new_garden_dialog: ConfirmationDialog = $Interface/NewGardenDialog
 
 var flower_seed_count: int = 0
 var tree_sapling_count: int = 0
@@ -53,6 +58,8 @@ var _lifecycles: Array[PlantLifecycle] = []
 ## Each entry holds the kind of gift and where it should appear.
 var _pending_rewards: Array[Array] = []
 var _rng := RandomNumberGenerator.new()
+var _is_saving: bool = false
+var _save_left: float = SAVE_INTERVAL
 
 
 func _ready() -> void:
@@ -74,6 +81,9 @@ func _ready() -> void:
 	_web.thread_formed.connect(_on_thread_formed)
 	_web.sigil_formed.connect(_on_sigil_formed)
 	_web.pond_encircled.connect(_on_pond_encircled)
+	_web.pond_light_changed.connect(_on_pond_light_changed)
+	_pond_life.web = _web
+	_pond_life.mirrored_area = planting_bounds
 	_weather.storm_gathering.connect(func() -> void: _message.text = "The sky grows dark. A storm is gathering.")
 	_weather.storm_started.connect(_on_storm_started)
 	_weather.storm_ended.connect(func() -> void: _message.text = "The storm moves on, and the clearing smells of rain.")
@@ -84,6 +94,178 @@ func _ready() -> void:
 		elif child is SacredPlant:
 			_register_plant(child, child.seed_type, false)
 			_web.add_flower(child)
+	# Tests add the clearing by hand, so they can never touch the player's garden.
+	if get_tree().current_scene == self:
+		_new_garden_button.show()
+		_open_garden()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_garden()
+
+
+func _open_garden() -> void:
+	if GardenSave.exists(SAVE_PATH):
+		var garden := GardenSave.read(SAVE_PATH)
+		if garden.is_empty():
+			if not GardenSave.set_aside(SAVE_PATH, "unreadable"):
+				_report_error("Your saved garden could not be opened. It stays untouched, and this session is not saved.")
+				return
+			_message.text = "Your saved garden could not be read, so a fresh one begins. The old file is kept."
+		elif restore_garden(garden):
+			_message.text = "Welcome back. Your garden waited for you."
+		else:
+			_report_error("Your garden could not be fully opened. Its file stays untouched, and this session is not saved.")
+			return
+	_is_saving = true
+
+
+func _save_garden() -> void:
+	_save_left = SAVE_INTERVAL
+	if _is_saving and not GardenSave.write(SAVE_PATH, capture_garden()):
+		_report_error("Your garden could not be saved just now. The game will try again.")
+
+
+func _on_new_garden_button_pressed() -> void:
+	_new_garden_dialog.popup_centered()
+
+
+func _on_new_garden_confirmed() -> void:
+	_save_garden()
+	_is_saving = false
+	if GardenSave.set_aside(SAVE_PATH, "previous"):
+		get_tree().reload_current_scene()
+	else:
+		_report_error("The old garden could not be put aside, so it stays. Close the game and try again.")
+
+
+## Only what cannot be worked out again. Moss, colours and the sky follow from this.
+func capture_garden() -> Dictionary:
+	var nodes: Array[Node2D] = []
+	var plants := []
+	var pickups := []
+	var dropped := {}
+	for lifecycle in _lifecycles:
+		var plant := lifecycle.plant
+		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
+			continue
+		var entry := {
+			"type": lifecycle.resource_type,
+			"spot": _to_pair(plant.global_position),
+			"is_mature": lifecycle.is_mature,
+			"growth": lifecycle.growth_elapsed,
+			"next_drop": lifecycle.drop_timer,
+		}
+		if not plant in _placements:
+			entry["scene_name"] = String(plant.name)
+		if plant is SanctuaryTree:
+			entry["is_awake"] = plant.is_awake
+			entry["charge"] = plant.charge
+		for drop in lifecycle.drops:
+			if is_instance_valid(drop) and not drop.is_queued_for_deletion():
+				dropped[drop] = true
+				pickups.append({
+					"type": drop.resource_type,
+					"spot": _to_pair(drop.global_position),
+					"plant": nodes.size(),
+					"is_ripe": plant.is_ancestor_of(drop),
+				})
+		nodes.append(plant)
+		plants.append(entry)
+	for pickup in get_tree().get_nodes_in_group("resource_pickups"):
+		if is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
+			pickups.append({"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false})
+	return {
+		"fairy": _to_pair(fairy.global_position),
+		"flower_seeds": flower_seed_count,
+		"tree_saplings": tree_sapling_count,
+		"moonbell_seeds": moonbell_seed_count,
+		"twilight_dew": twilight_dew_count,
+		"knows_moonbells": _moonbell_button.visible,
+		"knows_dew": _dew_button.visible,
+		"plants": plants,
+		"pickups": pickups,
+		"pending_gifts": _pending_rewards.map(func(gift: Array) -> Dictionary: return {"type": gift[0], "spot": _to_pair(gift[1])}),
+		"web": _web.capture(nodes),
+	}
+
+
+func restore_garden(garden: Dictionary) -> bool:
+	for child in get_children():
+		if child is ResourcePickup:
+			child.queue_free()
+	var scene_plants := {}
+	for lifecycle in _lifecycles:
+		scene_plants[String(lifecycle.plant.name)] = lifecycle.plant
+	_lifecycles.clear()
+
+	var scenes := {
+		ResourcePickup.ResourceType.FLOWER_SEED: plant_scene,
+		ResourcePickup.ResourceType.TREE_SAPLING: tree_scene,
+		ResourcePickup.ResourceType.MOON_SEED: moonbell_scene,
+	}
+	var nodes: Array[Node2D] = []
+	for entry in garden["plants"]:
+		var type := int(entry["type"])
+		var plant: Node2D = scene_plants.get(entry.get("scene_name", ""))
+		if plant != null:
+			scene_plants.erase(entry["scene_name"])
+		else:
+			plant = scenes[type].instantiate()
+			if not entry["is_mature"]:
+				_make_young(plant)
+			add_child(plant)
+			_placements.append(plant)
+		plant.global_position = _from_pair(entry["spot"])
+		_register_plant(plant, type, not entry["is_mature"])
+		var lifecycle := _lifecycles[-1]
+		lifecycle.growth_elapsed = entry["growth"]
+		lifecycle.drop_timer = entry["next_drop"]
+		if not lifecycle.is_mature:
+			_update_growth_visual(lifecycle)
+		if plant is SanctuaryTree and entry["is_awake"]:
+			plant.awaken()
+			plant.charge = entry["charge"]
+		nodes.append(plant)
+	for plant in scene_plants.values():
+		plant.queue_free()
+
+	_web.restore(nodes, garden["web"])
+	if _web.pond_is_encircled:
+		_pond_life.wake(_web.pond_warmth(), true)
+	for lifecycle in _lifecycles:
+		lifecycle.is_settled = lifecycle.plant is SacredPlant and _web.is_settled(lifecycle.plant)
+	for entry in garden["pickups"]:
+		var owner_index := int(entry["plant"])
+		if entry["is_ripe"]:
+			_ripen_seed(_lifecycles[owner_index])
+			continue
+		var pickup := _create_pickup(int(entry["type"]))
+		add_child(pickup)
+		pickup.global_position = _from_pair(entry["spot"])
+		if owner_index >= 0:
+			_lifecycles[owner_index].drops.append(pickup)
+	for gift in garden["pending_gifts"]:
+		_pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
+
+	fairy.global_position = _from_pair(garden["fairy"])
+	flower_seed_count = int(garden["flower_seeds"])
+	tree_sapling_count = int(garden["tree_saplings"])
+	moonbell_seed_count = int(garden["moonbell_seeds"])
+	twilight_dew_count = int(garden["twilight_dew"])
+	_moonbell_button.visible = garden["knows_moonbells"]
+	_dew_button.visible = garden["knows_dew"]
+	_update_inventory_display()
+	return true
+
+
+func _to_pair(spot: Vector2) -> Array:
+	return [spot.x, spot.y]
+
+
+func _from_pair(pair: Array) -> Vector2:
+	return Vector2(pair[0], pair[1])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -96,6 +278,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_advance_lifecycles(delta)
 	_give_sigil_rewards()
+	_pond_life.cloud_cover = _weather.cloud_cover()
+	_save_left -= delta
+	if _save_left <= 0.0:
+		_save_garden()
 	while not _pending_clicks.is_empty():
 		var click: Array = _pending_clicks.pop_front()
 		_try_plant(click[0], click[1])
@@ -203,12 +389,7 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 			_report_error("The tree scene needs its SanctuaryTree script, TreeSprite and trunk collision.")
 			return
 
-	if node is SacredPlant:
-		node.is_mature = false
-	elif node is SanctuaryTree:
-		node.is_mature = false
-		var tree_shape := node.get_node("TreeBody/CollisionShape2D") as CollisionShape2D
-		tree_shape.disabled = true
+	_make_young(node)
 	add_child(node)
 	var planted := node as Node2D
 	planted.global_position = target_position
@@ -226,6 +407,12 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	_placements.append(planted)
 	_register_plant(planted, resource_type, true)
 	_update_inventory_display()
+
+
+func _make_young(plant: Node) -> void:
+	plant.is_mature = false
+	if plant is SanctuaryTree:
+		plant.get_node("TreeBody/CollisionShape2D").disabled = true
 
 
 func _register_plant(plant: Node2D, resource_type: int, growing: bool) -> void:
@@ -447,17 +634,16 @@ func _on_lightning_struck(tree: SanctuaryTree) -> void:
 	_message.text = "Lightning settles in the tree. Flowers in its shade could share the charge."
 
 
-func _on_pond_encircled(flowers: Array[SacredPlant]) -> void:
-	var warmth := 0.0
-	for flower in flowers:
-		warmth += flower.pond_warmth / flowers.size()
-	_pond_life.wake(warmth)
-	if warmth > 0.99:
-		_message.text = "Warm light circles the water, and a sunlit pond wakes up!"
-	elif warmth < 0.01:
-		_message.text = "Moonlight circles the water, and a moonlit pond wakes up!"
-	else:
-		_message.text = "Sun and moon circle the water together. Twilight wakes in the pond!"
+func _on_pond_encircled(_flowers: Array[SacredPlant]) -> void:
+	_pond_life.wake(_web.pond_warmth())
+	_message.text = "Light circles the water. The pond wakes and reflects %s!" % _pond_life.sky_name()
+
+
+func _on_pond_light_changed(warmth: float) -> void:
+	var before := _pond_life.sky_name()
+	_pond_life.warmth = warmth
+	if _pond_life.is_awake and _pond_life.sky_name() != before:
+		_message.text = "Your flowers change the sky in the pond. It turns into %s." % _pond_life.sky_name()
 
 
 func _pickup_position_is_clear(drop_position: Vector2, radius: float) -> bool:

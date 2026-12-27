@@ -14,7 +14,18 @@ These prototype timings can be adjusted on the Clearing node in the Inspector.
 A tree waits to finish growing if the fairy is standing inside its trunk area.
 
 Trees tint nearby flowers blue to demonstrate shade.
-The clearing and inventory currently reset when the game closes.
+
+### Saving
+
+The garden saves itself every 5 seconds and when the game window closes, and opens
+again at the next start. New garden puts the current one aside and starts fresh.
+Weather is not saved: every visit starts calm.
+
+The file is `garden.json` in the project's user data folder (in Godot: Project >
+Open User Data Folder). `garden.json.backup` is the save before it, and
+`garden_previous.json` is the garden from before New garden. A file that cannot be
+read is kept as `garden_unreadable.json`. To go back to an older garden, close the
+game and rename that file to `garden.json`.
 
 ### Light and sigils experiment
 
@@ -28,8 +39,11 @@ The clearing and inventory currently reset when the game closes.
    moonbell seed if all three flowers are red. A triangle of different kinds
    leaves a drop of twilight dew instead. Each flower can belong to only one sigil.
 4. Two moonbells link up to 240 pixels apart. A closed ring of flowers around
-   the pond wakes it. Red flowers make it sunlit, moonbells make it moonlit, and
-   a mix makes it twilit. The first ring decides this for good.
+   the pond wakes it, and the water reflects a sky. Moonbells bring a starry
+   night, red flowers a bright day, and mixes the times between. Every flower
+   linked to the ring counts, less with each step away from it, so planting more
+   can still change the sky. At night each grown flower is a star, placed as on
+   a small map of the garden, and finished patterns draw constellations.
 5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
    the fairy, and each flower then holds one ripe seed; walk up to collect it.
    Moss spreads over the ground, up to the shore inside a pond ring, and the
@@ -68,4 +82,5 @@ Replace it with hand-drawn art by assigning a new texture to the sprite.
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.
 For propagation checks, use `res://tests/propagation_test.gd` instead,
-and for threads, sigils and the pond, `res://tests/sigil_test.gd`.
+`res://tests/sigil_test.gd` for threads, sigils and the pond, and
+`res://tests/saving_test.gd` for saving.
