@@ -163,6 +163,31 @@ Open questions: should hints appear only for sigils already discovered? Should
 mixed kinds be able to share a loop? How do we avoid one best layout being
 repeated everywhere? What should an awake pond give the player?
 
+Playtest feedback so far: the experiment is charming. The hint was too bright
+and is now a faint haze with fireflies. The result becomes cluttered. Moonbells
+show no planting hint, which may be good; keep it that way for now.
+
+### Proposal: responsive plants and groves (not decided)
+
+Plants could adapt to their surroundings, like a responsive font. Each plant
+senses a few simple values and changes. Surprises can emerge when one plant's
+change becomes something another plant senses.
+
+- **Senses:** light (threads and loops), water (an awake pond), shade (trees)
+  and company (how many plants, and how many kinds, are close by).
+- **Looks:** height, openness of the bloom, colour, lean and glow.
+- **Example rules:** water makes plants taller; tall plants cast shade; shade
+  lets moonbells reach farther; mixed company blends colours.
+- **Awake pond as a source:** the reward could be a new influence, not an item.
+  Water travels along connected threads, so players can carry it elsewhere.
+- **Settled groves reduce clutter:** plants in a completed pattern stop
+  scattering seeds and each hold one visible ripe seed. Their threads fade until
+  a fairy comes near, and moss or tiny flowers fill the ground.
+- **Guardrails:** few rules, each visible on its own; limited values so feedback
+  cannot run away; gradual change; no arrangement is punished.
+- **Art:** start by scaling, tinting and leaning existing sprites. Later, try
+  separate stem, leaf and bloom layers, with closed, half-open and open blooms.
+
 ## How novelty might work without generative AI
 
 - **Procedural generation:** rules and inputs, such as a random seed, generate
@@ -273,6 +298,11 @@ and share only artwork and assets with appropriate permission.
 - [ ] Playtest the light and sigil experiment. Does it feel magical, does the
       spacing still look organic, and do hints help without feeling like
       paint-by-numbers?
+- [ ] Prototype settled groves: one ripe seed per plant, fading threads and
+      ground growth. Check whether finished patterns look calm and beautiful.
+- [ ] Prototype responsive plants with two senses, water and company, and an
+      awake pond sending water along threads. Add shade feedback only if the
+      first two are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;
       trees currently keep a wide uniform distance from everything.
 - [ ] Replace the temporary moonbell, moonbell seed, water lily and goldfish in
