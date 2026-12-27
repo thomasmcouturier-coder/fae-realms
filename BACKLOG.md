@@ -200,10 +200,14 @@ answer? A rule that only changes looks is decoration, which is also fine.
 
 - **Mixed links (decided and built):** different kinds link everywhere, using
   the shorter of their two reaches. Every mix should be lovely, never wrong.
-- **Changing the pond's mood (open):** the first ring decides it for good. Should
-  a later ring or a replanted flower be able to change it?
-- **Mixed triangles (open):** they form a sigil but give no seed. Should each mix
-  have its own gift, or is the grove itself enough?
+- **Playtest result:** mixed groves look prettier than single-kind ones, and the
+  shared colour is noticeable. Keep the current strength.
+- **Changing the pond's mood (decided, not built):** players will be able to
+  remove plants, and so change the effect. See "Removing plants" below.
+- **Mixed triangles (decided, not built):** each mix gives its own gift, which can
+  be a special material for magic and buildings. Which gift is still open.
+- **Star sigils (changed):** the star looked off because it was stretched to fit
+  the triangle. It now lies flat, shines briefly and fades to a few small stars.
 - **Growth from the surroundings (started):** ivy grows near trees and reeds by
   the water. Other ground plants could follow, such as ferns in deep shade.
   Add one at a time, only where it stays pretty.
@@ -215,6 +219,50 @@ answer? A rule that only changes looks is decoration, which is also fine.
   cannot enclose one; moonbells can.
 - **Shade today:** only a blue tint within 160 pixels of a grown tree. It has no
   effect on growth, seeds or reach until step 4.
+
+### Big picture: one circuit from sky to ground (proposal)
+
+A way to connect the collected ideas, not a decision. Everything in the world
+follows the same three steps: it **senses** a few values, **changes** how it
+looks, and **gives** something its neighbours can sense. New content should be a
+new set of values, not a new rule.
+
+| Part | Role in the circuit | Senses | Gives |
+|---|---|---|---|
+| Sky and weather | source | time, moon phase | light, rain, charge |
+| Trees | aerial and store | rain, charge | shade, stored charge |
+| Flowers | wires with a colour | light, water, shade, company | light, colour |
+| Pond | coil | the ring around it | water, mood, reflection |
+| Creatures | visitors | the mood of a grove | charm, special materials |
+
+- **Trees take part:** a tree inside a loop wakes. It gives shade in calm weather
+  and catches lightning in a storm, storing charge for nearby threads. Lightning
+  is a gift and never burns or destroys anything.
+- **Weather:** rain waters every plant for a while, and a storm charges trees.
+  Bad weather is always an opportunity, never damage.
+- **Night sky over the lake:** the awake pond reflects the stars. A grove could
+  add its own constellation, so the sky becomes a record of what was built.
+  Moon phases could change how far moonbells reach.
+- **Colour as vibration:** real colours are light waves of different frequency.
+  Groves with matching colours could resonate across a distance.
+- **Creatures to collect:** small dragons or animals visit groves that suit them.
+  Their colours come from the grove, using the same rule as flowers, so gardens
+  lead to different visitors. Hatch Dragons is a reference for the calm
+  pleasure of collecting. Avoid timers, luck-based eggs and missed events.
+- **Later:** buildings made from special materials.
+
+Suggested smallest test: one tree that wakes inside a loop, and one gentle storm
+that charges it. Try it before adding a full weather system.
+
+### Removing plants (proposal)
+
+- Digging up a plant is free and returns its seed. The cost is time: the pattern
+  opens, its moss fades and the plant has to grow again. A price would punish
+  trying things out.
+- A gift ripens slowly in a finished pattern, so rebuilding the same triangle
+  again and again is not the fastest way to get gifts.
+- Opening the pond ring lets the pond fall asleep. A new ring sets a new mood.
+- Keep digging separate from harvesting, so nobody removes a plant by accident.
 
 ### Ideas behind responsive plants and groves
 

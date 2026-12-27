@@ -23,7 +23,8 @@ The clearing and inventory currently reset when the game closes.
    Threads never cross each other or the water, or run through another flower.
 2. After two red flowers link, the ground glows softly wherever a third one
    would complete a triangle.
-3. A closed triangle becomes a sigil: light circulates and it leaves one
+3. A closed triangle becomes a sigil: a star shines briefly on the ground, then
+   fades to a few small stars. Light circulates, and the sigil leaves one
    moonbell seed if all three flowers are red. Other mixes also form a sigil,
    but leave no seed. Each flower can belong to only one sigil.
 4. Two moonbells link up to 240 pixels apart. A closed ring of flowers around

@@ -476,31 +476,30 @@ func _end_fade(travelled: float, length: float, closed: bool) -> float:
 	return 1.0 if closed else sqrt(sin(PI * fposmod(travelled, length) / length))
 
 
+## The star shines while it forms, then its lines dissolve and only small stars remain.
 func _draw_sigil(loop: LightLoop) -> void:
 	var a := loop.flowers[0].global_position
 	var b := loop.flowers[1].global_position
 	var c := loop.flowers[2].global_position
-	var color := (loop.flowers[0].light_color + loop.flowers[1].light_color + loop.flowers[2].light_color) / 3.0
-	var appear := smoothstep(0.0, 1.5, loop.age)
-	var flash := maxf(0.0, 1.0 - loop.age / 3.0)
-	var pulse := 0.5 + 0.5 * sin(_time * 0.8)
-	var center := (a + b + c) / 3.0
-	var glow := _glow_at(center, _resting_level(loop))
-	draw_colored_polygon(PackedVector2Array([a, b, c]), Color(color, glow * (0.04 + 0.03 * pulse + 0.1 * flash)))
-
-	# This ellipse touches the middle of every side, whatever shape the triangle has.
-	var axis_one := (c - center) * 0.5
-	var axis_two := (a - b) * 0.5 / sqrt(3.0)
-	var ring := PackedVector2Array()
-	for index in range(49):
-		var angle := TAU * index / 48.0
-		ring.append(center + (axis_one * cos(angle) + axis_two * sin(angle)) * appear)
-	var ink := Color(color.lightened(0.4), glow * (0.16 + 0.1 * pulse))
-	draw_polyline(ring, ink, 1.5, true)
+	var color := ((loop.flowers[0].light_color + loop.flowers[1].light_color + loop.flowers[2].light_color) / 3.0).lightened(0.4)
+	# The largest circle inside the triangle, flattened to lie on the ground. It keeps
+	# the star's shape even when the triangle itself is long and narrow.
+	var sides := Vector3(b.distance_to(c), c.distance_to(a), a.distance_to(b))
+	var perimeter := sides.x + sides.y + sides.z
+	var center := (a * sides.x + b * sides.y + c * sides.z) / perimeter
+	var radius := absf((b - a).cross(c - a)) / perimeter
+	var axes := Vector2(radius, radius * 0.6) * smoothstep(0.0, 1.5, loop.age)
 
 	var star := PackedVector2Array()
 	for index in range(13):
-		var angle := TAU * index / 12.0 + _time * 0.06
-		var size := 0.92 if index % 2 == 0 else 0.4
-		star.append(center + (axis_one * cos(angle) + axis_two * sin(angle)) * size * appear)
-	draw_polyline(star, ink, 1.5, true)
+		var angle := TAU * index / 12.0 + _time * 0.04
+		star.append(center + Vector2.from_angle(angle) * axes * (0.95 if index % 2 == 0 else 0.45))
+	var line_strength := 1.0 - smoothstep(4.0, 9.0, loop.age)
+	if line_strength > 0.0:
+		draw_polyline(star, Color(color, 0.3 * line_strength), 1.5, true)
+
+	var glow := _glow_at(center, _resting_level(loop))
+	for index in range(0, 12, 2):
+		var twinkle := 0.5 + 0.5 * sin(_time * (0.7 + 0.13 * index) + index * 2.4)
+		var size := 9.0 + 4.0 * twinkle
+		draw_texture_rect(_mote_texture, Rect2(star[index] - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(color, glow * (0.3 + 0.5 * twinkle)))
