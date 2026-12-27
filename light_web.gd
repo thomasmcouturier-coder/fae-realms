@@ -237,6 +237,10 @@ func _crosses_water(from: Vector2, to: Vector2) -> bool:
 	return false
 
 
+func _is_water(spot: Vector2) -> bool:
+	return _crosses_water(spot - Vector2(2, 0), spot + Vector2(2, 0))
+
+
 func _triangle_height(a: Vector2, b: Vector2, c: Vector2) -> float:
 	var longest := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
 	return absf((b - a).cross(c - a)) / longest if longest > 0.0 else 0.0
@@ -363,7 +367,7 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	loop.colors = _blend_along(loop.path, flowers, true)
 	loops.append(loop)
 	_mark_loop_threads(loop)
-	_ground.add_grove(loop, func(spot: Vector2) -> bool: return _crosses_water(spot - Vector2(2, 0), spot + Vector2(2, 0)))
+	_ground.add_grove(loop, _is_water)
 
 
 func _mark_loop_threads(loop: LightLoop) -> void:
@@ -416,14 +420,16 @@ func spread_charge() -> void:
 	_charge_leads.clear()
 	var level: Dictionary = {}
 	for tree in get_tree().get_nodes_in_group("awake_trees"):
-		if tree.charge <= 0.0:
-			continue
 		var roots: Vector2 = tree.global_position
-		var shaded := _flowers.filter(func(flower: SacredPlant) -> bool:
+		var shaded: Array[SacredPlant] = _flowers.filter(func(flower: SacredPlant) -> bool:
 			return roots.distance_to(flower.global_position) <= tree.shade_radius and not _crosses_water(roots, flower.global_position))
 		shaded.sort_custom(func(x: SacredPlant, y: SacredPlant) -> bool:
 			return roots.distance_squared_to(x.global_position) < roots.distance_squared_to(y.global_position))
-		for flower in shaded.slice(0, leads_per_tree):
+		var fed := shaded.slice(0, leads_per_tree)
+		tree.undergrowth.sense(shaded, fed, _is_water)
+		if tree.charge <= 0.0:
+			continue
+		for flower in fed:
 			_charge_leads.append([_open_path(roots, flower.global_position), tree])
 			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
 	_spread(level)

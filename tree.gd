@@ -4,6 +4,8 @@ extends Node2D
 @export var shade_radius: float = 160.0
 ## Seconds until a full charge has flowed out of the tree.
 @export var charge_duration: float = 90.0
+## Seconds at full charge until the growth around the roots is complete.
+@export var undergrowth_duration: float = 150.0
 
 const FILL_TIME: float = 1.5
 const CROWN_CENTER := Vector2(0, -165)
@@ -12,6 +14,7 @@ const DUSK_COLORS: Array[Color] = [Color(1.0, 0.85, 0.5), Color(0.95, 0.68, 0.88
 const CHARGE_COLOR := Color(0.86, 0.8, 1.0)
 
 @onready var _sprite: Sprite2D = $TreeSprite
+@onready var undergrowth: Undergrowth = $Undergrowth
 
 var is_mature: bool = true
 var is_awake: bool = false
@@ -62,6 +65,7 @@ func _process(delta: float) -> void:
 		_is_filling = charge < 1.0
 	else:
 		charge = move_toward(charge, 0.0, delta / charge_duration)
+	undergrowth.spread = minf(undergrowth.spread + delta * charge / undergrowth_duration, 1.0)
 	_glow.queue_redraw()
 
 

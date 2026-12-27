@@ -63,9 +63,14 @@ game and rename that file to `garden.json`.
    The charge flows on along the threads and weakens at every flower. Charged
    flowers shine and make seeds up to three times as fast. A full charge lasts
    about 90 seconds.
+5. While a tree holds charge, growth slowly spreads from its roots and stays for
+   good. One storm brings roughly half of it. Lily of the valley grows where the
+   light of a nearby flower reaches, and ferns where it is dark. Every flower the
+   tree feeds adds a vine to the trunk, up to three, with blooms in its colour.
+   The growth changes when flowers around the tree change. It never blocks planting.
 
-Storm timing and darkness are set on the Weather node, `charge_duration` on
-`tree.tscn`, and `charge_carried` and `leads_per_tree` on LightWeb.
+Storm timing and darkness are set on the Weather node, `charge_duration` and
+`undergrowth_duration` on `tree.tscn`, and `charge_carried` and `leads_per_tree` on LightWeb.
 
 ### Adjusting the experiment
 

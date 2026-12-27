@@ -215,6 +215,8 @@ func _run() -> void:
 	world.twilight_dew_count = 1
 	world._try_plant(Vector2(966, 150), DEW)
 	_check(world.twilight_dew_count == 1, "an awake tree does not use up more dew")
+	tree._process(60.0)
+	_check(tree.undergrowth.spread == 0.0, "nothing grows around a tree before lightning")
 	weather._strike_left = 0.0
 	weather.advance(0.01)
 	tree._process(2.0)
@@ -225,6 +227,16 @@ func _run() -> void:
 	tree._process(200.0)
 	web.spread_charge()
 	_check(tree.charge == 0.0 and near.charge == 0.0 and linked.charge == 0.0, "charge runs out")
+	const FERN := Undergrowth.Kind.FERN
+	const LILY := Undergrowth.Kind.LILY
+	_check(tree.undergrowth.spread > 0.0, "growth stays after the charge is gone")
+	tree.undergrowth.spread = 1.0
+	var lilies := tree.undergrowth.count(LILY)
+	_check(lilies > 0 and tree.undergrowth.count(FERN) > 0, "lilies grow near flower light and ferns in the dark")
+	_check(tree.undergrowth.vines.size() == 1 and tree.undergrowth.vines[0].is_fed, "each fed flower adds one vine")
+	web.remove_flower(near)
+	web.spread_charge()
+	_check(tree.undergrowth.count(LILY) < lilies and not tree.undergrowth.vines[0].is_fed, "growth responds when a flower is gone")
 	weather.rain = 1.0
 	world.flower_seed_count = 1
 	world.get_node("Fairy").global_position = Vector2(250, 250)

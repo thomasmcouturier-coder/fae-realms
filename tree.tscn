@@ -3,16 +3,32 @@
 [ext_resource type="Script" path="res://tree.gd" id="1_tree"]
 [ext_resource type="Texture2D" path="res://my_assets/tree.png" id="2_tree"]
 
+[ext_resource type="Script" path="res://undergrowth.gd" id="3_undergrowth"]
+[ext_resource type="Texture2D" path="res://placeholder_art/fern.svg" id="4_fern"]
+[ext_resource type="Texture2D" path="res://placeholder_art/lily_of_the_valley.svg" id="5_lily"]
+[ext_resource type="Texture2D" path="res://placeholder_art/vine_leaf.svg" id="6_leaf"]
+[ext_resource type="Texture2D" path="res://placeholder_art/tiny_bloom.svg" id="7_bloom"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tree"]
 size = Vector2(148, 31)
 
 [node name="Tree" type="Node2D"]
 script = ExtResource("1_tree")
 
+[node name="BehindTrunk" type="Node2D" parent="."]
+
 [node name="TreeSprite" type="Sprite2D" parent="."]
 position = Vector2(-4, -107.5)
 scale = Vector2(0.08, 0.08)
 texture = ExtResource("2_tree")
+
+[node name="Undergrowth" type="Node2D" parent="." node_paths=PackedStringArray("_behind")]
+script = ExtResource("3_undergrowth")
+fern_texture = ExtResource("4_fern")
+lily_texture = ExtResource("5_lily")
+leaf_texture = ExtResource("6_leaf")
+bloom_texture = ExtResource("7_bloom")
+_behind = NodePath("../BehindTrunk")
 
 [node name="TreeBody" type="StaticBody2D" parent="."]
 

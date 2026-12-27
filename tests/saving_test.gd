@@ -80,6 +80,7 @@ func _run() -> void:
 	world._pending_rewards.append([ResourcePickup.ResourceType.TWILIGHT_DEW, Vector2(608, 362)])
 	world.get_node("Tree").awaken()
 	world.get_node("Tree").charge = 0.6
+	world.get_node("Tree").undergrowth.spread = 0.5
 	await _plant(world, Vector2(120, 400), TREE)
 	await _plant(world, Vector2(290, 150), RED)
 	world._advance_lifecycles(world.growth_duration * 0.4)
@@ -110,6 +111,14 @@ func _run() -> void:
 	await physics_frame
 	world._advance_lifecycles(world.growth_duration)
 	_check(world._lifecycles.all(func(state) -> bool: return state.is_mature), "young plants continue to grow")
+	world.queue_free()
+	await process_frame
+
+	var older := GardenSave.read(PATH)
+	for entry in older["plants"]:
+		entry.erase("undergrowth")
+	world = _open_world()
+	_check(world.restore_garden(older) and world.get_node("Tree").is_awake, "gardens from before undergrowth still open")
 	world.queue_free()
 	await process_frame
 

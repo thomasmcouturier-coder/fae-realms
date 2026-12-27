@@ -162,6 +162,7 @@ func capture_garden() -> Dictionary:
 		if plant is SanctuaryTree:
 			entry["is_awake"] = plant.is_awake
 			entry["charge"] = plant.charge
+			entry["undergrowth"] = plant.undergrowth.spread
 		for drop in lifecycle.drops:
 			if is_instance_valid(drop) and not drop.is_queued_for_deletion():
 				dropped[drop] = true
@@ -227,6 +228,8 @@ func restore_garden(garden: Dictionary) -> bool:
 		if plant is SanctuaryTree and entry["is_awake"]:
 			plant.awaken()
 			plant.charge = entry["charge"]
+			# Gardens saved before trees had undergrowth do not know this value.
+			plant.undergrowth.spread = entry.get("undergrowth", 0.0)
 		nodes.append(plant)
 	for plant in scene_plants.values():
 		plant.queue_free()
@@ -629,9 +632,9 @@ func _on_storm_started() -> void:
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
 	for node in get_children():
 		if node is SacredPlant and node.is_mature and node.global_position.distance_to(tree.global_position) <= tree.shade_radius:
-			_message.text = "Lightning settles in the tree, and its charge flows to your flowers."
+			_message.text = "Lightning settles in the tree. Its charge flows to your flowers, and something stirs among the roots."
 			return
-	_message.text = "Lightning settles in the tree. Flowers in its shade could share the charge."
+	_message.text = "Lightning settles in the tree. Something stirs among the roots. Flowers in its shade could share the charge."
 
 
 func _on_pond_encircled(_flowers: Array[SacredPlant]) -> void:

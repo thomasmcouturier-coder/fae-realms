@@ -186,7 +186,10 @@ exact rules may still change. The ideas behind them are in the next section.
    - **Waking trees and storms** (built, needs playtesting; added on 2026-12-28
      before water): a mixed triangle gives twilight dew, dew wakes a tree,
      storms charge awake trees, and the charge flows along the threads.
-   - **Water** (next): the awake pond sends water along connected threads.
+   - **Growth around trees** (built, needs playtesting; requested on 2026-12-28):
+     lightning makes ferns, lily of the valley and climbing vines grow.
+   - **Water** (next): the awake pond sends water along connected threads. It could
+     also reach trees and bring another plant or fuller growth to their roots.
 3. **Saving** (built on 2026-12-28, moved before water). The garden saves itself and
    keeps a backup. Threads and patterns are saved too, because they depend on the
    order of planting. Moss, colours and the sky are worked out again.
@@ -212,7 +215,8 @@ answer? A rule that only changes looks is decoration, which is also fine.
 - **Star sigils (changed):** the star looked off because it was stretched to fit
   the triangle. It now lies flat, shines briefly and fades to a few small stars.
 - **Growth from the surroundings (started):** ivy grows near trees and reeds by
-  the water. Other ground plants could follow, such as ferns in deep shade.
+  the water. Around awake trees, ferns take the dark places and lily of the
+  valley the places near flower light. Other ground plants could follow.
   Add one at a time, only where it stays pretty.
 - **Tree circles:** a loop around a tree currently acts like any other sigil.
   Dew now wakes trees, so a loop around an awake tree could do something new,
@@ -419,6 +423,8 @@ and share only artwork and assets with appropriate permission.
       plan which flowers a tree feeds?
 - [ ] Playtest saving and the sky in the pond (built): does the garden come back as
       you left it, can you steer the sky, and do you notice the constellations?
+- [ ] Playtest growth around trees (built): do you notice that lilies gather near
+      flowers, and does a grown tree feel richer without looking crowded?
 - [ ] Add water as the second sense, with an awake pond sending it along
       threads. Add shade feedback only if company and water are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;
