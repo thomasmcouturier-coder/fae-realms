@@ -21,6 +21,8 @@
 [ext_resource type="Texture2D" path="res://placeholder_art/tiny_bloom.svg" id="18_bloom"]
 [ext_resource type="Texture2D" path="res://placeholder_art/ivy.svg" id="19_ivy"]
 [ext_resource type="Texture2D" path="res://placeholder_art/reed.svg" id="20_reed"]
+[ext_resource type="Script" path="res://weather.gd" id="21_weather"]
+[ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="22_dew"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
@@ -162,6 +164,11 @@ position = Vector2(118, 10)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("14_lily")
 
+[node name="Weather" type="Node2D" parent="." node_paths=PackedStringArray("pond")]
+z_index = 5
+script = ExtResource("21_weather")
+pond = NodePath("../Pond")
+
 [node name="Interface" type="CanvasLayer" parent="."]
 
 [node name="PlantingPanel" type="PanelContainer" parent="Interface"]
@@ -217,6 +224,17 @@ icon = ExtResource("9_moonseed")
 expand_icon = true
 theme_override_constants/icon_max_width = 32
 
+[node name="DewButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+visible = false
+custom_minimum_size = Vector2(190, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Dew: 0"
+icon = ExtResource("22_dew")
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+
 [node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
 layout_mode = 2
 text = "Select a plant, then click nearby. Walk over seeds to collect."
@@ -231,3 +249,4 @@ autowrap_mode = 2
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton" to="." method="_on_flower_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton" to="." method="_on_tree_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/MoonbellButton" to="." method="_on_moonbell_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/DewButton" to="." method="_on_dew_button_pressed"]

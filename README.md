@@ -25,8 +25,8 @@ The clearing and inventory currently reset when the game closes.
    would complete a triangle.
 3. A closed triangle becomes a sigil: a star shines briefly on the ground, then
    fades to a few small stars. Light circulates, and the sigil leaves one
-   moonbell seed if all three flowers are red. Other mixes also form a sigil,
-   but leave no seed. Each flower can belong to only one sigil.
+   moonbell seed if all three flowers are red. A triangle of different kinds
+   leaves a drop of twilight dew instead. Each flower can belong to only one sigil.
 4. Two moonbells link up to 240 pixels apart. A closed ring of flowers around
    the pond wakes it. Red flowers make it sunlit, moonbells make it moonlit, and
    a mix makes it twilit. The first ring decides this for good.
@@ -37,6 +37,23 @@ The clearing and inventory currently reset when the game closes.
    reeds grow along the far shore.
 6. Linked flowers respond to their neighbours: they grow slightly taller, lean
    towards each other and borrow a little petal colour from other kinds.
+
+### Waking trees and storms
+
+1. Collect twilight dew, select it in the bar and click a grown tree near the
+   fairy. The tree wakes and small lights appear in its crown.
+2. Storms come on their own. The sky darkens for about 12 seconds first, then
+   rain makes young plants grow twice as fast. Nothing is ever damaged.
+3. Lightning visits only awake trees and charges the one with the least charge.
+4. A charged tree feeds the three closest flowers in its shade (160 pixels).
+   The charge flows on along the threads and weakens at every flower. Charged
+   flowers shine and make seeds up to three times as fast. A full charge lasts
+   about 90 seconds.
+
+Storm timing and darkness are set on the Weather node, `charge_duration` on
+`tree.tscn`, and `charge_carried` and `leads_per_tree` on LightWeb.
+
+### Adjusting the experiment
 
 Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
 distance and triangle settings on the Clearing's LightWeb node. Its

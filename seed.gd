@@ -1,7 +1,7 @@
 class_name ResourcePickup
 extends Area2D
 
-enum ResourceType { FLOWER_SEED, TREE_SAPLING, MOON_SEED }
+enum ResourceType { FLOWER_SEED, TREE_SAPLING, MOON_SEED, TWILIGHT_DEW }
 
 signal fairy_entered_pickup(pickup: ResourcePickup)
 

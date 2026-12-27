@@ -51,6 +51,7 @@ func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> Sa
 
 func _run() -> void:
 	const MOON := ResourcePickup.ResourceType.MOON_SEED
+	const DEW := ResourcePickup.ResourceType.TWILIGHT_DEW
 
 	await _reset()
 	await _grow(Vector2(200, 100))
@@ -119,7 +120,14 @@ func _run() -> void:
 	_check(web.threads.size() == 2 and web.loops.is_empty(), "a line of flowers is not a sigil")
 	var bell := await _grow(Vector2(225, 180), MOON)
 	_check(web.neighbours_of(bell).size() == 3 and web.loops.size() == 1, "different kinds link and form a mixed sigil")
-	_check(world._pending_rewards.is_empty(), "a mixed sigil gives no moonbell seed")
+	_check(world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == DEW, "a mixed sigil leaves one drop of dew")
+	world.get_node("Fairy").global_position = Vector2(100, 400)
+	for count in range(3):
+		await physics_frame
+	var dew := get_nodes_in_group("resource_pickups").filter(func(pickup: Node) -> bool: return pickup.resource_type == DEW)
+	_check(dew.size() == 1, "the dew appears in the grove")
+	dew[0]._on_body_entered(world.get_node("Fairy"))
+	_check(world.twilight_dew_count == 1 and world._dew_button.visible, "collecting dew reveals it")
 	_check(bell.borrowed_amount > 0.0 and web.neighbours_of(bell)[0].borrowed_amount > 0.0, "linked kinds share colour")
 
 	await _reset()
@@ -131,7 +139,7 @@ func _run() -> void:
 	await _grow(Vector2(200, 100))
 	await _grow(Vector2(250, 190), MOON)
 	await _grow(Vector2(300, 110), MOON)
-	_check(web.loops.size() == 1 and world._pending_rewards.is_empty(), "moonbells and a flower share a sigil")
+	_check(web.loops.size() == 1, "moonbells and a flower share a sigil")
 
 	await _reset()
 	await _grow(Vector2(200, 100))
@@ -179,6 +187,50 @@ func _run() -> void:
 	for index in range(mixed_ring.size()):
 		await _grow(mixed_ring[index], MOON if index % 2 == 1 else ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(is_equal_approx(world._pond_life.warmth, 6.0 / 11.0), "every flower in a mixed ring counts, even beside longer threads")
+
+	await _reset()
+	var weather: Weather = world._weather
+	var tree: SanctuaryTree = world.get_node("Tree")
+	var near := await _grow(Vector2(900, 390))
+	var linked := await _grow(Vector2(1010, 460))
+	var alone := await _grow(Vector2(200, 100))
+	weather._start_phase(Weather.Phase.STORM)
+	weather.advance(6.0)
+	_check(not tree._is_filling, "lightning leaves a sleeping tree alone")
+	world.twilight_dew_count = 1
+	world._try_plant(Vector2(966, 150), DEW)
+	_check(not tree.is_awake and world.twilight_dew_count == 1, "a distant tree does not use up dew")
+	world.get_node("Fairy").global_position = Vector2(966, 360)
+	world._try_plant(Vector2(500, 100), DEW)
+	_check(world.twilight_dew_count == 1, "dew on empty ground is not used up")
+	world._try_plant(Vector2(966, 150), DEW)
+	_check(tree.is_awake and world.twilight_dew_count == 0, "dew wakes a tree")
+	world.twilight_dew_count = 1
+	world._try_plant(Vector2(966, 150), DEW)
+	_check(world.twilight_dew_count == 1, "an awake tree does not use up more dew")
+	weather._strike_left = 0.0
+	weather.advance(0.01)
+	tree._process(2.0)
+	web.spread_charge()
+	_check(tree.charge > 0.9 and near.charge > 0.9, "lightning charges the tree and a flower in its shade")
+	_check(linked.charge > 0.5 and linked.charge < near.charge, "charge weakens along threads")
+	_check(alone.charge == 0.0, "charge does not reach an unconnected flower")
+	tree._process(200.0)
+	web.spread_charge()
+	_check(tree.charge == 0.0 and near.charge == 0.0 and linked.charge == 0.0, "charge runs out")
+	weather.rain = 1.0
+	world.flower_seed_count = 1
+	world.get_node("Fairy").global_position = Vector2(250, 250)
+	await physics_frame
+	await physics_frame
+	world._try_plant(Vector2(200, 200), ResourcePickup.ResourceType.FLOWER_SEED)
+	weather.rain = 1.0
+	world._advance_lifecycles(world.growth_duration * 0.55)
+	_check(world._placements[-1].is_mature, "rain helps young plants grow faster")
+	for step in range(3):
+		weather._phase_left = 0.0
+		weather.advance(0.01)
+	_check(weather.phase == Weather.Phase.GATHERING, "another storm gathers after a calm")
 
 	world.queue_free()
 	await process_frame

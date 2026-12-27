@@ -34,6 +34,13 @@ class LightLoop:
 ## Light in a settled grove wakes within this distance of the fairy.
 @export var waking_distance: float = 170.0
 
+## How much charge is left after it passes from one flower to the next.
+@export_range(0.1, 0.95, 0.05) var charge_carried: float = 0.85
+## How many flowers in its shade a charged tree feeds directly.
+@export var leads_per_tree: int = 3
+
+const CHARGE_UPDATE_TIME: float = 0.25
+
 @onready var _hint: Polygon2D = $Hint
 @onready var _ground: GroveGround = $GroveGround
 
@@ -47,11 +54,23 @@ var _growing: Array[SacredPlant] = []
 var _time: float = 0.0
 var _hint_thread: LightThread
 var _mote_texture: GradientTexture2D
+var _charge_colors: Gradient
+var _charge_layer: Node2D
+var _charge_update_left: float = 0.0
+## Each entry holds a path from a tree to a flower and the tree itself.
+var _charge_leads: Array[Array] = []
 
 
 func _ready() -> void:
 	_hint.modulate.a = 0.0
 	_mote_texture = make_mote_texture()
+	# Above the storm's darkness, so that charge glows in the dark.
+	_charge_layer = Node2D.new()
+	_charge_layer.z_index = 6
+	_charge_layer.draw.connect(_draw_charge)
+	add_child(_charge_layer)
+	_charge_colors = Gradient.new()
+	_charge_colors.colors = PackedColorArray([SanctuaryTree.CHARGE_COLOR, SanctuaryTree.CHARGE_COLOR])
 
 
 func expect_flower(flower: SacredPlant) -> void:
@@ -347,12 +366,54 @@ func _growing_flower_completes(thread: LightThread) -> bool:
 	return false
 
 
+## Charge enters at the closest flowers in a tree's shade and flows on along the threads.
+func spread_charge() -> void:
+	_charge_leads.clear()
+	var level: Dictionary = {}
+	var queue: Array[SacredPlant] = []
+	for tree in get_tree().get_nodes_in_group("awake_trees"):
+		if tree.charge <= 0.0:
+			continue
+		var roots: Vector2 = tree.global_position
+		var shaded := _flowers.filter(func(flower: SacredPlant) -> bool:
+			return roots.distance_to(flower.global_position) <= tree.shade_radius and not _crosses_water(roots, flower.global_position))
+		shaded.sort_custom(func(x: SacredPlant, y: SacredPlant) -> bool:
+			return roots.distance_squared_to(x.global_position) < roots.distance_squared_to(y.global_position))
+		for flower in shaded.slice(0, leads_per_tree):
+			_charge_leads.append([_open_path(roots, flower.global_position), tree])
+			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
+			queue.append(flower)
+	while not queue.is_empty():
+		var current: SacredPlant = queue.pop_front()
+		var passed_on: float = level[current] * charge_carried
+		if passed_on < 0.02:
+			continue
+		for next in neighbours_of(current):
+			if passed_on > level.get(next, 0.0) + 0.001:
+				level[next] = passed_on
+				queue.append(next)
+	for flower in _flowers:
+		flower.charge = level.get(flower, 0.0)
+
+
+func _average_charge(flowers: Array[SacredPlant]) -> float:
+	var sum := 0.0
+	for flower in flowers:
+		sum += flower.charge
+	return sum / flowers.size()
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	_charge_update_left -= delta
+	if _charge_update_left <= 0.0:
+		_charge_update_left = CHARGE_UPDATE_TIME
+		spread_charge()
 	for loop in loops:
 		loop.age += delta
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _hint_thread != null else 0.0, delta)
 	queue_redraw()
+	_charge_layer.queue_redraw()
 
 
 func _draw() -> void:
@@ -364,6 +425,20 @@ func _draw() -> void:
 			_draw_breeze(thread.path, thread.colors, false, 0.75, 1.0)
 	for loop in loops:
 		_draw_breeze(loop.path, loop.colors, true, smoothstep(0.0, 2.0, loop.age), _resting_level(loop))
+
+
+func _draw_charge() -> void:
+	for lead in _charge_leads:
+		if is_instance_valid(lead[1]):
+			_draw_breeze(lead[0], _charge_colors, false, lead[1].charge, 1.0, _charge_layer)
+	for thread in threads:
+		var passing := minf(thread.a.charge, thread.b.charge)
+		if passing > 0.02 and not thread.in_loop:
+			_draw_breeze(thread.path, _charge_colors, false, passing, 1.0, _charge_layer)
+	for loop in loops:
+		var passing := _average_charge(loop.flowers)
+		if passing > 0.02:
+			_draw_breeze(loop.path, _charge_colors, true, passing, 1.0, _charge_layer)
 
 
 ## A new pattern shines fully for a moment before it settles.
@@ -430,7 +505,7 @@ func _blend_along(path: Curve2D, flowers: Array[SacredPlant], closed: bool = fal
 
 
 ## Motes spiral around a slowly meandering path, with a few short wisps of wind among them.
-func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float, resting: float) -> void:
+func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float, resting: float, canvas: CanvasItem = self) -> void:
 	var length := path.get_baked_length()
 
 	for index in range(maxi(1, roundi(length / 110.0))):
@@ -447,7 +522,7 @@ func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float,
 			points.append(_breeze_point(path, travelled, length, closed, Vector2(0.0, side)))
 			colors.append(Color(blend.sample(fposmod(travelled, length) / length), 0.2 * strength * _glow_at(points[-1], resting) * sin(PI * along) * _end_fade(travelled, length, closed)))
 		if points.size() > 1:
-			draw_polyline_colors(points, colors, 1.5, true)
+			canvas.draw_polyline_colors(points, colors, 1.5, true)
 
 	for index in range(maxi(6, int(length / 10.0))):
 		var chance := fposmod(index * 0.618034, 1.0)
@@ -461,7 +536,7 @@ func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float,
 		var gust := 0.6 + 0.4 * sin(TAU * 2.0 * travelled / length - _time * 0.9)
 		var alpha := strength * _glow_at(spot, resting) * gust * (0.4 + 0.6 * depth) * _end_fade(travelled, length, closed)
 		var size := (6.0 + 6.0 * other_chance) * (0.7 + 0.3 * depth)
-		draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(blend.sample(fposmod(travelled, length) / length), alpha))
+		canvas.draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(blend.sample(fposmod(travelled, length) / length), alpha))
 
 
 func _breeze_point(path: Curve2D, travelled: float, length: float, closed: bool, offset: Vector2) -> Vector2:

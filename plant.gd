@@ -22,6 +22,9 @@ const PETAL_SHADER: Shader = preload("res://petal_blend.gdshader")
 
 var is_mature: bool = true
 var borrowed_amount: float = 0.0
+## Lightning that reaches this flower from an awake tree, from 0 to 1.
+var charge: float = 0.0
+var _shown_charge: float = 0.0
 var _company_scale: float = 1.0
 var _company_lean: float = 0.0
 var _shown_amount: float = 0.0
@@ -68,4 +71,7 @@ func _process(delta: float) -> void:
 		if node is SanctuaryTree and global_position.distance_to(node.global_position) <= node.shade_radius:
 			shaded = true
 			break
-	_flower.modulate = _normal_color * Color(0.55, 0.75, 1.0) if shaded else _normal_color
+	_shown_charge = move_toward(_shown_charge, charge, delta * 0.5)
+	var shine := 1.0 + _shown_charge * (0.3 + 0.12 * sin(_sway_time * 1.7))
+	var tint := _normal_color * Color(0.55, 0.75, 1.0) if shaded else _normal_color
+	_flower.modulate = Color(tint.r * shine, tint.g * shine, tint.b * shine, tint.a)

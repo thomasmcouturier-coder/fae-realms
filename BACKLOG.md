@@ -183,11 +183,14 @@ exact rules may still change. The ideas behind them are in the next section.
    - **Company** (built, needs playtesting): different kinds link everywhere,
      linked flowers grow, lean and share colour, and the mix of a pond ring
      decides whether the pond is sunlit, moonlit or twilit.
+   - **Waking trees and storms** (built, needs playtesting; added on 2026-12-28
+     before water): a mixed triangle gives twilight dew, dew wakes a tree,
+     storms charge awake trees, and the charge flows along the threads.
    - **Water** (next): the awake pond sends water along connected threads.
 3. **Saving.** Keep what cannot be worked out again: plants with kind, position
    and growth, seeds, inventory, given rewards and the awake pond. Threads, moss
    and plant looks should be recalculated. Move this earlier if losing a garden
-   starts to hurt.
+   starts to hurt. Also keep dew and which trees are awake.
 4. **Shade and longer moonbell reach.** Tall plants cast shade, and shade lets
    moonbells connect farther. This tests the full chain: water, height, shade,
    reach, new loop, water somewhere new.
@@ -204,16 +207,16 @@ answer? A rule that only changes looks is decoration, which is also fine.
   shared colour is noticeable. Keep the current strength.
 - **Changing the pond's mood (decided, not built):** players will be able to
   remove plants, and so change the effect. See "Removing plants" below.
-- **Mixed triangles (decided, not built):** each mix gives its own gift, which can
-  be a special material for magic and buildings. Which gift is still open.
+- **Mixed triangles (built):** every mix leaves twilight dew for now. Later, each
+  mix could give its own special material for magic and buildings.
 - **Star sigils (changed):** the star looked off because it was stretched to fit
   the triangle. It now lies flat, shines briefly and fades to a few small stars.
 - **Growth from the surroundings (started):** ivy grows near trees and reeds by
   the water. Other ground plants could follow, such as ferns in deep shade.
   Add one at a time, only where it stays pretty.
 - **Tree circles:** a loop around a tree currently acts like any other sigil.
-  It could instead wake the tree, which then sends out shade as an awake pond
-  sends out water. This belongs to step 4.
+  Dew now wakes trees, so a loop around an awake tree could do something new,
+  such as letting it hold more charge.
 - **Known gaps:** a sigil's gift can land behind a big tree and be hard to see.
   Planted trees keep flowers at least 86 pixels away, so three red flowers
   cannot enclose one; moonbells can.
@@ -235,14 +238,20 @@ new set of values, not a new rule.
 | Pond | coil | the ring around it | water, mood, reflection |
 | Creatures | visitors | the mood of a grove | charm, special materials |
 
-- **Trees take part:** a tree inside a loop wakes. It gives shade in calm weather
-  and catches lightning in a storm, storing charge for nearby threads. Lightning
-  is a gift and never burns or destroys anything.
-- **Weather:** rain waters every plant for a while, and a storm charges trees.
-  Bad weather is always an opportunity, never damage.
-- **Night sky over the lake:** the awake pond reflects the stars. A grove could
-  add its own constellation, so the sky becomes a record of what was built.
+- **Trees take part (built):** dew wakes a tree, which catches lightning and
+  stores charge for nearby threads. Lightning never burns or destroys anything.
+- **Weather (first version built):** rain helps young plants, and a storm charges
+  trees. Bad weather is always an opportunity, never damage. Storms come on
+  their own at first; calling one could be a later power.
+- **Sky in the pond (direction agreed, not built):** the pond's reflection follows
+  its flowers. Red flowers bring daylight, moonbells a starry night, and mixes
+  the times between, such as dawn or dusk. The existing pond mood already holds
+  this value. Start with the reflection only, not the whole clearing.
+- **Constellations and moon phases (later):** a grove could add its own
+  constellation to the night reflection, so the water remembers what was built.
   Moon phases could change how far moonbells reach.
+- **Walking trees or seeds (idea to reconsider):** a charged seed or sapling could
+  walk to a place that suits it. It must stay charming and never lose resources.
 - **Colour as vibration:** real colours are light waves of different frequency.
   Groves with matching colours could resonate across a distance.
 - **Creatures to collect:** small dragons or animals visit groves that suit them.
@@ -251,12 +260,14 @@ new set of values, not a new rule.
   pleasure of collecting. Avoid timers, luck-based eggs and missed events.
 - **Later:** buildings made from special materials.
 
-Suggested smallest test: one tree that wakes inside a loop, and one gentle storm
-that charges it. Try it before adding a full weather system.
+The first test, one waking tree and one gentle storm, is built. Playtest it before
+adding more kinds of weather.
 
-### Removing plants (proposal)
+### Removing plants (free: decided, not built)
 
-- Digging up a plant is free and returns its seed. The cost is time: the pattern
+- Digging up a plant is free and returns its seed. It could also give a small
+  resource (open). Idea: a plant leaves compost according to how long it lived,
+  so digging up new plants again and again gives nothing. The cost is time: the pattern
   opens, its moss fades and the plant has to grow again. A price would punish
   trying things out.
 - A gift ripens slowly in a finished pattern, so rebuilding the same triangle
@@ -402,12 +413,15 @@ and share only artwork and assets with appropriate permission.
 - [ ] Playtest company (built): do mixed groves look better than single-kind
       ones, is the shared colour noticeable but gentle, and do the three pond
       moods feel different and equally lovely?
+- [ ] Playtest waking trees and storms (built): is it clear that dew is for trees,
+      do storms feel soothing, do they come at a good pace, and is it fun to
+      plan which flowers a tree feeds?
 - [ ] Add water as the second sense, with an awake pond sending it along
       threads. Add shade feedback only if company and water are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;
       trees currently keep a wide uniform distance from everything.
 - [ ] Replace the temporary moonbell, moonbell seed, water lily, goldfish, moss,
-      ivy, reed and tiny bloom in `placeholder_art/` with hand-drawn art.
+      ivy, reed, twilight dew and tiny bloom in `placeholder_art/` with hand-drawn art.
 - [ ] Develop the planting interface into a cohesive, accessible game UI;
       its visual design and wider inventory and menu features remain open.
 - [ ] Try a small planting experiment with one tree sapling and two flower
