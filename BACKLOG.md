@@ -125,8 +125,26 @@ natural interactions. Test the idea against other games and with players.
 - **Patterns create places:** a visible arrangement of connected flowers might
   reveal a crystal structure that fairies could inhabit later. Explore
   forgiving patterns and clear feedback rather than exact hidden layouts.
+- **Organic, combinable spacing:** beautiful planting needs varied spacing and
+  mixed species, not a uniform grid. Interactions should tolerate irregular,
+  natural-looking arrangements.
+- **Growing sigils:** after several plants of one kind are placed, the land
+  might gently highlight where the next one could go. Completing the shape
+  forms a geometric sigil that unlocks something. Explore whether hints show
+  areas instead of exact points, so players can still compose freely.
 - **Autonomous fairies:** additional fairies could eventually gather resources
   according to rules to be designed, while making the world feel alive.
+
+### Candidate core direction (under discussion, not decided)
+
+Plant living patterns that channel magical light, and the land responds.
+Plants within range of each other connect, and lights travel along those
+connections. A closed shape lets light circulate and becomes a sigil; a ring
+around a pond might bring it to life. Responses yield new plants or materials
+with different connection behaviour, enabling new patterns. Recognise shapes
+by their structure, such as a loop or the number of points, with distance
+tolerances, rather than by exact coordinates. Test this with a small
+experiment before committing to it.
 
 ## How novelty might work without generative AI
 
