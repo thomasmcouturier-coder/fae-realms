@@ -105,6 +105,19 @@ natural interactions. Test the idea against other games and with players.
   change; the exact rules and response to obstacles remain to be designed.
   Players travelling between connected places is another possibility, not a
   decided rule.
+- **Electricity-inspired magic:** explore lights and their connections as a
+  playful analogy for electric charge and current. Plants, water and other
+  objects might generate, guide, transform, store or use magical energy.
+  Players could shape the landscape to create useful or surprising interactions
+  and discover achievements or new possibilities. How lights, energy and
+  connections relate is undecided; this need not simulate real electricity.
+- **A responsive lake:** lights might circle a lake, pass across it or travel
+  through it, bringing it to life. Explore different interpretations: the lake
+  might use energy, conduct it, store it, or influence the flow in a way
+  inspired by a coil. These are alternatives to discuss, not established rules.
+- **Magical waves and vibrations:** explore whether rhythm, waves or resonance
+  could change how lights and landscape features interact. Keep any scientific
+  analogy distinct from the fantasy and make changes visible and understandable.
 - **Flower-to-flower connections:** nearby plants could attract lights that
   travel between them without requiring a pond. A nearby pond might respond
   to a connection by filling with life, such as a water plant or goldfish.
@@ -249,6 +262,9 @@ and share only artwork and assets with appropriate permission.
       can follow its endpoints without navigating around intervening objects.
 - [ ] Explore whether travelling lights can create visible connections that
       influence nearby world interactions; investigate player travel separately.
+- [ ] Discuss electricity-inspired light networks, including object roles,
+      possible lake responses, waves and vibrations. Compare small, readable
+      interactions before choosing rules, rewards or a simulation approach.
 - [ ] Explore flower reproduction, over-collection and recovery from local
       disappearance. Test whether care feels calming rather than obligatory.
 - [ ] Prototype one flower reproducing under one observable condition. Test
