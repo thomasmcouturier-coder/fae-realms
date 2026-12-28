@@ -85,6 +85,7 @@ func _run() -> void:
 	await _plant(world, Vector2(290, 150), RED)
 	world._advance_lifecycles(world.growth_duration * 0.4)
 	world.flower_seed_count = 7
+	world._pond_life.moon_phase = 0.3
 	_check(world._pond_life.is_awake and _pond_ring(world) != null, "the garden has an awake pond")
 	_check(scattering.drops.size() == 1 and world._lifecycles[1].drops.size() == 1, "the garden has a loose and a ripe seed")
 	var moss: int = world._web._ground.tuft_count(_pond_ring(world))
@@ -101,6 +102,7 @@ func _run() -> void:
 	_check(GardenSave.write(PATH, world.capture_garden()), "the garden can be written again")
 	_check(JSON.stringify(GardenSave.read(PATH)) == before, "saving and opening changes nothing")
 	_check(world._pond_life.is_awake and is_equal_approx(world._pond_life.warmth, warmth), "the pond wakes with the same sky")
+	_check(is_equal_approx(world._pond_life.moon_phase, 0.3), "the moon phase survives saving")
 	_check(world._web._ground.tuft_count(_pond_ring(world)) == moss, "the same moss covers the ground")
 	world._advance_lifecycles(0.02)
 	_check(world.flower_seed_count == 7 and world._lifecycles[1].drops.size() == 1, "ripe seeds stay on their flowers")
@@ -115,10 +117,12 @@ func _run() -> void:
 	await process_frame
 
 	var older := GardenSave.read(PATH)
+	older.erase("moon_phase")
 	for entry in older["plants"]:
 		entry.erase("undergrowth")
 	world = _open_world()
 	_check(world.restore_garden(older) and world.get_node("Tree").is_awake, "gardens from before undergrowth still open")
+	_check(is_equal_approx(world._pond_life.moon_phase, 0.5), "old gardens start with a full moon")
 	world.queue_free()
 	await process_frame
 

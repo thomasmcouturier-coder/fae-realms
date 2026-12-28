@@ -9,6 +9,8 @@ extends Node2D
 @export var sky_change_speed: float = 0.06
 ## Size of the garden's reflection in the water, measured from its centre.
 @export var mirror_size: Vector2 = Vector2(140, 37)
+## Seconds of play for one complete cycle of moon phases.
+@export_range(30.0, 3600.0, 1.0) var moon_cycle_duration: float = 300.0
 
 const SUN_COLOR := Color(1.0, 0.85, 0.45)
 const MOON_COLOR := Color(0.72, 0.8, 1.0)
@@ -29,6 +31,8 @@ var is_awake: bool = false
 var warmth: float = 0.0
 ## Storm clouds, from 0 to 1. They hide the stars.
 var cloud_cover: float = 0.0
+## 0 is new moon, 0.5 is full moon.
+var moon_phase: float = 0.5
 var _shown_warmth: float = 0.0
 var _awake_amount: float = 0.0
 var _mote_texture: GradientTexture2D
@@ -99,6 +103,7 @@ func _sunniness(index: int, count: int) -> float:
 
 
 func _process(delta: float) -> void:
+	moon_phase = fposmod(moon_phase + delta / moon_cycle_duration, 1.0)
 	if not is_awake:
 		return
 	_time += delta
@@ -163,7 +168,26 @@ func _draw_sun_and_moon() -> void:
 	var sun := smoothstep(0.35, 1.0, _shown_warmth)
 	var moon := smoothstep(0.35, 1.0, 1.0 - _shown_warmth)
 	_draw_disc(Vector2(78, lerpf(-34, -8, sun)), Color(1.0, 0.95, 0.75), SUN_COLOR, clear * smoothstep(0.0, 0.12, sun))
-	_draw_disc(Vector2(-40, lerpf(-44, -14, moon)), Color(0.95, 0.96, 1.0), MOON_COLOR, clear * smoothstep(0.0, 0.12, moon))
+	_draw_moon(Vector2(-40, lerpf(-44, -14, moon)), clear * smoothstep(0.0, 0.12, moon))
+
+
+func _draw_moon(spot: Vector2, strength: float) -> void:
+	var illumination := (1.0 - cos(TAU * moon_phase)) * 0.5
+	if strength <= 0.0 or illumination < 0.001:
+		return
+	_draw_mote(spot, Vector2(74, 46), Color(MOON_COLOR, 0.4 * strength * illumination))
+	draw_set_transform(spot + Vector2(sin(_time * 0.9) * 0.6, 0), 0.0, Vector2(1.0, 0.72))
+	var side := 1.0 if moon_phase <= 0.5 else -1.0
+	var terminator := cos(TAU * moon_phase) * side
+	var points := PackedVector2Array()
+	for index in range(25):
+		var y := -1.0 + 2.0 * index / 24.0
+		points.append(Vector2(side * sqrt(maxf(0.0, 1.0 - y * y)), y) * 8.0)
+	for index in range(24, -1, -1):
+		var y := -1.0 + 2.0 * index / 24.0
+		points.append(Vector2(terminator * sqrt(maxf(0.0, 1.0 - y * y)), y) * 8.0)
+	draw_colored_polygon(points, Color(0.95, 0.96, 1.0, 0.85 * strength))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_disc(spot: Vector2, color: Color, halo: Color, strength: float) -> void:

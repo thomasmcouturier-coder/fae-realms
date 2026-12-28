@@ -174,15 +174,38 @@ func _run() -> void:
 		if tuft.spot.distance_to(Vector2(608, 285)) < 20.0:
 			shore_moss += 1
 	_check(shore_moss > 0 and wet_moss == 0, "moss reaches the shore but not the water")
-	await _grow(Vector2(300, 260))
+	var waterside := await _grow(Vector2(300, 260))
 	var one_red: float = world._pond_life.warmth
 	_check(one_red > 0.0 and one_red < 1.0 / 7.0, "a flower linked to the ring warms the sky a little less than one in it")
-	await _grow(Vector2(100, 60))
-	_check(world._pond_life.warmth == one_red, "an unconnected flower leaves the sky alone")
+	var farther := await _grow(Vector2(200, 200))
+	var isolated := await _grow(Vector2(100, 60))
+	var warmth_with_farther: float = world._pond_life.warmth
+	_check(warmth_with_farther > one_red, "another connected flower influences the sky")
+	web.rain = 0.0
+	web.spread_water()
+	_check(is_equal_approx(waterside.water, web.charge_carried), "water reaches a linked flower and weakens along the thread")
+	_check(is_equal_approx(farther.water, web.charge_carried * web.charge_carried), "water reaches a flower two links away")
+	_check(isolated.water == 0.0, "an unconnected flower stays dry without rain")
+	world._weather.rain = 0.7
+	world._physics_process(0.0)
+	web.spread_water()
+	_check(is_equal_approx(isolated.water, 0.7) and waterside.water > isolated.water, "rain waters isolated flowers without weakening pond water")
+	world._weather.rain = 0.0
+	world._physics_process(0.0)
+	web.spread_water()
+	_check(isolated.water == 0.0 and waterside.water > 0.0, "pond water remains after rain stops")
+	world.get_node("Fairy").global_position = waterside.global_position + Vector2(0, 60)
+	world._try_plant(waterside.global_position, world.REMOVE_PLANT)
+	web.spread_water()
+	_check(web.pond_is_encircled and farther.water == 0.0, "removing a connecting flower cuts off its branch without closing the pond")
+	world._pond_life.moon_phase = 0.25
+	world._pond_life._process(world._pond_life.moon_cycle_duration * 0.25)
+	_check(is_equal_approx(world._pond_life.moon_phase, 0.5), "the reflected moon advances through its phases")
 	world._pond_life.cloud_cover = 1.0
 	_check(world._pond_life.starlight() < 0.5, "storm clouds hide the stars")
 
 	world._on_remove_button_pressed()
+	var ring_flower: SacredPlant = world._placements[1]
 	world.get_node("Fairy").global_position = Vector2(100, 100)
 	world._try_plant(ring[0], world.REMOVE_PLANT)
 	_check(world._pond_life.is_awake, "a distant plant is not removed")
@@ -191,6 +214,9 @@ func _run() -> void:
 	world._try_plant(ring[0], world.REMOVE_PLANT)
 	_check(world.moonbell_seed_count == seeds_before + 1, "removal returns the moonbell seed")
 	_check(not web.pond_is_encircled and not world._pond_life.is_awake, "opening the pond ring puts it to sleep")
+	web.rain = 0.0
+	web.spread_water()
+	_check(ring_flower.water == 0.0, "breaking the pond ring stops its water")
 	var open_garden: Dictionary = world.capture_garden()
 	await _reset()
 	_check(world.restore_garden(open_garden), "an opened ring can be restored")
@@ -241,6 +267,9 @@ func _run() -> void:
 	await physics_frame
 	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(world.flower_seed_count == 0, "planting a young flower consumes its seed")
+	web.rain = 0.6
+	web.spread_water()
+	_check(is_equal_approx(world._placements[-1].water, 0.6), "rain also waters growing flowers")
 	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
 	_check(world.flower_seed_count == 1 and world._placements.is_empty(), "a young flower can be removed for its seed")
 

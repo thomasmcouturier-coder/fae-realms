@@ -52,6 +52,7 @@ var fairy: Node2D
 var threads: Array[LightThread] = []
 var loops: Array[LightLoop] = []
 var pond_is_encircled: bool = false
+var rain: float = 0.0
 var _flowers: Array[SacredPlant] = []
 var _growing: Array[SacredPlant] = []
 var _time: float = 0.0
@@ -451,18 +452,32 @@ func spread_charge() -> void:
 ## Every flower connected to the ring colours the sky: 0 is night, 1 is day.
 ## Flowers in the ring count fully, and others less with every step away from it.
 func pond_warmth() -> float:
-	var level: Dictionary = {}
-	for loop in loops:
-		if not loop.is_sigil:
-			for flower in loop.flowers:
-				level[flower] = 1.0
-	_spread(level)
+	var level := _pond_influence()
 	var sum := 0.0
 	var total := 0.0
 	for flower in level:
 		sum += flower.pond_warmth * level[flower]
 		total += level[flower]
 	return sum / total if total > 0.0 else 0.0
+
+
+func _pond_influence() -> Dictionary:
+	var level: Dictionary = {}
+	for loop in loops:
+		if not loop.is_sigil:
+			for flower in loop.flowers:
+				level[flower] = 1.0
+	_spread(level)
+	return level
+
+
+## Pond water follows connected grown flowers; rain also reaches young and isolated ones.
+func spread_water() -> void:
+	var level := _pond_influence()
+	for flower in _flowers:
+		flower.water = maxf(rain, level.get(flower, 0.0))
+	for flower in _growing:
+		flower.water = rain
 
 
 func _announce_pond_light() -> void:
@@ -497,6 +512,7 @@ func _process(delta: float) -> void:
 	if _charge_update_left <= 0.0:
 		_charge_update_left = CHARGE_UPDATE_TIME
 		spread_charge()
+		spread_water()
 	for loop in loops:
 		loop.age += delta
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _hint_thread != null else 0.0, delta)

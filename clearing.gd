@@ -185,6 +185,7 @@ func capture_garden() -> Dictionary:
 		"tree_saplings": tree_sapling_count,
 		"moonbell_seeds": moonbell_seed_count,
 		"twilight_dew": twilight_dew_count,
+		"moon_phase": _pond_life.moon_phase,
 		"knows_moonbells": _moonbell_button.visible,
 		"knows_dew": _dew_button.visible,
 		"plants": plants,
@@ -237,6 +238,7 @@ func restore_garden(garden: Dictionary) -> bool:
 		plant.queue_free()
 
 	_web.restore(nodes, garden["web"])
+	_pond_life.moon_phase = garden.get("moon_phase", 0.5)
 	if _web.pond_is_encircled:
 		_pond_life.wake(_web.pond_warmth(), true)
 	for lifecycle in _lifecycles:
@@ -284,6 +286,7 @@ func _physics_process(delta: float) -> void:
 	_advance_lifecycles(delta)
 	_give_sigil_rewards()
 	_pond_life.cloud_cover = _weather.cloud_cover()
+	_web.rain = _weather.rain
 	_save_left -= delta
 	if _save_left <= 0.0:
 		_save_garden()

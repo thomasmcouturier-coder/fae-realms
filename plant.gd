@@ -24,16 +24,25 @@ var is_mature: bool = true
 var borrowed_amount: float = 0.0
 ## Lightning that reaches this flower from an awake tree, from 0 to 1.
 var charge: float = 0.0
+## Water from the pond network or rain, from 0 to 1.
+var water: float = 0.0
 var _shown_charge: float = 0.0
+var _shown_water: float = 0.0
 var _company_scale: float = 1.0
 var _company_lean: float = 0.0
 var _shown_amount: float = 0.0
 var _shown_scale: float = 1.0
 var _shown_lean: float = 0.0
 var _petals: ShaderMaterial
+var _droplets: Node2D
+var _full_sprite_scale: Vector2
 
 
 func _ready() -> void:
+	_full_sprite_scale = _flower.scale
+	_droplets = Node2D.new()
+	_droplets.draw.connect(_draw_droplets)
+	_stem.add_child(_droplets)
 	_petals = ShaderMaterial.new()
 	_petals.shader = PETAL_SHADER
 	_petals.set_shader_parameter("petal_color", petal_color)
@@ -62,8 +71,9 @@ func _process(delta: float) -> void:
 	_shown_amount = move_toward(_shown_amount, borrowed_amount, delta * 0.15)
 	_shown_scale = move_toward(_shown_scale, _company_scale, delta * 0.04)
 	_shown_lean = move_toward(_shown_lean, _company_lean, delta * 0.03)
+	_shown_water = move_toward(_shown_water, water, delta * 0.15)
 	_petals.set_shader_parameter("amount", _shown_amount)
-	_stem.scale = Vector2.ONE * _shown_scale
+	_stem.scale = Vector2.ONE * _shown_scale * (1.0 + 0.06 * _shown_water)
 	_stem.rotation = _shown_lean + sin(_sway_time * 1.3) * 0.05
 
 	var shaded := false
@@ -75,3 +85,23 @@ func _process(delta: float) -> void:
 	var shine := 1.0 + _shown_charge * (0.3 + 0.12 * sin(_sway_time * 1.7))
 	var tint := _normal_color * Color(0.55, 0.75, 1.0) if shaded else _normal_color
 	_flower.modulate = Color(tint.r * shine, tint.g * shine, tint.b * shine, tint.a)
+	_droplets.queue_redraw()
+
+
+func _draw_droplets() -> void:
+	if _shown_water <= 0.01:
+		return
+	var growth := _flower.scale.x / _full_sprite_scale.x
+	for offset in [Vector2(-7, 8), Vector2(8, 12)]:
+		var center: Vector2 = _flower.position + offset * growth
+		var size := 2.8 * growth
+		var shape := PackedVector2Array([
+			center + Vector2(0, -size * 1.4),
+			center + Vector2(size * 0.8, 0),
+			center + Vector2(size * 0.7, size * 0.7),
+			center + Vector2(0, size),
+			center + Vector2(-size * 0.7, size * 0.7),
+			center + Vector2(-size * 0.8, 0),
+		])
+		_droplets.draw_colored_polygon(shape, Color(0.67, 0.88, 0.95, 0.85 * _shown_water))
+		_droplets.draw_circle(center + Vector2(-size * 0.25, 0), size * 0.2, Color(1, 1, 1, _shown_water))

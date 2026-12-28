@@ -188,8 +188,11 @@ exact rules may still change. The ideas behind them are in the next section.
      storms charge awake trees, and the charge flows along the threads.
    - **Growth around trees** (built, needs playtesting; requested on 2026-12-28):
      lightning makes ferns, lily of the valley and climbing vines grow.
-   - **Water** (future experiment): the awake pond could send water along connected
-     threads. It could also reach trees and bring fuller growth to their roots.
+   - **Water** (built, needs playtesting): an awake pond sends water along
+     connected flower threads, weakening with distance. Rain also waters
+     flowers. Their droplets and slightly fuller shape fade as they dry.
+     Water has no further gameplay effect yet.
+   - **Water ideas:** water could reach trees and bring fuller root growth.
      Explore guiding water to form new ponds or other bodies of water under
      suitable conditions, with rain possibly contributing. Exact rules are open.
 3. **Saving** (built on 2026-12-28, moved before water). The garden saves itself and
@@ -259,7 +262,9 @@ new set of values, not a new rule.
 - **Constellations (built, needs playtesting):** every grown flower is a star and
   every finished pattern a constellation, so the water is a map of the garden.
   Later, recognised shapes could mean something.
-- **Moon phases (later):** they could change how far moonbells reach.
+- **Moon phases (visual experiment built):** the reflected moon changes phases
+  over five minutes of play, and its phase is saved. Later, phases could change
+  how far moonbells reach.
 - **Walking trees or seeds (idea to reconsider):** a charged seed or sapling could
   walk to a place that suits it. It must stay charming and never lose resources.
 - **Colour as vibration:** real colours are light waves of different frequency.
@@ -430,6 +435,8 @@ and share only artwork and assets with appropriate permission.
       flowers, and does a grown tree feel richer without looking crowded?
 - [ ] Playtest free plant removal and the softer pond reflection: is removing
       deliberate and intuitive, and can you see the fish, lilies and sky?
+- [ ] Playtest water and moon phases (built): can you see which flowers are
+      watered, does the garden stay calm, and are the moon's phases visible?
 - [ ] Add water as the second sense, with an awake pond sending it along
       threads. Add shade feedback only if company and water are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;

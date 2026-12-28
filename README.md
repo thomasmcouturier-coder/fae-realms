@@ -55,6 +55,8 @@ game and rename that file to `garden.json`.
    can still change the sky. At night each grown flower is a star, placed as on
    a small map of the garden, and finished patterns draw constellations. The
    reflection blends with the water so fish and lilies remain visible.
+   The reflected moon slowly changes phases over five minutes of play; its phase
+   is saved and has no gameplay effect yet.
 5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
    the fairy, and each flower then holds one ripe seed; walk up to collect it.
    Moss spreads over the ground, up to the shore inside a pond ring, and the
@@ -62,6 +64,10 @@ game and rename that file to `garden.json`.
    reeds grow along the far shore.
 6. Linked flowers respond to their neighbours: they grow slightly taller, lean
    towards each other and borrow a little petal colour from other kinds.
+7. An awake pond sends water along its flower threads, weakening with each link.
+   Watered flowers gradually become a little fuller and show droplets. Rain also
+   waters flowers, including young and unconnected ones. When the source goes
+   away the flowers gradually dry; water does not create new ponds yet.
 
 ### Waking trees and storms
 
