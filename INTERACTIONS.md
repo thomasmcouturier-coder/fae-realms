@@ -1,0 +1,85 @@
+# Garden interactions
+
+This is a working reference for the current prototype, not a promise that every
+object must affect every other object. Each row describes a directional
+interaction: a source or condition, a recipient, and what happens. A response
+can require more than one condition. Ideas and unknowns are marked separately.
+
+When adding an object or effect, check what it offers, what it responds to,
+whether the result can be seen, what happens when conditions change, and whether
+its state needs saving and tests. Record an intentional lack of interaction too.
+
+## What exists
+
+| Source or condition | Recipient | Current response |
+|---|---|---|
+| Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
+| Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
+| Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. |
+| Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
+| Mature flower or tree | Matching seed or sapling | Produces ordinary drops over time. A non-settled plant can have up to three uncollected drops. |
+| Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A separate woodland seed can coexist. |
+| Mature tree | Nearby flower | Casts shade, giving it a cooler tint. A tree does not need to be awake to cast shade. |
+| Eligible mature flowers within reach | Each other | Create threads of light, subject to distance and obstacles. Linked flowers lean and become slightly taller; different kinds borrow petal colour. |
+| Water and tree shade together | Mature red flower or moonbell | A woodland seed gradually develops. Losing either condition pauses its progress. Only one such seed can be ripe on a flower at a time. |
+| Tree energy, with water and shade | Mature red flower or moonbell | Speeds woodland seed development, up to three times the uncharged rate. Ordinary seed timing does not change. |
+| Water or tree energy | Mature woodland flower | Water makes it fuller and adds droplets; energy adds a glow. It makes ordinary woodland seeds, but does not grow the extra woodland discovery seed. |
+| Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
+| Three linked flowers of different kinds in a new sigil | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
+| Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
+| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. |
+| Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
+| Charge held by a tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
+| Flower ring surrounding the pond | Pond | Wakes it. The reflected sky follows the mix of flowers connected to the ring, with influence weakening along links. Fish and lilies appear. |
+| Awake pond | Ring flowers and their linked network | Sends moisture along threads, weakening with distance through the network. Rain also waters flowers. This is not a visible stream and does not create new water bodies. |
+| Weather and the passage of time | Pond reflection | Clouds hide some starlight. The moon changes phase; the phase currently has no gameplay effect. |
+
+### Flower differences
+
+| Flower | Light-thread reach to its own kind | Pond-sky contribution | Own ordinary drop |
+|---|---|---|---|
+| Red flower | 140 pixels | Daylight | Red flower seed |
+| Moonbell | 240 pixels | Night | Moonbell seed |
+| Woodland flower | 140 pixels | Between day and night | Woodland seed |
+
+For different kinds, the shorter reach applies. Links cannot cross the pond or
+existing non-shared threads, or pass through another flower.
+
+## Patterns and changes
+
+- When a flower matures, it tries to link to existing flowers and can complete
+  a sigil or a pond ring. Planting order can affect the resulting web.
+- A new flower can connect to an existing pond ring's network and contribute to
+  its sky and moisture, but it does not automatically become a ring member.
+  Nearby flowers can be included when a ring is first discovered.
+- A flower can belong to at most one sigil. Existing sigils do not automatically
+  replace a member when another flower is planted.
+- Removing a member removes the affected patterns; the pond ring is searched
+  for again if needed. Re-forming patterns and their rewards need care in any
+  future adaptive design.
+- Saved gardens retain plants, inventory, progress, discoveries, threads and
+  patterns, among other state. Weather starts calm on a new visit; water and
+  flower energy are worked out again from the garden.
+
+## Playtest observations and open questions
+
+- **Colour visibility:** a player reports that red neighbours do not visibly
+  change woodland flowers. In a magnified visual check, directly applying one
+  red neighbour changed the petals from pale green to a muted beige; some leaves
+  changed too. This check did not test actual links or normal game scale. Check
+  mature, linked flowers in the garden before deciding how to improve clarity.
+- **Adaptive patterns:** explore locally including a flower in a pond ring,
+  without reorganising the whole garden or repeating a reward. For triangles,
+  first decide what should happen when a new flower is nearby: adding a fourth
+  vertex would no longer make it a triangle.
+- **Energy afterglow:** collecting residual tree energy as a resource is an idea,
+  not implemented. Decide how it relates to charge already flowing to flowers,
+  and whether collecting it has a trade-off.
+- **Circuits and music:** consider charge flow, thresholds, storage and gentle
+  pulses as inspirations. Sound and music are not implemented. Keep any future
+  musical system bounded and pleasant even in a dense garden.
+
+Sources: [plant behaviour](plant.gd), [flower links and patterns](light_web.gd),
+[growth, collection and saving](clearing.gd), [trees](tree.gd),
+[undergrowth](undergrowth.gd), [weather](weather.gd) and
+[pond reflection](pond_life.gd).

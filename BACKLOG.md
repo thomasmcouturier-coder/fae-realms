@@ -175,6 +175,10 @@ breeze of motes. Overall, magic should feel soothing and aesthetic.
   and water are hard to notice. The player expected visible water or a new pond;
   magical moisture currently creates neither. An Observe mode and clearer plant
   cues have been added for playtesting. Keep the magic calm, not laser-like.
+- **Woodland colours:** a player cannot noticeably see woodland flowers borrow
+  red from nearby red flowers. A magnified visual check with an assigned red
+  neighbour showed a muted beige shift and some leaf tinting, but did not check
+  real links or game scale. Check those before improving the response.
 - **Woodland discovery experiment (built; playtest):** a watered red flower or
   moonbell in tree shade gradually offers a woodland seed alongside ordinary
   seeds; lightning speeds it up and lost conditions pause progress. The seed
@@ -192,9 +196,17 @@ breeze of motes. Overall, magic should feel soothing and aesthetic.
   discuss and extend the game, rather than committing to every solution in advance.
 - **Future care:** revisit architecture, documentation and refactoring soon,
   keeping code approachable and extensible without redesigning everything early.
+- **Adaptive patterns:** explore locally including new flowers in pond rings
+  and ways triangles could respond, without rewiring the whole garden or
+  repeatedly awarding a discovery gift.
+- **Energy and circuits:** explore collecting tree afterglow as a resource and
+  drawing inspiration from signal flow, thresholds, storage and simple
+  computing. How collection relates to energy already feeding the garden is
+  undecided; genuine quantum physics is not a requirement.
 - **Sound and creatures:** explore ambient rain, birds, purring cats and wild
   felines. The environment could influence music made from composed pieces or
-  rules; generative AI is not required.
+  rules; generative AI is not required. Keep generated music simple and prevent
+  dense gardens from producing too many simultaneous notes.
 - **Further ideas:** a reviewable player-submitted field guide for remarkable
   creations; tree reflections; streams, lakes and waterfalls; an unlockable
   neighbouring area; gems from the landscape; responsive plant artwork; pine

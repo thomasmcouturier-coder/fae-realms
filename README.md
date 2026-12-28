@@ -2,6 +2,9 @@
 
 ## Clearing prototype
 
+For a working catalogue of objects, effects and open interaction questions,
+see [Garden interactions](INTERACTIONS.md).
+
 Move the fairy with the arrow keys and walk over flower seeds or a sapling to
 collect them. Click Flower or Tree in the planting bar, then click the ground
 near the fairy. The bar shows the available resources and explains when a spot
