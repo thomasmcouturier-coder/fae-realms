@@ -3,6 +3,7 @@ extends Node2D
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
+const REMOVE_PLANT: int = -1
 const SAVE_PATH: String = "user://garden.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
 const SAVE_INTERVAL: float = 5.0
@@ -81,6 +82,7 @@ func _ready() -> void:
 	_web.thread_formed.connect(_on_thread_formed)
 	_web.sigil_formed.connect(_on_sigil_formed)
 	_web.pond_encircled.connect(_on_pond_encircled)
+	_web.pond_ring_removed.connect(_pond_life.sleep)
 	_web.pond_light_changed.connect(_on_pond_light_changed)
 	_pond_life.web = _web
 	_pond_life.mirrored_area = planting_bounds
@@ -317,6 +319,9 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	if not is_instance_valid(fairy) or not is_instance_valid(pond):
 		_report_error("Assign the Fairy and Pond in the Clearing Inspector.")
 		return
+	if resource_type == REMOVE_PLANT:
+		_try_remove_plant(target_position)
+		return
 	if resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW:
 		_try_wake_tree(target_position)
 		return
@@ -409,6 +414,50 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 		_message.text = "Tree planted. It will grow and drop saplings."
 	_placements.append(planted)
 	_register_plant(planted, resource_type, true)
+	_update_inventory_display()
+
+
+func _try_remove_plant(target_position: Vector2) -> void:
+	var chosen: PlantLifecycle
+	for lifecycle in _lifecycles:
+		var plant := lifecycle.plant
+		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
+			continue
+		var hit := plant.global_position.distance_to(target_position) <= plant_radius * 2.0
+		if plant is SanctuaryTree:
+			var sprite := plant.get_node("TreeSprite") as Sprite2D
+			hit = sprite.get_rect().has_point(sprite.to_local(target_position))
+		if not hit:
+			continue
+		if chosen == null:
+			chosen = lifecycle
+		elif plant is SacredPlant and chosen.plant is SanctuaryTree:
+			chosen = lifecycle
+		elif (plant is SacredPlant) == (chosen.plant is SacredPlant) and plant.global_position.y > chosen.plant.global_position.y:
+			chosen = lifecycle
+	if chosen == null:
+		_message.text = "Select Remove, then click a flower or tree."
+		return
+	var plant := chosen.plant
+	if fairy.global_position.distance_to(plant.global_position) > planting_reach:
+		_message.text = "Move closer to the plant's roots to remove it."
+		return
+	# Ripe seeds would otherwise disappear with their parent plant.
+	for drop in chosen.drops:
+		if is_instance_valid(drop) and not drop.is_queued_for_deletion() and plant.is_ancestor_of(drop):
+			_add_to_inventory(drop.resource_type)
+			drop.remove_from_group("resource_pickups")
+			drop.queue_free()
+	_add_to_inventory(chosen.resource_type)
+	_lifecycles.erase(chosen)
+	_placements.erase(plant)
+	var pond_was_awake := _pond_life.is_awake
+	# Removing it from the tree updates the light web before a save can run.
+	remove_child(plant)
+	plant.queue_free()
+	_message.text = "The plant is removed and its seed is returned."
+	if pond_was_awake and not _pond_life.is_awake:
+		_message.text = "The seed returns to you. The pond rests as its ring opens."
 	_update_inventory_display()
 
 
@@ -743,6 +792,12 @@ func _on_moonbell_button_pressed() -> void:
 func _on_dew_button_pressed() -> void:
 	_selected_resource = ResourcePickup.ResourceType.TWILIGHT_DEW
 	_message.text = "Twilight dew selected. Click a grown tree near the fairy to wake it."
+	_update_inventory_display()
+
+
+func _on_remove_button_pressed() -> void:
+	_selected_resource = REMOVE_PLANT
+	_message.text = "Remove selected. Click a nearby plant to return its seed."
 	_update_inventory_display()
 
 

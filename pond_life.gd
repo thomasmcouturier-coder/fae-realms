@@ -35,6 +35,8 @@ var _mote_texture: GradientTexture2D
 var _sky: ShaderMaterial
 var _time: float = 0.0
 var _lily_positions: Array[Vector2] = []
+var _lily_scales: Array[Vector2] = []
+var _wake_tween: Tween
 
 
 func _ready() -> void:
@@ -42,6 +44,7 @@ func _ready() -> void:
 	_mote_texture = LightWeb.make_mote_texture()
 	for lily in _lilies:
 		_lily_positions.append(lily.position)
+		_lily_scales.append(lily.scale)
 	if pond_sprite != null:
 		_sky = ShaderMaterial.new()
 		_sky.shader = SKY_SHADER
@@ -69,12 +72,25 @@ func wake(ring_warmth: float, instantly: bool = false) -> void:
 		_awake_amount = 1.0
 		_time = 60.0
 		return
-	var tween := create_tween().set_parallel()
+	_wake_tween = create_tween().set_parallel()
 	for index in range(_lilies.size()):
 		var lily := _lilies[index] as Sprite2D
-		var full_scale := lily.scale
 		lily.scale = Vector2.ZERO
-		tween.tween_property(lily, "scale", full_scale, 1.2).set_delay(0.6 + index * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_wake_tween.tween_property(lily, "scale", _lily_scales[index], 1.2).set_delay(0.6 + index * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func sleep() -> void:
+	if not is_awake:
+		return
+	is_awake = false
+	if _wake_tween != null and _wake_tween.is_valid():
+		_wake_tween.kill()
+	for index in range(_lilies.size()):
+		_lilies[index].scale = _lily_scales[index]
+	_awake_amount = 0.0
+	_time = 0.0
+	_update_sky()
+	visible = false
 
 
 ## Spreads sunny and moonlit details in the same proportion as the light in the sky.
@@ -143,7 +159,7 @@ func _draw() -> void:
 
 ## The sun rises from the far shore as the sky warms, while the moon sinks towards it.
 func _draw_sun_and_moon() -> void:
-	var clear := _awake_amount * (1.0 - 0.8 * cloud_cover)
+	var clear := 0.7 * _awake_amount * (1.0 - 0.8 * cloud_cover)
 	var sun := smoothstep(0.35, 1.0, _shown_warmth)
 	var moon := smoothstep(0.35, 1.0, 1.0 - _shown_warmth)
 	_draw_disc(Vector2(78, lerpf(-34, -8, sun)), Color(1.0, 0.95, 0.75), SUN_COLOR, clear * smoothstep(0.0, 0.12, sun))
@@ -161,7 +177,7 @@ func _draw_disc(spot: Vector2, color: Color, halo: Color, strength: float) -> vo
 
 ## Every grown flower is a star, and finished patterns join their stars into constellations.
 func _draw_constellations() -> void:
-	var light := starlight() * _awake_amount
+	var light := 0.65 * starlight() * _awake_amount
 	if web == null or light <= 0.01:
 		return
 	for loop in web.loops:

@@ -235,6 +235,13 @@ icon = ExtResource("22_dew")
 expand_icon = true
 theme_override_constants/icon_max_width = 32
 
+[node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+custom_minimum_size = Vector2(130, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Remove"
+
 [node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
 layout_mode = 2
 text = "Select a plant, then click nearby. Walk over seeds to collect."
@@ -273,3 +280,4 @@ dialog_autowrap = true
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton" to="." method="_on_tree_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/MoonbellButton" to="." method="_on_moonbell_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/DewButton" to="." method="_on_dew_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/RemoveButton" to="." method="_on_remove_button_pressed"]

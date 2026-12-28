@@ -188,8 +188,10 @@ exact rules may still change. The ideas behind them are in the next section.
      storms charge awake trees, and the charge flows along the threads.
    - **Growth around trees** (built, needs playtesting; requested on 2026-12-28):
      lightning makes ferns, lily of the valley and climbing vines grow.
-   - **Water** (next): the awake pond sends water along connected threads. It could
-     also reach trees and bring another plant or fuller growth to their roots.
+   - **Water** (future experiment): the awake pond could send water along connected
+     threads. It could also reach trees and bring fuller growth to their roots.
+     Explore guiding water to form new ponds or other bodies of water under
+     suitable conditions, with rain possibly contributing. Exact rules are open.
 3. **Saving** (built on 2026-12-28, moved before water). The garden saves itself and
    keeps a backup. Threads and patterns are saved too, because they depend on the
    order of planting. Moss, colours and the sky are worked out again.
@@ -208,8 +210,8 @@ answer? A rule that only changes looks is decoration, which is also fine.
   the shorter of their two reaches. Every mix should be lovely, never wrong.
 - **Playtest result:** mixed groves look prettier than single-kind ones, and the
   shared colour is noticeable. Keep the current strength.
-- **Changing the pond's mood (decided, not built):** players will be able to
-  remove plants, and so change the effect. See "Removing plants" below.
+- **Changing the pond's mood (built, needs playtesting):** remove plants or add
+  linked flowers to change the effect. See "Removing plants" below.
 - **Mixed triangles (built):** every mix leaves twilight dew for now. Later, each
   mix could give its own special material for magic and buildings.
 - **Star sigils (changed):** the star looked off because it was stretched to fit
@@ -217,6 +219,9 @@ answer? A rule that only changes looks is decoration, which is also fine.
 - **Growth from the surroundings (started):** ivy grows near trees and reeds by
   the water. Around awake trees, ferns take the dark places and lily of the
   valley the places near flower light. Other ground plants could follow.
+- **Pine trees (idea):** pine trees could make the soil around them more acidic.
+  Explore how that influence combines with water, shade and other plants; avoid
+  making it a penalty or adding a separate bespoke rule for every species.
   Add one at a time, only where it stays pretty.
 - **Tree circles:** a loop around a tree currently acts like any other sigil.
   Dew now wakes trees, so a loop around an awake tree could do something new,
@@ -268,17 +273,15 @@ new set of values, not a new rule.
 The first test, one waking tree and one gentle storm, is built. Playtest it before
 adding more kinds of weather.
 
-### Removing plants (free: decided, not built)
+### Removing plants (free: built, needs playtesting)
 
-- Digging up a plant is free and returns its seed. It could also give a small
-  resource (open). Idea: a plant leaves compost according to how long it lived,
-  so digging up new plants again and again gives nothing. The cost is time: the pattern
-  opens, its moss fades and the plant has to grow again. A price would punish
-  trying things out.
-- A gift ripens slowly in a finished pattern, so rebuilding the same triangle
-  again and again is not the fastest way to get gifts.
-- Opening the pond ring lets the pond fall asleep. A new ring sets a new mood.
-- Keep digging separate from harvesting, so nobody removes a plant by accident.
+- The separate Remove button returns the seed or sapling for free. A ripe seed
+  is collected, and loose seeds stay on the ground. Removing an awake tree also
+  removes its charge and growth. A broken pattern and its moss disappear.
+- Opening the last pond ring lets the pond rest; a new ring wakes it again.
+- **Open:** compost as an additional resource, and a slower pattern gift.
+  Rebuilding a triangle currently creates its gift again, so this may be too
+  easy to repeat. Explore a gentle solution without punishing rearrangement.
 
 ### Ideas behind responsive plants and groves
 
@@ -425,6 +428,8 @@ and share only artwork and assets with appropriate permission.
       you left it, can you steer the sky, and do you notice the constellations?
 - [ ] Playtest growth around trees (built): do you notice that lilies gather near
       flowers, and does a grown tree feel richer without looking crowded?
+- [ ] Playtest free plant removal and the softer pond reflection: is removing
+      deliberate and intuitive, and can you see the fish, lilies and sky?
 - [ ] Add water as the second sense, with an awake pond sending it along
       threads. Add shade feedback only if company and water are fun and readable.
 - [ ] Allow more natural tree spacing so crowns can overlap into forest scenes;

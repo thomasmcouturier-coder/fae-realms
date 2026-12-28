@@ -47,5 +47,5 @@ void fragment() {
 	float star = step(0.62, random_pair(cell + 31.0).x) * smoothstep(1.1, 0.2, gap) * twinkle;
 	sky += vec3(0.8, 0.86, 1.0) * star * starlight * 0.55;
 
-	COLOR = vec4(mix(art.rgb, sky, awake), art.a) * tint;
+	COLOR = vec4(mix(art.rgb, sky, awake * 0.55), art.a) * tint;
 }

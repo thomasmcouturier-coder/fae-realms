@@ -15,6 +15,16 @@ A tree waits to finish growing if the fairy is standing inside its trunk area.
 
 Trees tint nearby flowers blue to demonstrate shade.
 
+### Removing plants
+
+Select **Remove**, move close to a plant and click it. Removal is free and
+returns its seed or sapling, even while the plant is still growing. A ripe seed
+on the plant is collected too; loose seeds remain where they fell. Removing an
+awake tree also removes its charge and root growth.
+
+Removing a flower opens any patterns that used it. Their moss disappears, and
+the pond rests if it no longer has a ring. Close a ring again to wake it.
+
 ### Saving
 
 The garden saves itself every 5 seconds and when the game window closes, and opens
@@ -43,7 +53,8 @@ game and rename that file to `garden.json`.
    night, red flowers a bright day, and mixes the times between. Every flower
    linked to the ring counts, less with each step away from it, so planting more
    can still change the sky. At night each grown flower is a star, placed as on
-   a small map of the garden, and finished patterns draw constellations.
+   a small map of the garden, and finished patterns draw constellations. The
+   reflection blends with the water so fish and lilies remain visible.
 5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
    the fairy, and each flower then holds one ripe seed; walk up to collect it.
    Moss spreads over the ground, up to the shore inside a pond ring, and the

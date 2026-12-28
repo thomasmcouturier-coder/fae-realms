@@ -6,6 +6,7 @@ extends Node2D
 signal thread_formed(flower: SacredPlant)
 signal sigil_formed(flowers: Array[SacredPlant], center: Vector2)
 signal pond_encircled(flowers: Array[SacredPlant])
+signal pond_ring_removed
 ## Emitted when flowers change while a ring surrounds the pond.
 signal pond_light_changed(warmth: float)
 
@@ -107,6 +108,7 @@ func add_flower(flower: SacredPlant) -> void:
 
 
 func remove_flower(flower: SacredPlant) -> void:
+	var had_pond_ring := pond_is_encircled
 	_growing.erase(flower)
 	_flowers.erase(flower)
 	threads = threads.filter(func(thread: LightThread) -> bool: return thread.a != flower and thread.b != flower)
@@ -118,6 +120,14 @@ func remove_flower(flower: SacredPlant) -> void:
 		thread.in_loop = false
 	for loop in loops:
 		_mark_loop_threads(loop)
+	pond_is_encircled = loops.any(func(loop: LightLoop) -> bool: return not loop.is_sigil)
+	if had_pond_ring and not pond_is_encircled:
+		for remaining in _flowers:
+			_look_for_pond_ring(remaining)
+			if pond_is_encircled:
+				break
+		if not pond_is_encircled:
+			pond_ring_removed.emit()
 	_update_company()
 	_update_hint()
 	_announce_pond_light()
@@ -196,8 +206,9 @@ func hint_is_active() -> bool:
 
 
 func _watch_removal(flower: SacredPlant) -> void:
-	if not flower.tree_exiting.is_connected(remove_flower):
-		flower.tree_exiting.connect(remove_flower.bind(flower))
+	var callback := remove_flower.bind(flower)
+	if not flower.tree_exiting.is_connected(callback):
+		flower.tree_exiting.connect(callback)
 
 
 func _can_link(flower: SacredPlant, other: SacredPlant) -> bool:

@@ -182,6 +182,79 @@ func _run() -> void:
 	world._pond_life.cloud_cover = 1.0
 	_check(world._pond_life.starlight() < 0.5, "storm clouds hide the stars")
 
+	world._on_remove_button_pressed()
+	world.get_node("Fairy").global_position = Vector2(100, 100)
+	world._try_plant(ring[0], world.REMOVE_PLANT)
+	_check(world._pond_life.is_awake, "a distant plant is not removed")
+	world.get_node("Fairy").global_position = ring[0] + Vector2(0, 100)
+	var seeds_before: int = world.moonbell_seed_count
+	world._try_plant(ring[0], world.REMOVE_PLANT)
+	_check(world.moonbell_seed_count == seeds_before + 1, "removal returns the moonbell seed")
+	_check(not web.pond_is_encircled and not world._pond_life.is_awake, "opening the pond ring puts it to sleep")
+	var open_garden: Dictionary = world.capture_garden()
+	await _reset()
+	_check(world.restore_garden(open_garden), "an opened ring can be restored")
+	_check(not world._pond_life.is_awake and not web.pond_is_encircled, "the pond stays asleep after restoring")
+	await physics_frame
+	await _grow(ring[0], MOON)
+	_check(world._pond_life.is_awake and web.pond_is_encircled, "closing the ring wakes the pond again")
+	world._pond_life.sleep()
+	world._pond_life.wake(0.0)
+	await create_timer(3.7).timeout
+	for index in range(world._pond_life._lilies.size()):
+		_check(world._pond_life._lilies[index].scale.is_equal_approx(world._pond_life._lily_scales[index]), "lilies finish growing after a quick sleep and wake")
+
+	await _reset()
+	var removed := await _grow(Vector2(200, 100))
+	await _grow(Vector2(300, 120))
+	await _grow(Vector2(240, 180))
+	var state = world._lifecycles.filter(func(item) -> bool: return item.plant == removed)[0]
+	state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(state.drops.size() == 1 and removed.is_ancestor_of(state.drops[0]), "a ripe seed is ready before removal")
+	world.get_node("Fairy").global_position = removed.global_position + Vector2(0, 60)
+	var flowers_before: int = world.flower_seed_count
+	world._try_plant(removed.global_position, world.REMOVE_PLANT)
+	_check(world.flower_seed_count == flowers_before + 2, "removal returns both plant and ripe seed")
+	_check(web.loops.is_empty() and web.threads.size() == 1, "removal opens the sigil and removes its threads")
+	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
+	_check(world.flower_seed_count == flowers_before + 2, "removing the same spot twice cannot duplicate seeds")
+
+	await _reset()
+	var scattering := await _grow(Vector2(200, 100))
+	var scattering_state = world._lifecycles.filter(func(item) -> bool: return item.plant == scattering)[0]
+	scattering_state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(scattering_state.drops.size() == 1, "an unsettled flower has a loose seed")
+	world.get_node("Fairy").global_position = scattering.global_position + Vector2(0, 60)
+	world._try_plant(scattering.global_position, world.REMOVE_PLANT)
+	var loose_garden: Dictionary = world.capture_garden()
+	_check(loose_garden["pickups"].any(func(item: Dictionary) -> bool: return item["plant"] == -1), "a loose seed remains after its plant is removed")
+	await _reset()
+	_check(world.restore_garden(loose_garden), "a loose seed from a removed plant can be restored")
+	await process_frame
+	_check(world.capture_garden()["pickups"].any(func(item: Dictionary) -> bool: return item["plant"] == -1), "the loose seed survives reopening")
+
+	await _reset()
+	world.flower_seed_count = 1
+	world.get_node("Fairy").global_position = Vector2(200, 160)
+	await physics_frame
+	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 0, "planting a young flower consumes its seed")
+	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
+	_check(world.flower_seed_count == 1 and world._placements.is_empty(), "a young flower can be removed for its seed")
+
+	await _reset()
+	var original_tree: SanctuaryTree = world.get_node("Tree")
+	world.get_node("Fairy").global_position = original_tree.global_position + Vector2(0, 100)
+	world._try_plant(original_tree.global_position, world.REMOVE_PLANT)
+	_check(world.tree_sapling_count == 1, "the original tree returns a sapling")
+	var no_tree: Dictionary = world.capture_garden()
+	await _reset()
+	_check(world.restore_garden(no_tree), "a garden without its original tree can be restored")
+	await process_frame
+	_check(world.get_node_or_null("Tree") == null, "the original tree does not return on reload")
+
 	await _reset()
 	for spot in ring.slice(0, 5):
 		await _grow(spot, MOON)
