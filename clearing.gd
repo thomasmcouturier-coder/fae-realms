@@ -5,6 +5,7 @@ const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const REMOVE_PLANT: int = -1
 const OBSERVE: int = -2
+const WOODLAND_GROW_TIME: float = 30.0
 const SAVE_PATH: String = "user://garden.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
 const SAVE_INTERVAL: float = 5.0
@@ -21,6 +22,8 @@ class PlantLifecycle:
 	var drops: Array[ResourcePickup] = []
 	var waiting_for_space: bool = false
 	var is_settled: bool = false
+	var woodland_progress: float = 0.0
+	var woodland_seed: ResourcePickup
 
 
 @export var fairy: CharacterBody2D
@@ -28,6 +31,7 @@ class PlantLifecycle:
 @export var plant_scene: PackedScene
 @export var tree_scene: PackedScene
 @export var moonbell_scene: PackedScene
+@export var woodland_scene: PackedScene
 
 @export var planting_bounds: Rect2 = Rect2(0, 0, 1152, 648)
 @export var planting_reach: float = 150.0
@@ -44,6 +48,7 @@ class PlantLifecycle:
 @onready var _web: LightWeb = $LightWeb
 @onready var _pond_life: PondLife = $Pond/PondLife
 @onready var _dew_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/DewButton
+@onready var _woodland_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton
 @onready var _weather: Weather = $Weather
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
@@ -53,6 +58,7 @@ var flower_seed_count: int = 0
 var tree_sapling_count: int = 0
 var moonbell_seed_count: int = 0
 var twilight_dew_count: int = 0
+var woodland_seed_count: int = 0
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
@@ -159,6 +165,7 @@ func capture_garden() -> Dictionary:
 			"is_mature": lifecycle.is_mature,
 			"growth": lifecycle.growth_elapsed,
 			"next_drop": lifecycle.drop_timer,
+			"woodland_progress": lifecycle.woodland_progress,
 		}
 		if not plant in _placements:
 			entry["scene_name"] = String(plant.name)
@@ -175,6 +182,15 @@ func capture_garden() -> Dictionary:
 					"plant": nodes.size(),
 					"is_ripe": plant.is_ancestor_of(drop),
 				})
+		if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion():
+			dropped[lifecycle.woodland_seed] = true
+			pickups.append({
+				"type": ResourcePickup.ResourceType.WOODLAND_SEED,
+				"spot": _to_pair(lifecycle.woodland_seed.global_position),
+				"plant": nodes.size(),
+				"is_ripe": true,
+				"special": true,
+			})
 		nodes.append(plant)
 		plants.append(entry)
 	for pickup in get_tree().get_nodes_in_group("resource_pickups"):
@@ -186,9 +202,11 @@ func capture_garden() -> Dictionary:
 		"tree_saplings": tree_sapling_count,
 		"moonbell_seeds": moonbell_seed_count,
 		"twilight_dew": twilight_dew_count,
+		"woodland_seeds": woodland_seed_count,
 		"moon_phase": _pond_life.moon_phase,
 		"knows_moonbells": _moonbell_button.visible,
 		"knows_dew": _dew_button.visible,
+		"knows_woodland": _woodland_button.visible,
 		"plants": plants,
 		"pickups": pickups,
 		"pending_gifts": _pending_rewards.map(func(gift: Array) -> Dictionary: return {"type": gift[0], "spot": _to_pair(gift[1])}),
@@ -209,6 +227,7 @@ func restore_garden(garden: Dictionary) -> bool:
 		ResourcePickup.ResourceType.FLOWER_SEED: plant_scene,
 		ResourcePickup.ResourceType.TREE_SAPLING: tree_scene,
 		ResourcePickup.ResourceType.MOON_SEED: moonbell_scene,
+		ResourcePickup.ResourceType.WOODLAND_SEED: woodland_scene,
 	}
 	var nodes: Array[Node2D] = []
 	for entry in garden["plants"]:
@@ -227,6 +246,9 @@ func restore_garden(garden: Dictionary) -> bool:
 		var lifecycle := _lifecycles[-1]
 		lifecycle.growth_elapsed = entry["growth"]
 		lifecycle.drop_timer = entry["next_drop"]
+		lifecycle.woodland_progress = entry.get("woodland_progress", 0.0)
+		if plant is SacredPlant:
+			plant.woodland_progress = lifecycle.woodland_progress
 		if not lifecycle.is_mature:
 			_update_growth_visual(lifecycle)
 		if plant is SanctuaryTree and entry["is_awake"]:
@@ -247,7 +269,10 @@ func restore_garden(garden: Dictionary) -> bool:
 	for entry in garden["pickups"]:
 		var owner_index := int(entry["plant"])
 		if entry["is_ripe"]:
-			_ripen_seed(_lifecycles[owner_index])
+			if entry.get("special", false):
+				_ripen_seed(_lifecycles[owner_index], true)
+			else:
+				_ripen_seed(_lifecycles[owner_index])
 			continue
 		var pickup := _create_pickup(int(entry["type"]))
 		add_child(pickup)
@@ -262,8 +287,10 @@ func restore_garden(garden: Dictionary) -> bool:
 	tree_sapling_count = int(garden["tree_saplings"])
 	moonbell_seed_count = int(garden["moonbell_seeds"])
 	twilight_dew_count = int(garden["twilight_dew"])
+	woodland_seed_count = int(garden.get("woodland_seeds", 0))
 	_moonbell_button.visible = garden["knows_moonbells"]
 	_dew_button.visible = garden["knows_dew"]
+	_woodland_button.visible = garden.get("knows_woodland", false)
 	_update_inventory_display()
 	return true
 
@@ -367,6 +394,12 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 				return
 			scene = moonbell_scene
 			radius = plant_radius
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			if woodland_seed_count < 1:
+				_message.text = "Collect a woodland seed before planting it."
+				return
+			scene = woodland_scene
+			radius = plant_radius
 		_:
 			_report_error("Unknown planting resource.")
 			return
@@ -413,6 +446,9 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 		if resource_type == ResourcePickup.ResourceType.MOON_SEED:
 			moonbell_seed_count -= 1
 			_message.text = "Moonbell planted. Its light will reach far."
+		elif resource_type == ResourcePickup.ResourceType.WOODLAND_SEED:
+			woodland_seed_count -= 1
+			_message.text = "Woodland flower planted. It will grow its own seeds."
 		else:
 			flower_seed_count -= 1
 			_message.text = "Flower planted. It will grow and drop seeds."
@@ -450,8 +486,23 @@ func _observe(target_position: Vector2) -> void:
 		var shade := "in tree shade" if flower.is_shaded() else "outside tree shade"
 		var energy := "carrying tree energy" if flower.charge > 0.05 else "not carrying tree energy"
 		_message.text = "This flower is %s, %s and %s." % [moisture, shade, energy]
-		if flower.charge > 0.05:
-			_message.text += " Energy helps it make seeds faster."
+		if flower.is_mature and flower.seed_type != ResourcePickup.ResourceType.WOODLAND_SEED:
+			var state: PlantLifecycle
+			for lifecycle in _lifecycles:
+				if lifecycle.plant == flower:
+					state = lifecycle
+					break
+			if state != null:
+				if is_instance_valid(state.woodland_seed) and not state.woodland_seed.is_queued_for_deletion():
+					_message.text += " A woodland seed is ready to collect."
+				elif flower.water > 0.05 and flower.is_shaded():
+					_message.text += " A woodland seed is forming (%d%%)." % int(state.woodland_progress * 100.0)
+				elif state.woodland_progress > 0.0:
+					_message.text += " Woodland seed growth is paused until it has water and shade."
+				else:
+					_message.text += " Water and tree shade together can nurture a woodland seed."
+			if flower.charge > 0.05:
+				_message.text += " Tree energy helps it develop faster."
 	elif chosen is SanctuaryTree:
 		var tree := chosen as SanctuaryTree
 		if not tree.is_mature:
@@ -502,6 +553,10 @@ func _try_remove_plant(target_position: Vector2) -> void:
 			_add_to_inventory(drop.resource_type)
 			drop.remove_from_group("resource_pickups")
 			drop.queue_free()
+	if is_instance_valid(chosen.woodland_seed) and not chosen.woodland_seed.is_queued_for_deletion():
+		_add_to_inventory(chosen.woodland_seed.resource_type)
+		chosen.woodland_seed.remove_from_group("resource_pickups")
+		chosen.woodland_seed.queue_free()
 	_add_to_inventory(chosen.resource_type)
 	_lifecycles.erase(chosen)
 	_placements.erase(plant)
@@ -579,11 +634,11 @@ func _advance_lifecycles(delta: float) -> void:
 		if settled and not lifecycle.is_settled:
 			_gather_loose_seeds(lifecycle)
 		lifecycle.is_settled = settled
+		_advance_woodland_seed(lifecycle, delta)
 		if lifecycle.drops.size() >= (1 if settled else max_drops_per_plant):
 			continue
 
-		var charge: float = lifecycle.plant.charge if lifecycle.plant is SacredPlant else 0.0
-		lifecycle.drop_timer -= delta * (1.0 + 2.0 * charge)
+		lifecycle.drop_timer -= delta
 		if lifecycle.drop_timer <= 0.0:
 			if settled:
 				_ripen_seed(lifecycle)
@@ -599,6 +654,20 @@ func _update_growth_visual(lifecycle: PlantLifecycle) -> void:
 	var size := lerpf(0.25, 1.0, progress)
 	lifecycle.sprite.scale = lifecycle.full_scale * size
 	lifecycle.sprite.position = lifecycle.full_position * size
+
+
+func _advance_woodland_seed(lifecycle: PlantLifecycle, delta: float) -> void:
+	if not lifecycle.plant is SacredPlant or lifecycle.resource_type == ResourcePickup.ResourceType.WOODLAND_SEED:
+		return
+	var flower := lifecycle.plant as SacredPlant
+	if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion():
+		return
+	if flower.water > 0.05 and flower.is_shaded():
+		lifecycle.woodland_progress = minf(1.0, lifecycle.woodland_progress + delta * (1.0 + 2.0 * flower.charge) / WOODLAND_GROW_TIME)
+	flower.woodland_progress = lifecycle.woodland_progress
+	if lifecycle.woodland_progress >= 1.0:
+		_ripen_seed(lifecycle, true)
+		_message.text = "A woodland seed has ripened in the damp shade. Walk up to collect it."
 
 
 func _tree_has_space_to_mature(tree: SanctuaryTree) -> bool:
@@ -642,16 +711,20 @@ func _gather_loose_seeds(lifecycle: PlantLifecycle) -> void:
 
 
 ## The seed hangs on the swaying stem, but is collected by walking up to the plant.
-func _ripen_seed(lifecycle: PlantLifecycle) -> void:
-	var pickup := _create_pickup(lifecycle.resource_type)
+func _ripen_seed(lifecycle: PlantLifecycle, is_special: bool = false) -> void:
+	var type := ResourcePickup.ResourceType.WOODLAND_SEED if is_special else lifecycle.resource_type
+	var pickup := _create_pickup(type)
 	if pickup == null:
 		return
 	lifecycle.sprite.get_parent().add_child(pickup)
-	lifecycle.drops.append(pickup)
+	if is_special:
+		lifecycle.woodland_seed = pickup
+	else:
+		lifecycle.drops.append(pickup)
 	for child in pickup.get_children():
 		if child is Sprite2D and child.visible:
 			var full_scale: Vector2 = child.scale * 0.8
-			child.position = Vector2(9, -13)
+			child.position = Vector2(-9 if is_special else 9, -13)
 			child.scale = Vector2.ZERO
 			pickup.create_tween().tween_property(child, "scale", full_scale, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -669,6 +742,7 @@ func _create_pickup(resource_type: int) -> ResourcePickup:
 	pickup.get_node("SaplingSprite").visible = resource_type == ResourcePickup.ResourceType.TREE_SAPLING
 	pickup.get_node("MoonSeedSprite").visible = resource_type == ResourcePickup.ResourceType.MOON_SEED
 	pickup.get_node("DewSprite").visible = resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW
+	pickup.get_node("WoodlandSeedSprite").visible = resource_type == ResourcePickup.ResourceType.WOODLAND_SEED
 	pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
 	return pickup
 
@@ -721,8 +795,10 @@ func _on_sigil_formed(flowers: Array[SacredPlant], center: Vector2) -> void:
 	elif flowers[0].gives_moon_seed:
 		_pending_rewards.append([ResourcePickup.ResourceType.MOON_SEED, center])
 		_message.text = "The light flows in a circle. A sigil awakens and leaves a gift!"
-	else:
+	elif flowers[0].seed_type == ResourcePickup.ResourceType.MOON_SEED:
 		_message.text = "Moonlight circles between the bells. What else could it circle?"
+	else:
+		_message.text = "Light circles between the flowers."
 
 
 func _on_storm_started() -> void:
@@ -805,9 +881,17 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 			_message.text = "Collected a moonbell seed. Its light reaches far, perhaps even around the pond."
 		ResourcePickup.ResourceType.TWILIGHT_DEW:
 			_message.text = "Collected twilight dew. A sleeping tree might like to drink it."
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			_message.text = "Collected a woodland seed. Select it to grow a woodland flower."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
+	for lifecycle in _lifecycles:
+		if lifecycle.woodland_seed == pickup:
+			lifecycle.woodland_seed = null
+			lifecycle.woodland_progress = 0.0
+			lifecycle.plant.woodland_progress = 0.0
+			break
 	_add_to_inventory(pickup.resource_type)
 	pickup.queue_free()
 	_update_inventory_display()
@@ -823,6 +907,8 @@ func _add_to_inventory(resource_type: int) -> void:
 			moonbell_seed_count += 1
 		ResourcePickup.ResourceType.TWILIGHT_DEW:
 			twilight_dew_count += 1
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			woodland_seed_count += 1
 
 
 func _on_flower_button_pressed() -> void:
@@ -849,6 +935,12 @@ func _on_dew_button_pressed() -> void:
 	_update_inventory_display()
 
 
+func _on_woodland_button_pressed() -> void:
+	_selected_resource = ResourcePickup.ResourceType.WOODLAND_SEED
+	_message.text = "Woodland seed selected. Click the ground near the fairy."
+	_update_inventory_display()
+
+
 func _on_remove_button_pressed() -> void:
 	_selected_resource = REMOVE_PLANT
 	_message.text = "Remove selected. Click a nearby plant to return its seed."
@@ -870,10 +962,14 @@ func _update_inventory_display() -> void:
 	_moonbell_button.text = "Moonbell: %d%s" % [moonbell_seed_count, moonbell_selected]
 	var dew_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.TWILIGHT_DEW else ""
 	_dew_button.text = "Dew: %d%s" % [twilight_dew_count, dew_selected]
+	var woodland_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.WOODLAND_SEED else ""
+	_woodland_button.text = "Woodland: %d%s" % [woodland_seed_count, woodland_selected]
 	if moonbell_seed_count > 0:
 		_moonbell_button.show()
 	if twilight_dew_count > 0:
 		_dew_button.show()
+	if woodland_seed_count > 0:
+		_woodland_button.show()
 
 
 func _report_error(message: String) -> void:
