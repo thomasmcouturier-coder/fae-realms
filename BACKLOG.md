@@ -90,14 +90,17 @@ Work in this order, revisiting it when playtesting changes what we know.
 4. **Refresh placeholder artwork (built; playtest).** The fairy, red flower,
    tree and sapling use matching temporary artwork. Their earlier assets remain
    available. Check their appearance and interactions in the player's garden.
-5. **Review code and architecture (initial review complete).** Address the
-   save-safety risks below before major expansion. Refactor incrementally with
-   tests rather than designing a framework for hypothetical systems.
-6. **Choose a small emergent interaction to prototype.** A leading candidate
-   is walking seeds delivering resources while responding to nearby flowers,
-   other seeds or charge. Players might arrange the garden to influence their
-   paths and gatherings. First define safe limits, visible feedback and a way
-   to prevent resources becoming stuck or lost.
+5. **Continue code and architecture cleanup.** The first save-safety fixes
+   are built, and walking-seed routing is separate from the clearing. Refactor
+   incrementally with tests rather than designing a speculative framework.
+6. **Playtest walking seeds and charged flowers (first experiment built).**
+   A free per-flower spell sends ripe seeds to a shared-inventory store.
+   Charged flowers temporarily grow extra blossoms and attract passing seeds.
+   Blocked seeds remain collectible. The spell's progression, its eventual
+   cost, and whether the interactions create interesting routes remain open.
+7. **Playtest the forest lake.** Nearby trees gradually add a woodland shore;
+   foreground trees become translucent over the water. Check whether it looks
+   deliberate and attractive in a real garden, especially around the shore.
 
 Playtest after each change. The recent colour work also needs the player's own
 assessment in mixed gardens and tree shade.
@@ -148,8 +151,8 @@ assessment in mixed gardens and tree shade.
 
 ### Walking seeds, cults and lightning
 
-- Give walking seeds a useful job, such as taking seeds to a store. Decide how
-  the magic is unlocked and how delivery works without visual clutter.
+- Refine the seed-store experiment. Decide how the magic is unlocked and
+  whether delivery remains understandable without visual clutter.
 - Seeds might react to neighbouring plants, other seeds or magical charge.
   Small local rules could produce routes and gatherings the designer did not
   specify individually. The player should be able to understand and influence
@@ -161,8 +164,34 @@ assessment in mixed gardens and tree shade.
 - A specific lightning-triggered creature would be a **designed result**;
   unexpected paths, gatherings or uses of interacting rules could be
   **emergent**. Neither outcome is implemented or promised.
-- Decide what happens if a seed cannot reach its destination, a plant moves,
-  the game is saved, or the player does not want autonomous delivery.
+- Playtest blocked routes, garden edits, saving and opting out. Blocked seeds
+  can currently be collected, and existing journeys survive saving.
+
+### Living circuits without new objects
+
+These are ideas, not implemented electrical rules. The existing web already
+passes a weakening influence through flower links; when routes meet, it uses
+the strongest influence rather than adding or conserving electrical current.
+Fantasy inspiration need not behave like real electrical circuits.
+
+- **Branching signals:** a charged tree's light can reach different flower
+  branches. Let each branch visibly respond without requiring identical plants.
+- **A natural gate:** a particular flower could respond to energy only while
+  also watered or shaded. Show both conditions clearly; do not make every
+  flower use the same condition.
+- **A gentle pulse:** a settled ring could briefly pass light around its
+  existing connections, then rest. Bound its duration so loops cannot run
+  forever or create visual and audio noise.
+- **Living memory:** a flower or root patch could retain a visible trace for
+  a short time after charge fades. This could delay a later response without
+  adding a resource to collect or permanently changing the landscape.
+- **Landscape response:** a path of lit moss or temporary blooms could follow
+  charged links, or a wet bank could affect a flower's response. Avoid making
+  water suddenly destroy existing connections or requiring terrain editing.
+- **Combination rather than arithmetic:** two nearby conditions could produce
+  a distinct response at one flower, such as water plus a pulse attracting
+  seeds briefly. Test whether a player can notice the cause before adding
+  more rules.
 
 ### Light, electricity and science-inspired magic
 
@@ -233,13 +262,10 @@ assessment in mixed gardens and tree shade.
 
 ### Initial architecture review
 
-- [ ] Validate the complete save before changing the live garden. The reader
-      currently checks only its outer shape, while restoration assumes nested
-      fields and indexes are valid; a structurally damaged primary save may
-      prevent recovery from a valid backup.
-- [ ] Prevent New Garden from proceeding when saving the current garden fails.
-      The current save function reports an error but does not return success to
-      the New Garden action, so recent unsaved work could be left behind.
+- [x] Validate saved fields, references and ring history before restoration;
+      try the backup when the primary is structurally invalid. Preserve a
+      recovered backup when saving again.
+- [x] Prevent New Garden from proceeding when saving the current garden fails.
 - [ ] Gradually separate inventory, plant lifecycle, save restoration and
       interface responsibilities from the central clearing script. Adding a
       plant currently touches several hard-coded resource branches; introduce
@@ -247,8 +273,8 @@ assessment in mixed gardens and tree shade.
 - [ ] Measure larger gardens before optimising. The light web repeatedly
       traverses links, and adapted rings save and replay their moss-shape
       history. These are potential scaling concerns, not measured slowdowns.
-- [ ] Add regression cases for structurally damaged saves, failed saves before
-      New Garden, and compatibility when save formats evolve.
+- [x] Add regression cases for structurally damaged saves and a failed save
+      before New Garden. Continue checking compatibility as formats evolve.
 
 ## References for exploration
 

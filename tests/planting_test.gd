@@ -100,7 +100,10 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(growing_tree.is_mature, "tree finishes growing")
-	_check(fairy.test_move(fairy.global_transform, Vector2(40, 0)), "planted tree blocks the fairy")
+	_check(fairy.test_move(fairy.global_transform, Vector2(70, 0)), "planted tree blocks the fairy")
+	_check(world._is_clear(Vector2(355, 284), world.plant_radius, false), "flowers can grow under a tree crown")
+	_check(not world._is_clear(Vector2(340, 284), world.plant_radius, false), "flowers cannot cover the trunk")
+	_check(not world._is_clear(Vector2(355, 284), world.tree_radius, true), "trees still need room between trunks")
 	world.flower_seed_count = 2
 	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
 	world._try_plant(Vector2(80, 284), ResourcePickup.ResourceType.FLOWER_SEED)

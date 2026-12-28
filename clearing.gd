@@ -5,6 +5,7 @@ const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const REMOVE_PLANT: int = -1
 const OBSERVE: int = -2
+const WALK_SPELL: int = -3
 const WOODLAND_GROW_TIME: float = 30.0
 const SAVE_PATH: String = "user://garden.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
@@ -24,6 +25,7 @@ class PlantLifecycle:
 	var is_settled: bool = false
 	var woodland_progress: float = 0.0
 	var woodland_seed: ResourcePickup
+	var walking_charm: bool = false
 
 
 @export var fairy: CharacterBody2D
@@ -36,7 +38,7 @@ class PlantLifecycle:
 @export var planting_bounds: Rect2 = Rect2(0, 0, 1152, 648)
 @export var planting_reach: float = 150.0
 @export var plant_radius: float = 12.0
-@export var tree_radius: float = 74.0
+@export var tree_radius: float = 32.0
 @export_range(0.1, 120.0, 0.1) var growth_duration: float = 8.0
 @export_range(0.1, 120.0, 0.1) var drop_interval_min: float = 30.0
 @export_range(0.1, 120.0, 0.1) var drop_interval_max: float = 60.0
@@ -53,6 +55,8 @@ class PlantLifecycle:
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
 @onready var _new_garden_dialog: ConfirmationDialog = $Interface/NewGardenDialog
+@onready var _walking_seeds: WalkingSeeds = $WalkingSeeds
+@onready var _seed_store: Node2D = $SeedStore
 
 var flower_seed_count: int = 3
 var tree_sapling_count: int = 0
@@ -68,6 +72,7 @@ var _pending_rewards: Array[Array] = []
 var _rng := RandomNumberGenerator.new()
 var _is_saving: bool = false
 var _save_left: float = SAVE_INTERVAL
+var _save_path: String = SAVE_PATH
 
 
 func _ready() -> void:
@@ -93,6 +98,9 @@ func _ready() -> void:
 	_web.pond_light_changed.connect(_on_pond_light_changed)
 	_pond_life.web = _web
 	_pond_life.mirrored_area = planting_bounds
+	_walking_seeds.clearing = self
+	_walking_seeds.store = _seed_store
+	_walking_seeds.delivered.connect(_on_walking_seed_delivered)
 	_weather.storm_gathering.connect(func() -> void: _message.text = "The sky grows dark. A storm is gathering.")
 	_weather.storm_started.connect(_on_storm_started)
 	_weather.storm_ended.connect(func() -> void: _message.text = "The storm moves on, and the clearing smells of rain.")
@@ -115,25 +123,32 @@ func _notification(what: int) -> void:
 
 
 func _open_garden() -> void:
-	if GardenSave.exists(SAVE_PATH):
-		var garden := GardenSave.read(SAVE_PATH)
+	if GardenSave.exists(_save_path):
+		var garden := GardenSave.read(_save_path)
 		if garden.is_empty():
-			if not GardenSave.set_aside(SAVE_PATH, "unreadable"):
+			if not GardenSave.set_aside(_save_path, "unreadable"):
 				_report_error("Your saved garden could not be opened. It stays untouched, and this session is not saved.")
 				return
 			_message.text = "Your saved garden could not be read, so a fresh one begins. The old file is kept."
 		elif restore_garden(garden):
-			_message.text = "Welcome back. Your garden waited for you."
+			if GardenSave.primary_is_valid(_save_path):
+				_message.text = "Welcome back. Your garden waited for you."
+			else:
+				_message.text = "Your garden opened from its backup. Recent changes may be missing; the old file is kept."
 		else:
 			_report_error("Your garden could not be fully opened. Its file stays untouched, and this session is not saved.")
 			return
 	_is_saving = true
 
 
-func _save_garden() -> void:
+func _save_garden() -> bool:
 	_save_left = SAVE_INTERVAL
-	if _is_saving and not GardenSave.write(SAVE_PATH, capture_garden()):
+	if not _is_saving:
+		return false
+	if not GardenSave.write(_save_path, capture_garden()):
 		_report_error("Your garden could not be saved just now. The game will try again.")
+		return false
+	return true
 
 
 func _on_new_garden_button_pressed() -> void:
@@ -141,9 +156,11 @@ func _on_new_garden_button_pressed() -> void:
 
 
 func _on_new_garden_confirmed() -> void:
-	_save_garden()
+	if not _save_garden():
+		_report_error("Your garden could not be saved, so a new garden was not started.")
+		return
 	_is_saving = false
-	if GardenSave.set_aside(SAVE_PATH, "previous"):
+	if GardenSave.set_aside(_save_path, "previous"):
 		get_tree().reload_current_scene()
 	else:
 		_report_error("The old garden could not be put aside, so it stays. Close the game and try again.")
@@ -167,6 +184,8 @@ func capture_garden() -> Dictionary:
 			"next_drop": lifecycle.drop_timer,
 			"woodland_progress": lifecycle.woodland_progress,
 		}
+		if lifecycle.walking_charm:
+			entry["walking_charm"] = true
 		if not plant in _placements:
 			entry["scene_name"] = String(plant.name)
 		if plant is SanctuaryTree:
@@ -181,6 +200,7 @@ func capture_garden() -> Dictionary:
 					"spot": _to_pair(drop.global_position),
 					"plant": nodes.size(),
 					"is_ripe": plant.is_ancestor_of(drop),
+					"walking": drop.walking,
 				})
 		if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion():
 			dropped[lifecycle.woodland_seed] = true
@@ -188,14 +208,15 @@ func capture_garden() -> Dictionary:
 				"type": ResourcePickup.ResourceType.WOODLAND_SEED,
 				"spot": _to_pair(lifecycle.woodland_seed.global_position),
 				"plant": nodes.size(),
-				"is_ripe": true,
+				"is_ripe": plant.is_ancestor_of(lifecycle.woodland_seed),
 				"special": true,
+				"walking": lifecycle.woodland_seed.walking,
 			})
 		nodes.append(plant)
 		plants.append(entry)
 	for pickup in get_tree().get_nodes_in_group("resource_pickups"):
 		if is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
-			pickups.append({"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false})
+			pickups.append({"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking})
 	return {
 		"fairy": _to_pair(fairy.global_position),
 		"flower_seeds": flower_seed_count,
@@ -215,6 +236,9 @@ func capture_garden() -> Dictionary:
 
 
 func restore_garden(garden: Dictionary) -> bool:
+	if not GardenSave.valid(garden):
+		_report_error("The saved garden has invalid data and was not opened.")
+		return false
 	for child in get_children():
 		if child is ResourcePickup:
 			child.queue_free()
@@ -247,6 +271,7 @@ func restore_garden(garden: Dictionary) -> bool:
 		lifecycle.growth_elapsed = entry["growth"]
 		lifecycle.drop_timer = entry["next_drop"]
 		lifecycle.woodland_progress = entry.get("woodland_progress", 0.0)
+		lifecycle.walking_charm = entry.get("walking_charm", false)
 		if plant is SacredPlant:
 			plant.woodland_progress = lifecycle.woodland_progress
 		if not lifecycle.is_mature:
@@ -279,7 +304,12 @@ func restore_garden(garden: Dictionary) -> bool:
 		add_child(pickup)
 		pickup.global_position = _from_pair(entry["spot"])
 		if owner_index >= 0:
-			_lifecycles[owner_index].drops.append(pickup)
+			if entry.get("special", false):
+				_lifecycles[owner_index].woodland_seed = pickup
+			else:
+				_lifecycles[owner_index].drops.append(pickup)
+		if entry.get("walking", false):
+			_walking_seeds.start(pickup)
 	for gift in garden["pending_gifts"]:
 		_pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
 
@@ -356,6 +386,9 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 		return
 	if resource_type == OBSERVE:
 		_observe(target_position)
+		return
+	if resource_type == WALK_SPELL:
+		_try_walk_spell(target_position)
 		return
 	if resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW:
 		_try_wake_tree(target_position)
@@ -461,6 +494,25 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	_update_inventory_display()
 
 
+func _try_walk_spell(target_position: Vector2) -> void:
+	var chosen: PlantLifecycle
+	for lifecycle in _lifecycles:
+		if not lifecycle.plant is SacredPlant or lifecycle.plant.is_queued_for_deletion():
+			continue
+		if lifecycle.plant.global_position.distance_to(target_position) <= plant_radius * 2.0 or lifecycle.sprite.get_rect().has_point(lifecycle.sprite.to_local(target_position)):
+			if chosen == null or lifecycle.plant.global_position.y > chosen.plant.global_position.y:
+				chosen = lifecycle
+	if chosen == null:
+		_message.text = "Select Seed spell, then click a grown flower."
+	elif not chosen.is_mature:
+		_message.text = "This flower is still growing. Try the spell when it matures."
+	elif fairy.global_position.distance_to(chosen.plant.global_position) > planting_reach:
+		_message.text = "Move closer to the flower to cast the seed spell."
+	else:
+		chosen.walking_charm = not chosen.walking_charm
+		_message.text = "This flower will send ripe seeds to the store." if chosen.walking_charm else "This flower's seeds will stay here again."
+
+
 func _observe(target_position: Vector2) -> void:
 	var chosen: Node2D
 	for lifecycle in _lifecycles:
@@ -487,6 +539,10 @@ func _observe(target_position: Vector2) -> void:
 		var shade := "in tree shade" if flower.is_shaded() else "outside tree shade"
 		var energy := "carrying tree energy" if flower.charge > 0.05 else "not carrying tree energy"
 		_message.text = "This flower is %s, %s and %s." % [moisture, shade, energy]
+		for lifecycle in _lifecycles:
+			if lifecycle.plant == flower and lifecycle.walking_charm:
+				_message.text += " Its ripe seeds walk to the store."
+				break
 		if flower.is_mature and flower.seed_type != ResourcePickup.ResourceType.WOODLAND_SEED:
 			var state: PlantLifecycle
 			for lifecycle in _lifecycles:
@@ -554,7 +610,7 @@ func _try_remove_plant(target_position: Vector2) -> void:
 			_add_to_inventory(drop.resource_type)
 			drop.remove_from_group("resource_pickups")
 			drop.queue_free()
-	if is_instance_valid(chosen.woodland_seed) and not chosen.woodland_seed.is_queued_for_deletion():
+	if is_instance_valid(chosen.woodland_seed) and not chosen.woodland_seed.is_queued_for_deletion() and plant.is_ancestor_of(chosen.woodland_seed):
 		_add_to_inventory(chosen.woodland_seed.resource_type)
 		chosen.woodland_seed.remove_from_group("resource_pickups")
 		chosen.woodland_seed.queue_free()
@@ -636,12 +692,18 @@ func _advance_lifecycles(delta: float) -> void:
 			_gather_loose_seeds(lifecycle)
 		lifecycle.is_settled = settled
 		_advance_woodland_seed(lifecycle, delta)
+		if lifecycle.walking_charm:
+			for drop in lifecycle.drops:
+				if is_instance_valid(drop) and not drop.is_queued_for_deletion() and lifecycle.plant.is_ancestor_of(drop):
+					_send_seed_walking(drop)
+			if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion() and lifecycle.plant.is_ancestor_of(lifecycle.woodland_seed):
+				_send_seed_walking(lifecycle.woodland_seed)
 		if lifecycle.drops.size() >= (1 if settled else max_drops_per_plant):
 			continue
 
 		lifecycle.drop_timer -= delta
 		if lifecycle.drop_timer <= 0.0:
-			if settled:
+			if settled or lifecycle.walking_charm:
 				_ripen_seed(lifecycle)
 				lifecycle.drop_timer = _rng.randf_range(drop_interval_min, drop_interval_max)
 			elif _try_drop_seed(lifecycle):
@@ -668,7 +730,7 @@ func _advance_woodland_seed(lifecycle: PlantLifecycle, delta: float) -> void:
 	flower.woodland_progress = lifecycle.woodland_progress
 	if lifecycle.woodland_progress >= 1.0:
 		_ripen_seed(lifecycle, true)
-		_message.text = "A woodland seed has ripened in the damp shade. Walk up to collect it."
+		_message.text = "A woodland seed has ripened and is walking to the store." if lifecycle.walking_charm else "A woodland seed has ripened in the damp shade. Walk up to collect it."
 
 
 func _tree_has_space_to_mature(tree: SanctuaryTree) -> bool:
@@ -695,7 +757,9 @@ func _try_drop_seed(lifecycle: PlantLifecycle) -> bool:
 
 ## Seeds already lying around a plant drift to the fairy when its grove settles.
 func _gather_loose_seeds(lifecycle: PlantLifecycle) -> void:
-	for pickup in lifecycle.drops:
+	for pickup: ResourcePickup in lifecycle.drops.duplicate():
+		if pickup.walking:
+			continue
 		pickup.fairy_entered_pickup.disconnect(_on_seed_fairy_entered_pickup)
 		pickup.remove_from_group("resource_pickups")
 		_add_to_inventory(pickup.resource_type)
@@ -707,8 +771,18 @@ func _gather_loose_seeds(lifecycle: PlantLifecycle) -> void:
 			pickup.modulate.a = 1.0 - smoothstep(0.8, 1.0, progress)
 		, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_callback(pickup.queue_free)
-	lifecycle.drops.clear()
+		lifecycle.drops.erase(pickup)
 	_update_inventory_display()
+
+
+func _send_seed_walking(pickup: ResourcePickup) -> void:
+	pickup.reparent(self, true)
+	_walking_seeds.start(pickup)
+
+
+func _on_walking_seed_delivered(pickup: ResourcePickup) -> void:
+	_on_seed_fairy_entered_pickup(pickup)
+	_message.text = "A walking seed reached the store and joined your inventory."
 
 
 ## The seed hangs on the swaying stem, but is collected by walking up to the plant.
@@ -951,6 +1025,12 @@ func _on_remove_button_pressed() -> void:
 func _on_observe_button_pressed() -> void:
 	_selected_resource = OBSERVE
 	_message.text = "Observe selected. Click a flower, tree or pond to see what it is doing."
+	_update_inventory_display()
+
+
+func _on_walk_button_pressed() -> void:
+	_selected_resource = WALK_SPELL
+	_message.text = "Seed spell selected. Click a nearby grown flower to turn delivery on or off."
 	_update_inventory_display()
 
 

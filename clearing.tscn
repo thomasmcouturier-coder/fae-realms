@@ -25,6 +25,10 @@
 [ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="22_dew"]
 [ext_resource type="PackedScene" path="res://woodland_flower.tscn" id="23_woodland"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_seed.svg" id="24_woodland_seed"]
+[ext_resource type="Script" path="res://walking_seeds.gd" id="25_walk"]
+[ext_resource type="Texture2D" path="res://placeholder_art/seed_store.svg" id="26_store"]
+[ext_resource type="Script" path="res://forest_lake.gd" id="27_forest"]
+[ext_resource type="Texture2D" path="res://placeholder_art/forest_lake.svg" id="28_forest_art"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
@@ -46,6 +50,17 @@ plant_scene = ExtResource("2_kqdn3")
 tree_scene = ExtResource("8_tree")
 moonbell_scene = ExtResource("10_moonbell")
 woodland_scene = ExtResource("23_woodland")
+
+[node name="WalkingSeeds" type="Node" parent="."]
+script = ExtResource("25_walk")
+
+[node name="SeedStore" type="Node2D" parent="."]
+position = Vector2(108, 480)
+
+[node name="Sprite2D" type="Sprite2D" parent="SeedStore"]
+position = Vector2(0, -31)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("26_store")
 
 [node name="LightWeb" type="Node2D" parent="."]
 script = ExtResource("11_web")
@@ -112,6 +127,15 @@ polygon = PackedVector2Array(-196.1, 1.3, -162.7, -19.7, -129.4, -24.6, -102.0, 
 z_index = -1
 scale = Vector2(0.15535246, 0.15535247)
 texture = ExtResource("7_w85ei")
+
+[node name="ForestLake" type="Node2D" parent="Pond" node_paths=PackedStringArray("pond")]
+z_index = 0
+script = ExtResource("27_forest")
+pond = NodePath("..")
+
+[node name="Shore" type="Sprite2D" parent="Pond/ForestLake"]
+modulate = Color(1, 1, 1, 0)
+texture = ExtResource("28_forest_art")
 
 [node name="PondLife" type="Node2D" parent="Pond" node_paths=PackedStringArray("pond_sprite")]
 z_index = -1
@@ -184,7 +208,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="FlowerButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
-custom_minimum_size = Vector2(150, 48)
+custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
@@ -205,7 +229,7 @@ theme_override_constants/icon_max_width = 32
 
 [node name="MoonbellButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
 visible = false
-custom_minimum_size = Vector2(150, 48)
+custom_minimum_size = Vector2(155, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
@@ -216,7 +240,7 @@ theme_override_constants/icon_max_width = 32
 
 [node name="DewButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
 visible = false
-custom_minimum_size = Vector2(150, 48)
+custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
@@ -227,7 +251,7 @@ theme_override_constants/icon_max_width = 32
 
 [node name="WoodlandButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
 visible = false
-custom_minimum_size = Vector2(160, 48)
+custom_minimum_size = Vector2(165, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
@@ -237,18 +261,25 @@ expand_icon = true
 theme_override_constants/icon_max_width = 32
 
 [node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
-custom_minimum_size = Vector2(130, 48)
+custom_minimum_size = Vector2(110, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Remove"
 
 [node name="ObserveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
-custom_minimum_size = Vector2(110, 48)
+custom_minimum_size = Vector2(90, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Observe"
+
+[node name="WalkButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+custom_minimum_size = Vector2(100, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Seed spell"
 
 [node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
 layout_mode = 2
@@ -289,3 +320,4 @@ dialog_autowrap = true
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton" to="." method="_on_woodland_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/RemoveButton" to="." method="_on_remove_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/ObserveButton" to="." method="_on_observe_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/WalkButton" to="." method="_on_walk_button_pressed"]

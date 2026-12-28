@@ -146,6 +146,41 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 
+	var malformed := GardenSave.read(PATH).duplicate(true)
+	malformed["pickups"][0]["plant"] = 99999
+	var invalid_file := FileAccess.open(PATH, FileAccess.WRITE)
+	invalid_file.store_string(JSON.stringify(malformed))
+	invalid_file.close()
+	_check(JSON.stringify(GardenSave.read(PATH)) == before, "invalid nested data falls back to the backup")
+	_check(not GardenSave.primary_is_valid(PATH), "recovery can be reported to the player")
+	world = _open_world()
+	world._save_path = PATH
+	world._open_garden()
+	_check(world._is_saving and "backup" in world._message.text, "opening a backup warns the player")
+	world._is_saving = false
+	world.queue_free()
+	await process_frame
+	_check(GardenSave.write(PATH, GardenSave.read(PATH)), "a recovered garden can be saved")
+	_check(FileAccess.file_exists(PATH + ".damaged"), "the damaged primary is preserved")
+	_check(JSON.stringify(GardenSave.read(PATH + ".backup")) == before, "saving after recovery preserves the good backup")
+	var invalid_web := GardenSave.read(PATH).duplicate(true)
+	invalid_web["web"]["threads"].append([99999, 0])
+	_check(not GardenSave.valid(invalid_web), "invalid web references are rejected before restoration")
+	var invalid_history := GardenSave.read(PATH).duplicate(true)
+	invalid_history["web"]["loops"][0]["grove_history"] = [[0, 1, 2], [0, 1, 2, 99999]]
+	_check(not GardenSave.valid(invalid_history), "invalid grove history is rejected before restoration")
+	world = _open_world()
+	var untouched: String = JSON.stringify(world.capture_garden())
+	_check(not world.restore_garden(invalid_web), "invalid garden cannot be restored")
+	_check(JSON.stringify(world.capture_garden()) == untouched, "invalid restoration does not change the live garden")
+	world._is_saving = true
+	world._save_path = PATH.path_join("missing/garden.json")
+	world._on_new_garden_confirmed()
+	_check(world._is_saving and JSON.stringify(world.capture_garden()) == untouched, "new garden does not proceed after a failed write")
+	world._is_saving = false
+	world.queue_free()
+	await process_frame
+
 	var damaged := FileAccess.open(PATH, FileAccess.WRITE)
 	damaged.store_string("{ not a garden")
 	damaged.close()

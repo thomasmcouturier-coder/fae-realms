@@ -14,6 +14,9 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Source or condition | Recipient | Current response |
 |---|---|---|
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
+| Fairy casts Seed spell on a mature flower | That flower | Toggles free, optional seed delivery. Newly ripe ordinary seeds and ripe special woodland seeds walk to the store. Existing loose drops stay on the ground. |
+| Walking seed | Store | On arrival, the seed joins ordinary inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
+| Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey, before it continues toward the store. Attraction ends if the charge fades. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
 | Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. |
 | Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
@@ -23,14 +26,16 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Eligible mature flowers within reach | Each other | Create threads of light, subject to distance and obstacles. Linked flowers lean and become slightly taller; compatible kinds share petal accents. |
 | Water and tree shade together | Mature red flower or moonbell | A woodland seed gradually develops. Losing either condition pauses its progress. Only one such seed can be ripe on a flower at a time. |
 | Tree energy, with water and shade | Mature red flower or moonbell | Speeds woodland seed development, up to three times the uncharged rate. Ordinary seed timing does not change. |
-| Water or tree energy | Mature woodland flower | Water makes it fuller and adds droplets; energy adds a glow. It makes ordinary woodland seeds, but does not grow the extra woodland discovery seed. |
+| Water or tree energy | Mature woodland flower | Water makes it fuller and adds droplets; energy adds temporary extra blossoms and a glow. It makes ordinary woodland seeds, but does not grow the extra woodland discovery seed. |
 | Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
 | A new sigil containing at least two flower kinds | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
 | Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
 | Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. |
 | Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
+| Tree energy | Connected mature flowers | Extra blossoms grow gradually and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
 | Charge held by a tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
 | Flower ring surrounding the pond | Pond | Wakes it. The reflected sky follows the mix of flowers connected to the ring, with influence weakening along links. Fish and lilies appear. |
+| Several trees near the pond | Pond and foreground trees | A woodland shoreline fades in progressively. Foreground tree artwork becomes translucent over the water. Removing trees reverses the response; a precise ring is not required. |
 | Awake pond | Ring flowers and their linked network | Sends moisture along threads, weakening with distance through the network. Rain also waters flowers. This is not a visible stream and does not create new water bodies. |
 | Weather and the passage of time | Pond reflection | Clouds hide some starlight. The moon changes phase; the phase currently has no gameplay effect. |
 

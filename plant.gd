@@ -140,6 +140,17 @@ func _draw_effects() -> void:
 			_effects.draw_colored_polygon(shape, Color(0.67, 0.88, 0.95, 0.85 * _shown_water))
 			_effects.draw_circle(center + Vector2(-size * 0.25, 0), size * 0.2, Color(1, 1, 1, _shown_water))
 	if _shown_charge > 0.01:
+		# Additional blossoms make the temporary form visible even without a glow.
+		var bloom_color := petal_color.lightened(0.25)
+		bloom_color.a = _shown_charge
+		var stem_color := Color(0.43, 0.72, 0.58, _shown_charge)
+		for side in [-1.0, 1.0]:
+			var blossom := Vector2(side * 18.0, -43.0) * growth
+			_effects.draw_line(Vector2(0, -10) * growth, blossom, stem_color, 2.5 * growth, true)
+			for petal in range(5):
+				var tip := blossom + Vector2.from_angle(TAU * petal / 5.0) * 4.5 * growth
+				_effects.draw_circle(tip, 4.0 * growth, bloom_color)
+			_effects.draw_circle(blossom, 3.2 * growth, Color(1.0, 0.91, 0.65, _shown_charge))
 		for index in range(2):
 			var angle := _sway_time * 0.7 + index * PI
 			var spot := _flower.position + Vector2(cos(angle) * 13.0, sin(angle) * 6.0 - 4.0) * growth

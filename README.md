@@ -18,20 +18,43 @@ Each plant can have one uncollected ordinary drop; walk over it to collect it.
 Existing extra drops in older gardens remain available until collected.
 These prototype timings can be adjusted on the Clearing node in the Inspector.
 A tree waits to finish growing if the fairy is standing inside its trunk area.
+Flowers can grow close to the trunk and underneath the crown; trees still need
+space between their trunks. Several trees near the pond gradually give it a
+woodland shoreline. Foreground trees become translucent over the water so the
+pond remains visible. Both effects reverse when the trees are removed.
 
 Trees tint nearby flowers blue to demonstrate shade.
 
 ### Observing the garden
 
 Select **Observe**, then click a flower, tree or pond to see its current state.
-Watered flowers show droplets and damp ground; charged flowers have small
-lavender motes. The pond sends magical moisture through connected flowers, not
+Watered flowers show droplets and damp ground; charged flowers grow two extra
+blossoms and show lavender motes. These blossoms fade when the charge fades.
+The pond sends magical moisture through connected flowers, not
 visible streams or new ponds. Rain waters flowers too.
 
 Lightning charges awake trees. Up to three nearby mature flowers receive that
 charge, which continues along their threads. It helps special woodland seeds
 develop faster, but does not affect ordinary seed production. Ferns and lilies
 grow slowly around the tree's roots while it holds charge.
+
+### Walking seed experiment
+
+The little seed store is at the lower left. For this free playtest, select
+**Seed spell** and click a nearby mature flower. Its new ordinary seeds ripen
+on the flower and walk to the store instead of falling nearby. A ripe woodland
+seed on that flower can walk there too. Seeds already lying on the ground stay
+where they are. Click the flower again with the spell to stop future deliveries;
+seeds already walking continue their journeys.
+
+Seeds reaching the store join the normal inventory; there is no separate store
+inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
+can attract a seed for a short visit before it continues. This is a simple
+experiment, not a promise of advanced creature behaviour. If a route is
+blocked, the seed waits and can still be collected by walking over it. Removing
+its flower does not remove a seed already walking. The spell and travelling
+seeds survive saving and reopening. The spell's eventual unlock and cost are
+still undecided.
 
 ### Woodland seed experiment
 
@@ -64,13 +87,16 @@ the pond rests if it no longer has a ring. Close a ring again to wake it.
 The garden saves itself every 5 seconds and when the game window closes, and opens
 again at the next start. New garden puts the current one aside and starts fresh.
 Weather is not saved: every visit starts calm. Woodland seed progress, ripe
-woodland seeds and discoveries are saved.
+woodland seeds and discoveries are saved. New garden is cancelled if the
+current garden cannot be saved.
 
 The file is `garden.json` in the project's user data folder (in Godot: Project >
 Open User Data Folder). `garden.json.backup` is the save before it, and
 `garden_previous.json` is the garden from before New garden. A file that cannot be
 read is kept as `garden_unreadable.json`. To go back to an older garden, close the
-game and rename that file to `garden.json`.
+game and rename that file to `garden.json`. If a damaged primary is recovered
+from its backup, the damaged file is retained as `garden.json.damaged` (with a
+number if needed) when the recovered garden is next saved.
 
 ### Light and sigils experiment
 
@@ -149,4 +175,6 @@ After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.
 For propagation checks, use `res://tests/propagation_test.gd` instead,
 `res://tests/sigil_test.gd` for threads, sigils and the pond, and
-`res://tests/saving_test.gd` for saving.
+`res://tests/saving_test.gd` for saving. `res://tests/woodland_test.gd`
+covers woodland seeds, and `res://tests/walking_test.gd` covers walking seeds,
+charged-flower attraction and the forest lake.
