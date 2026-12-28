@@ -102,8 +102,9 @@ Work in this order, revisiting it when playtesting changes what we know.
    Blocked seeds remain collectible. Check whether the amounts feel generous
    without making storms pointless, and whether the spell needs an unlock.
 7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
-   floor, shore, mist, canopy light and occasional wildlife. Trees keep their
-   original shapes, so a foreground tree can still hide part of the pond.
+   floor, shore, mist, overhanging branches, light from one selected canopy and
+   occasional wildlife. Foreground trees that would cover the water become
+   low mossy roots and return to normal when they no longer overlap.
    The first lightning strike reveals a pine sapling. A mature flower near a
    mature pine brings reversible, decorative woodland ground cover without
    requiring magic. Check readability, visual quality and discovery in a real
@@ -139,6 +140,12 @@ assessment in mixed gardens and tree shade.
   merely introducing larger resource requirements?
 
 ### Nature and living places
+
+- **Future art direction:** explore layered, lush foliage and ferns, deep
+  blue-green shadow, pockets of warm light, misty woodland depth and botanical
+  or architectural framing. The supplied images are mood references, not
+  assets to copy; find an original, consistent style that remains readable
+  during play. The current lake art is still a simple placeholder.
 
 - **Waters, sacred islands and a sailboat (goal, not designed).** Players
   create different bodies of water with sacred islands or patches of land
@@ -190,7 +197,9 @@ assessment in mixed gardens and tree shade.
   creature or other result to life there. Alternatively, interference could
   help walking seeds grow into a creature or building.
 - **Built, playtest:** two overlapping seed visits to a charged flower form
-  a temporary circling gathering that draws nearby walkers. Distant gatherings
+  a temporary circling gathering that draws nearby walkers. New arrivals extend
+  its remaining time, up to the normal duration. Nearby lightning startles
+  walkers into a brief escape; they then resume delivery. Distant gatherings
   can coexist. Seeds remain collectible and resume delivery when it ends;
   after reopening a save, their journeys resume without restoring the gathering.
   Sigil gatherings are a separate future experiment.

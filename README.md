@@ -21,11 +21,13 @@ A tree waits to finish growing if the fairy is standing inside its trunk area.
 Flowers can grow close to the trunk and underneath the crown; trees still need
 space between their trunks. Several trees near the pond gradually give it a
 woodland shoreline with drifting mist, light and occasional wildlife.
-Light shafts begin in nearby tree canopies; a deer and bird visit intermittently
-once at least two mature trees are near the pond. Trees keep their normal,
-opaque artwork, so a foreground tree can cover part of the water. These changes
-reverse when trees are removed or moved away. The art is an early placeholder
-rather than a finished forest scene.
+Several light shafts share one selected canopy opening; a deer and bird visit
+intermittently once at least two mature trees are near the pond. A tree or pine
+in front of the water changes to a low, mossy root form if its growing artwork
+would obscure the pond. Its roots are still the place to click for interaction.
+Nearby trees add overhanging branches. The original tree artwork returns when
+it no longer overlaps the water. These changes are visual, do not move the
+tree or alter its gameplay, and remain early placeholder art.
 
 Trees tint nearby flowers blue to demonstrate shade.
 
@@ -74,7 +76,9 @@ Seeds reaching the store join the normal inventory; there is no separate store
 inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
 can attract a seed for a short visit. When two visits overlap, the seeds circle
 the flower for a while, drawing other nearby walkers towards the gathering.
-Different, distant gatherings can coexist. The seeds continue to the store
+Each new arrival adds four seconds, up to 12 seconds remaining. Different,
+distant gatherings can coexist. Lightning makes nearby walking seeds run
+away briefly before continuing their journey. The seeds continue to the store
 when the gathering ends or the flower loses charge. Gatherings are temporary:
 on reopening a garden, their seeds resume their journeys. Sigils do not attract
 gatherings yet. This is a simple experiment, not yet an altar or a summoning.

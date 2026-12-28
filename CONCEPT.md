@@ -135,8 +135,9 @@ test case for whether the concept works. Status per step in brackets.
    The tree keeps its charge. [built]
 4. **Notice.** The player spends afterglow to cast the seed-walking spell on a
    flower. Passing a charged flower, walking seeds pause. When two visits
-   overlap, they circle the flower and attract nearby walking seeds. The
-   gathering is temporary and fades with the flower's charge. [built]
+   overlap, they circle the flower and attract nearby walking seeds. New
+   arrivals extend the temporary gathering; nearby lightning can startle the
+   seeds away. The gathering also ends if the flower's charge fades. [built]
 5. **Choose.** The player can watch the gathering or collect its seeds.
    The seeds otherwise resume delivery when the gathering ends. [built]
 6. **Awaken.** If the circle lasts until the next storm, lightning prefers it

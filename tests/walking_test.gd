@@ -161,17 +161,34 @@ func _run() -> void:
 	walking._arrive_at_flower(walkers[2], third, other_flower)
 	walking._physics_process(0.1)
 	_check(third["target"] == flower and third["meeting"] == null, "a nearby gathering attracts a waiting seed away from another flower")
+	walking._gatherings[flower] = 3.0
+	third["target"] = null
+	walking._arrive_at_flower(walkers[2], third, flower)
+	_check(is_equal_approx(walking._gatherings[flower], 3.0 + WalkingSeeds.GATHERING_EXTENSION), "a new arrival extends the gathering")
+	var fourth: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
+	world.add_child(fourth)
+	fourth.global_position = Vector2(220, 125)
+	walking.start(fourth)
+	walking._gatherings[flower] = WalkingSeeds.GATHERING_DURATION - 1.0
+	walking._arrive_at_flower(fourth, walking._walkers[fourth], flower)
+	_check(is_equal_approx(walking._gatherings[flower], WalkingSeeds.GATHERING_DURATION), "an arrival cannot raise remaining time above the normal duration")
 	var gathered_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(gathered_save), "gathered seeds save as ordinary walking pickups")
 	walking._physics_process(WalkingSeeds.GATHERING_DURATION + 0.1)
 	_check(walking._gatherings.is_empty() and first["circle"] == null and second["circle"] == null, "a temporary gathering releases its seeds")
+	walking._arrive_at_flower(walkers[0], first, flower)
+	walking._arrive_at_flower(walkers[1], second, flower)
+	walking.startle(flower.global_position + Vector2(0, -50))
+	_check(first["fleeing"] and first["circle"] == null, "lightning can startle a seed out of its circle")
+	walking._physics_process(0.1)
+	_check(walking._gatherings.is_empty(), "a circle ends when all its seeds flee")
 	world.queue_free()
 	await process_frame
 	world = _open_world()
 	await physics_frame
 	_check(world.restore_garden(gathered_save), "a garden saved during a gathering reopens")
 	var restored_walkers: int = world._walking_seeds._walkers.size()
-	_check(restored_walkers == 3 and world._walking_seeds._gatherings.is_empty(), "all seeds survive reopening and resume their journeys")
+	_check(restored_walkers == 4 and world._walking_seeds._gatherings.is_empty(), "all seeds survive reopening and resume their journeys")
 	world.queue_free()
 	await process_frame
 
@@ -206,6 +223,32 @@ func _run() -> void:
 	_check(walking._gatherings.is_empty() and walking._walkers[walkers[0]]["circle"] == null, "fading charge releases a gathering")
 	world._on_seed_fairy_entered_pickup(walkers[0])
 	_check(walkers[0].is_queued_for_deletion(), "a released seed remains collectible")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	var lightning_tree: SanctuaryTree = world.get_node("Tree")
+	lightning_tree.awaken()
+	walking = world._walking_seeds
+	walkers.clear()
+	for spot in [Vector2(840, 220), Vector2(150, 100)]:
+		var walker: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
+		world.add_child(walker)
+		walker.global_position = spot
+		walking.start(walker)
+		walkers.append(walker)
+	await physics_frame
+	world._on_lightning_struck(lightning_tree)
+	_check(walking._walkers[walkers[0]]["fleeing"] and not walking._walkers[walkers[1]]["fleeing"], "a strike startles nearby walking seeds, not distant ones")
+	var escape_start: Vector2 = walkers[0].global_position
+	for index in range(120):
+		walking._physics_process(0.1)
+		if not walking._walkers[walkers[0]]["fleeing"]:
+			break
+	_check(not walking._walkers[walkers[0]]["fleeing"] and walkers[0].global_position.distance_to(escape_start) > 20.0, "a startled seed runs away and resumes its journey")
+	world._on_seed_fairy_entered_pickup(walkers[0])
+	_check(walkers[0].is_queued_for_deletion(), "a startled seed remains collectible")
 	world.queue_free()
 	await process_frame
 
@@ -256,11 +299,39 @@ func _run() -> void:
 	var pine_position := pine_sprite.position
 	forest._process(3.0)
 	_check(is_equal_approx(forest.get_node("Shore").modulate.a, 1.0), "nearby trees create a forest lake")
-	_check(pine_sprite.texture == pine_texture and pine_sprite.scale == pine_scale and pine_sprite.position == pine_position and pine_sprite.material == null, "foreground pine stays whole and opaque")
+	_check(trees[-1].lake_framed() and not pine_sprite.visible and pine_sprite.material == null, "foreground pine becomes an opaque shoreline form")
+	_check(pine_sprite.texture == pine_texture and pine_sprite.scale == pine_scale and pine_sprite.position == pine_position, "framing does not alter the original pine artwork or growth")
+	var ray_source: SanctuaryTree = forest._ray_tree
+	_check(ray_source != null and not ray_source.lake_framed(), "one background or side tree is selected as the sunray source")
+	forest._process(0.6)
+	_check(forest._ray_tree == ray_source, "sunrays keep the same source while the forest is unchanged")
+	trees[-1].position = Vector2(100, 500)
+	forest._process(0.6)
+	_check(not trees[-1].lake_framed() and pine_sprite.visible and pine_sprite.texture == pine_texture, "moving a pine away restores its original appearance")
+	trees[-1].position = Vector2(608, 500)
+	forest._process(0.6)
+	_check(trees[-1].lake_framed() and trees[-1].is_drawn_at(trees[-1].global_position), "the transformed pine remains selectable at its roots")
+	var sapling: SanctuaryTree = load("res://tree.tscn").instantiate()
+	sapling.is_mature = false
+	sapling.position = Vector2(515, 500)
+	world.add_child(sapling)
+	var sapling_sprite: Sprite2D = sapling.get_node("TreeSprite")
+	sapling_sprite.scale = Vector2(0.15, 0.15)
+	sapling_sprite.position = Vector2(0, -30)
+	forest._process(0.6)
+	_check(not sapling.lake_framed(), "a small sapling keeps its usual form before it overlaps water")
+	sapling_sprite.scale = Vector2(0.6, 0.6)
+	sapling_sprite.position = Vector2(0, -120)
+	forest._process(0.6)
+	_check(sapling.lake_framed() and not sapling_sprite.visible, "a growing broadleaf changes form when it would cover the water")
+	sapling.awaken()
+	_check(not sapling.is_awake, "a young tree cannot be awakened by the visual change")
+	sapling.queue_free()
 	_check(forest._deer_visibility() > 0.9 and forest._bird_visibility() > 0.5, "woodland wildlife is visible in a developed forest")
 	trees[2].queue_free()
 	trees[3].queue_free()
 	await process_frame
+	forest._time = 2.4
 	forest._process(3.0)
 	_check(forest._near_trees.size() == 2 and forest._wildlife_strength() > 0.9 and forest._deer_visibility() > 0.9 and forest._bird_visibility() > 0.5, "wildlife remains visible with two nearby trees")
 	forest._time = 20.0

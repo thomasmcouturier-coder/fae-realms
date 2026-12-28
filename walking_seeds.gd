@@ -10,7 +10,10 @@ const RETRY_DELAY: float = 4.0
 const ATTRACTION_DISTANCE: float = 110.0
 const MEETING_WAIT: float = 6.0
 const GATHERING_DURATION: float = 12.0
+const GATHERING_EXTENSION: float = 4.0
 const CIRCLE_RADIUS: float = 19.0
+const STARTLE_RADIUS: float = 220.0
+const ESCAPE_DISTANCE: float = 72.0
 
 var clearing: Node2D
 var store: Node2D
@@ -24,7 +27,28 @@ func start(pickup: ResourcePickup) -> void:
 	if _walkers.has(pickup):
 		return
 	pickup.walking = true
-	_walkers[pickup] = {"path": PackedVector2Array(), "target": null, "visited": [], "wait": 0.0, "look": 0.0, "meeting": null, "circle": null}
+	_walkers[pickup] = {"path": PackedVector2Array(), "target": null, "visited": [], "wait": 0.0, "look": 0.0, "meeting": null, "circle": null, "fleeing": false}
+
+
+func startle(strike: Vector2) -> void:
+	for pickup in _walkers:
+		if not is_instance_valid(pickup) or pickup.is_queued_for_deletion() or pickup.global_position.distance_to(strike) > STARTLE_RADIUS:
+			continue
+		var direction: Vector2 = pickup.global_position - strike
+		if direction.is_zero_approx():
+			direction = Vector2.RIGHT
+		var state: Dictionary = _walkers[pickup]
+		for offset in [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0]:
+			var destination: Vector2 = pickup.global_position + direction.normalized().rotated(offset) * ESCAPE_DISTANCE
+			var path := _route(pickup.global_position, destination)
+			if not path.is_empty():
+				state["target"] = null
+				state["meeting"] = null
+				state["circle"] = null
+				state["wait"] = 0.0
+				state["fleeing"] = true
+				state["path"] = path
+				break
 
 
 func _physics_process(delta: float) -> void:
@@ -50,6 +74,21 @@ func _physics_process(delta: float) -> void:
 			continue
 		var pickup: ResourcePickup = key
 		var state: Dictionary = _walkers[pickup]
+		if state["fleeing"]:
+			var escape: PackedVector2Array = state["path"]
+			var next := pickup.global_position.move_toward(escape[0], SPEED * 1.8 * delta)
+			if not _clear(next):
+				state["fleeing"] = false
+				state["path"] = PackedVector2Array()
+				state["wait"] = RETRY_DELAY
+				continue
+			pickup.global_position = next
+			if next.distance_to(escape[0]) < 0.1:
+				escape.remove_at(0)
+				if escape.is_empty():
+					state["fleeing"] = false
+				state["path"] = escape
+			continue
 		if state["circle"] != null:
 			_circle(pickup, state, delta)
 			continue
@@ -141,6 +180,7 @@ func _choose_attraction(pickup: ResourcePickup, state: Dictionary) -> void:
 func _arrive_at_flower(pickup: ResourcePickup, state: Dictionary, flower: SacredPlant) -> void:
 	if _gatherings.has(flower):
 		_join_gathering(pickup, state, flower)
+		_gatherings[flower] = minf(GATHERING_DURATION, _gatherings[flower] + GATHERING_EXTENSION)
 		return
 	state["meeting"] = flower
 	state["wait"] = MEETING_WAIT

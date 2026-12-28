@@ -16,6 +16,7 @@ const CHARGE_COLOR := Color(0.86, 0.8, 1.0)
 const FOREST_FERN: Texture2D = preload("res://placeholder_art/fern.svg")
 const FOREST_BERRIES: Texture2D = preload("res://placeholder_art/forest_berries.svg")
 const FOREST_MUSHROOMS: Texture2D = preload("res://placeholder_art/forest_mushrooms.svg")
+const LAKE_FRAME: GDScript = preload("res://forest_lake_frame.gd")
 
 @onready var _sprite: Sprite2D = $TreeSprite
 @onready var undergrowth: Undergrowth = $Undergrowth
@@ -31,9 +32,15 @@ var _mote_texture: GradientTexture2D
 var _forest_detail: Node2D
 var _forest_amount: float = 0.0
 var _forest_target: float = 0.0
+var _lake_frame
 
 
 func _ready() -> void:
+	add_to_group("garden_trees")
+	_lake_frame = LAKE_FRAME.new()
+	_lake_frame.tree = self
+	_lake_frame.visible = false
+	add_child(_lake_frame)
 	_forest_detail = Node2D.new()
 	_forest_detail.draw.connect(_draw_forest_detail)
 	add_child(_forest_detail)
@@ -43,6 +50,21 @@ func _ready() -> void:
 
 func set_forest_presence(amount: float) -> void:
 	_forest_target = clampf(amount, 0.0, 1.0)
+
+
+func set_lake_framing(enabled: bool, pond_center: Vector2) -> void:
+	_lake_frame.pond_center = pond_center
+	_lake_frame.visible = enabled
+	_sprite.visible = not enabled
+	_forest_detail.visible = not enabled
+	if _glow != null:
+		_glow.visible = not enabled
+	if enabled:
+		_lake_frame.queue_redraw()
+
+
+func lake_framed() -> bool:
+	return _lake_frame.visible
 
 
 func awaken() -> void:
@@ -57,6 +79,7 @@ func awaken() -> void:
 	_glow.z_index = 6
 	_glow.draw.connect(_draw_glow)
 	add_child(_glow)
+	_glow.visible = not lake_framed()
 	create_tween().tween_property(_sprite, "modulate", Color(1.2, 1.12, 1.3), 3.0)
 
 
@@ -67,10 +90,14 @@ func receive_lightning() -> void:
 
 ## Whether a spot is on the drawing of the tree, so that clicking the crown works too.
 func is_drawn_at(spot: Vector2) -> bool:
+	if lake_framed():
+		return _lake_frame.contains_spot(spot)
 	return Rect2(-125, -245, 250, 280).has_point(to_local(spot))
 
 
 func _process(delta: float) -> void:
+	if lake_framed():
+		_lake_frame.queue_redraw()
 	var before := _forest_amount
 	_forest_amount = move_toward(_forest_amount, _forest_target, delta * 0.4)
 	if _forest_amount != before:

@@ -530,7 +530,7 @@ func _try_remove_plant(target_position: Vector2) -> void:
 		var hit := plant.global_position.distance_to(target_position) <= plant_radius * 2.0
 		if plant is SanctuaryTree:
 			var sprite := plant.get_node("TreeSprite") as Sprite2D
-			hit = hit or sprite.get_rect().has_point(sprite.to_local(target_position))
+			hit = hit or (plant.is_drawn_at(target_position) if plant.lake_framed() else sprite.get_rect().has_point(sprite.to_local(target_position)))
 		if not hit:
 			continue
 		if chosen == null:
@@ -825,6 +825,7 @@ func _on_storm_started() -> void:
 
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
+	_walking_seeds.startle(tree.global_position)
 	# Collecting afterglow never takes charge from the tree.
 	_pending_rewards.append([ResourcePickup.ResourceType.AFTERGLOW, tree.global_position])
 	if not _pine_revealed:
