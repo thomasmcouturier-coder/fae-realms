@@ -1,9 +1,10 @@
 # Fae Realms: working backlog
 
 This is a working design document, not a promise to build every idea.
-Priorities describe what to learn next, not deadlines. The current rules are
-catalogued in [Garden interactions](INTERACTIONS.md); player instructions are
-in [README](README.md).
+Priorities describe what to learn next, not deadlines. The game's purpose and
+compact feature set are in the [concept outline](CONCEPT.md). The current rules
+are catalogued in [Garden interactions](INTERACTIONS.md); player instructions
+are in [README](README.md).
 
 ## Direction
 
