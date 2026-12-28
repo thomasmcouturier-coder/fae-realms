@@ -68,6 +68,8 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		var pickup := world._create_pickup(int(entry["type"]))
 		world.add_child(pickup)
 		pickup.global_position = _from_pair(entry["spot"])
+		if entry.has("spark_origin"):
+			pickup.set_spark_origin(_from_pair(entry["spark_origin"]))
 		if owner_index >= 0:
 			if special:
 				world._lifecycles[owner_index].woodland_seed = pickup

@@ -132,14 +132,13 @@ test case for whether the concept works. Status per step in brackets.
 2. **Discover.** Twilight dew wakes a tree. A storm comes and lightning charges
    it. Nearby linked flowers glow and grow extra blossoms. [built]
 3. **Collect.** Afterglow lingers after the strike; the fairy gathers some.
-   The tree keeps its charge. [proposal]
+   The tree keeps its charge. [built]
 4. **Notice.** The player spends afterglow to cast the seed-walking spell on a
-   flower. Passing a charged flower, the walking seeds pause. When several
-   pause together, they turn toward one another and form a small circle that
-   glows faintly. [walking: built; cost and gathering: proposal]
-5. **Choose.** The player can let the circle be, keep it supplied by keeping
-   the flower charged, or collect the seeds and stop it. No choice is wrong;
-   collected seeds are never lost. [proposal]
+   flower. Passing a charged flower, walking seeds pause. When two visits
+   overlap, they circle the flower and attract nearby walking seeds. The
+   gathering is temporary and fades with the flower's charge. [built]
+5. **Choose.** The player can watch the gathering or collect its seeds.
+   The seeds otherwise resume delivery when the gathering ends. [built]
 6. **Awaken.** If the circle lasts until the next storm, lightning prefers it
    over a tree. While it lasts, the circle acts as an **altar**: the player can
    place existing garden resources on it as offerings (flower, moonbell or

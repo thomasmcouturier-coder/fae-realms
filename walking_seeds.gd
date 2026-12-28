@@ -8,10 +8,14 @@ const CELL_SIZE: float = 24.0
 const SPEED: float = 35.0
 const RETRY_DELAY: float = 4.0
 const ATTRACTION_DISTANCE: float = 110.0
+const MEETING_WAIT: float = 6.0
+const GATHERING_DURATION: float = 12.0
+const CIRCLE_RADIUS: float = 19.0
 
 var clearing: Node2D
 var store: Node2D
 var _walkers := {}
+var _gatherings := {}
 var _grid: AStarGrid2D
 var _grid_left: float = 0.0
 
@@ -20,27 +24,56 @@ func start(pickup: ResourcePickup) -> void:
 	if _walkers.has(pickup):
 		return
 	pickup.walking = true
-	_walkers[pickup] = {"path": PackedVector2Array(), "target": null, "visited": [], "wait": 0.0, "look": 0.0}
+	_walkers[pickup] = {"path": PackedVector2Array(), "target": null, "visited": [], "wait": 0.0, "look": 0.0, "meeting": null, "circle": null}
 
 
 func _physics_process(delta: float) -> void:
 	_grid_left -= delta
+	for flower in _gatherings.keys():
+		if not is_instance_valid(flower) or flower.is_queued_for_deletion() or flower.charge <= 0.05:
+			_end_gathering(flower)
+			continue
+		var has_members := false
+		for member in _walkers:
+			if is_instance_valid(member) and not member.is_queued_for_deletion() and _walkers[member]["circle"] == flower:
+				has_members = true
+				break
+		if not has_members:
+			_end_gathering(flower)
+			continue
+		_gatherings[flower] -= delta
+		if _gatherings[flower] <= 0.0:
+			_end_gathering(flower)
 	for key in _walkers.keys():
 		if not is_instance_valid(key) or key.is_queued_for_deletion():
 			_walkers.erase(key)
 			continue
 		var pickup: ResourcePickup = key
 		var state: Dictionary = _walkers[pickup]
-		if state["wait"] > 0.0:
-			state["wait"] -= delta
+		if state["circle"] != null:
+			_circle(pickup, state, delta)
 			continue
+		if state["wait"] > 0.0:
+			if state["meeting"] != null:
+				_choose_attraction(pickup, state)
+				if not _gatherings.has(state["target"]):
+					state["target"] = null
+			if state["target"] != null:
+				state["wait"] = 0.0
+				state["meeting"] = null
+				state["path"] = PackedVector2Array()
+			else:
+				state["wait"] -= delta
+				if state["wait"] <= 0.0:
+					state["meeting"] = null
+				continue
 		state["look"] -= delta
 		if state["look"] <= 0.0:
 			state["look"] = 0.5
-			if state["target"] == null:
-				_choose_attraction(pickup, state)
-				if state["target"] != null:
-					state["path"] = PackedVector2Array()
+			var previous = state["target"]
+			_choose_attraction(pickup, state)
+			if state["target"] != previous:
+				state["path"] = PackedVector2Array()
 		var target = state["target"]
 		if target != null and (not is_instance_valid(target) or target.is_queued_for_deletion() or target.charge <= 0.05):
 			state["target"] = null
@@ -70,19 +103,30 @@ func _physics_process(delta: float) -> void:
 			state["path"] = path
 			if path.is_empty():
 				if state["target"] != null:
-					state["visited"].append(state["target"])
+					var flower: SacredPlant = state["target"]
+					state["visited"].append(flower)
 					state["target"] = null
-					state["wait"] = 1.5
+					_arrive_at_flower(pickup, state, flower)
 				else:
 					_walkers.erase(pickup)
 					delivered.emit(pickup)
 
 
 func _choose_attraction(pickup: ResourcePickup, state: Dictionary) -> void:
-	if state["target"] != null:
-		return
 	var nearest: SacredPlant
 	var distance := ATTRACTION_DISTANCE
+	for flower in _gatherings:
+		if not is_instance_valid(flower) or flower.is_queued_for_deletion() or flower in state["visited"]:
+			continue
+		var candidate: float = pickup.global_position.distance_to(flower.global_position)
+		if candidate < distance:
+			nearest = flower
+			distance = candidate
+	if nearest != null:
+		state["target"] = nearest
+		return
+	if state["target"] != null:
+		return
 	for flower in clearing._web.grown_flowers():
 		if flower.charge <= 0.05 or flower in state["visited"]:
 			continue
@@ -92,6 +136,49 @@ func _choose_attraction(pickup: ResourcePickup, state: Dictionary) -> void:
 			distance = candidate
 	if nearest != null:
 		state["target"] = nearest
+
+
+func _arrive_at_flower(pickup: ResourcePickup, state: Dictionary, flower: SacredPlant) -> void:
+	if _gatherings.has(flower):
+		_join_gathering(pickup, state, flower)
+		return
+	state["meeting"] = flower
+	state["wait"] = MEETING_WAIT
+	for other in _walkers:
+		if other == pickup or not is_instance_valid(other) or other.is_queued_for_deletion():
+			continue
+		var other_state: Dictionary = _walkers[other]
+		if other_state["meeting"] == flower and other_state["wait"] > 0.0:
+			_gatherings[flower] = GATHERING_DURATION
+			_join_gathering(other, other_state, flower)
+			_join_gathering(pickup, state, flower)
+			return
+
+
+func _join_gathering(pickup: ResourcePickup, state: Dictionary, flower: SacredPlant) -> void:
+	state["meeting"] = null
+	state["wait"] = 0.0
+	state["circle"] = flower
+	state["angle"] = fposmod(pickup.get_instance_id() * 2.399963, TAU)
+	if not flower in state["visited"]:
+		state["visited"].append(flower)
+
+
+func _circle(pickup: ResourcePickup, state: Dictionary, delta: float) -> void:
+	var flower: SacredPlant = state["circle"]
+	state["angle"] += delta * 0.8
+	var destination: Vector2 = flower.global_position + Vector2.from_angle(state["angle"]) * CIRCLE_RADIUS
+	var next := pickup.global_position.move_toward(destination, SPEED * delta)
+	if _clear(next):
+		pickup.global_position = next
+
+
+func _end_gathering(flower: Variant) -> void:
+	_gatherings.erase(flower)
+	for state in _walkers.values():
+		if state["circle"] == flower:
+			state["circle"] = null
+			state["path"] = PackedVector2Array()
 
 
 func _route(from: Vector2, to: Vector2) -> PackedVector2Array:

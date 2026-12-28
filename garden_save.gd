@@ -118,6 +118,8 @@ static func valid(garden: Dictionary) -> bool:
 			return false
 		if pickup.has("walking") and (not pickup["walking"] is bool or (pickup["walking"] and pickup["is_ripe"])):
 			return false
+		if pickup.has("spark_origin") and (int(pickup["type"]) != ResourcePickup.ResourceType.AFTERGLOW or not _point(pickup["spark_origin"])):
+			return false
 		if pickup.get("special", false):
 			if owner < 0 or (not pickup["is_ripe"] and not pickup.get("walking", false)) or int(pickup["type"]) != 4 or int(plants[owner]["type"]) not in [0, 2] or special_owners.has(owner):
 				return false

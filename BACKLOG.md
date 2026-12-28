@@ -189,11 +189,14 @@ assessment in mixed gardens and tree shade.
   gathering to create a special place, and whether lightning can bring a
   creature or other result to life there. Alternatively, interference could
   help walking seeds grow into a creature or building.
-- One experiment: seeds drawn to a charged flower briefly notice one another;
-  a lasting gathering makes a small temporary meeting place that can attract
-  a later lightning strike. Seeds remain collectable and resume delivery if
-  the gathering ends. How a player encourages or interrupts it, whether the
-  meeting place competes with trees for lightning, and any reward remain open.
+- **Built, playtest:** two overlapping seed visits to a charged flower form
+  a temporary circling gathering that draws nearby walkers. Distant gatherings
+  can coexist. Seeds remain collectible and resume delivery when it ends;
+  after reopening a save, their journeys resume without restoring the gathering.
+  Sigil gatherings are a separate future experiment.
+- A lasting gathering might make a meeting place that can attract a later
+  lightning strike. How the player encourages it, whether it competes with
+  trees for lightning, and any reward remain open.
 - A specific lightning-triggered creature would be a **designed result**;
   unexpected paths, gatherings or uses of interacting rules could be
   **emergent**. Neither outcome is implemented or promised.

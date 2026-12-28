@@ -16,7 +16,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
 | Fairy casts Seed spell on a mature flower | That flower | Starting costs one afterglow; stopping is free. Newly ripe ordinary seeds and ripe special woodland seeds walk to the store. Existing loose drops stay on the ground. Without afterglow, the spell explains where to find some. |
 | Walking seed | Store | On arrival, the seed joins ordinary inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
-| Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey, before it continues toward the store. Attraction ends if the charge fades. |
+| Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey. Two overlapping visits start a temporary circling gathering that draws nearby walkers. Seeds resume delivery when it ends or charge fades; distant gatherings can coexist. Sigils do not attract gatherings yet. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
 | Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. |
 | Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
@@ -30,7 +30,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
 | A new sigil containing at least two flower kinds | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
 | Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
-| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. Every strike also leaves one afterglow spark beside the tree; collecting it does not reduce the tree's charge. A full vessel (7) leaves the spark on the ground. |
+| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. Every strike leaves collectible afterglow: sparkles around the tree and a pickup marker near its roots. Collecting does not reduce tree charge; a full vessel (7) leaves it waiting. |
 | Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
 | Tree energy | Connected mature flowers | Extra blossoms grow gradually and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
 | Charge held by a broadleaf tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
@@ -94,9 +94,8 @@ New flower kinds opt in mutually; they need a suitable mask and an accent colour
 - **Adaptive patterns:** local pond-ring adoption is built and needs playtesting.
   For triangles, first decide what should happen when a new flower is nearby:
   adding a fourth vertex would no longer make it a triangle.
-- **Energy afterglow:** collecting residual tree energy as a resource is an idea,
-  not implemented. Decide how it relates to charge already flowing to flowers,
-  and whether collecting it has a trade-off.
+- **Energy afterglow:** the starting reserve, spell cost and non-draining
+  collection are built; the amounts and presentation need playtesting.
 - **Circuits and music:** consider charge flow, thresholds, storage and gentle
   pulses as inspirations. Sound and music are not implemented. Keep any future
   musical system bounded and pleasant even in a dense garden.

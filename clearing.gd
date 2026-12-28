@@ -219,7 +219,10 @@ func capture_garden() -> Dictionary:
 		plants.append(entry)
 	for pickup in get_tree().get_nodes_in_group("resource_pickups"):
 		if is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
-			pickups.append({"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking})
+			var entry := {"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking}
+			if pickup.spark_origin != null:
+				entry["spark_origin"] = _to_pair(pickup.spark_origin)
+			pickups.append(entry)
 	var garden := {
 		"fairy": _to_pair(fairy.global_position),
 		"pine_revealed": _pine_revealed,
@@ -783,6 +786,8 @@ func _give_sigil_rewards() -> void:
 			var pickup := _try_spawn_pickup(_pending_rewards[index][0], _pending_rewards[index][1], distance)
 			if pickup != null:
 				var type: int = _pending_rewards[index][0]
+				if type == ResourceType.AFTERGLOW:
+					pickup.set_spark_origin(_pending_rewards[index][1])
 				var sprite := pickup.get_node(ResourcePickup.SPRITE_NAMES[type]) as Sprite2D
 				var full_scale := sprite.scale
 				sprite.scale = Vector2.ZERO

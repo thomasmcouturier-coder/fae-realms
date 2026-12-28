@@ -61,9 +61,10 @@ lightning. The plants are decorative, not harvestable.
 The little seed store is at the lower left. Select **Seed spell** and click a
 nearby mature flower. Starting the spell costs one spark of **afterglow**;
 stopping it is free. A new garden starts with 3 sparks, and the fairy can carry
-at most 7. Every lightning strike leaves one spark beside the struck tree;
-collecting it does not take the tree's charge. With a full vessel, the spark
-waits on the ground until you have room. Its new ordinary seeds ripen
+at most 7. Every lightning strike leaves gentle sparkles around the struck
+tree and a small pickup marker near its roots; walk over the marker to collect
+the spark without taking the tree's charge. With a full vessel, it waits until
+you have room. Older sparks still appear where they were left. The flower's new ordinary seeds ripen
 on the flower and walk to the store instead of falling nearby. A ripe woodland
 seed on that flower can walk there too. Seeds already lying on the ground stay
 where they are. Click the flower again with the spell to stop future deliveries;
@@ -71,9 +72,13 @@ seeds already walking continue their journeys.
 
 Seeds reaching the store join the normal inventory; there is no separate store
 inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
-can attract a seed for a short visit before it continues. This is a simple
-experiment, not a promise of advanced creature behaviour. If a route is
-blocked, the seed waits and can still be collected by walking over it. Removing
+can attract a seed for a short visit. When two visits overlap, the seeds circle
+the flower for a while, drawing other nearby walkers towards the gathering.
+Different, distant gatherings can coexist. The seeds continue to the store
+when the gathering ends or the flower loses charge. Gatherings are temporary:
+on reopening a garden, their seeds resume their journeys. Sigils do not attract
+gatherings yet. This is a simple experiment, not yet an altar or a summoning.
+If a route is blocked, the seed waits and can still be collected by walking over it. Removing
 its flower does not remove a seed already walking. The spell and travelling
 seeds survive saving and reopening. Gardens saved before afterglow existed
 receive the starting reserve when reopened; flowers already under the spell

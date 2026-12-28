@@ -133,6 +133,115 @@ func _run() -> void:
 	await process_frame
 
 	world = _open_world()
+	await physics_frame
+	fairy = world.get_node("Fairy")
+	fairy.global_position = Vector2(200, 200)
+	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._try_plant(Vector2(280, 100), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._advance_lifecycles(world.growth_duration)
+	flower = world._placements[0]
+	var other_flower: SacredPlant = world._placements[1]
+	flower.charge = 1.0
+	other_flower.charge = 1.0
+	var walkers: Array[ResourcePickup] = []
+	for spot in [Vector2(185, 115), Vector2(215, 115), Vector2(255, 115)]:
+		var walker: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
+		world.add_child(walker)
+		walker.global_position = spot
+		world._walking_seeds.start(walker)
+		walkers.append(walker)
+	var walking: WalkingSeeds = world._walking_seeds
+	var first: Dictionary = walking._walkers[walkers[0]]
+	var second: Dictionary = walking._walkers[walkers[1]]
+	var third: Dictionary = walking._walkers[walkers[2]]
+	walking._arrive_at_flower(walkers[0], first, flower)
+	_check(walking._gatherings.is_empty(), "one seed visiting a flower does not create a gathering")
+	walking._arrive_at_flower(walkers[1], second, flower)
+	_check(walking._gatherings.has(flower) and first["circle"] == flower and second["circle"] == flower, "two overlapping visits form a gathering")
+	walking._arrive_at_flower(walkers[2], third, other_flower)
+	walking._physics_process(0.1)
+	_check(third["target"] == flower and third["meeting"] == null, "a nearby gathering attracts a waiting seed away from another flower")
+	var gathered_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(gathered_save), "gathered seeds save as ordinary walking pickups")
+	walking._physics_process(WalkingSeeds.GATHERING_DURATION + 0.1)
+	_check(walking._gatherings.is_empty() and first["circle"] == null and second["circle"] == null, "a temporary gathering releases its seeds")
+	world.queue_free()
+	await process_frame
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(gathered_save), "a garden saved during a gathering reopens")
+	var restored_walkers: int = world._walking_seeds._walkers.size()
+	_check(restored_walkers == 3 and world._walking_seeds._gatherings.is_empty(), "all seeds survive reopening and resume their journeys")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	fairy = world.get_node("Fairy")
+	fairy.global_position = Vector2(200, 200)
+	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._advance_lifecycles(world.growth_duration)
+	flower = world._placements[0]
+	flower.charge = 1.0
+	walking = world._walking_seeds
+	walkers.clear()
+	for spot in [Vector2(170, 130), Vector2(230, 130)]:
+		var walker: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
+		world.add_child(walker)
+		walker.global_position = spot
+		walking.start(walker)
+		walkers.append(walker)
+	await physics_frame
+	for index in range(120):
+		walking._physics_process(0.1)
+		if walking._gatherings.has(flower):
+			break
+	_check(walking._gatherings.has(flower), "walking seeds can actually converge and form a gathering")
+	var circle_start: Vector2 = walkers[0].global_position
+	for index in range(20):
+		walking._physics_process(0.1)
+	_check(walkers[0].global_position.distance_to(circle_start) > 1.0, "gathered seeds visibly move around the flower")
+	flower.charge = 0.0
+	walking._physics_process(0.1)
+	_check(walking._gatherings.is_empty() and walking._walkers[walkers[0]]["circle"] == null, "fading charge releases a gathering")
+	world._on_seed_fairy_entered_pickup(walkers[0])
+	_check(walkers[0].is_queued_for_deletion(), "a released seed remains collectible")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	var struck_tree: SanctuaryTree = world.get_node("Tree")
+	struck_tree.awaken()
+	world._on_lightning_struck(struck_tree)
+	world._give_sigil_rewards()
+	var saved_spark: ResourcePickup
+	for pickup in get_nodes_in_group("resource_pickups"):
+		if pickup.resource_type == ResourcePickup.ResourceType.AFTERGLOW and world.is_ancestor_of(pickup):
+			saved_spark = pickup
+			break
+	_check(saved_spark != null and saved_spark.spark_origin == struck_tree.global_position, "lightning leaves collectible sparkles anchored to the tree")
+	var spark_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(spark_save), "tree sparkle origin has a valid save")
+	var broken_spark := spark_save.duplicate(true)
+	for entry in broken_spark["pickups"]:
+		if entry.has("spark_origin"):
+			entry["spark_origin"] = ["bad", 1]
+	_check(not GardenSave.valid(broken_spark), "invalid sparkle origins are rejected")
+	world.queue_free()
+	await process_frame
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(spark_save), "a garden with tree sparkles reopens")
+	var spark_restored := false
+	for pickup in get_nodes_in_group("resource_pickups"):
+		if pickup.resource_type == ResourcePickup.ResourceType.AFTERGLOW and world.is_ancestor_of(pickup):
+			spark_restored = pickup.spark_origin == world.get_node("Tree").global_position
+	_check(spark_restored, "tree sparkle origin survives reopening")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
 	var forest: Node2D = world.get_node("Pond/ForestLake")
 	forest.set_process(false)
 	var trees: Array[Node2D] = []
