@@ -136,6 +136,11 @@ assessment in mixed gardens and tree shade.
   collected without draining the tree, stored up to 7 and spent on starting
   the seed spell. Which further spells use it, and whether a later choice
   should trade tree charge for more afterglow, are undecided.
+- **Long-distance casting (idea, not built).** A discoverable spell should let
+  the fairy cast from far away, so walking close is not required forever.
+  Open: how it is discovered (for example through lanternwings or a ring),
+  whether it costs extra afterglow, which spells it applies to, and how the
+  target is clearly shown. Early play should still teach by walking close.
 - How might buildings and special materials support creative play rather than
   merely introducing larger resource requirements?
 
@@ -203,9 +208,15 @@ assessment in mixed gardens and tree shade.
   can coexist. Seeds remain collectible and resume delivery when it ends;
   after reopening a save, their journeys resume without restoring the gathering.
   Sigil gatherings are a separate future experiment.
-- A lasting gathering might make a meeting place that can attract a later
-  lightning strike. How the player encourages it, whether it competes with
-  trees for lightning, and any reward remain open.
+- **Next proposal (not built):** an established gathering leaves a lasting
+  meeting place (ring). Seeds scattered by lightning return to it; a later
+  strike, including one in the same storm, can choose it. Agreed so far: a
+  ring slowly decays unless lightning strikes it again; each strike renews
+  and strengthens it; the player can remove it at any time; seeds stay
+  collectible. Proposed outcome sequence: first strike turns the circling
+  seeds into a rare "storm seed", a later strike hatches a first lanternwing.
+  Rings might eventually evolve into a building whose purpose is undecided.
+  Open: how lightning weighs rings against trees, and what a storm seed does.
 - A specific lightning-triggered creature would be a **designed result**;
   unexpected paths, gatherings or uses of interacting rules could be
   **emergent**. Neither outcome is implemented or promised.
