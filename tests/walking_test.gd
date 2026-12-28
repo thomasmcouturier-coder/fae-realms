@@ -111,21 +111,31 @@ func _run() -> void:
 	forest.set_process(false)
 	var trees: Array[Node2D] = []
 	for spot in [Vector2(350, 350), Vector2(866, 350), Vector2(608, 235), Vector2(608, 500)]:
-		var tree: Node2D = load("res://tree.tscn").instantiate()
+		var tree: Node2D = load("res://pine.tscn" if spot.y == 500 else "res://tree.tscn").instantiate()
 		tree.position = spot
 		world.add_child(tree)
 		trees.append(tree)
+	var pine_sprite: Sprite2D = trees[-1].get_node("TreeSprite")
+	var pine_texture := pine_sprite.texture
+	var pine_scale := pine_sprite.scale
+	var pine_position := pine_sprite.position
 	forest._process(3.0)
 	_check(is_equal_approx(forest.get_node("Shore").modulate.a, 1.0), "nearby trees create a forest lake")
-	_check(trees[-1].get_node("TreeSprite").material == null and trees[-1]._lake_foreground, "a foreground tree uses opaque lake framing")
-	trees[-1].global_position = Vector2(100, 100)
-	forest._process(1.0)
-	_check(not trees[-1]._lake_foreground and trees[-1].get_node("TreeSprite").texture == trees[-1]._normal_texture, "tree appearance returns to normal away from the lake")
-	for tree in trees:
-		tree.queue_free()
+	_check(pine_sprite.texture == pine_texture and pine_sprite.scale == pine_scale and pine_sprite.position == pine_position and pine_sprite.material == null, "foreground pine stays whole and opaque")
+	_check(forest._deer_visibility() > 0.9 and forest._bird_visibility() > 0.5, "woodland wildlife is visible in a developed forest")
+	trees[2].queue_free()
+	trees[3].queue_free()
 	await process_frame
 	forest._process(3.0)
-	_check(is_zero_approx(forest.get_node("Shore").modulate.a), "forest lake fades when the trees are removed")
+	_check(forest._near_trees.size() == 2 and forest._wildlife_strength() > 0.9 and forest._deer_visibility() > 0.9 and forest._bird_visibility() > 0.5, "wildlife remains visible with two nearby trees")
+	forest._time = 20.0
+	_check(is_zero_approx(forest._deer_visibility()) and forest._bird_visibility() > 0.0, "animals visit intermittently rather than permanently")
+	for tree in trees:
+		if is_instance_valid(tree):
+			tree.queue_free()
+	await process_frame
+	forest._process(3.0)
+	_check(is_zero_approx(forest.get_node("Shore").modulate.a) and is_zero_approx(forest._floor.modulate.a) and is_zero_approx(forest._wildlife_strength()), "forest lake and wildlife fade when the trees are removed")
 	world.queue_free()
 	await process_frame
 	if failures.is_empty():

@@ -99,7 +99,8 @@ Work in this order, revisiting it when playtesting changes what we know.
    Blocked seeds remain collectible. The spell's progression, its eventual
    cost, and whether the interactions create interesting routes remain open.
 7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
-   shore, mist and occasional wildlife; foreground trees use opaque framing art.
+   floor, shore, mist, canopy light and occasional wildlife. Trees keep their
+   original shapes, so a foreground tree can still hide part of the pond.
    The first lightning strike reveals a pine sapling. A mature flower near a
    mature pine brings reversible, decorative woodland ground cover without
    requiring magic. Check readability, visual quality and discovery in a real
@@ -127,6 +128,10 @@ assessment in mixed gardens and tree shade.
   without requiring repetitive production? Its size and unlock are undecided.
 - Where should gems come from, and which different types and uses make sense?
   Collecting or storing fading tree energy is a possibility, not a decision.
+- Explore harvesting some lightning afterglow for spells. Consider collecting
+  visible motes without draining a tree's existing charge, and a way to use
+  magic without waiting for storms. Costs, storage, replenishment and which
+  spells need energy are undecided; the current seed spell remains free.
 - How might buildings and special materials support creative play rather than
   merely introducing larger resource requirements?
 
@@ -169,6 +174,11 @@ assessment in mixed gardens and tree shade.
   gathering to create a special place, and whether lightning can bring a
   creature or other result to life there. Alternatively, interference could
   help walking seeds grow into a creature or building.
+- One experiment: seeds drawn to a charged flower briefly notice one another;
+  a lasting gathering makes a small temporary meeting place that can attract
+  a later lightning strike. Seeds remain collectable and resume delivery if
+  the gathering ends. How a player encourages or interrupts it, whether the
+  meeting place competes with trees for lightning, and any reward remain open.
 - A specific lightning-triggered creature would be a **designed result**;
   unexpected paths, gatherings or uses of interacting rules could be
   **emergent**. Neither outcome is implemented or promised.

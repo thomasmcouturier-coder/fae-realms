@@ -21,9 +21,11 @@ A tree waits to finish growing if the fairy is standing inside its trunk area.
 Flowers can grow close to the trunk and underneath the crown; trees still need
 space between their trunks. Several trees near the pond gradually give it a
 woodland shoreline with drifting mist, light and occasional wildlife.
-Foreground trees use opaque framing artwork to keep the water visible.
-These changes reverse when trees are removed or moved away. The art is an
-early placeholder rather than a finished forest scene.
+Light shafts begin in nearby tree canopies; a deer and bird visit intermittently
+once at least two mature trees are near the pond. Trees keep their normal,
+opaque artwork, so a foreground tree can cover part of the water. These changes
+reverse when trees are removed or moved away. The art is an early placeholder
+rather than a finished forest scene.
 
 Trees tint nearby flowers blue to demonstrate shade.
 

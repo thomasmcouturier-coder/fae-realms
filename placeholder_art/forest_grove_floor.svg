@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340">
+  <defs>
+    <radialGradient id="shade"><stop stop-color="#324d3b" stop-opacity=".8"/><stop offset=".65" stop-color="#48654b" stop-opacity=".55"/><stop offset="1" stop-color="#48654b" stop-opacity="0"/></radialGradient>
+    <g id="leaves" fill="#789c6b" stroke="#41694d" stroke-width="2">
+      <path d="M0 0Q-16-16-27-12Q-19 0 0 0ZM0 0Q-8-21-1-26Q7-14 0 0ZM1 0Q14-17 26-11Q17 1 1 0Z"/>
+    </g>
+    <g id="moss" fill="#84a477" opacity=".8"><ellipse rx="25" ry="5"/><ellipse cx="-18" cy="3" rx="13" ry="4"/><ellipse cx="17" cy="3" rx="15" ry="4"/></g>
+  </defs>
+  <path d="M23 176Q10 116 96 87Q155 53 239 67Q291 31 375 44Q464 18 540 61Q622 50 679 91Q741 118 733 170Q750 209 689 240Q622 264 557 262Q480 300 403 275Q326 307 250 270Q174 283 117 253Q44 246 23 176Z" fill="url(#shade)"/>
+  <path d="M65 170Q82 117 152 101Q196 82 245 92M501 79Q564 66 624 101Q665 115 686 151M91 213Q151 248 220 243M518 251Q586 261 654 220" fill="none" stroke="#709373" stroke-opacity=".35" stroke-width="11" stroke-linecap="round"/>
+  <g opacity=".85">
+    <use href="#moss" x="118" y="146"/><use href="#moss" x="200" y="99"/><use href="#moss" x="287" y="75"/><use href="#moss" x="546" y="96"/><use href="#moss" x="655" y="161"/><use href="#moss" x="155" y="226"/><use href="#moss" x="586" y="235"/>
+    <use href="#leaves" x="106" y="177"/><use href="#leaves" x="174" y="117"/><use href="#leaves" x="248" y="83"/><use href="#leaves" x="518" y="88"/><use href="#leaves" x="603" y="119"/><use href="#leaves" x="665" y="190"/><use href="#leaves" x="142" y="235"/><use href="#leaves" x="606" y="245"/>
+  </g>
+  <g fill="#b9c9a1" opacity=".65"><circle cx="124" cy="133" r="2"/><circle cx="217" cy="113" r="2"/><circle cx="282" cy="88" r="2"/><circle cx="530" cy="105" r="2"/><circle cx="642" cy="145" r="2"/><circle cx="171" cy="225" r="2"/><circle cx="591" cy="223" r="2"/></g>
+</svg>
