@@ -94,8 +94,11 @@ game and rename that file to `garden.json`.
    Moss spreads over the ground, up to the shore inside a pond ring, and the
    light rests until the fairy is near. Ivy joins the moss near grown trees, and
    reeds grow along the far shore.
-6. Linked flowers respond to their neighbours: they grow slightly taller, lean
-   towards each other and borrow a little petal colour from other kinds.
+6. Linked flowers grow slightly taller and lean towards each other. Red flowers
+   share petal accents with moonbells and woodland flowers; moonbells and
+   woodland flowers keep their own colours when linked to each other. A flower
+   responds to its closest compatible neighbour, retaining its own base colour.
+   The colour response fades when that connection disappears.
 7. An awake pond sends water along its flower threads, weakening with each link.
    Watered flowers gradually become a little fuller and show droplets. Rain also
    waters flowers, including young and unconnected ones. When the source goes
@@ -132,7 +135,10 @@ The Pond's WaterShape is a `CollisionPolygon2D` traced around the artwork. If
 the pond drawing changes, select WaterShape and drag its points to match.
 
 Art in `placeholder_art/` is temporary: SVG drawings written with AI assistance.
-Replace it with hand-drawn art by assigning a new texture to the sprite.
+When replacing flower art, also update its petal mask so colour sharing stays on
+the petals. A new flower opts into colour sharing by listing compatible seed
+types on both flowers and providing a petal mask; light links and other
+interactions do not depend on colour compatibility.
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.

@@ -35,6 +35,7 @@ func _reset() -> void:
 func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> SacredPlant:
 	world.flower_seed_count = 1
 	world.moonbell_seed_count = 1 if type == ResourcePickup.ResourceType.MOON_SEED else 0
+	world.woodland_seed_count = 1 if type == ResourcePickup.ResourceType.WOODLAND_SEED else 0
 	world.get_node("Fairy").global_position = spot + Vector2(0, 60)
 	await physics_frame
 	await physics_frame
@@ -52,12 +53,14 @@ func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> Sa
 func _run() -> void:
 	const MOON := ResourcePickup.ResourceType.MOON_SEED
 	const DEW := ResourcePickup.ResourceType.TWILIGHT_DEW
+	const WOODLAND := ResourcePickup.ResourceType.WOODLAND_SEED
 
 	await _reset()
 	await _grow(Vector2(200, 100))
 	_check(web.threads.is_empty() and not web.hint_is_active(), "one flower has no thread or hint")
 	var second := await _grow(Vector2(300, 120))
 	_check(web.threads.size() == 1 and web.hint_is_active(), "two nearby flowers link and hint")
+	_check(second.borrowed_amount == 0.0 and world._placements[0].borrowed_amount == 0.0, "same-kind neighbours keep their colours")
 	world.flower_seed_count = 1
 	world._try_plant(Vector2(240, 180), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(not web.hint_is_active(), "hint rests while a fitting flower grows")
@@ -129,6 +132,39 @@ func _run() -> void:
 	dew[0]._on_body_entered(world.get_node("Fairy"))
 	_check(world.twilight_dew_count == 1 and world._dew_button.visible, "collecting dew reveals it")
 	_check(bell.borrowed_amount > 0.0 and web.neighbours_of(bell)[0].borrowed_amount > 0.0, "linked kinds share colour")
+
+	await _reset()
+	var woodland := await _grow(Vector2(200, 100), WOODLAND)
+	var moon := await _grow(Vector2(300, 100), MOON)
+	var woodland_mask := woodland.petal_mask.get_image()
+	var moon_mask := moon.petal_mask.get_image()
+	_check(woodland_mask.get_pixel(100, 35).a > 0.3 and woodland_mask.get_pixel(40, 180).a < 0.01, "woodland colour mask reaches petals but not leaves")
+	_check(woodland_mask.get_pixel(101, 62).a < 0.01, "woodland colour mask protects the flower centre")
+	_check(moon_mask.get_pixel(122, 60).a > 0.3 and moon_mask.get_pixel(30, 180).a < 0.01, "moonbell colour mask reaches petals but not leaves")
+	_check(web.neighbours_of(woodland).has(moon), "woodland and moonbell still link")
+	_check(woodland.borrowed_amount == 0.0 and moon.borrowed_amount == 0.0, "incompatible flowers retain their colours")
+	_check(woodland._company_scale > 1.0 and moon._company_scale > 1.0, "incompatible flowers still grow with company")
+	_check(not "share their colours" in world._message.text, "incompatible flowers do not claim to share colours")
+	var red := await _grow(Vector2(210, 180))
+	var red_mask := red.petal_mask.get_image()
+	_check(red_mask.get_pixel(400, 150).a > 0.3 and red_mask.get_pixel(400, 1000).a < 0.01, "red flower colour mask protects its stem and leaves")
+	_check(web.loops.size() == 1 and world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == DEW, "incompatible colours can still form a mixed sigil")
+	_check(woodland.borrowed_amount > 0.0 and moon.borrowed_amount > 0.0 and red.borrowed_amount > 0.0, "both compatible pairs share colour")
+	_check(red._borrowed_color.is_equal_approx(woodland.shared_petal_color), "nearest compatible neighbour influences colour")
+	var saved_garden: Dictionary = world.capture_garden()
+	await _reset()
+	_check(world.restore_garden(saved_garden), "garden with mixed flowers restores")
+	woodland = world._placements[0]
+	moon = world._placements[1]
+	red = world._placements[2]
+	_check(woodland.borrowed_amount > 0.0 and moon.borrowed_amount > 0.0 and red._borrowed_color.is_equal_approx(woodland.shared_petal_color), "colour relationships restore from saved links")
+	red.color_partners.erase(MOON)
+	web._update_company()
+	_check(moon.borrowed_amount == 0.0, "colour sharing requires mutual compatibility")
+	red.queue_free()
+	await process_frame
+	await process_frame
+	_check(woodland.borrowed_amount == 0.0 and moon.borrowed_amount == 0.0, "colour influence stops when the compatible flower is removed")
 
 	await _reset()
 	await _grow(Vector2(150, 100))

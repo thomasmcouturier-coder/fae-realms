@@ -20,7 +20,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Mature flower or tree | Matching seed or sapling | Produces ordinary drops over time. A non-settled plant can have up to three uncollected drops. |
 | Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A separate woodland seed can coexist. |
 | Mature tree | Nearby flower | Casts shade, giving it a cooler tint. A tree does not need to be awake to cast shade. |
-| Eligible mature flowers within reach | Each other | Create threads of light, subject to distance and obstacles. Linked flowers lean and become slightly taller; different kinds borrow petal colour. |
+| Eligible mature flowers within reach | Each other | Create threads of light, subject to distance and obstacles. Linked flowers lean and become slightly taller; compatible kinds share petal accents. |
 | Water and tree shade together | Mature red flower or moonbell | A woodland seed gradually develops. Losing either condition pauses its progress. Only one such seed can be ripe on a flower at a time. |
 | Tree energy, with water and shade | Mature red flower or moonbell | Speeds woodland seed development, up to three times the uncharged rate. Ordinary seed timing does not change. |
 | Water or tree energy | Mature woodland flower | Water makes it fuller and adds droplets; energy adds a glow. It makes ordinary woodland seeds, but does not grow the extra woodland discovery seed. |
@@ -45,6 +45,22 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 For different kinds, the shorter reach applies. Links cannot cross the pond or
 existing non-shared threads, or pass through another flower.
 
+### Colour compatibility
+
+| Linked flowers | Share petal colour? |
+|---|---|
+| Red and moonbell | Yes |
+| Red and woodland | Yes |
+| Moonbell and woodland | No |
+| Two of the same kind | No |
+
+This affects colour only: incompatible flowers can still link, share water and
+energy, influence the pond and form mixed sigils. A flower takes an accent from
+its closest compatible linked neighbour rather than averaging every colour in
+the garden. Accents gradually appear or fade and are limited to a petal mask.
+Tree shade still tints the whole flower, more gently so its colour stays legible.
+New flower kinds opt in mutually; they need a suitable mask and an accent colour.
+
 ## Patterns and changes
 
 - When a flower matures, it tries to link to existing flowers and can complete
@@ -63,11 +79,11 @@ existing non-shared threads, or pass through another flower.
 
 ## Playtest observations and open questions
 
-- **Colour visibility:** a player reports that red neighbours do not visibly
-  change woodland flowers. In a magnified visual check, directly applying one
-  red neighbour changed the petals from pale green to a muted beige; some leaves
-  changed too. This check did not test actual links or normal game scale. Check
-  mature, linked flowers in the garden before deciding how to improve clarity.
+- **Colour visibility:** a player reported that red neighbours did not visibly
+  change woodland flowers. A new petal-only accent and gentler shade are built;
+  check them in the player's garden, including mixed groups and tree shade.
+- **Player-guided colours:** gems that influence nearby petals, and plants that
+  respond to environmental conditions, are ideas rather than built mechanics.
 - **Adaptive patterns:** explore locally including a flower in a pond ring,
   without reorganising the whole garden or repeating a reward. For triangles,
   first decide what should happen when a new flower is nearby: adding a fourth

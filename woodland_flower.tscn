@@ -2,12 +2,16 @@
 
 [ext_resource type="Script" path="res://plant.gd" id="1_plant"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_flower.svg" id="2_flower"]
+[ext_resource type="Texture2D" path="res://placeholder_art/woodland_petal_mask.svg" id="3_mask"]
 
 [node name="WoodlandFlower" type="Node2D"]
 script = ExtResource("1_plant")
 seed_type = 4
 light_color = Color(0.7, 0.9, 0.72, 1)
 petal_color = Color(0.78, 0.91, 0.7, 1)
+shared_petal_color = Color(0.7, 0.94, 0.65, 1)
+color_partners = Array[int]([0])
+petal_mask = ExtResource("3_mask")
 pond_warmth = 0.45
 
 [node name="Plant" type="Node2D" parent="."]

@@ -3,11 +3,14 @@
 [ext_resource type="Texture2D" uid="uid://dvj6e6ybkshg1" path="res://my_assets/light.png" id="1_mbetm"]
 [ext_resource type="Script" uid="uid://gsfx7poi807v" path="res://plant.gd" id="1_qljma"]
 [ext_resource type="Texture2D" uid="uid://diyirw3xx5rj8" path="res://my_assets/flower.png" id="2_qljma"]
+[ext_resource type="Texture2D" path="res://placeholder_art/red_petal_mask.svg" id="3_mask"]
 
 [node name="plant" type="Node2D" unique_id=2082476739]
 script = ExtResource("1_qljma")
 light_texture = ExtResource("1_mbetm")
 gives_moon_seed = true
+color_partners = Array[int]([2, 4])
+petal_mask = ExtResource("3_mask")
 
 [node name="Plant" type="Node2D" parent="." unique_id=213151287]
 

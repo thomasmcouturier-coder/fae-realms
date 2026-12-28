@@ -783,7 +783,7 @@ func _give_sigil_rewards() -> void:
 func _on_thread_formed(flower: SacredPlant) -> void:
 	_message.text = "A thread of light links your flowers."
 	for other in _web.neighbours_of(flower):
-		if other.seed_type != flower.seed_type:
+		if flower.shares_color_with(other):
 			_message.text = "Different flowers link, and begin to share their colours."
 			return
 

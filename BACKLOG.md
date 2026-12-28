@@ -178,7 +178,12 @@ breeze of motes. Overall, magic should feel soothing and aesthetic.
 - **Woodland colours:** a player cannot noticeably see woodland flowers borrow
   red from nearby red flowers. A magnified visual check with an assigned red
   neighbour showed a muted beige shift and some leaf tinting, but did not check
-  real links or game scale. Check those before improving the response.
+  real links or game scale. Petal-only accents, selective pairings and gentler
+  shade are now built and need playtesting in a varied garden.
+- **Player-guided colour:** explore gems that deliberately influence nearby
+  flowers, and flowers whose colours respond to conditions rather than other
+  flowers. Keep these separate from automatic pair compatibility; gem effects,
+  costs and interactions are undecided.
 - **Woodland discovery experiment (built; playtest):** a watered red flower or
   moonbell in tree shade gradually offers a woodland seed alongside ordinary
   seeds; lightning speeds it up and lost conditions pause progress. The seed
@@ -403,6 +408,11 @@ combinations yield surprising results.
   could inspire plant growth or optional spatial puzzles.
 - **Ecology:** relationships between habitat, plants and creatures could inspire
   understandable interactions.
+- **Soil and flower colour:** some bigleaf hydrangeas can shift between blue and
+  pink as soil acidity changes the availability of aluminium. Different
+  varieties respond differently; white varieties may not change. This could
+  inspire a soil-sensitive plant, not a universal rule for every flower.
+  [Horticultural reference](https://www.umass.edu/agriculture-food-environment/ht/home-lawn-garden/fact-sheets/growing-tips-hydrangeas-color-fertilizing).
 - **Chaos theory:** investigate sensitivity to initial conditions separately;
   not every irregular pattern or fractal is evidence of chaos.
 

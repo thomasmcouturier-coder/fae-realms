@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+  <defs>
+    <linearGradient id="tips" gradientUnits="userSpaceOnUse" x1="0" y1="15" x2="0" y2="84">
+      <stop offset="0" stop-color="white" stop-opacity="1"/>
+      <stop offset="1" stop-color="white" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tips)" fill-rule="evenodd" d="M95 68C66 71 50 51 59 38C66 29 79 31 88 38C85 20 96 10 106 18C113 23 114 33 111 42C125 29 139 33 140 45C141 58 124 69 108 68C106 80 98 85 91 80C87 77 89 72 95 68Z M109 62a8 8 0 1 0-16 0a8 8 0 1 0 16 0Z"/>
+</svg>
