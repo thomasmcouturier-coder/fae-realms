@@ -40,6 +40,23 @@ func _run() -> void:
 	var flower: SacredPlant = world._placements[0]
 	var state = world._lifecycles[-1]
 	world._advance_lifecycles(world.growth_duration)
+	const AFTERGLOW := ResourcePickup.ResourceType.AFTERGLOW
+	_check(world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW, "a new garden starts with an afterglow reserve")
+	world._try_walk_spell(flower.global_position)
+	_check(state.walking_charm and world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW - 1, "starting the spell costs one afterglow")
+	world._try_walk_spell(flower.global_position)
+	_check(not state.walking_charm and world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW - 1, "stopping the spell is free")
+	world.inventory.set_count(AFTERGLOW, 0)
+	world._try_walk_spell(flower.global_position)
+	_check(not state.walking_charm and world._message.text.contains("afterglow"), "without afterglow the spell explains where to find some")
+	var spark: ResourcePickup = world._create_pickup(AFTERGLOW)
+	world.add_child(spark)
+	world.inventory.set_count(AFTERGLOW, GardenInventory.AFTERGLOW_CAPACITY)
+	world._on_seed_fairy_entered_pickup(spark)
+	_check(not spark.is_queued_for_deletion() and world.inventory.count(AFTERGLOW) == GardenInventory.AFTERGLOW_CAPACITY, "a full vessel leaves the spark waiting")
+	world.inventory.set_count(AFTERGLOW, 1)
+	world._on_seed_fairy_entered_pickup(spark)
+	_check(spark.is_queued_for_deletion() and world.inventory.count(AFTERGLOW) == 2, "afterglow can be collected when there is room")
 	world._try_walk_spell(flower.global_position)
 	_check(state.walking_charm, "spell marks a mature flower")
 	world._ripen_seed(state)
@@ -48,6 +65,15 @@ func _run() -> void:
 	_check(seed.walking and seed.get_parent() == world, "ripe seed starts walking independently")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(saved), "walking seed and spell produce a valid save")
+	var legacy := saved.duplicate(true)
+	legacy.erase("afterglow")
+	_check(GardenSave.valid(legacy), "a garden saved before afterglow is still valid")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(legacy) and world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW, "an older garden receives the starting afterglow reserve")
 	world.queue_free()
 	await process_frame
 
@@ -57,7 +83,7 @@ func _run() -> void:
 	state = world._lifecycles[-1]
 	flower = state.plant
 	seed = state.drops[0]
-	_check(state.walking_charm and seed.walking, "spell and walking seed survive reopening")
+	_check(state.walking_charm and seed.walking and world.inventory.count(AFTERGLOW) == 1, "spell, walking seed and afterglow survive reopening")
 	flower.charge = 1.0
 	flower._process(3.0)
 	_check(is_equal_approx(flower._shown_charge, 1.0), "tree energy visibly develops the flower")

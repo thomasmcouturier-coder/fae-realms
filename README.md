@@ -58,8 +58,12 @@ lightning. The plants are decorative, not harvestable.
 
 ### Walking seed experiment
 
-The little seed store is at the lower left. For this free playtest, select
-**Seed spell** and click a nearby mature flower. Its new ordinary seeds ripen
+The little seed store is at the lower left. Select **Seed spell** and click a
+nearby mature flower. Starting the spell costs one spark of **afterglow**;
+stopping it is free. A new garden starts with 3 sparks, and the fairy can carry
+at most 7. Every lightning strike leaves one spark beside the struck tree;
+collecting it does not take the tree's charge. With a full vessel, the spark
+waits on the ground until you have room. Its new ordinary seeds ripen
 on the flower and walk to the store instead of falling nearby. A ripe woodland
 seed on that flower can walk there too. Seeds already lying on the ground stay
 where they are. Click the flower again with the spell to stop future deliveries;
@@ -71,8 +75,9 @@ can attract a seed for a short visit before it continues. This is a simple
 experiment, not a promise of advanced creature behaviour. If a route is
 blocked, the seed waits and can still be collected by walking over it. Removing
 its flower does not remove a seed already walking. The spell and travelling
-seeds survive saving and reopening. The spell's eventual unlock and cost are
-still undecided.
+seeds survive saving and reopening. Gardens saved before afterglow existed
+receive the starting reserve when reopened; flowers already under the spell
+keep it. The spell's eventual unlock and the right amounts need playtesting.
 
 ### Woodland seed experiment
 

@@ -14,7 +14,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Source or condition | Recipient | Current response |
 |---|---|---|
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
-| Fairy casts Seed spell on a mature flower | That flower | Toggles free, optional seed delivery. Newly ripe ordinary seeds and ripe special woodland seeds walk to the store. Existing loose drops stay on the ground. |
+| Fairy casts Seed spell on a mature flower | That flower | Starting costs one afterglow; stopping is free. Newly ripe ordinary seeds and ripe special woodland seeds walk to the store. Existing loose drops stay on the ground. Without afterglow, the spell explains where to find some. |
 | Walking seed | Store | On arrival, the seed joins ordinary inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
 | Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey, before it continues toward the store. Attraction ends if the charge fades. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
@@ -30,7 +30,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
 | A new sigil containing at least two flower kinds | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
 | Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
-| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. |
+| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. Every strike also leaves one afterglow spark beside the tree; collecting it does not reduce the tree's charge. A full vessel (7) leaves the spark on the ground. |
 | Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
 | Tree energy | Connected mature flowers | Extra blossoms grow gradually and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
 | Charge held by a broadleaf tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |

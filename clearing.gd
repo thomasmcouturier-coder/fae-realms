@@ -5,6 +5,7 @@ const ResourceType = ResourcePickup.ResourceType
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
+const WALK_SPELL_COST: int = 1
 const REMOVE_PLANT: int = -1
 const OBSERVE: int = -2
 const WALK_SPELL: int = -3
@@ -55,6 +56,7 @@ class PlantLifecycle:
 @onready var _dew_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/DewButton
 @onready var _woodland_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton
 @onready var _pine_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/PineButton
+@onready var _walk_button: Button = $Interface/PlantingPanel/Margin/Contents/Actions/WalkButton
 @onready var _weather: Weather = $Weather
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
@@ -433,8 +435,18 @@ func _try_walk_spell(target_position: Vector2) -> void:
 	elif fairy.global_position.distance_to(chosen.plant.global_position) > planting_reach:
 		_message.text = "Move closer to the flower to cast the seed spell."
 	else:
-		chosen.walking_charm = not chosen.walking_charm
-		_message.text = "This flower will send ripe seeds to the store." if chosen.walking_charm else "This flower's seeds will stay here again."
+		if chosen.walking_charm:
+			chosen.walking_charm = false
+			_message.text = "This flower's seeds will stay here again."
+			return
+		var afterglow := inventory.count(ResourceType.AFTERGLOW)
+		if afterglow < WALK_SPELL_COST:
+			_message.text = "The seed spell needs a spark of afterglow. Storms leave some beside the trees they charge."
+			return
+		inventory.set_count(ResourceType.AFTERGLOW, afterglow - WALK_SPELL_COST)
+		chosen.walking_charm = true
+		_message.text = "A spark of afterglow wakes the seeds. This flower will send ripe seeds to the store."
+		_update_inventory_display()
 
 
 func _observe(target_position: Vector2) -> void:
@@ -740,12 +752,8 @@ func _create_pickup(resource_type: int) -> ResourcePickup:
 		_report_error("The seed pickup scene needs the ResourcePickup script.")
 		return null
 	pickup.resource_type = resource_type as ResourcePickup.ResourceType
-	pickup.get_node("SeedSprite").visible = resource_type == ResourcePickup.ResourceType.FLOWER_SEED
-	pickup.get_node("SaplingSprite").visible = resource_type == ResourcePickup.ResourceType.TREE_SAPLING
-	pickup.get_node("MoonSeedSprite").visible = resource_type == ResourcePickup.ResourceType.MOON_SEED
-	pickup.get_node("DewSprite").visible = resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW
-	pickup.get_node("WoodlandSeedSprite").visible = resource_type == ResourcePickup.ResourceType.WOODLAND_SEED
-	pickup.get_node("PineSaplingSprite").visible = resource_type == ResourcePickup.ResourceType.PINE_SAPLING
+	for type in ResourcePickup.SPRITE_NAMES:
+		pickup.get_node(ResourcePickup.SPRITE_NAMES[type]).visible = type == resource_type
 	pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
 	return pickup
 
@@ -775,12 +783,7 @@ func _give_sigil_rewards() -> void:
 			var pickup := _try_spawn_pickup(_pending_rewards[index][0], _pending_rewards[index][1], distance)
 			if pickup != null:
 				var type: int = _pending_rewards[index][0]
-				var sprite_name := "MoonSeedSprite"
-				if type == ResourcePickup.ResourceType.TWILIGHT_DEW:
-					sprite_name = "DewSprite"
-				elif type == ResourcePickup.ResourceType.PINE_SAPLING:
-					sprite_name = "PineSaplingSprite"
-				var sprite := pickup.get_node(sprite_name) as Sprite2D
+				var sprite := pickup.get_node(ResourcePickup.SPRITE_NAMES[type]) as Sprite2D
 				var full_scale := sprite.scale
 				sprite.scale = Vector2.ZERO
 				pickup.create_tween().tween_property(sprite, "scale", full_scale, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -817,6 +820,8 @@ func _on_storm_started() -> void:
 
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
+	# Collecting afterglow never takes charge from the tree.
+	_pending_rewards.append([ResourcePickup.ResourceType.AFTERGLOW, tree.global_position])
 	if not _pine_revealed:
 		_pine_revealed = true
 		_pending_rewards.append([ResourcePickup.ResourceType.PINE_SAPLING, tree.global_position])
@@ -884,6 +889,9 @@ func _is_clear(target_position: Vector2, radius: float, block_fairy: bool) -> bo
 func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 	if pickup.is_queued_for_deletion():
 		return
+	if not inventory.has_room(pickup.resource_type):
+		_message.text = "Your vessel already holds all the afterglow it can. This spark will wait here until you use some."
+		return
 
 	match pickup.resource_type:
 		ResourcePickup.ResourceType.FLOWER_SEED:
@@ -898,6 +906,8 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 			_message.text = "Collected a woodland seed. Select it to grow a woodland flower."
 		ResourcePickup.ResourceType.PINE_SAPLING:
 			_message.text = "Collected a pine sapling. Select Pine to plant it."
+		ResourcePickup.ResourceType.AFTERGLOW:
+			_message.text = "Collected afterglow. The tree keeps its charge; the spark can power a spell."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
@@ -966,7 +976,7 @@ func _on_observe_button_pressed() -> void:
 
 func _on_walk_button_pressed() -> void:
 	_selected_resource = WALK_SPELL
-	_message.text = "Seed spell selected. Click a nearby grown flower to turn delivery on or off."
+	_message.text = "Seed spell selected. Click a nearby grown flower. Starting costs one afterglow; stopping is free."
 	_update_inventory_display()
 
 
@@ -997,6 +1007,7 @@ func _update_inventory_display() -> void:
 		_woodland_button.show()
 	if pine_sapling_count > 0:
 		_pine_button.show()
+	_walk_button.text = "Seed spell\nAfterglow %d/%d" % [inventory.count(ResourceType.AFTERGLOW), GardenInventory.AFTERGLOW_CAPACITY]
 
 
 func _report_error(message: String) -> void:

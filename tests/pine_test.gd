@@ -21,8 +21,13 @@ func _open_world() -> Node:
 	return world
 
 
+func _gifts(world: Node, type: int) -> int:
+	return world._pending_rewards.filter(func(gift: Array) -> bool: return gift[0] == type).size()
+
+
 func _run() -> void:
 	const PINE := ResourcePickup.ResourceType.PINE_SAPLING
+	const AFTERGLOW := ResourcePickup.ResourceType.AFTERGLOW
 	var world := _open_world()
 	await process_frame
 	_check(not world._is_saving, "test does not touch the player's garden")
@@ -44,7 +49,10 @@ func _run() -> void:
 	_check(struck.size() == 1 and struck[0] == other and other._is_filling and not tree._is_filling, "lightning charges the least-charged awake tree")
 	_check(not weather._bolt.is_empty() and weather._bolt[-1].is_equal_approx(weather.to_local(other.global_position) + Weather.TREE_TOP), "bolt ends at the chosen tree's crown")
 	weather._strike()
-	_check(world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == PINE, "first strike queues exactly one pine gift")
+	_check(_gifts(world, PINE) == 1 and _gifts(world, AFTERGLOW) == 2, "first strike queues one pine gift and every strike leaves afterglow")
+	for index in range(world._pending_rewards.size() - 1, -1, -1):
+		if world._pending_rewards[index][0] != PINE:
+			world._pending_rewards.remove_at(index)
 	other.queue_free()
 	world._pending_rewards[0][1] = Vector2(-1000, -1000)
 	world._give_sigil_rewards()
@@ -60,10 +68,10 @@ func _run() -> void:
 	_check(world._pine_revealed and world._pending_rewards.size() == 1, "discovery and pending gift survive reopening")
 	tree = world.get_node("Tree")
 	world._on_lightning_struck(tree)
-	_check(world._pending_rewards.size() == 1, "reopened garden does not duplicate discovery")
+	_check(_gifts(world, PINE) == 1 and _gifts(world, AFTERGLOW) == 1, "reopened garden does not duplicate discovery")
 	world._pending_rewards[0][1] = Vector2(230, 120)
 	world._give_sigil_rewards()
-	_check(world._pending_rewards.is_empty(), "gift appears when space is available")
+	_check(_gifts(world, PINE) == 0, "gift appears when space is available")
 	var gift: ResourcePickup
 	for pickup in get_nodes_in_group("resource_pickups"):
 		if pickup.resource_type == PINE and not pickup.is_queued_for_deletion():

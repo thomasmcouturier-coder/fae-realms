@@ -1,7 +1,18 @@
 class_name ResourcePickup
 extends Area2D
 
-enum ResourceType { FLOWER_SEED, TREE_SAPLING, MOON_SEED, TWILIGHT_DEW, WOODLAND_SEED, PINE_SAPLING }
+enum ResourceType { FLOWER_SEED, TREE_SAPLING, MOON_SEED, TWILIGHT_DEW, WOODLAND_SEED, PINE_SAPLING, AFTERGLOW }
+
+## The scene node that shows each kind of pickup.
+const SPRITE_NAMES: Dictionary[int, String] = {
+	ResourceType.FLOWER_SEED: "SeedSprite",
+	ResourceType.TREE_SAPLING: "SaplingSprite",
+	ResourceType.MOON_SEED: "MoonSeedSprite",
+	ResourceType.TWILIGHT_DEW: "DewSprite",
+	ResourceType.WOODLAND_SEED: "WoodlandSeedSprite",
+	ResourceType.PINE_SAPLING: "PineSaplingSprite",
+	ResourceType.AFTERGLOW: "AfterglowSprite",
+}
 
 signal fairy_entered_pickup(pickup: ResourcePickup)
 

@@ -70,6 +70,8 @@ static func valid(garden: Dictionary) -> bool:
 	for key in ["woodland_seeds", "pine_saplings"]:
 		if garden.has(key) and (not _integer(garden[key]) or garden[key] < 0):
 			return false
+	if garden.has("afterglow") and (not _integer(garden["afterglow"]) or garden["afterglow"] < 0 or garden["afterglow"] > GardenInventory.AFTERGLOW_CAPACITY):
+		return false
 	for key in ["knows_moonbells", "knows_dew"]:
 		if not garden.get(key) is bool:
 			return false
@@ -105,7 +107,7 @@ static func valid(garden: Dictionary) -> bool:
 				return false
 	var special_owners := {}
 	for pickup in garden["pickups"]:
-		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) > 5 or not _point(pickup.get("spot")):
+		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) >= ResourcePickup.ResourceType.size() or not _point(pickup.get("spot")):
 			return false
 		if not _integer(pickup.get("plant")) or not pickup.get("is_ripe") is bool:
 			return false
@@ -123,7 +125,7 @@ static func valid(garden: Dictionary) -> bool:
 		elif pickup["is_ripe"] and int(pickup["type"]) != int(plants[owner]["type"]):
 			return false
 	for gift in garden["pending_gifts"]:
-		if not gift is Dictionary or not _integer(gift.get("type")) or int(gift["type"]) not in [2, 3, 5] or not _point(gift.get("spot")):
+		if not gift is Dictionary or not _integer(gift.get("type")) or int(gift["type"]) not in [2, 3, 5, 6] or not _point(gift.get("spot")):
 			return false
 	return _valid_web(garden["web"], plants)
 
