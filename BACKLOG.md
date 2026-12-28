@@ -202,37 +202,31 @@ assessment in mixed gardens and tree shade.
   creature or other result to life there. Alternatively, interference could
   help walking seeds grow into a creature or building.
 - **Built, playtest:** two overlapping seed visits to a charged flower form
-  a temporary circling gathering that draws nearby walkers. New arrivals extend
-  its remaining time, up to the normal duration. Nearby lightning startles
-  walkers into a brief escape; they then resume delivery. Distant gatherings
-  can coexist. Seeds remain collectible and resume delivery when it ends;
-  after reopening a save, their journeys resume without restoring the gathering.
+  a temporary 12-second circling gathering that draws nearby walkers. Nearby
+  lightning startles walkers into a brief escape; they then resume delivery.
+- **Built, playtest (seed ring, step 1):** a third seed turns the gathering
+  into a ring that waits three storm endings. Lightning weighs each ring like one
+  awake tree. A struck ring's seeds hide in undergrowth, return, and the ring
+  becomes a lasting, visual-only altar. Ring seeds ignore strikes elsewhere.
+  Left out on purpose: the "solidifying while seeds join" and slow fading.
+  Playtest: whether three seeds ever meet (each flower holds one seed, so it
+  takes three spell-cast flowers ripening close together), whether rings held
+  seeds feel stuck, and whether altars steal too much lightning from trees.
+  Refactor before storm seeds: the walker state dictionary in `walking_seeds.gd`
+  should become a small class with named states.
+- **Next:** storm seeds grow a storm flower that draws the next strike
+  (lightning rod). A tree keeps at most 3 uncollected sparks (built).
   Sigil gatherings are a separate future experiment.
-- **Decided, building next:** 3 circling seeds start a ring. While seeds keep
-  joining it solidifies; a solid ring then fades very slowly (about 2–3 storm
-  cycles) unless lightning recharges it. Lightning gives rings a fair chance
-  alongside trees. Ring seeds are devoted: only a strike on their own ring
-  makes them hide in undergrowth, then they return. A tree keeps at most 3
-  uncollected sparks (built). Storm seeds grow a storm flower that draws the
-  next strike (lightning rod).
-- **Next proposal (not built):** an established gathering leaves a lasting
-  meeting place (ring). Seeds scattered by lightning return to it; a later
-  strike, including one in the same storm, can choose it. Agreed so far: a
-  ring slowly decays unless lightning strikes it again; each strike renews
-  and strengthens it; the player can remove it at any time; seeds stay
-  collectible. Proposed outcome sequence: first strike turns the circling
+- **Later ideas for rings (not built):** first strike turns the circling
   seeds into a rare "storm seed", a later strike hatches a first lanternwing.
   Rings might eventually evolve into a building whose purpose is undecided.
-  Open: how lightning weighs rings against trees, and what a storm seed does.
+  Open: what a storm seed does.
 - **Altar replaces the centre flower (proposal).** When a ring becomes an
   altar, the flower the seeds circled transforms into it, keeping its place
   in any light loop or sigil instead of breaking it. Agreed: the player can
   dismantle an altar; its place becomes free and a flower can be planted there
   again. Open: whether the altar still carries light like a flower, and what
   dismantling returns.
-- **Devoted seeds (proposal).** Seeds in an established ring do not flee
-  distant lightning; only a strike close to the ring scatters them, briefly,
-  into nearby undergrowth, and they return. Walkers outside a ring still flee.
 - **Mushroom fairy rings (idea, not built).** Mushrooms from pine ground cover
   could form circles that later let fairies appear. Possibly a second, quieter
   kind of gathering place beside seed rings. Undecided.

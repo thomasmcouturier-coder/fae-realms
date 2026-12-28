@@ -61,6 +61,10 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		world._pond_life.wake(world._web.pond_warmth(), true)
 	for lifecycle in world._lifecycles:
 		lifecycle.is_settled = lifecycle.plant is SacredPlant and world._web.is_settled(lifecycle.plant)
+	var rings := {}
+	for entry in garden.get("rings", []):
+		var index := int(entry["plant"])
+		rings[index] = world._walking_seeds.add_ring(nodes[index], int(entry["storms_left"]), int(entry["strength"]))
 	for entry in garden["pickups"]:
 		var owner_index := int(entry["plant"])
 		var special: bool = entry.get("special", false)
@@ -79,6 +83,8 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 				world._lifecycles[owner_index].drops.append(pickup)
 		if entry.get("walking", false):
 			world._walking_seeds.start(pickup)
+			if entry.has("ring"):
+				world._walking_seeds.join_ring(pickup, rings[int(entry["ring"])])
 	for gift in garden["pending_gifts"]:
 		world._pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
 	world.fairy.global_position = _from_pair(garden["fairy"])

@@ -1,12 +1,13 @@
 class_name Weather
 extends Node2D
 ## Brings a gentle storm now and then. Rain helps young plants, and lightning only
-## visits awake trees. Nothing is ever damaged.
+## visits awake trees and seed rings. Nothing is ever damaged.
 
 signal storm_gathering
 signal storm_started
 signal storm_ended
 signal lightning_struck(tree: SanctuaryTree)
+signal ring_struck(ring: Node2D)
 
 enum Phase { CALM, GATHERING, STORM, CLEARING }
 
@@ -91,7 +92,16 @@ func _start_phase(next: Phase) -> void:
 			storm_ended.emit()
 
 
+## Every seed ring gets the same chance as every awake tree.
 func _strike() -> void:
+	var rings := get_tree().get_nodes_in_group("seed_rings").filter(func(ring: Node) -> bool: return not ring.is_queued_for_deletion())
+	var trees := get_tree().get_nodes_in_group("awake_trees").size()
+	if not rings.is_empty():
+		var pick := _rng.randi_range(0, rings.size() + trees - 1)
+		if pick < rings.size():
+			_show_lightning_at(to_local(rings[pick].global_position))
+			ring_struck.emit(rings[pick])
+			return
 	var target := _choose_lightning_tree()
 	if target == null:
 		return

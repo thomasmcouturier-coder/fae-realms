@@ -3,14 +3,19 @@ extends Node
 ## Routes optional seed deliveries without consuming the pickup until it arrives.
 
 signal delivered(pickup: ResourcePickup)
+signal ring_formed(ring: SeedRing)
+signal gods_answered(ring: SeedRing)
 
+const SeedRing := preload("res://seed_ring.gd")
 const CELL_SIZE: float = 24.0
 const SPEED: float = 35.0
 const RETRY_DELAY: float = 4.0
 const ATTRACTION_DISTANCE: float = 110.0
 const MEETING_WAIT: float = 6.0
 const GATHERING_DURATION: float = 12.0
-const GATHERING_EXTENSION: float = 4.0
+const RING_SIZE: int = 3
+const RING_CAPACITY: int = 6
+const HIDE_TIME: float = 4.0
 const CIRCLE_RADIUS: float = 19.0
 const STARTLE_RADIUS: float = 220.0
 const ESCAPE_DISTANCE: float = 72.0
@@ -27,28 +32,91 @@ func start(pickup: ResourcePickup) -> void:
 	if _walkers.has(pickup):
 		return
 	pickup.walking = true
-	_walkers[pickup] = {"path": PackedVector2Array(), "target": null, "visited": [], "wait": 0.0, "look": 0.0, "meeting": null, "circle": null, "fleeing": false}
+	_walkers[pickup] = {"path": PackedVector2Array(), "target": null, "visited": [], "wait": 0.0, "look": 0.0, "meeting": null, "circle": null, "ring": null, "fleeing": false}
 
 
-func startle(strike: Vector2) -> void:
+## Seeds in a ring are devoted: they only run when their own ring is struck.
+func startle(strike: Vector2, struck_ring: SeedRing = null) -> void:
 	for pickup in _walkers:
-		if not is_instance_valid(pickup) or pickup.is_queued_for_deletion() or pickup.global_position.distance_to(strike) > STARTLE_RADIUS:
+		if not is_instance_valid(pickup) or pickup.is_queued_for_deletion():
+			continue
+		var state: Dictionary = _walkers[pickup]
+		var in_ring: bool = state["ring"] != null
+		if in_ring:
+			if state["ring"] != struck_ring:
+				continue
+		elif pickup.global_position.distance_to(strike) > STARTLE_RADIUS:
 			continue
 		var direction: Vector2 = pickup.global_position - strike
 		if direction.is_zero_approx():
-			direction = Vector2.RIGHT
-		var state: Dictionary = _walkers[pickup]
+			direction = Vector2.from_angle(state.get("angle", 0.0))
+		var destinations: Array[Vector2] = []
+		if in_ring:
+			destinations = _hideouts(pickup.global_position)
 		for offset in [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0]:
-			var destination: Vector2 = pickup.global_position + direction.normalized().rotated(offset) * ESCAPE_DISTANCE
-			var path := _route(pickup.global_position, destination)
+			destinations.append(pickup.global_position + direction.normalized().rotated(offset) * ESCAPE_DISTANCE)
+		var path := PackedVector2Array()
+		for destination in destinations:
+			path = _route(pickup.global_position, destination)
 			if not path.is_empty():
-				state["target"] = null
-				state["meeting"] = null
-				state["circle"] = null
-				state["wait"] = 0.0
-				state["fleeing"] = true
-				state["path"] = path
 				break
+		if path.is_empty() and not in_ring:
+			continue
+		state["target"] = null
+		state["meeting"] = null
+		state["circle"] = null
+		# A ring seed with nowhere to run cowers where it is.
+		state["wait"] = HIDE_TIME if path.is_empty() else 0.0
+		state["fleeing"] = not path.is_empty()
+		state["path"] = path
+
+
+func strike_ring(ring: SeedRing) -> void:
+	ring.answer_pending = true
+	startle(ring.global_position, ring)
+
+
+## Unstruck rings lose patience after a few storms, and their seeds move on.
+func storm_passed() -> void:
+	for ring in rings():
+		if ring.is_lasting():
+			continue
+		ring.storms_left -= 1
+		if ring.storms_left <= 0:
+			_end_ring(ring)
+
+
+func rings() -> Array:
+	return get_tree().get_nodes_in_group("seed_rings").filter(func(ring: Node) -> bool: return not ring.is_queued_for_deletion() and clearing.is_ancestor_of(ring))
+
+
+func ring_at(flower: Variant) -> SeedRing:
+	for ring in rings():
+		if ring.flower == flower:
+			return ring
+	return null
+
+
+func ring_of(pickup: ResourcePickup) -> SeedRing:
+	return _walkers[pickup]["ring"] if _walkers.has(pickup) else null
+
+
+func add_ring(flower: SacredPlant, storms_left: int = SeedRing.STORMS_TO_WAIT, strength: int = 0) -> SeedRing:
+	var ring := SeedRing.new()
+	ring.flower = flower
+	ring.storms_left = storms_left
+	ring.strength = strength
+	clearing.add_child(ring)
+	ring.global_position = flower.global_position
+	return ring
+
+
+func join_ring(pickup: ResourcePickup, ring: SeedRing) -> void:
+	var state: Dictionary = _walkers[pickup]
+	_join_gathering(pickup, state, ring.flower)
+	state["circle"] = null
+	state["ring"] = ring
+	state["path"] = PackedVector2Array()
 
 
 func _physics_process(delta: float) -> void:
@@ -68,6 +136,11 @@ func _physics_process(delta: float) -> void:
 		_gatherings[flower] -= delta
 		if _gatherings[flower] <= 0.0:
 			_end_gathering(flower)
+	for ring in rings():
+		var is_gone: bool = not is_instance_valid(ring.flower) or ring.flower.is_queued_for_deletion()
+		# An altar stays even when the fairy has collected every seed.
+		if is_gone or (not ring.is_lasting() and _ring_members(ring) == 0):
+			_end_ring(ring)
 	for key in _walkers.keys():
 		if not is_instance_valid(key) or key.is_queued_for_deletion():
 			_walkers.erase(key)
@@ -87,15 +160,20 @@ func _physics_process(delta: float) -> void:
 				escape.remove_at(0)
 				if escape.is_empty():
 					state["fleeing"] = false
+					if state["ring"] != null:
+						state["wait"] = HIDE_TIME
 				state["path"] = escape
 			continue
+		if state["ring"] != null:
+			_tend_ring(pickup, state, delta)
+			continue
 		if state["circle"] != null:
-			_circle(pickup, state, delta)
+			_circle(pickup, state, state["circle"].global_position, delta)
 			continue
 		if state["wait"] > 0.0:
 			if state["meeting"] != null:
 				_choose_attraction(pickup, state)
-				if not _gatherings.has(state["target"]):
+				if not _gatherings.has(state["target"]) and ring_at(state["target"]) == null:
 					state["target"] = null
 			if state["target"] != null:
 				state["wait"] = 0.0
@@ -114,7 +192,7 @@ func _physics_process(delta: float) -> void:
 			if state["target"] != previous:
 				state["path"] = PackedVector2Array()
 		var target = state["target"]
-		if target != null and (not is_instance_valid(target) or target.is_queued_for_deletion() or target.charge <= 0.05):
+		if target != null and (not is_instance_valid(target) or target.is_queued_for_deletion() or (target.charge <= 0.05 and ring_at(target) == null)):
 			state["target"] = null
 			state["path"] = PackedVector2Array()
 		if state["path"].is_empty():
@@ -154,7 +232,11 @@ func _physics_process(delta: float) -> void:
 func _choose_attraction(pickup: ResourcePickup, state: Dictionary) -> void:
 	var nearest: SacredPlant
 	var distance := ATTRACTION_DISTANCE
-	for flower in _gatherings:
+	var meeting_places := _gatherings.keys()
+	for ring in rings():
+		if _ring_members(ring) < RING_CAPACITY:
+			meeting_places.append(ring.flower)
+	for flower in meeting_places:
 		if not is_instance_valid(flower) or flower.is_queued_for_deletion() or flower in state["visited"]:
 			continue
 		var candidate: float = pickup.global_position.distance_to(flower.global_position)
@@ -178,9 +260,22 @@ func _choose_attraction(pickup: ResourcePickup, state: Dictionary) -> void:
 
 
 func _arrive_at_flower(pickup: ResourcePickup, state: Dictionary, flower: SacredPlant) -> void:
+	var ring := ring_at(flower)
+	if ring != null:
+		if _ring_members(ring) < RING_CAPACITY:
+			join_ring(pickup, ring)
+		return
 	if _gatherings.has(flower):
 		_join_gathering(pickup, state, flower)
-		_gatherings[flower] = minf(GATHERING_DURATION, _gatherings[flower] + GATHERING_EXTENSION)
+		var circling := _walkers.keys().filter(func(member: Variant) -> bool: return is_instance_valid(member) and not member.is_queued_for_deletion() and _walkers[member]["circle"] == flower)
+		if circling.size() < RING_SIZE:
+			_gatherings[flower] = GATHERING_DURATION
+			return
+		_gatherings.erase(flower)
+		ring = add_ring(flower)
+		for member in circling:
+			join_ring(member, ring)
+		ring_formed.emit(ring)
 		return
 	state["meeting"] = flower
 	state["wait"] = MEETING_WAIT
@@ -204,10 +299,72 @@ func _join_gathering(pickup: ResourcePickup, state: Dictionary, flower: SacredPl
 		state["visited"].append(flower)
 
 
-func _circle(pickup: ResourcePickup, state: Dictionary, delta: float) -> void:
-	var flower: SacredPlant = state["circle"]
+## Hide after a fright, walk back to the ring, then circle it.
+func _tend_ring(pickup: ResourcePickup, state: Dictionary, delta: float) -> void:
+	var ring: SeedRing = state["ring"]
+	if state["wait"] > 0.0:
+		state["wait"] -= delta
+		return
+	if pickup.global_position.distance_to(ring.global_position) <= CIRCLE_RADIUS * 2.0:
+		state["path"] = PackedVector2Array()
+		_circle(pickup, state, ring.global_position, delta)
+		if ring.answer_pending:
+			ring.answer()
+			gods_answered.emit(ring)
+		return
+	var path: PackedVector2Array = state["path"]
+	if path.is_empty():
+		path = _route(pickup.global_position, ring.global_position)
+		if path.is_empty():
+			state["wait"] = RETRY_DELAY
+			return
+	var next := pickup.global_position.move_toward(path[0], SPEED * delta)
+	if not _clear(next):
+		state["path"] = PackedVector2Array()
+		state["wait"] = RETRY_DELAY
+		return
+	pickup.global_position = next
+	if next.distance_to(path[0]) < 0.1:
+		path.remove_at(0)
+	state["path"] = path
+
+
+## Grown undergrowth within running distance, nearest first.
+func _hideouts(from: Vector2) -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for tree in clearing.get_children():
+		if not tree is SanctuaryTree or tree.is_queued_for_deletion():
+			continue
+		var growth: Undergrowth = tree.undergrowth
+		for sprout in growth.sprouts:
+			var spot := growth.to_global(sprout.spot)
+			var distance := from.distance_to(spot)
+			if sprout.threshold < growth.spread and distance > 40.0 and distance < STARTLE_RADIUS:
+				spots.append(spot)
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return from.distance_squared_to(a) < from.distance_squared_to(b))
+	return spots.slice(0, 5)
+
+
+func _ring_members(ring: SeedRing) -> int:
+	var members := 0
+	for member in _walkers:
+		if is_instance_valid(member) and not member.is_queued_for_deletion() and _walkers[member]["ring"] == ring:
+			members += 1
+	return members
+
+
+func _end_ring(ring: SeedRing) -> void:
+	for state in _walkers.values():
+		if state["ring"] == ring:
+			state["ring"] = null
+			state["wait"] = 0.0
+			state["path"] = PackedVector2Array()
+	ring.queue_free()
+
+
+func _circle(pickup: ResourcePickup, state: Dictionary, center: Vector2, delta: float) -> void:
 	state["angle"] += delta * 0.8
-	var destination: Vector2 = flower.global_position + Vector2.from_angle(state["angle"]) * CIRCLE_RADIUS
+	var destination: Vector2 = center + Vector2.from_angle(state["angle"]) * CIRCLE_RADIUS
 	var next := pickup.global_position.move_toward(destination, SPEED * delta)
 	if _clear(next):
 		pickup.global_position = next

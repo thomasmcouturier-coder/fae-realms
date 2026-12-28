@@ -22,6 +22,109 @@ func _open_world() -> Node:
 	return world
 
 
+func _add_walker(world: Node, spot: Vector2) -> ResourcePickup:
+	var walker: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
+	world.add_child(walker)
+	walker.global_position = spot
+	world._walking_seeds.start(walker)
+	return walker
+
+
+func _visit(walking: WalkingSeeds, walker: ResourcePickup, flower: SacredPlant) -> void:
+	walking._arrive_at_flower(walker, walking._walkers[walker], flower)
+
+
+func _test_rings() -> void:
+	var world := _open_world()
+	await physics_frame
+	world.get_node("Fairy").global_position = Vector2(200, 200)
+	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._advance_lifecycles(world.growth_duration)
+	var flower: SacredPlant = world._placements[0]
+	flower.charge = 1.0
+	var walking: WalkingSeeds = world._walking_seeds
+	var members: Array[ResourcePickup] = []
+	for spot in [Vector2(181, 100), Vector2(219, 100), Vector2(200, 119)]:
+		members.append(_add_walker(world, spot))
+	await physics_frame
+	for member in members:
+		_visit(walking, member, flower)
+	var ring: Node2D = walking.ring_at(flower)
+	_check(ring != null and walking._gatherings.is_empty() and members.all(func(member: ResourcePickup) -> bool: return walking.ring_of(member) == ring), "a third seed turns the circle into a ring")
+	if ring == null:
+		world.queue_free()
+		return
+	flower.charge = 0.0
+	walking.storm_passed()
+	walking.storm_passed()
+	walking._physics_process(60.0)
+	_check(walking.ring_at(flower) == ring, "a ring outlasts the flower's charge and two storms")
+	walking.storm_passed()
+	_check(walking.ring_at(flower) == null and members.all(func(member: ResourcePickup) -> bool: return walking.ring_of(member) == null and is_instance_valid(member)), "an unstruck ring releases its seeds after the third storm")
+	await process_frame
+
+	flower.charge = 1.0
+	for member in members:
+		member.global_position = flower.global_position + Vector2(0, 19)
+		walking._walkers[member]["visited"].clear()
+		_visit(walking, member, flower)
+	ring = walking.ring_at(flower)
+	var outsider := _add_walker(world, Vector2(150, 130))
+	walking.startle(flower.global_position + Vector2(0, -60))
+	_check(walking._walkers[outsider]["fleeing"] and not walking._walkers[members[0]]["fleeing"], "ring seeds ignore lightning elsewhere while other walkers flee")
+
+	var weather: Weather = world.get_node("Weather")
+	var struck: Array = []
+	weather.ring_struck.connect(func(target: Node2D) -> void: struck.append(target))
+	weather._strike()
+	_check(struck == [ring], "lightning can choose a seed ring")
+	_check(members.all(func(member: ResourcePickup) -> bool: return walking._walkers[member]["fleeing"]) and ring.strength == 0, "a struck ring scatters its seeds")
+	var struck_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(struck_save) and struck_save["rings"][0]["strength"] == 1.0, "a strike is saved before the seeds come back")
+	var answers: Array = []
+	walking.gods_answered.connect(func(_target: Node2D) -> void: answers.append(true))
+	var farthest := 0.0
+	for index in range(300):
+		walking._physics_process(0.1)
+		farthest = maxf(farthest, members[0].global_position.distance_to(flower.global_position))
+		if not ring.answer_pending:
+			break
+	_check(farthest > 50.0 and answers.size() == 1 and ring.strength == 1, "frightened seeds run, return and strengthen the altar once")
+	for index in range(6):
+		walking.storm_passed()
+	for member in members:
+		world._on_seed_fairy_entered_pickup(member)
+	walking._physics_process(0.1)
+	_check(members.all(func(member: ResourcePickup) -> bool: return member.is_queued_for_deletion()) and walking.ring_at(flower) == ring, "ring seeds are collectible and the altar stays behind")
+	var tree: SanctuaryTree = world.get_node("Tree")
+	tree.undergrowth.sense([], [], func(_spot: Vector2) -> bool: return false)
+	tree.undergrowth.spread = 1.0
+	var hideouts: Array[Vector2] = walking._hideouts(tree.global_position + Vector2(0, 60))
+	_check(not hideouts.is_empty() and hideouts.all(func(spot: Vector2) -> bool: return spot.distance_to(tree.global_position) < 140.0), "grown undergrowth offers hiding places")
+	var broken := struck_save.duplicate(true)
+	broken["rings"][0]["plant"] = 99
+	_check(not GardenSave.valid(broken), "a ring around a missing flower is rejected")
+	broken = struck_save.duplicate(true)
+	broken["rings"] = []
+	_check(not GardenSave.valid(broken), "a seed cannot belong to a missing ring")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(struck_save), "a garden with an altar reopens")
+	walking = world._walking_seeds
+	var restored: Array = walking.rings()
+	_check(restored.size() == 1 and restored[0].strength == 1 and walking._ring_members(restored[0]) == 3, "the altar and its seeds survive reopening")
+	flower = restored[0].flower
+	world.get_node("Fairy").global_position = flower.global_position
+	world._try_remove_plant(flower.global_position)
+	walking._physics_process(0.1)
+	_check(walking.rings().is_empty() and walking._walkers.size() == 4, "removing the flower ends the altar and keeps the seeds")
+	world.queue_free()
+	await process_frame
+
+
 func _run() -> void:
 	var world := _open_world()
 	await physics_frame
@@ -161,17 +264,6 @@ func _run() -> void:
 	walking._arrive_at_flower(walkers[2], third, other_flower)
 	walking._physics_process(0.1)
 	_check(third["target"] == flower and third["meeting"] == null, "a nearby gathering attracts a waiting seed away from another flower")
-	walking._gatherings[flower] = 3.0
-	third["target"] = null
-	walking._arrive_at_flower(walkers[2], third, flower)
-	_check(is_equal_approx(walking._gatherings[flower], 3.0 + WalkingSeeds.GATHERING_EXTENSION), "a new arrival extends the gathering")
-	var fourth: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
-	world.add_child(fourth)
-	fourth.global_position = Vector2(220, 125)
-	walking.start(fourth)
-	walking._gatherings[flower] = WalkingSeeds.GATHERING_DURATION - 1.0
-	walking._arrive_at_flower(fourth, walking._walkers[fourth], flower)
-	_check(is_equal_approx(walking._gatherings[flower], WalkingSeeds.GATHERING_DURATION), "an arrival cannot raise remaining time above the normal duration")
 	var gathered_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(gathered_save), "gathered seeds save as ordinary walking pickups")
 	walking._physics_process(WalkingSeeds.GATHERING_DURATION + 0.1)
@@ -188,9 +280,11 @@ func _run() -> void:
 	await physics_frame
 	_check(world.restore_garden(gathered_save), "a garden saved during a gathering reopens")
 	var restored_walkers: int = world._walking_seeds._walkers.size()
-	_check(restored_walkers == 4 and world._walking_seeds._gatherings.is_empty(), "all seeds survive reopening and resume their journeys")
+	_check(restored_walkers == 3 and world._walking_seeds._gatherings.is_empty(), "all seeds survive reopening and resume their journeys")
 	world.queue_free()
 	await process_frame
+
+	await _test_rings()
 
 	world = _open_world()
 	await physics_frame

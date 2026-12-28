@@ -76,13 +76,24 @@ seeds already walking continue their journeys.
 Seeds reaching the store join the normal inventory; there is no separate store
 inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
 can attract a seed for a short visit. When two visits overlap, the seeds circle
-the flower for a while, drawing other nearby walkers towards the gathering.
-Each new arrival adds four seconds, up to 12 seconds remaining. Different,
-distant gatherings can coexist. Lightning makes nearby walking seeds run
-away briefly before continuing their journey. The seeds continue to the store
-when the gathering ends or the flower loses charge. Gatherings are temporary:
-on reopening a garden, their seeds resume their journeys. Sigils do not attract
-gatherings yet. This is a simple experiment, not yet an altar or a summoning.
+the flower for 12 seconds, drawing other nearby walkers towards the gathering.
+Lightning makes walkers near it run away briefly before continuing their
+journey.
+
+If a third seed joins while the flower is still charged, the three tread a
+**seed ring**. A ring no longer needs the flower's charge. It waits for three
+storms to end; if lightning has not struck it by then, its seeds move on to the
+store. Lightning picks a seed ring as readily as an awake tree. Seeds in a ring
+are devoted: they ignore strikes elsewhere. When their own ring is struck they
+hide, in grown undergrowth if some is near, then creep back because the sky has
+answered. The ring then becomes a lasting altar. Each later answer adds to it, up
+to three stages: pale stones, a warm glow, and standing stones. The altar is
+only visual for now. A ring holds up to six seeds. Seeds in a ring are collected
+by walking over them; an unstruck ring ends when its last seed is gone, and an
+altar stays until you remove its flower. A flower whose seed waits in a ring
+grows no new one until that seed is collected. Rings and altars survive saving
+and reopening; the short two-seed circles do not.
+
 If a route is blocked, the seed waits and can still be collected by walking over it. Removing
 its flower does not remove a seed already walking. The spell and travelling
 seeds survive saving and reopening. Gardens saved before afterglow existed
@@ -174,7 +185,8 @@ number if needed) when the recovered garden is next saved.
    fairy. The tree wakes and small lights appear in its crown.
 2. Storms come on their own. The sky darkens for about 12 seconds first, then
    rain makes young plants grow twice as fast. Nothing is ever damaged.
-3. Lightning visits only awake trees and charges the one with the least charge.
+3. Lightning visits only awake trees and seed rings. Among trees it charges the
+   one with the least charge.
 4. A charged tree feeds the three closest flowers in its shade (160 pixels).
    The charge flows on along the threads and weakens at every flower. Charged
    flowers shine and can grow woodland seeds up to three times as fast when

@@ -107,6 +107,19 @@ static func valid(garden: Dictionary) -> bool:
 				return false
 			if plant.has("pine_ground") and (int(plant["type"]) != 5 or not _number(plant["pine_ground"]) or plant["pine_ground"] < 0.0 or plant["pine_ground"] > 1.0):
 				return false
+	var ring_plants := {}
+	var rings = garden.get("rings", [])
+	if not rings is Array:
+		return false
+	for ring in rings:
+		if not ring is Dictionary or not _integer(ring.get("plant")) or not _integer(ring.get("storms_left")) or not _integer(ring.get("strength")):
+			return false
+		var index := int(ring["plant"])
+		if index < 0 or index >= plants.size() or ring_plants.has(index) or int(plants[index]["type"]) in [1, 5] or not plants[index]["is_mature"]:
+			return false
+		if ring["storms_left"] < 1 or ring["storms_left"] > 100 or ring["strength"] < 0 or ring["strength"] > 3:
+			return false
+		ring_plants[index] = true
 	var special_owners := {}
 	for pickup in garden["pickups"]:
 		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) >= ResourcePickup.ResourceType.size() or not _point(pickup.get("spot")):
@@ -119,6 +132,8 @@ static func valid(garden: Dictionary) -> bool:
 		if pickup.has("special") and not pickup["special"] is bool:
 			return false
 		if pickup.has("walking") and (not pickup["walking"] is bool or (pickup["walking"] and pickup["is_ripe"])):
+			return false
+		if pickup.has("ring") and (not _integer(pickup["ring"]) or not ring_plants.has(int(pickup["ring"])) or not pickup.get("walking", false)):
 			return false
 		if pickup.has("spark_origin") and (int(pickup["type"]) != ResourcePickup.ResourceType.AFTERGLOW or not _point(pickup["spark_origin"])):
 			return false
