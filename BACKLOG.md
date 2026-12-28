@@ -217,6 +217,21 @@ assessment in mixed gardens and tree shade.
   seeds into a rare "storm seed", a later strike hatches a first lanternwing.
   Rings might eventually evolve into a building whose purpose is undecided.
   Open: how lightning weighs rings against trees, and what a storm seed does.
+- **Altar replaces the centre flower (proposal).** When a ring becomes an
+  altar, the flower the seeds circled transforms into it, keeping its place
+  in any light loop or sigil instead of breaking it. Open: whether the altar
+  still carries light like a flower, and what removing it returns.
+- **Devoted seeds (proposal).** Seeds in an established ring do not flee
+  distant lightning; only a strike close to the ring scatters them, briefly,
+  into nearby undergrowth, and they return. Walkers outside a ring still flee.
+- **Mushroom fairy rings (idea, not built).** Mushrooms from pine ground cover
+  could form circles that later let fairies appear. Possibly a second, quieter
+  kind of gathering place beside seed rings. Undecided.
+- **Too many sparks (problem).** Every strike leaves a spark and nothing caps
+  them per tree, so an idle garden collects a mechanical glowing ring. Proposal:
+  at most a few waiting sparks per tree (for example 3); further strikes still
+  charge the tree but add no spark; gentler, slower shimmer. Seeds may need a
+  similar look at idle accumulation.
 - A specific lightning-triggered creature would be a **designed result**;
   unexpected paths, gatherings or uses of interacting rules could be
   **emergent**. Neither outcome is implemented or promised.
