@@ -2,6 +2,7 @@ class_name SanctuaryTree
 extends Node2D
 
 @export var shade_radius: float = 160.0
+@export var is_pine: bool = false
 ## Seconds until a full charge has flowed out of the tree.
 @export var charge_duration: float = 90.0
 ## Seconds at full charge until the growth around the roots is complete.
@@ -12,9 +13,15 @@ const CROWN_CENTER := Vector2(0, -165)
 const CROWN_SIZE := Vector2(105, 65)
 const DUSK_COLORS: Array[Color] = [Color(1.0, 0.85, 0.5), Color(0.95, 0.68, 0.88), Color(0.72, 0.75, 1.0)]
 const CHARGE_COLOR := Color(0.86, 0.8, 1.0)
+const FRONT_TREE: Texture2D = preload("res://placeholder_art/forest_foreground_tree.svg")
+const FRONT_PINE: Texture2D = preload("res://placeholder_art/forest_foreground_pine.svg")
+const FOREST_FERN: Texture2D = preload("res://placeholder_art/fern.svg")
+const FOREST_BERRIES: Texture2D = preload("res://placeholder_art/forest_berries.svg")
+const FOREST_MUSHROOMS: Texture2D = preload("res://placeholder_art/forest_mushrooms.svg")
 
 @onready var _sprite: Sprite2D = $TreeSprite
 @onready var undergrowth: Undergrowth = $Undergrowth
+@onready var _normal_texture: Texture2D = _sprite.texture
 
 var is_mature: bool = true
 var is_awake: bool = false
@@ -24,11 +31,26 @@ var _is_filling: bool = false
 var _awake_time: float = 0.0
 var _glow: Node2D
 var _mote_texture: GradientTexture2D
+var _forest_detail: Node2D
+var _forest_amount: float = 0.0
+var _forest_target: float = 0.0
+var _lake_foreground: bool = false
 
 
 func _ready() -> void:
+	_forest_detail = Node2D.new()
+	_forest_detail.draw.connect(_draw_forest_detail)
+	add_child(_forest_detail)
 	if is_mature:
 		add_to_group("shade_trees")
+
+
+func set_forest_presence(amount: float, foreground: bool) -> void:
+	_forest_target = clampf(amount, 0.0, 1.0)
+	if _lake_foreground != foreground:
+		_lake_foreground = foreground
+		_sprite.texture = (FRONT_PINE if is_pine else FRONT_TREE) if foreground else _normal_texture
+		_forest_detail.queue_redraw()
 
 
 func awaken() -> void:
@@ -53,10 +75,18 @@ func receive_lightning() -> void:
 
 ## Whether a spot is on the drawing of the tree, so that clicking the crown works too.
 func is_drawn_at(spot: Vector2) -> bool:
-	return Rect2(-125, -245, 250, 280).has_point(to_local(spot))
+	var local := to_local(spot)
+	if not _lake_foreground:
+		return Rect2(-125, -245, 250, 280).has_point(local)
+	var crown := Rect2(20, -220, 100, 145) if is_pine else Rect2(-120, -185, 155, 95)
+	return Rect2(-35, -115, 80, 145).has_point(local) or crown.has_point(local)
 
 
 func _process(delta: float) -> void:
+	var before := _forest_amount
+	_forest_amount = move_toward(_forest_amount, _forest_target, delta * 0.4)
+	if _forest_amount != before:
+		_forest_detail.queue_redraw()
 	if not is_awake:
 		return
 	_awake_time += delta
@@ -71,11 +101,13 @@ func _process(delta: float) -> void:
 
 func _draw_glow() -> void:
 	var appear := smoothstep(0.0, 4.0, _awake_time)
-	_draw_mote(CROWN_CENTER, CROWN_SIZE * 3.2, Color(CHARGE_COLOR, 0.3 * charge))
+	var crown_center := Vector2(0, -42) if _lake_foreground else CROWN_CENTER
+	var crown_size := CROWN_SIZE * 0.5 if _lake_foreground else CROWN_SIZE
+	_draw_mote(crown_center, crown_size * 3.2, Color(CHARGE_COLOR, 0.3 * charge))
 	for index in range(18):
 		var chance := fposmod(index * 0.618034, 1.0)
 		var angle := index * 2.399963 + _awake_time * 0.05 * (0.5 + chance)
-		var spot := CROWN_CENTER + Vector2.from_angle(angle) * CROWN_SIZE * sqrt((index + 0.5) / 18.0)
+		var spot := crown_center + Vector2.from_angle(angle) * crown_size * sqrt((index + 0.5) / 18.0)
 		spot += Vector2(sin(_awake_time * 0.5 + index), cos(_awake_time * 0.4 + index * 1.7)) * 6.0
 		var twinkle := 0.5 + 0.5 * sin(_awake_time * (0.5 + 0.4 * chance) + index * 1.9)
 		_draw_mote(spot, Vector2.ONE * (9.0 + 5.0 * chance), Color(DUSK_COLORS[index % 3], appear * (0.2 + 0.6 * twinkle)))
@@ -84,8 +116,33 @@ func _draw_glow() -> void:
 		var chance := fposmod(index * 0.754878, 1.0)
 		var fall := fposmod(_awake_time * (0.1 + 0.06 * chance) + chance * 7.0, 1.0)
 		var width := lerpf(60.0, 14.0, minf(fall * 1.6, 1.0)) + 40.0 * smoothstep(0.8, 1.0, fall)
-		var spot := Vector2(sin(_awake_time * 1.1 + index * 2.4) * width, lerpf(-190.0, 4.0, fall))
+		var spot := Vector2(sin(_awake_time * 1.1 + index * 2.4) * width, lerpf(-70.0 if _lake_foreground else -190.0, 4.0, fall))
 		_draw_mote(spot, Vector2.ONE * (8.0 + 6.0 * chance), Color(CHARGE_COLOR, charge * sin(PI * fall)))
+
+
+func _draw_forest_detail() -> void:
+	if _forest_amount <= 0.01:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(global_position)
+	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	var moss := Color(0.49, 0.66, 0.4, _forest_amount)
+	if not _lake_foreground:
+		_forest_detail.draw_line(Vector2(side * 13, -12), Vector2(side * 12, -90), moss, 8.0, true)
+		for index in range(5):
+			var up := -20.0 - index * 14.0
+			_forest_detail.draw_circle(Vector2(side * (12.0 + index % 2 * 3.0), up), 5.0, moss)
+	if is_pine:
+		return
+	var web := get_parent().get_node_or_null("LightWeb") as LightWeb
+	for index in range(10):
+		var spot := Vector2(rng.randf_range(-100, 100), rng.randf_range(8, 30))
+		if absf(spot.x) < 20.0 or (web != null and web._is_water(global_position + spot)):
+			continue
+		var texture: Texture2D = [FOREST_FERN, FOREST_BERRIES, FOREST_MUSHROOMS][index % 3]
+		var width := rng.randf_range(22.0, 34.0)
+		var height := width * texture.get_height() / texture.get_width()
+		_forest_detail.draw_texture_rect(texture, Rect2(spot - Vector2(width * 0.5, height), Vector2(width, height)), false, Color(1, 1, 1, _forest_amount))
 
 
 func _draw_mote(spot: Vector2, size: Vector2, color: Color) -> void:

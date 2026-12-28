@@ -30,12 +30,13 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
 | A new sigil containing at least two flower kinds | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
 | Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
-| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. |
+| Storm lightning | Awake tree | Charges it. Lightning chooses an awake tree with the least charge; sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. |
 | Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
 | Tree energy | Connected mature flowers | Extra blossoms grow gradually and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
-| Charge held by a tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
+| Charge held by a broadleaf tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
+| Mature flower near a mature pine, without water between | Pine's root area | Decorative curly ferns, berries and mushrooms grow without dew or lightning; they fade when the last eligible flower is gone and return on reconnection. They are not harvestable or obstacles. |
 | Flower ring surrounding the pond | Pond | Wakes it. The reflected sky follows the mix of flowers connected to the ring, with influence weakening along links. Fish and lilies appear. |
-| Several trees near the pond | Pond and foreground trees | A woodland shoreline fades in progressively. Foreground tree artwork becomes translucent over the water. Removing trees reverses the response; a precise ring is not required. |
+| Several trees near the pond | Pond and foreground trees | A woodland shoreline, mist and occasional wildlife appear progressively. Foreground trees use opaque framing artwork. Removing trees reverses the response; a precise ring is not required. |
 | Awake pond | Ring flowers and their linked network | Sends moisture along threads, weakening with distance through the network. Rain also waters flowers. This is not a visible stream and does not create new water bodies. |
 | Weather and the passage of time | Pond reflection | Clouds hide some starlight. The moon changes phase; the phase currently has no gameplay effect. |
 

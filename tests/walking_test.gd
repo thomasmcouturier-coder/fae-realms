@@ -117,10 +117,10 @@ func _run() -> void:
 		trees.append(tree)
 	forest._process(3.0)
 	_check(is_equal_approx(forest.get_node("Shore").modulate.a, 1.0), "nearby trees create a forest lake")
-	_check(trees[-1].get_node("TreeSprite").material == forest._fade, "a foreground tree becomes transparent over the water")
+	_check(trees[-1].get_node("TreeSprite").material == null and trees[-1]._lake_foreground, "a foreground tree uses opaque lake framing")
 	trees[-1].global_position = Vector2(100, 100)
 	forest._process(1.0)
-	_check(trees[-1].get_node("TreeSprite").material == null, "tree appearance returns to normal away from the lake")
+	_check(not trees[-1]._lake_foreground and trees[-1].get_node("TreeSprite").texture == trees[-1]._normal_texture, "tree appearance returns to normal away from the lake")
 	for tree in trees:
 		tree.queue_free()
 	await process_frame

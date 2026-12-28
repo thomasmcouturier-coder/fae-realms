@@ -20,8 +20,10 @@ These prototype timings can be adjusted on the Clearing node in the Inspector.
 A tree waits to finish growing if the fairy is standing inside its trunk area.
 Flowers can grow close to the trunk and underneath the crown; trees still need
 space between their trunks. Several trees near the pond gradually give it a
-woodland shoreline. Foreground trees become translucent over the water so the
-pond remains visible. Both effects reverse when the trees are removed.
+woodland shoreline with drifting mist, light and occasional wildlife.
+Foreground trees use opaque framing artwork to keep the water visible.
+These changes reverse when trees are removed or moved away. The art is an
+early placeholder rather than a finished forest scene.
 
 Trees tint nearby flowers blue to demonstrate shade.
 
@@ -36,7 +38,21 @@ visible streams or new ponds. Rain waters flowers too.
 Lightning charges awake trees. Up to three nearby mature flowers receive that
 charge, which continues along their threads. It helps special woodland seeds
 develop faster, but does not affect ordinary seed production. Ferns and lilies
-grow slowly around the tree's roots while it holds charge.
+grow slowly around a broadleaf tree's roots while it holds charge.
+
+Trees are alive before they are magically awake: they grow, provide shade and
+produce saplings. Twilight dew awakens their magic; lightning charges that
+magic later. This distinction is an experiment, not final story lore.
+
+### Pine experiment
+
+The first lightning strike on an awake tree reveals a pine sapling. Collect it
+and plant it using the Pine button. Mature pines produce more pine saplings and
+can also be awakened with dew. When a mature pine has a mature flower within
+its shade, without the pond between them, curly ferns, berries and mushrooms
+gradually appear beneath it. They fade if no eligible flower remains and return
+when one grows nearby again. This natural response needs neither dew nor
+lightning. The plants are decorative, not harvestable.
 
 ### Walking seed experiment
 
@@ -147,7 +163,7 @@ number if needed) when the recovered garden is next saved.
    flowers shine and can grow woodland seeds up to three times as fast when
    watered and shaded. Ordinary seed timing does not change. A full charge lasts
    about 90 seconds.
-5. While a tree holds charge, growth slowly spreads from its roots and stays for
+5. While a broadleaf tree holds charge, growth slowly spreads from its roots and stays for
    good. One storm brings roughly half of it. Lily of the valley grows where the
    light of a nearby flower reaches, and ferns where it is dark. Every flower the
    tree feeds adds a vine to the trunk, up to three, with blooms in its colour.
@@ -177,4 +193,5 @@ For propagation checks, use `res://tests/propagation_test.gd` instead,
 `res://tests/sigil_test.gd` for threads, sigils and the pond, and
 `res://tests/saving_test.gd` for saving. `res://tests/woodland_test.gd`
 covers woodland seeds, and `res://tests/walking_test.gd` covers walking seeds,
-charged-flower attraction and the forest lake.
+charged-flower attraction and the forest lake. `res://tests/pine_test.gd`
+covers pine discovery, natural ground cover and saving.

@@ -34,6 +34,7 @@ class PlantLifecycle:
 @export var tree_scene: PackedScene
 @export var moonbell_scene: PackedScene
 @export var woodland_scene: PackedScene
+@export var pine_scene: PackedScene
 
 @export var planting_bounds: Rect2 = Rect2(0, 0, 1152, 648)
 @export var planting_reach: float = 150.0
@@ -51,6 +52,7 @@ class PlantLifecycle:
 @onready var _pond_life: PondLife = $Pond/PondLife
 @onready var _dew_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/DewButton
 @onready var _woodland_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton
+@onready var _pine_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/PineButton
 @onready var _weather: Weather = $Weather
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
@@ -63,6 +65,8 @@ var tree_sapling_count: int = 0
 var moonbell_seed_count: int = 0
 var twilight_dew_count: int = 0
 var woodland_seed_count: int = 0
+var pine_sapling_count: int = 0
+var _pine_revealed: bool = false
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
@@ -224,10 +228,13 @@ func capture_garden() -> Dictionary:
 		"moonbell_seeds": moonbell_seed_count,
 		"twilight_dew": twilight_dew_count,
 		"woodland_seeds": woodland_seed_count,
+		"pine_saplings": pine_sapling_count,
+		"pine_revealed": _pine_revealed,
 		"moon_phase": _pond_life.moon_phase,
 		"knows_moonbells": _moonbell_button.visible,
 		"knows_dew": _dew_button.visible,
 		"knows_woodland": _woodland_button.visible,
+		"knows_pine": _pine_button.visible,
 		"plants": plants,
 		"pickups": pickups,
 		"pending_gifts": _pending_rewards.map(func(gift: Array) -> Dictionary: return {"type": gift[0], "spot": _to_pair(gift[1])}),
@@ -252,6 +259,7 @@ func restore_garden(garden: Dictionary) -> bool:
 		ResourcePickup.ResourceType.TREE_SAPLING: tree_scene,
 		ResourcePickup.ResourceType.MOON_SEED: moonbell_scene,
 		ResourcePickup.ResourceType.WOODLAND_SEED: woodland_scene,
+		ResourcePickup.ResourceType.PINE_SAPLING: pine_scene,
 	}
 	var nodes: Array[Node2D] = []
 	for entry in garden["plants"]:
@@ -319,9 +327,12 @@ func restore_garden(garden: Dictionary) -> bool:
 	moonbell_seed_count = int(garden["moonbell_seeds"])
 	twilight_dew_count = int(garden["twilight_dew"])
 	woodland_seed_count = int(garden.get("woodland_seeds", 0))
+	pine_sapling_count = int(garden.get("pine_saplings", 0))
+	_pine_revealed = garden.get("pine_revealed", false)
 	_moonbell_button.visible = garden["knows_moonbells"]
 	_dew_button.visible = garden["knows_dew"]
 	_woodland_button.visible = garden.get("knows_woodland", false)
+	_pine_button.visible = garden.get("knows_pine", false)
 	_update_inventory_display()
 	return true
 
@@ -422,6 +433,12 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 				return
 			scene = tree_scene
 			radius = tree_radius
+		ResourcePickup.ResourceType.PINE_SAPLING:
+			if pine_sapling_count < 1:
+				_message.text = "A charged tree may reveal a pine sapling."
+				return
+			scene = pine_scene
+			radius = tree_radius
 		ResourcePickup.ResourceType.MOON_SEED:
 			if moonbell_seed_count < 1:
 				_message.text = "Collect a moonbell seed before planting a moonbell."
@@ -447,7 +464,8 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	if not planting_bounds.grow(-radius).has_point(target_position):
 		_message.text = "That spot is outside the planting area."
 		return
-	if not _is_clear(target_position, radius, resource_type == ResourcePickup.ResourceType.TREE_SAPLING) or not _pickup_position_is_clear(target_position, radius):
+	var is_tree := resource_type in [ResourcePickup.ResourceType.TREE_SAPLING, ResourcePickup.ResourceType.PINE_SAPLING]
+	if not _is_clear(target_position, radius, is_tree) or not _pickup_position_is_clear(target_position, radius):
 		_message.text = "There isn't enough space to plant there."
 		return
 	if scene == null or not scene.can_instantiate():
@@ -458,7 +476,7 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	if node == null:
 		_report_error("The selected plant scene could not be created.")
 		return
-	if resource_type != ResourcePickup.ResourceType.TREE_SAPLING:
+	if not is_tree:
 		if not node is SacredPlant or node.seed_type != resource_type or not (node.get_node_or_null("Plant/PlantSprite") is Sprite2D):
 			node.free()
 			_report_error("The flower scene needs its SacredPlant script, matching seed type and PlantSprite.")
@@ -487,8 +505,12 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 			flower_seed_count -= 1
 			_message.text = "Flower planted. It will grow and drop seeds."
 	else:
-		tree_sapling_count -= 1
-		_message.text = "Tree planted. It will grow and drop saplings."
+		if resource_type == ResourcePickup.ResourceType.PINE_SAPLING:
+			pine_sapling_count -= 1
+			_message.text = "Pine planted. A nearby grown flower may nurture its woodland floor."
+		else:
+			tree_sapling_count -= 1
+			_message.text = "Tree planted. It will grow and drop saplings."
 	_placements.append(planted)
 	_register_plant(planted, resource_type, true)
 	_update_inventory_display()
@@ -565,11 +587,14 @@ func _observe(target_position: Vector2) -> void:
 		if not tree.is_mature:
 			_message.text = "This tree is still growing."
 		elif not tree.is_awake:
-			_message.text = "This tree is sleeping. Twilight dew can wake it."
+			_message.text = "This living tree's magic is sleeping. Twilight dew can wake it."
 		elif tree.charge > 0.05:
 			_message.text = "This tree holds lightning. It feeds nearby grown flowers and grows plants around its roots."
 		else:
 			_message.text = "This tree is awake and listening for lightning."
+		if tree.is_pine and tree.is_mature:
+			var ground := tree.get_node("PineGround")
+			_message.text += " Its woodland floor grows with a nearby grown flower." if ground._connected else " A nearby grown flower could nurture its woodland floor."
 	elif _web._is_water(target_position):
 		if _pond_life.is_awake:
 			_message.text = "The pond is awake. Moisture reaches flowers connected to its ring; no new pond forms yet."
@@ -818,6 +843,7 @@ func _create_pickup(resource_type: int) -> ResourcePickup:
 	pickup.get_node("MoonSeedSprite").visible = resource_type == ResourcePickup.ResourceType.MOON_SEED
 	pickup.get_node("DewSprite").visible = resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW
 	pickup.get_node("WoodlandSeedSprite").visible = resource_type == ResourcePickup.ResourceType.WOODLAND_SEED
+	pickup.get_node("PineSaplingSprite").visible = resource_type == ResourcePickup.ResourceType.PINE_SAPLING
 	pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
 	return pickup
 
@@ -846,8 +872,13 @@ func _give_sigil_rewards() -> void:
 		for distance in [0.0, 24.0, 48.0, 72.0]:
 			var pickup := _try_spawn_pickup(_pending_rewards[index][0], _pending_rewards[index][1], distance)
 			if pickup != null:
-				var is_dew: bool = _pending_rewards[index][0] == ResourcePickup.ResourceType.TWILIGHT_DEW
-				var sprite := pickup.get_node("DewSprite" if is_dew else "MoonSeedSprite") as Sprite2D
+				var type: int = _pending_rewards[index][0]
+				var sprite_name := "MoonSeedSprite"
+				if type == ResourcePickup.ResourceType.TWILIGHT_DEW:
+					sprite_name = "DewSprite"
+				elif type == ResourcePickup.ResourceType.PINE_SAPLING:
+					sprite_name = "PineSaplingSprite"
+				var sprite := pickup.get_node(sprite_name) as Sprite2D
 				var full_scale := sprite.scale
 				sprite.scale = Vector2.ZERO
 				pickup.create_tween().tween_property(sprite, "scale", full_scale, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -884,6 +915,11 @@ func _on_storm_started() -> void:
 
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
+	if not _pine_revealed:
+		_pine_revealed = true
+		_pending_rewards.append([ResourcePickup.ResourceType.PINE_SAPLING, tree.global_position])
+		_message.text = "Lightning stirs a pine sapling among the roots."
+		return
 	for node in get_children():
 		if node is SacredPlant and node.is_mature and node.global_position.distance_to(tree.global_position) <= tree.shade_radius and not _web._crosses_water(tree.global_position, node.global_position):
 			_message.text = "Lightning settles in the tree. Its charge flows to your flowers, and something stirs among the roots."
@@ -958,6 +994,8 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 			_message.text = "Collected twilight dew. A sleeping tree might like to drink it."
 		ResourcePickup.ResourceType.WOODLAND_SEED:
 			_message.text = "Collected a woodland seed. Select it to grow a woodland flower."
+		ResourcePickup.ResourceType.PINE_SAPLING:
+			_message.text = "Collected a pine sapling. Select Pine to plant it."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
@@ -984,6 +1022,8 @@ func _add_to_inventory(resource_type: int) -> void:
 			twilight_dew_count += 1
 		ResourcePickup.ResourceType.WOODLAND_SEED:
 			woodland_seed_count += 1
+		ResourcePickup.ResourceType.PINE_SAPLING:
+			pine_sapling_count += 1
 
 
 func _on_flower_button_pressed() -> void:
@@ -1016,6 +1056,12 @@ func _on_woodland_button_pressed() -> void:
 	_update_inventory_display()
 
 
+func _on_pine_button_pressed() -> void:
+	_selected_resource = ResourcePickup.ResourceType.PINE_SAPLING
+	_message.text = "Pine selected. Click the ground near the fairy."
+	_update_inventory_display()
+
+
 func _on_remove_button_pressed() -> void:
 	_selected_resource = REMOVE_PLANT
 	_message.text = "Remove selected. Click a nearby plant to return its seed."
@@ -1045,12 +1091,16 @@ func _update_inventory_display() -> void:
 	_dew_button.text = "Dew: %d%s" % [twilight_dew_count, dew_selected]
 	var woodland_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.WOODLAND_SEED else ""
 	_woodland_button.text = "Woodland: %d%s" % [woodland_seed_count, woodland_selected]
+	var pine_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.PINE_SAPLING else ""
+	_pine_button.text = "Pine: %d%s" % [pine_sapling_count, pine_selected]
 	if moonbell_seed_count > 0:
 		_moonbell_button.show()
 	if twilight_dew_count > 0:
 		_dew_button.show()
 	if woodland_seed_count > 0:
 		_woodland_button.show()
+	if pine_sapling_count > 0:
+		_pine_button.show()
 
 
 func _report_error(message: String) -> void:

@@ -29,6 +29,8 @@
 [ext_resource type="Texture2D" path="res://placeholder_art/seed_store.svg" id="26_store"]
 [ext_resource type="Script" path="res://forest_lake.gd" id="27_forest"]
 [ext_resource type="Texture2D" path="res://placeholder_art/forest_lake.svg" id="28_forest_art"]
+[ext_resource type="PackedScene" path="res://pine.tscn" id="29_pine"]
+[ext_resource type="Texture2D" path="res://placeholder_art/pine_sapling.svg" id="30_pine_seed"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
@@ -50,6 +52,7 @@ plant_scene = ExtResource("2_kqdn3")
 tree_scene = ExtResource("8_tree")
 moonbell_scene = ExtResource("10_moonbell")
 woodland_scene = ExtResource("23_woodland")
+pine_scene = ExtResource("29_pine")
 
 [node name="WalkingSeeds" type="Node" parent="."]
 script = ExtResource("25_walk")
@@ -260,21 +263,35 @@ icon = ExtResource("24_woodland_seed")
 expand_icon = true
 theme_override_constants/icon_max_width = 32
 
-[node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="PineButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+visible = false
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Pine: 0"
+icon = ExtResource("30_pine_seed")
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+
+[node name="Actions" type="HBoxContainer" parent="Interface/PlantingPanel/Margin/Contents"]
+layout_mode = 2
+
+[node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Actions"]
 custom_minimum_size = Vector2(110, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Remove"
 
-[node name="ObserveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="ObserveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Actions"]
 custom_minimum_size = Vector2(90, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Observe"
 
-[node name="WalkButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="WalkButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Actions"]
 custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 toggle_mode = true
@@ -318,6 +335,7 @@ dialog_autowrap = true
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/MoonbellButton" to="." method="_on_moonbell_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/DewButton" to="." method="_on_dew_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton" to="." method="_on_woodland_button_pressed"]
-[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/RemoveButton" to="." method="_on_remove_button_pressed"]
-[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/ObserveButton" to="." method="_on_observe_button_pressed"]
-[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/WalkButton" to="." method="_on_walk_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/PineButton" to="." method="_on_pine_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/RemoveButton" to="." method="_on_remove_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/ObserveButton" to="." method="_on_observe_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/WalkButton" to="." method="_on_walk_button_pressed"]

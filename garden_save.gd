@@ -67,13 +67,15 @@ static func valid(garden: Dictionary) -> bool:
 	for key in ["flower_seeds", "tree_saplings", "moonbell_seeds", "twilight_dew"]:
 		if not _integer(garden.get(key)) or garden[key] < 0:
 			return false
-	if garden.has("woodland_seeds") and (not _integer(garden["woodland_seeds"]) or garden["woodland_seeds"] < 0):
-		return false
+	for key in ["woodland_seeds", "pine_saplings"]:
+		if garden.has(key) and (not _integer(garden[key]) or garden[key] < 0):
+			return false
 	for key in ["knows_moonbells", "knows_dew"]:
 		if not garden.get(key) is bool:
 			return false
-	if garden.has("knows_woodland") and not garden["knows_woodland"] is bool:
-		return false
+	for key in ["knows_woodland", "knows_pine", "pine_revealed"]:
+		if garden.has(key) and not garden[key] is bool:
+			return false
 	if garden.has("moon_phase") and (not _number(garden["moon_phase"]) or garden["moon_phase"] < 0.0 or garden["moon_phase"] > 1.0):
 		return false
 	if not garden.get("plants") is Array or not garden.get("pickups") is Array or not garden.get("pending_gifts") is Array or not garden.get("web") is Dictionary:
@@ -81,7 +83,7 @@ static func valid(garden: Dictionary) -> bool:
 	var plants: Array = garden["plants"]
 	var scene_names := {}
 	for plant in plants:
-		if not plant is Dictionary or not _integer(plant.get("type")) or not int(plant["type"]) in [0, 1, 2, 4]:
+		if not plant is Dictionary or not _integer(plant.get("type")) or not int(plant["type"]) in [0, 1, 2, 4, 5]:
 			return false
 		if not _point(plant.get("spot")) or not plant.get("is_mature") is bool:
 			return false
@@ -90,20 +92,20 @@ static func valid(garden: Dictionary) -> bool:
 				return false
 		if plant.has("woodland_progress") and (not _number(plant["woodland_progress"]) or plant["woodland_progress"] < 0.0 or plant["woodland_progress"] > 1.0):
 			return false
-		if plant.has("walking_charm") and (not plant["walking_charm"] is bool or int(plant["type"]) == 1):
+		if plant.has("walking_charm") and (not plant["walking_charm"] is bool or int(plant["type"]) in [1, 5]):
 			return false
 		if plant.has("scene_name"):
 			if not plant["scene_name"] is String or plant["scene_name"] != "Tree" or int(plant["type"]) != 1 or not plant["is_mature"] or scene_names.has(plant["scene_name"]):
 				return false
 			scene_names[plant["scene_name"]] = true
-		if int(plant["type"]) == 1:
+		if int(plant["type"]) in [1, 5]:
 			if not plant.get("is_awake") is bool or not _number(plant.get("charge")) or plant["charge"] < 0.0 or plant["charge"] > 1.0:
 				return false
 			if plant.has("undergrowth") and (not _number(plant["undergrowth"]) or plant["undergrowth"] < 0.0 or plant["undergrowth"] > 1.0):
 				return false
 	var special_owners := {}
 	for pickup in garden["pickups"]:
-		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) > 4 or not _point(pickup.get("spot")):
+		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) > 5 or not _point(pickup.get("spot")):
 			return false
 		if not _integer(pickup.get("plant")) or not pickup.get("is_ripe") is bool:
 			return false
@@ -121,7 +123,7 @@ static func valid(garden: Dictionary) -> bool:
 		elif pickup["is_ripe"] and int(pickup["type"]) != int(plants[owner]["type"]):
 			return false
 	for gift in garden["pending_gifts"]:
-		if not gift is Dictionary or not _integer(gift.get("type")) or int(gift["type"]) not in [2, 3] or not _point(gift.get("spot")):
+		if not gift is Dictionary or not _integer(gift.get("type")) or int(gift["type"]) not in [2, 3, 5] or not _point(gift.get("spot")):
 			return false
 	return _valid_web(garden["web"], plants)
 
@@ -183,7 +185,7 @@ static func _flower_indexes(indexes: Variant, plants: Array, minimum: int) -> bo
 		if not _integer(value) or int(value) < 0 or int(value) >= plants.size() or seen.has(int(value)):
 			return false
 		var plant: Dictionary = plants[int(value)]
-		if int(plant["type"]) == 1 or not plant["is_mature"]:
+		if int(plant["type"]) in [1, 5] or not plant["is_mature"]:
 			return false
 		seen[int(value)] = true
 	return true

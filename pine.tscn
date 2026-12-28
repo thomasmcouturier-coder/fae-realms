@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://tree.tscn" id="1_tree"]
+[ext_resource type="Texture2D" path="res://placeholder_art/pine.svg" id="2_pine"]
+[ext_resource type="Script" path="res://pine_ground.gd" id="3_ground"]
+[ext_resource type="Texture2D" path="res://placeholder_art/forest_berries.svg" id="4_berries"]
+[ext_resource type="Texture2D" path="res://placeholder_art/forest_mushrooms.svg" id="5_mushrooms"]
+[ext_resource type="Texture2D" path="res://placeholder_art/curly_fern.svg" id="6_fern"]
+[ext_resource type="Texture2D" path="res://placeholder_art/forest_cranberries.svg" id="7_cranberries"]
+
+[node name="Pine" instance=ExtResource("1_tree")]
+is_pine = true
+
+[node name="TreeSprite" parent="." index="1"]
+texture = ExtResource("2_pine")
+
+[node name="PineGround" type="Node2D" parent="." index="1"]
+z_index = -1
+script = ExtResource("3_ground")
+berries = ExtResource("4_berries")
+cranberries = ExtResource("7_cranberries")
+mushrooms = ExtResource("5_mushrooms")
+fern = ExtResource("6_fern")
+
+[node name="BehindTrunk" parent="." index="0"]
+visible = false
+
+[node name="Undergrowth" parent="." index="3"]
+visible = false

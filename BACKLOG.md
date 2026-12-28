@@ -98,9 +98,12 @@ Work in this order, revisiting it when playtesting changes what we know.
    Charged flowers temporarily grow extra blossoms and attract passing seeds.
    Blocked seeds remain collectible. The spell's progression, its eventual
    cost, and whether the interactions create interesting routes remain open.
-7. **Playtest the forest lake.** Nearby trees gradually add a woodland shore;
-   foreground trees become translucent over the water. Check whether it looks
-   deliberate and attractive in a real garden, especially around the shore.
+7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
+   shore, mist and occasional wildlife; foreground trees use opaque framing art.
+   The first lightning strike reveals a pine sapling. A mature flower near a
+   mature pine brings reversible, decorative woodland ground cover without
+   requiring magic. Check readability, visual quality and discovery in a real
+   garden; the art is still an early placeholder.
 
 Playtest after each change. The recent colour work also needs the player's own
 assessment in mixed gardens and tree shade.
@@ -113,6 +116,8 @@ assessment in mixed gardens and tree shade.
   woodland flower currently propagates but has no additional power.
 - Which discoveries should be predictable, and how should the garden hint at
   conditions without explaining every surprise in advance?
+- Trees are naturally alive before dew awakens their magic. Is that distinction
+  clear and satisfying, and should pine discovery remain tied to lightning?
 - How should we prevent repeated pattern rewards from becoming an exploit
   without making rearrangement feel punishing?
 - How should removal balance thoughtful choices and creative freedom? It is
@@ -130,6 +135,9 @@ assessment in mixed gardens and tree shade.
 - Explore forest spacing, overlapping crowns, pines, blueberries, cranberries,
   curly ferns, mushrooms and other woodland plants, adding only interactions
   that help the garden feel alive.
+- Consider weeping Atlas cedars, including blue-green Glauca Pendula, as
+  distinct evergreen varieties with cascading, irregular branches. Their
+  availability and interactions are undecided; they are not pines.
 - Different water bodies could include streams, lakes, sea and waterfalls;
   rocks and mountains could support the latter. Decide separately what is
   atmospheric and what affects play. Tree reflections are also an idea.
