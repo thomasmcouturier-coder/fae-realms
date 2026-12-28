@@ -8,10 +8,13 @@ signal storm_started
 signal storm_ended
 signal lightning_struck(tree: SanctuaryTree)
 signal ring_struck(ring: Node2D)
+signal cocoon_struck(cocoon: Node2D)
 
 enum Phase { CALM, GATHERING, STORM, CLEARING }
 
 @export var pond: Node2D
+## Knows whether a cocoon is waiting to be woken.
+var lanternwings: Node
 ## Seconds of calm between two storms.
 @export var calm_min: float = 70.0
 @export var calm_max: float = 140.0
@@ -92,22 +95,34 @@ func _start_phase(next: Phase) -> void:
 			storm_ended.emit()
 
 
-## Every seed ring gets the same chance as every awake tree.
+## A gift on an altar and then a waiting cocoon are always answered first.
+## Otherwise every seed ring gets the same chance as every awake tree.
 func _strike() -> void:
 	var rings := get_tree().get_nodes_in_group("seed_rings").filter(func(ring: Node) -> bool: return not ring.is_queued_for_deletion())
+	for ring in rings:
+		if ring.gift:
+			_strike_ring(ring)
+			return
+	var cocoon: Node2D = lanternwings.waking_cocoon() if lanternwings != null else null
 	var trees := get_tree().get_nodes_in_group("awake_trees").size()
-	if not rings.is_empty():
+	if cocoon == null and not rings.is_empty():
 		var pick := _rng.randi_range(0, rings.size() + trees - 1)
 		if pick < rings.size():
-			_show_lightning_at(to_local(rings[pick].global_position))
-			ring_struck.emit(rings[pick])
+			_strike_ring(rings[pick])
 			return
-	var target := _choose_lightning_tree()
+	var target: SanctuaryTree = cocoon.tree if cocoon != null else _choose_lightning_tree()
 	if target == null:
 		return
 	target.receive_lightning()
 	_show_lightning_at(to_local(target.global_position) + TREE_TOP)
 	lightning_struck.emit(target)
+	if cocoon != null:
+		cocoon_struck.emit(cocoon)
+
+
+func _strike_ring(ring: Node2D) -> void:
+	_show_lightning_at(to_local(ring.global_position))
+	ring_struck.emit(ring)
 
 
 ## The tree with the least charge attracts the lightning, so every awake tree gets a turn.

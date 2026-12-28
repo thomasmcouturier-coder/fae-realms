@@ -550,6 +550,9 @@ func spread_charge() -> void:
 		for flower in fed:
 			_charge_leads.append([_open_path(roots, flower.global_position), tree])
 			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
+	for flower in _flowers:
+		if flower.carried_light > level.get(flower, 0.0):
+			level[flower] = flower.carried_light
 	_spread(level)
 	for flower in _flowers:
 		flower.charge = level.get(flower, 0.0)

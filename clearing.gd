@@ -5,6 +5,7 @@ const ResourceType = ResourcePickup.ResourceType
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const GardenCapture := preload("res://garden_capture.gd")
 const GardenObserver := preload("res://garden_observer.gd")
+const WingPattern := preload("res://wing_pattern.gd")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const WALK_SPELL_COST: int = 1
@@ -65,6 +66,7 @@ class PlantLifecycle:
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
 @onready var _new_garden_dialog: ConfirmationDialog = $Interface/NewGardenDialog
 @onready var _walking_seeds: WalkingSeeds = $WalkingSeeds
+@onready var _lanternwings: Node2D = $Lanternwings
 @onready var _seed_store: Node2D = $SeedStore
 
 var inventory := GardenInventory.new()
@@ -113,6 +115,13 @@ func _ready() -> void:
 	_weather.lightning_struck.connect(_on_lightning_struck)
 	_weather.storm_ended.connect(_walking_seeds.storm_passed)
 	_weather.ring_struck.connect(_on_ring_struck)
+	_lanternwings.clearing = self
+	_weather.lanternwings = _lanternwings
+	_weather.storm_started.connect(_lanternwings.storm_started)
+	_weather.storm_ended.connect(_gather_dew)
+	_weather.cocoon_struck.connect(_lanternwings.wake)
+	_lanternwings.cocoon_spun.connect(func() -> void: _message.text = "Three lanternwings wrap themselves in silk. Something peeps out. The next storm will wake it.")
+	_lanternwings.mothman_hatched.connect(func() -> void: _message.text = "The cocoon bursts, and a very small mothman falls out of the tree!")
 	_walking_seeds.ring_formed.connect(func(_ring: Node2D) -> void: _message.text = "Three seeds tread a ring around the flower. They seem to be waiting for the sky.")
 	_walking_seeds.gods_answered.connect(func(_ring: Node2D) -> void: _message.text = "The little ones creep back. The sky has answered, and their altar grows.")
 	for child in get_children():
@@ -211,11 +220,52 @@ func _physics_process(delta: float) -> void:
 		_try_plant(click[0], click[1])
 
 
+## Dew goes on an altar as a gift, or else to a sleeping tree.
+func _try_use_dew(target_position: Vector2) -> void:
+	if inventory.count(ResourceType.TWILIGHT_DEW) < 1:
+		_message.text = "Different flowers in one triangle leave twilight dew, and gather more after each storm."
+		return
+	for ring in _walking_seeds.rings():
+		if ring.covers(target_position):
+			_try_give_dew(ring)
+			return
+	_try_wake_tree(target_position)
+
+
+func _try_give_dew(ring: Node2D) -> void:
+	if not ring.is_lasting():
+		_message.text = "This ring still waits for the sky. Gifts are for altars that lightning has answered."
+	elif ring.arches >= ring.MAX_ARCHES:
+		_message.text = "The stone circle is whole. It asks for nothing more."
+	elif ring.gift:
+		_message.text = "A drop of dew already waits here for the next storm."
+	elif fairy.global_position.distance_to(ring.global_position) > planting_reach:
+		_message.text = "Move closer to the altar to leave your gift."
+	else:
+		inventory.set_count(ResourceType.TWILIGHT_DEW, inventory.count(ResourceType.TWILIGHT_DEW) - 1)
+		ring.gift = true
+		_message.text = "You leave dew on the altar. The next storm will answer it."
+		_update_inventory_display()
+
+
+## After a storm, each triangle of different flowers holds one fresh drop.
+func _gather_dew() -> void:
+	for loop in _web.loops:
+		if not loop.is_sigil or loop.flowers.all(func(flower: SacredPlant) -> bool: return flower.seed_type == loop.flowers[0].seed_type):
+			continue
+		var center := Vector2.ZERO
+		for flower in loop.flowers:
+			center += flower.global_position / loop.flowers.size()
+		if _pending_rewards.any(func(gift: Array) -> bool: return gift[0] == ResourceType.TWILIGHT_DEW and gift[1].distance_to(center) < 90.0):
+			continue
+		if get_tree().get_nodes_in_group("resource_pickups").any(func(pickup: ResourcePickup) -> bool: return is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and pickup.resource_type == ResourceType.TWILIGHT_DEW and pickup.global_position.distance_to(center) < 90.0):
+			continue
+		_pending_rewards.append([ResourceType.TWILIGHT_DEW, center])
+		_message.text = "The storm leaves fresh dew in your triangles of different flowers."
+
+
 func _try_wake_tree(target_position: Vector2) -> void:
 	var dew := inventory.count(ResourceType.TWILIGHT_DEW)
-	if dew < 1:
-		_message.text = "Different flowers in one triangle leave twilight dew."
-		return
 	var tree: SanctuaryTree = null
 	for node in get_tree().get_nodes_in_group("shade_trees"):
 		if node is SanctuaryTree and node.is_drawn_at(target_position):
@@ -249,7 +299,7 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 		_try_walk_spell(target_position)
 		return
 	if resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW:
-		_try_wake_tree(target_position)
+		_try_use_dew(target_position)
 		return
 
 	var has_water_shape := false
@@ -428,6 +478,11 @@ func _try_remove_plant(target_position: Vector2) -> void:
 		chosen.woodland_seed.remove_from_group("resource_pickups")
 		chosen.woodland_seed.queue_free()
 	_add_to_inventory(chosen.resource_type)
+	var ring := _walking_seeds.ring_at(plant)
+	if ring != null and ring.gift:
+		ring.gift = false
+		_add_to_inventory(ResourceType.TWILIGHT_DEW)
+	var freed: bool = plant is SanctuaryTree and _lanternwings.release(plant)
 	_lifecycles.erase(chosen)
 	_placements.erase(plant)
 	var pond_was_awake := _pond_life.is_awake
@@ -435,6 +490,8 @@ func _try_remove_plant(target_position: Vector2) -> void:
 	remove_child(plant)
 	plant.queue_free()
 	_message.text = "The plant is removed and its seed is returned."
+	if freed:
+		_message.text = "The sapling returns to you, and the three lanternwings flutter free."
 	if pond_was_awake and not _pond_life.is_awake:
 		_message.text = "The seed returns to you. The pond rests as its ring opens."
 	_update_inventory_display()
@@ -696,8 +753,19 @@ func _on_storm_started() -> void:
 
 
 func _on_ring_struck(ring: Node2D) -> void:
+	var seeds: int = _walking_seeds.ring_size(ring)
 	_walking_seeds.strike_ring(ring)
 	_message.text = "Lightning touches the seed ring! The little ones run to hide."
+	if not ring.gift:
+		return
+	ring.gift = false
+	var links: Array = _web.neighbours_of(ring.flower).map(func(other: SacredPlant) -> Vector2: return other.global_position - ring.flower.global_position)
+	var wings: Array = WingPattern.numbers(ring.flower.seed_type, links, seeds, ring.arches)
+	ring.arches += 1
+	_lanternwings.add_moth(ring.global_position + Vector2(0, -20), ring.global_position, wings)
+	_message.text = "The sky takes your gift. A stone arch rises, and a lanternwing hatches!"
+	if ring.arches >= ring.MAX_ARCHES:
+		_message.text = "The third arch closes the stone circle, and a third lanternwing hatches!"
 
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
@@ -838,7 +906,7 @@ func _on_moonbell_button_pressed() -> void:
 
 func _on_dew_button_pressed() -> void:
 	_selected_resource = ResourcePickup.ResourceType.TWILIGHT_DEW
-	_message.text = "Twilight dew selected. Click a grown tree near the fairy to wake it."
+	_message.text = "Twilight dew selected. Click a sleeping tree to wake it, or an altar to leave a gift."
 	_update_inventory_display()
 
 

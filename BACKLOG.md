@@ -216,13 +216,23 @@ assessment in mixed gardens and tree shade.
   is in `seed_paths.gd`, and saving and Observe texts have left `clearing.gd`.
   Next refactor when growth or seed production changes: move the plant
   lifecycle (growing, ripening, dropping) out of `clearing.gd`.
-- **Next (undecided):** offerings on an altar, then a strike hatches a first
-  lanternwing (see CONCEPT.md, Lantern Circle). Storm seeds and their
-  storm-flower lightning rod are on hold: nothing above depends on them.
+- **Built, playtest (gifts to mothman):** a drop of dew on an altar is struck
+  next; each answered gift raises one stone arch and hatches a lanternwing with
+  a chaotic wing pattern. Three gifts close the circle. Three lanternwings spin
+  a cocoon in a charged tree, and a later storm wakes a clumsy mothman. Every
+  mixed triangle gathers one dew after each storm, so dew no longer needs new
+  triangles. Playtest: whether the chain is understood (it is longer than the
+  cap of 7 in CONCEPT.md), whether losing arches by removing the flower feels
+  unfair, and whether moths are noticed carrying light.
+- **Next (undecided):** what the mothman and the closed stone circle give back;
+  other offerings than dew. Storm seeds and their storm-flower lightning rod
+  are on hold: nothing above depends on them.
   A tree keeps at most 3 uncollected sparks (built).
   Sigil gatherings are a separate future experiment.
+- **Next refactor:** `clearing.gd` is large; move the plant lifecycle and the
+  dew and reward rules out before adding anything to it.
 - **Later ideas for rings (not built):** first strike turns the circling
-  seeds into a rare "storm seed", a later strike hatches a first lanternwing.
+  seeds into a rare "storm seed".
   Rings might eventually evolve into a building whose purpose is undecided.
   Open: what a storm seed does.
 - **Altar replaces the centre flower (proposal).** When a ring becomes an

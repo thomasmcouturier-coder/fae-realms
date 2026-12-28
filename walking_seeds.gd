@@ -74,8 +74,16 @@ func startle(strike: Vector2, struck_ring: SeedRing = null) -> void:
 
 
 func strike_ring(ring: SeedRing) -> void:
+	# With no seed left to come back, the altar answers at once.
+	if _ring_members(ring) == 0:
+		ring.answer()
+		return
 	ring.answer_pending = true
 	startle(ring.global_position, ring)
+
+
+func ring_size(ring: SeedRing) -> int:
+	return _ring_members(ring)
 
 
 ## Unstruck rings lose patience after a few storms, and their seeds move on.

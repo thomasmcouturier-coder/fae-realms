@@ -29,6 +29,9 @@ var is_mature: bool = true
 var borrowed_amount: float = 0.0
 ## Lightning that reaches this flower from an awake tree, from 0 to 1.
 var charge: float = 0.0
+## Light that a lanternwing brought here, and the seconds it still lasts.
+var carried_light: float = 0.0
+var carried_left: float = 0.0
 ## Water from the pond network or rain, from 0 to 1.
 var water: float = 0.0
 var woodland_progress: float = 0.0

@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://forest_lake.gd" id="27_forest"]
 [ext_resource type="Texture2D" path="res://placeholder_art/forest_lake.svg" id="28_forest_art"]
 [ext_resource type="PackedScene" path="res://pine.tscn" id="29_pine"]
+[ext_resource type="Script" path="res://lanternwings.gd" id="31_moths"]
 [ext_resource type="Texture2D" path="res://placeholder_art/pine_sapling.svg" id="30_pine_seed"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
@@ -56,6 +57,10 @@ pine_scene = ExtResource("29_pine")
 
 [node name="WalkingSeeds" type="Node" parent="."]
 script = ExtResource("25_walk")
+
+[node name="Lanternwings" type="Node2D" parent="."]
+z_index = 6
+script = ExtResource("31_moths")
 
 [node name="SeedStore" type="Node2D" parent="."]
 position = Vector2(108, 480)

@@ -1,0 +1,162 @@
+extends SceneTree
+
+const WingPattern := preload("res://wing_pattern.gd")
+
+var failures: Array[String] = []
+
+
+func _initialize() -> void:
+	create_timer(30.0).timeout.connect(func(): push_error("Lanternwing test timed out."); quit(1))
+	call_deferred("_run")
+
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+
+func _open_world() -> Node:
+	var world: Node = load("res://clearing.tscn").instantiate()
+	root.add_child(world)
+	world.set_physics_process(false)
+	world._walking_seeds.set_physics_process(false)
+	world._lanternwings.set_physics_process(false)
+	world.get_node("Weather").set_process(false)
+	return world
+
+
+func _plant(world: Node, spot: Vector2, type: int) -> SacredPlant:
+	world.get_node("Fairy").global_position = spot + Vector2(0, 60)
+	world.inventory.set_count(type, 1)
+	world._try_plant(spot, type)
+	world._advance_lifecycles(world.growth_duration)
+	return world._placements[-1]
+
+
+func _fly(world: Node, seconds: float) -> void:
+	for step in range(int(seconds * 10.0)):
+		world._lanternwings._physics_process(0.1)
+
+
+func _run() -> void:
+	var world := _open_world()
+	await physics_frame
+	var flower := _plant(world, Vector2(200, 160), ResourcePickup.ResourceType.FLOWER_SEED)
+	var walking: WalkingSeeds = world._walking_seeds
+	var creatures: Node2D = world._lanternwings
+	var weather: Weather = world.get_node("Weather")
+	var tree: SanctuaryTree = world.get_node("Tree")
+	tree.awaken()
+	var ring: Node2D = walking.add_ring(flower)
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, 4)
+	world.get_node("Fairy").global_position = Vector2(200, 220)
+	world._try_use_dew(flower.global_position)
+	_check(not ring.gift and world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 4, "a ring the sky has not answered takes no gift")
+	ring.strength = 1
+
+	for gift in range(3):
+		world._try_use_dew(flower.global_position)
+		world._try_use_dew(flower.global_position)
+		weather._strike()
+		_check(not ring.gift and ring.arches == gift + 1 and creatures.moths.size() == gift + 1, "gift %d is struck before any tree, raising an arch and a lanternwing" % (gift + 1))
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "each arch costs one dew")
+	world._try_use_dew(flower.global_position)
+	_check(not ring.gift, "a whole circle takes no more gifts")
+	_check(creatures.moths[0].wings != creatures.moths[1].wings, "siblings have different wings")
+	_check(WingPattern.numbers(flower.seed_type, [], 0, 0) == creatures.moths[0].wings, "the same circle gives the same wings")
+	_check(WingPattern.texture(creatures.moths[0].wings).get_image().get_data() == WingPattern.texture(creatures.moths[0].wings).get_image().get_data(), "the same numbers draw the same pattern")
+
+	# A lone moth carries light from a fed flower to a dark one.
+	var dark := _plant(world, Vector2(330, 160), ResourcePickup.ResourceType.FLOWER_SEED)
+	var moths: Array = creatures.moths
+	creatures.moths = [moths[0]]
+	flower.charge = 1.0
+	_fly(world, 12.0)
+	world._web.spread_charge()
+	_check(dark.carried_light > 0.0 and dark.charge >= creatures.CARRIED_LIGHT, "a lanternwing lights a dark flower")
+	_fly(world, creatures.CARRIED_TIME)
+	creatures.moths = moths
+
+	_check(creatures.cocoons.is_empty(), "no cocoon without a charged tree")
+	tree.charge = 1.0
+	_fly(world, 40.0)
+	_check(creatures.cocoons.size() == 1 and creatures.moths.is_empty(), "three lanternwings spin a cocoon in a charged tree")
+	if creatures.cocoons.is_empty():
+		_finish()
+		return
+	var cocoon: Node2D = creatures.cocoons[0]
+	_check(creatures.waking_cocoon() == null, "a new cocoon sleeps until the next storm")
+
+	ring.arches = 1
+	ring.gift = true
+	var spun: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(spun), "a garden with a cocoon and a gift can be saved")
+	var broken := spun.duplicate(true)
+	broken["cocoons"][0]["plant"] = 99
+	_check(not GardenSave.valid(broken), "a cocoon on a missing tree is rejected")
+	broken = spun.duplicate(true)
+	broken["rings"][0]["arches"] = 3
+	_check(not GardenSave.valid(broken), "a gift on a whole circle is rejected")
+
+	# Removing the tree or the altar gives everything back.
+	var sleeping: Array = cocoon.wings
+	world.get_node("Fairy").global_position = tree.global_position + Vector2(0, 50)
+	world._try_remove_plant(tree.global_position)
+	_check(creatures.cocoons.is_empty() and creatures.moths.size() == 3 and creatures.moths[0].wings == sleeping[0], "removing a cocooned tree frees the lanternwings")
+	var dew: int = world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW)
+	world.get_node("Fairy").global_position = flower.global_position + Vector2(0, 50)
+	world._try_remove_plant(flower.global_position)
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == dew + 1, "dismantling an altar returns its waiting gift")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(spun), "a garden with a cocoon reopens")
+	creatures = world._lanternwings
+	weather = world.get_node("Weather")
+	tree = world.get_node("Tree")
+	ring = world._walking_seeds.rings()[0]
+	_check(ring.gift and ring.arches == 1 and creatures.cocoons.size() == 1 and creatures.cocoons[0].tree == tree, "gift, arches and cocoon survive reopening")
+	creatures.storm_started()
+	weather._strike()
+	_check(ring.arches == 2 and creatures.cocoons.size() == 1, "a waiting gift is answered before the cocoon")
+	weather._strike()
+	_check(creatures.cocoons.is_empty() and creatures.mothmen.size() == 1, "the next strike wakes a mothman")
+	var mothman: Node2D = creatures.mothmen[0]
+	var fell_at: Vector2 = mothman.global_position
+	_fly(world, 4.0)
+	_check(mothman.global_position == fell_at, "he sits dazed at first")
+	_fly(world, 6.0)
+	_check(mothman.global_position != fell_at, "then he waddles towards the light")
+	var hatched: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	world.queue_free()
+	await process_frame
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(hatched) and world._lanternwings.mothmen.size() == 1 and world._lanternwings.moths.size() == 1, "the mothman and lanternwings survive reopening")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_plant(world, Vector2(180, 160), ResourcePickup.ResourceType.FLOWER_SEED)
+	_plant(world, Vector2(260, 160), ResourcePickup.ResourceType.FLOWER_SEED)
+	_plant(world, Vector2(220, 100), ResourcePickup.ResourceType.MOON_SEED)
+	world._pending_rewards.clear()
+	world._gather_dew()
+	world._gather_dew()
+	_check(world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == ResourcePickup.ResourceType.TWILIGHT_DEW, "a mixed triangle gathers one dew after a storm, not a pile")
+	world.queue_free()
+	await process_frame
+	_finish()
+
+
+func _finish() -> void:
+	if failures.is_empty():
+		print("Lanternwing tests passed.")
+		quit(0)
+	else:
+		print("%d lanternwing test(s) failed." % failures.size())
+		quit(1)

@@ -120,6 +120,14 @@ static func valid(garden: Dictionary) -> bool:
 		if ring["storms_left"] < 1 or ring["storms_left"] > 100 or ring["strength"] < 0 or ring["strength"] > 3:
 			return false
 		ring_plants[index] = true
+		var arches = ring.get("arches", 0)
+		var gift = ring.get("gift", false)
+		if not _integer(arches) or arches < 0 or arches > 3 or not gift is bool:
+			return false
+		if (arches > 0 or gift) and ring["strength"] < 1 or gift and arches >= 3:
+			return false
+	if not _valid_creatures(garden, plants):
+		return false
 	var special_owners := {}
 	for pickup in garden["pickups"]:
 		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) >= ResourcePickup.ResourceType.size() or not _point(pickup.get("spot")):
@@ -147,6 +155,35 @@ static func valid(garden: Dictionary) -> bool:
 		if not gift is Dictionary or not _integer(gift.get("type")) or int(gift["type"]) not in [2, 3, 5, 6] or not _point(gift.get("spot")):
 			return false
 	return _valid_web(garden["web"], plants)
+
+
+## Gardens saved before there were lanternwings have none of these lists.
+static func _valid_creatures(garden: Dictionary, plants: Array) -> bool:
+	for key in ["lanternwings", "cocoons", "mothmen"]:
+		if not garden.get(key, []) is Array:
+			return false
+	for moth in garden.get("lanternwings", []):
+		if not moth is Dictionary or not _point(moth.get("spot")) or not _point(moth.get("home")) or not _wings(moth.get("wings")) or not moth.get("carrying") is bool:
+			return false
+	for mothman in garden.get("mothmen", []):
+		if not mothman is Dictionary or not _point(mothman.get("spot")) or not _wings(mothman.get("wings")):
+			return false
+	var cocooned := {}
+	for cocoon in garden.get("cocoons", []):
+		if not cocoon is Dictionary or not _integer(cocoon.get("plant")) or not cocoon.get("ripe") is bool:
+			return false
+		var index := int(cocoon["plant"])
+		if index < 0 or index >= plants.size() or cocooned.has(index) or int(plants[index]["type"]) not in [1, 5] or not plants[index]["is_awake"]:
+			return false
+		cocooned[index] = true
+		var wings = cocoon.get("wings")
+		if not wings is Array or wings.size() != 3 or not wings.all(_wings):
+			return false
+	return true
+
+
+static func _wings(value: Variant) -> bool:
+	return value is Array and value.size() == 4 and value.all(func(number: Variant) -> bool: return _number(number) and absf(float(number)) <= 4.0)
 
 
 static func _valid_web(web: Dictionary, plants: Array) -> bool:

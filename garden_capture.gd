@@ -70,9 +70,18 @@ static func capture(world: GardenClearing) -> Dictionary:
 		if index >= 0:
 			# A strike that no seed has answered yet counts, so reopening loses nothing.
 			var strength: int = mini(ring.strength + int(ring.answer_pending), ring.MAX_STRENGTH)
-			rings.append({"plant": index, "storms_left": ring.storms_left, "strength": strength})
+			rings.append({"plant": index, "storms_left": ring.storms_left, "strength": strength, "gift": ring.gift, "arches": ring.arches})
+	var creatures := world._lanternwings
+	var cocoons := []
+	for cocoon in creatures.cocoons:
+		var index := saved_plants.find(cocoon.tree) if is_instance_valid(cocoon.tree) else -1
+		if index >= 0:
+			cocoons.append({"plant": index, "wings": cocoon.wings, "ripe": cocoon.ripe})
 	var garden := {
 		"rings": rings,
+		"lanternwings": creatures.moths.map(func(moth: Node2D) -> Dictionary: return {"spot": _to_pair(moth.global_position), "home": _to_pair(moth.home), "wings": moth.wings, "carrying": moth.carrying}),
+		"cocoons": cocoons,
+		"mothmen": creatures.mothmen.map(func(mothman: Node2D) -> Dictionary: return {"spot": _to_pair(mothman.global_position), "wings": mothman.wings}),
 		"fairy": _to_pair(world.fairy.global_position),
 		"pine_revealed": world._pine_revealed,
 		"moon_phase": world._pond_life.moon_phase,

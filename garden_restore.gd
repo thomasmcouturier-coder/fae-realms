@@ -65,6 +65,19 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 	for entry in garden.get("rings", []):
 		var index := int(entry["plant"])
 		rings[index] = world._walking_seeds.add_ring(nodes[index], int(entry["storms_left"]), int(entry["strength"]))
+		rings[index].gift = entry.get("gift", false)
+		rings[index].arches = int(entry.get("arches", 0))
+		rings[index]._shown_arches = rings[index].arches
+		rings[index].queue_redraw()
+		rings[index]._front.queue_redraw()
+	var creatures := world._lanternwings
+	for entry in garden.get("lanternwings", []):
+		creatures.add_moth(_from_pair(entry["spot"]), _from_pair(entry["home"]), entry["wings"], entry["carrying"])
+	for entry in garden.get("cocoons", []):
+		var cocoon: Node2D = creatures.add_cocoon(nodes[int(entry["plant"])], entry["wings"], entry["ripe"])
+		cocoon.age = 100.0
+	for entry in garden.get("mothmen", []):
+		creatures.add_mothman(_from_pair(entry["spot"]), entry["wings"])
 	for entry in garden["pickups"]:
 		var owner_index := int(entry["plant"])
 		var special: bool = entry.get("special", false)

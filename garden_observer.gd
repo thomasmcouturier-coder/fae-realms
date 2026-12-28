@@ -3,6 +3,9 @@ extends RefCounted
 
 
 static func describe(world: GardenClearing, target_position: Vector2) -> String:
+	var creature: String = world._lanternwings.describe_at(target_position)
+	if not creature.is_empty():
+		return creature
 	var chosen: Node2D
 	for lifecycle in world._lifecycles:
 		var plant: Node2D = lifecycle.plant
@@ -49,6 +52,12 @@ static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> Stri
 	var ring: Node2D = world._walking_seeds.ring_at(flower)
 	if ring != null:
 		text += " It is an altar that the sky has answered." if ring.is_lasting() else " Walking seeds wait in a ring around it."
+		if ring.arches >= ring.MAX_ARCHES:
+			text += " Its stone circle is whole."
+		elif ring.gift:
+			text += " Your gift of dew waits for the next storm."
+		elif ring.is_lasting():
+			text += " %d of 3 stone arches stand. A gift of dew would please the sky." % ring.arches
 	if flower.is_mature and flower.seed_type != ResourcePickup.ResourceType.WOODLAND_SEED:
 		if state != null:
 			if is_instance_valid(state.woodland_seed) and not state.woodland_seed.is_queued_for_deletion():

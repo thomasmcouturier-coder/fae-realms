@@ -87,12 +87,35 @@ store. Lightning picks a seed ring as readily as an awake tree. Seeds in a ring
 are devoted: they ignore strikes elsewhere. When their own ring is struck they
 hide, in grown undergrowth if some is near, then creep back because the sky has
 answered. The ring then becomes a lasting altar. Each later answer adds to it, up
-to three stages: pale stones, a warm glow, and standing stones. The altar is
-only visual for now. A ring holds up to six seeds. Seeds in a ring are collected
-by walking over them; an unstruck ring ends when its last seed is gone, and an
-altar stays until you remove its flower. A flower whose seed waits in a ring
-grows no new one until that seed is collected. Rings and altars survive saving
-and reopening; the short two-seed circles do not.
+to three stages: pale stones, a warm glow, and standing stones. A flower whose
+seed waits in a ring grows no new one until that seed is collected; a ring holds
+up to six seeds. Seeds in a ring are collected by walking over them; an unstruck
+ring ends when its last seed is gone, and an altar stays until you remove its
+flower. Rings and altars survive saving and reopening; the short two-seed circles
+do not.
+
+### Altar gifts, lanternwings and the mothman
+
+1. Select Dew and click an altar while standing near it. One drop waits there.
+   The next lightning strike goes to the gift before anything else.
+2. The sky takes the gift: a stone arch rises and a **lanternwing** hatches. Its
+   wing pattern is drawn by a small chaotic system from the flower's kind, the
+   directions of its light threads, the number of ring seeds and which gift this
+   is. The third gift closes the stone circle; that altar takes no more.
+3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
+   a dark flower for 40 seconds, even across the pond. The carried light flows on
+   along that flower's threads.
+4. Once there are three lanternwings and a charged tree, they fly to the
+   brightest one and spin a cocoon in its crown (on the roots by the forest
+   lake). Something peeps out.
+5. A later storm wakes it: a small, clumsy mothman tumbles out. He circles
+   charged trees and otherwise waddles after the fairy. He cannot cross water.
+
+Removing an altar's flower returns a waiting dew, but its arches are gone.
+Removing a cocooned tree sets the three lanternwings free. Creatures are saved.
+
+After every storm, each triangle of different flowers leaves one new drop of
+dew, unless one is still lying there.
 
 If a route is blocked, the seed waits and can still be collected by walking over it. Removing
 its flower does not remove a seed already walking. The spell and travelling
@@ -185,8 +208,9 @@ number if needed) when the recovered garden is next saved.
    fairy. The tree wakes and small lights appear in its crown.
 2. Storms come on their own. The sky darkens for about 12 seconds first, then
    rain makes young plants grow twice as fast. Nothing is ever damaged.
-3. Lightning visits only awake trees and seed rings. Among trees it charges the
-   one with the least charge.
+3. Lightning visits only awake trees and seed rings. A dew gift waiting on an
+   altar is struck first, then a waiting cocoon. Otherwise among trees it charges
+   the one with the least charge.
 4. A charged tree feeds the three closest flowers in its shade (160 pixels).
    The charge flows on along the threads and weakens at every flower. Charged
    flowers shine and can grow woodland seeds up to three times as fast when
@@ -224,3 +248,5 @@ For propagation checks, use `res://tests/propagation_test.gd` instead,
 covers woodland seeds, and `res://tests/walking_test.gd` covers walking seeds,
 charged-flower attraction and the forest lake. `res://tests/pine_test.gd`
 covers pine discovery, natural ground cover and saving.
+`res://tests/lanternwing_test.gd` covers altar gifts, lanternwings, the cocoon
+and the mothman.

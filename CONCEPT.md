@@ -143,34 +143,31 @@ test case for whether the concept works. Status per step in brackets.
    fades, and its seeds resume delivery. [built]
 6. **Awaken.** Lightning can choose the ring as readily as an awake tree. Its
    seeds hide, return, and the ring becomes a lasting **altar**. [built] The
-   player can place existing garden resources on it as offerings (flower,
-   moonbell or woodland seeds, twilight dew, a pine sapling). When lightning
-   strikes, a lanternwing appears and the offerings are used up. They influence
-   its traits; its wing pattern comes from the circle's arrangement through the
-   chaotic process, so it is individual to that garden. [proposal]
-7. **Nurture.** Lanternwings, a fantasy mix of moth and firefly, follow the
-   brightest nearby light at night. They sip light from charged flowers and
-   carry it to where they settle, crossing gaps that threads cannot, such as
-   the pond. Together they draw light displays. The player steers them by
-   deciding where light shines. [proposal]
-8. **Gather.** Many lanternwings drawn to the same tree wrap it in a cocoon that
-   twitches and pulses: eerie but harmless. Something hatches from the tree.
-   [proposal; what hatches is open]
+   player leaves twilight dew on it as a gift; the next lightning takes it,
+   raises a stone arch and hatches a lanternwing whose wing pattern comes from
+   the circle through the chaotic process. Three gifts close the stone circle:
+   the folk-tale rule of three. [built] Other offerings that shape its traits
+   (flower, moonbell or woodland seeds, a pine sapling) remain a [proposal].
+7. **Nurture.** Lanternwings, a fantasy mix of moth and firefly, sip light from
+   charged flowers and carry it to dark ones, crossing gaps that threads cannot,
+   such as the pond. [built, simple] Following the fairy's light at night and
+   drawing light displays remain a [proposal].
+8. **Gather.** Three lanternwings drawn to the same charged tree wrap it in a
+   cocoon that twitches and pulses: eerie but harmless. A later storm wakes a
+   small, clumsy mothman. [built]
 9. **Become.** The garden now looks different because of choices the player
-   made: a lit circle, living lights crossing the water, a transformed tree.
-   Another circle with other offerings gives a different lanternwing.
+   made: a stone circle, living lights crossing the water, a new neighbour.
+   Another circle gives a different lanternwing.
 
 **What this example must prove in a playtest:** the player notices the
 gathering without being told; they understand roughly why it happened; they
 care about the lanternwing; and the garden looks better afterwards. If any of these
 fail, fix that before adding more features.
 
-**Open in this example:** what happens to the altar after a lanternwing,
-whether the afterglow amounts feel right,
-which existing resources make good offerings, how many lanternwings make a
-cocoon, and what hatches. Something likeable, not a generic monster; a
-comical moth-guardian is one candidate. The tone stays eerie-cute, never
-horror (a horror variant is a joke for much later).
+**Open in this example:** what the closed stone circle and the mothman give
+back, whether the afterglow amounts feel right, and which other resources make
+good offerings. The tone stays eerie-cute, never horror (a horror variant is a
+joke for much later).
 
 Offerings are used up. They may leave an inert residue, but only if it has a
 role (decoration or a later use); otherwise it adds a pointless item.
