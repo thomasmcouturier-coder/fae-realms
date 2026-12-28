@@ -141,9 +141,12 @@ test case for whether the concept works. Status per step in brackets.
    the flower charged, or collect the seeds and stop it. No choice is wrong;
    collected seeds are never lost. [proposal]
 6. **Awaken.** If the circle lasts until the next storm, lightning prefers it
-   over a tree. A lanternwing appears. Offerings the player placed on the circle
-   influence its traits; its wing pattern comes from the circle's arrangement
-   through the chaotic process, so it is individual to that garden. [proposal]
+   over a tree. While it lasts, the circle acts as an **altar**: the player can
+   place existing garden resources on it as offerings (flower, moonbell or
+   woodland seeds, twilight dew, a pine sapling). When lightning strikes, a
+   lanternwing appears and the offerings are used up. They influence its
+   traits; its wing pattern comes from the circle's arrangement through the
+   chaotic process, so it is individual to that garden. [proposal]
 7. **Nurture.** Lanternwings, a fantasy mix of moth and firefly, follow the
    brightest nearby light at night. They sip light from charged flowers and
    carry it to where they settle, crossing gaps that threads cannot, such as
@@ -190,18 +193,25 @@ reach a result.
 - Mystic numbers and primes (3, 5, 7, 13) are good thresholds and visual
   rhythms: a triangle sigil is already 3; a cocoon might need 7 lanternwings;
   a display might pulse in a 13-beat pattern. The game should show the
-  number (seven cocoon segments, five glowing stones) rather than require
+  number (seven cocoon segments, five lit blossoms) rather than require
   the player to guess it.
 
 ## Chaos with direction
 
 The chaos formula stays, and it must follow the player's actions and the
 garden's light, not a recipe list. Its starting numbers come from things the
-player shaped: the direction and strength of light reaching the meeting place,
-the offerings placed there, and the arrangement of the circle. Similar choices
-give related results; very different choices give clearly different ones.
-Offerings push traits in a direction (an offering of dew might lean towards
-dusk colours) instead of selecting a fixed creature.
+player shaped, all read at the moment lightning strikes the altar:
+
+1. **Light:** the direction and strength of light reaching the altar through
+   the player's linked flowers and charged trees.
+2. **Offerings:** which existing garden resources the player placed on the
+   altar, and how many. No new item types are needed for this.
+3. **Arrangement:** how the seed circle is shaped.
+
+Similar choices give related results; very different choices give clearly
+different ones. Each offering pushes traits in a direction (dew might lean
+towards dusk colours, a pine sapling towards a darker, woodland look) instead
+of selecting a fixed creature, so there is no recipe list to look up.
 
 ## Later possibilities
 
