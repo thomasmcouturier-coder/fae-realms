@@ -197,16 +197,19 @@ breeze of motes. Overall, magic should feel soothing and aesthetic.
 - **Future care:** revisit architecture, documentation and refactoring soon,
   keeping code approachable and extensible without redesigning everything early.
 - **Adaptive patterns:** explore locally including new flowers in pond rings
-  and ways triangles could respond, without rewiring the whole garden or
-  repeatedly awarding a discovery gift.
+  without rewiring the whole garden or repeatedly awarding a discovery gift.
+  A nearby flower could influence an existing triangle without replacing a
+  corner; changing a corner could instead be a deliberate player action.
 - **Energy and circuits:** explore collecting tree afterglow as a resource and
   drawing inspiration from signal flow, thresholds, storage and simple
-  computing. How collection relates to energy already feeding the garden is
-  undecided; genuine quantum physics is not a requirement.
+  computing. A collector might capture a little energy that would otherwise
+  fade, without interrupting the garden or requiring constant clicking. How
+  collection relates to energy already feeding the garden is undecided.
 - **Sound and creatures:** explore ambient rain, birds, purring cats and wild
   felines. The environment could influence music made from composed pieces or
-  rules; generative AI is not required. Keep generated music simple and prevent
-  dense gardens from producing too many simultaneous notes.
+  rules; generative AI is not required. Start with a small harmonious set of
+  notes, a slow pace and a limit on simultaneous sounds, so dense gardens do not
+  become noisy. Sound is not built yet.
 - **Further ideas:** a reviewable player-submitted field guide for remarkable
   creations; tree reflections; streams, lakes and waterfalls; an unlockable
   neighbouring area; gems from the landscape; responsive plant artwork; pine
@@ -375,6 +378,24 @@ combinations yield surprising results.
 
 ### Science-inspired possibilities
 
+- **Entanglement-inspired pairs:** explore linked gems or flowers whose
+  occasional light or musical notes show a related pattern across two parts of
+  the garden. One possible prototype gives a pair coordinated, unpredictable
+  flashes when they are observed together. Decide how pairs form, how the
+  player discovers them, and what happens if one is removed. Avoid duplicating
+  resources or requiring constant attention. A simulated coordinated pair is
+  game magic, not real quantum entanglement.
+- **Resonant groves and wireless energy:** explore coils, pulses and matching
+  rhythms inspired by historical electrical experiments. A charged tree might
+  send a gentle pulse to a nearby tuned gem without a visible thread; the gem
+  could store it or guide it onward. Keep the range and available energy
+  limited, and consider loss, so it does not replace every other connection.
+  Real wireless power transfer exists but does not imply limitless free energy.
+- **Small magical circuits:** combine a few understandable behaviours: a link
+  carries a pulse, a gem stores a limited amount, and a plant responds above a
+  threshold. Explore local combinations that create surprising behaviour,
+  rather than writing a separate special case for every arrangement. Make
+  feedback visible and prevent uncontrolled loops.
 - **Pattern formation:** explore simple local rules that create spots, stripes
   or branching-looking arrangements; investigate reaction-diffusion as
   inspiration, without claiming a decorative effect is a scientific simulation.
@@ -384,6 +405,12 @@ combinations yield surprising results.
   understandable interactions.
 - **Chaos theory:** investigate sensitivity to initial conditions separately;
   not every irregular pattern or fractal is evidence of chaos.
+
+For context, [experiments with entangled photons](https://www.nobelprize.org/prizes/physics/2022/press-release/)
+show correlations that cannot be explained by local hidden-variable models;
+they do not provide a way to send a controllable faster-than-light message.
+[Wireless power transfer](https://www.energy.gov/technologycommercialization/events/national-lab-discovery-series-unveiling-polyphase-wireless-power)
+is real, but requires an energy source.
 
 Any science connection should be accurate about what is real and what is
 fantasy. Avoid making exact hidden layouts or external research mandatory for
