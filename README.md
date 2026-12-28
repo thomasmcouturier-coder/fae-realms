@@ -65,7 +65,8 @@ nearby mature flower. Starting the spell costs one spark of **afterglow**;
 stopping it is free. A new garden starts with 3 sparks, and the fairy can carry
 at most 7. Every lightning strike leaves gentle sparkles around the struck
 tree and a small pickup marker near its roots; walk over the marker to collect
-the spark without taking the tree's charge. With a full vessel, it waits until
+the spark without taking the tree's charge. A tree keeps at most 3 uncollected
+sparks; further strikes still charge it. With a full vessel, a spark waits until
 you have room. Older sparks still appear where they were left. The flower's new ordinary seeds ripen
 on the flower and walk to the store instead of falling nearby. A ripe woodland
 seed on that flower can walk there too. Seeds already lying on the ground stay

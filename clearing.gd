@@ -6,6 +6,7 @@ const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const WALK_SPELL_COST: int = 1
+const MAX_SPARKS_PER_TREE: int = 3
 const REMOVE_PLANT: int = -1
 const OBSERVE: int = -2
 const WALK_SPELL: int = -3
@@ -828,8 +829,10 @@ func _on_storm_started() -> void:
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
 	_walking_seeds.startle(tree.global_position)
-	# Collecting afterglow never takes charge from the tree.
-	_pending_rewards.append([ResourcePickup.ResourceType.AFTERGLOW, tree.global_position])
+	# Collecting afterglow never takes charge from the tree. An uncollected
+	# tree keeps only a few sparks, so an idle garden does not fill with them.
+	if waiting_sparks(tree.global_position) < MAX_SPARKS_PER_TREE:
+		_pending_rewards.append([ResourcePickup.ResourceType.AFTERGLOW, tree.global_position])
 	if not _pine_revealed:
 		_pine_revealed = true
 		_pending_rewards.append([ResourcePickup.ResourceType.PINE_SAPLING, tree.global_position])
@@ -840,6 +843,14 @@ func _on_lightning_struck(tree: SanctuaryTree) -> void:
 			_message.text = "Lightning settles in the tree. Its charge flows to your flowers, and something stirs among the roots."
 			return
 	_message.text = "Lightning settles in the tree. Something stirs among the roots. Flowers in its shade could share the charge."
+
+
+func waiting_sparks(tree_position: Vector2) -> int:
+	var count := _pending_rewards.filter(func(gift: Array) -> bool: return gift[0] == ResourcePickup.ResourceType.AFTERGLOW and gift[1].is_equal_approx(tree_position)).size()
+	for node in get_tree().get_nodes_in_group("resource_pickups"):
+		if node is ResourcePickup and not node.is_queued_for_deletion() and node.spark_origin != null and node.spark_origin.is_equal_approx(tree_position):
+			count += 1
+	return count
 
 
 func _on_pond_encircled(_flowers: Array[SacredPlant]) -> void:

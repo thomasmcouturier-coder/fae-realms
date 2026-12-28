@@ -208,6 +208,13 @@ assessment in mixed gardens and tree shade.
   can coexist. Seeds remain collectible and resume delivery when it ends;
   after reopening a save, their journeys resume without restoring the gathering.
   Sigil gatherings are a separate future experiment.
+- **Decided, building next:** 3 circling seeds start a ring. While seeds keep
+  joining it solidifies; a solid ring then fades very slowly (about 2–3 storm
+  cycles) unless lightning recharges it. Lightning gives rings a fair chance
+  alongside trees. Ring seeds are devoted: only a strike on their own ring
+  makes them hide in undergrowth, then they return. A tree keeps at most 3
+  uncollected sparks (built). Storm seeds grow a storm flower that draws the
+  next strike (lightning rod).
 - **Next proposal (not built):** an established gathering leaves a lasting
   meeting place (ring). Seeds scattered by lightning return to it; a later
   strike, including one in the same storm, can choose it. Agreed so far: a
@@ -219,8 +226,10 @@ assessment in mixed gardens and tree shade.
   Open: how lightning weighs rings against trees, and what a storm seed does.
 - **Altar replaces the centre flower (proposal).** When a ring becomes an
   altar, the flower the seeds circled transforms into it, keeping its place
-  in any light loop or sigil instead of breaking it. Open: whether the altar
-  still carries light like a flower, and what removing it returns.
+  in any light loop or sigil instead of breaking it. Agreed: the player can
+  dismantle an altar; its place becomes free and a flower can be planted there
+  again. Open: whether the altar still carries light like a flower, and what
+  dismantling returns.
 - **Devoted seeds (proposal).** Seeds in an established ring do not flee
   distant lightning; only a strike close to the ring scatters them, briefly,
   into nearby undergrowth, and they return. Walkers outside a ring still flee.

@@ -69,6 +69,11 @@ func _run() -> void:
 	tree = world.get_node("Tree")
 	world._on_lightning_struck(tree)
 	_check(_gifts(world, PINE) == 1 and _gifts(world, AFTERGLOW) == 1, "reopened garden does not duplicate discovery")
+	for strike in range(5):
+		world._on_lightning_struck(tree)
+	_check(_gifts(world, AFTERGLOW) == world.MAX_SPARKS_PER_TREE, "an uncollected tree keeps only a few sparks")
+	while _gifts(world, AFTERGLOW) > 1:
+		world._pending_rewards.remove_at(world._pending_rewards.rfind_custom(func(gift: Array) -> bool: return gift[0] == AFTERGLOW))
 	world._pending_rewards[0][1] = Vector2(230, 120)
 	world._give_sigil_rewards()
 	_check(_gifts(world, PINE) == 0, "gift appears when space is available")

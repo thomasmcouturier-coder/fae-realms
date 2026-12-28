@@ -38,6 +38,7 @@ func _ready() -> void:
 
 
 var _sparkle_art: Node2D
+var _spark_phase: float = randf() * TAU
 
 
 func set_spark_origin(origin: Vector2) -> void:
@@ -78,9 +79,11 @@ func _draw_sparkle(canvas: Node2D) -> void:
 	if spark_origin == null:
 		return
 	var origin: Vector2 = canvas.to_local(spark_origin)
-	canvas.draw_circle(Vector2.ZERO, 4.0, Color(1.0, 0.88, 0.56, 0.45))
-	for index in range(7):
-		var angle := _walk_time * (0.32 + index * 0.03) + index * TAU / 7.0
-		var point := origin + Vector2(cos(angle) * 42.0, -75.0 + sin(angle) * 38.0)
-		var twinkle := 0.35 + 0.45 * (0.5 + 0.5 * sin(_walk_time * 2.0 + index * 2.3))
-		canvas.draw_circle(point, 2.0 + twinkle, Color(1.0, 0.88, 0.62, twinkle))
+	canvas.draw_circle(Vector2.ZERO, 3.0, Color(1.0, 0.88, 0.56, 0.3 + 0.15 * sin(_walk_time * 0.8 + _spark_phase)))
+	# A few motes wander slowly through the crown on their own uneven paths and
+	# fade in and out, so several sparks never line up into a fixed ring.
+	for index in range(3):
+		var phase := _spark_phase + index * 2.1
+		var drift := Vector2(sin(_walk_time * (0.13 + index * 0.04) + phase) * 38.0, -72.0 + sin(_walk_time * (0.09 + index * 0.03) + phase * 1.7) * 30.0)
+		var breath := maxf(0.0, sin(_walk_time * (0.35 + index * 0.07) + phase))
+		canvas.draw_circle(origin + drift, 1.6 + breath, Color(1.0, 0.9, 0.65, breath * 0.6))
