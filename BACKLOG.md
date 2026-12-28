@@ -95,11 +95,12 @@ Work in this order, revisiting it when playtesting changes what we know.
    are built, and walking-seed routing is separate from the clearing. Refactor
    incrementally with tests rather than designing a speculative framework.
 6. **Playtest walking seeds and charged flowers (first experiment built).**
-   A free per-flower spell sends ripe seeds to a shared-inventory store.
+   A per-flower spell sends ripe seeds to a shared-inventory store. Starting
+   it costs one afterglow; stopping is free. A new garden has 3 afterglow, the
+   vessel holds 7, and each lightning strike leaves one beside the tree.
    Charged flowers temporarily grow extra blossoms and attract passing seeds.
-   Blocked seeds remain collectible. Activating the spell is the first
-   planned use for collected afterglow; the amount, unlock and how to avoid
-   frustrating waits remain open.
+   Blocked seeds remain collectible. Check whether the amounts feel generous
+   without making storms pointless, and whether the spell needs an unlock.
 7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
    floor, shore, mist, canopy light and occasional wildlife. Trees keep their
    original shapes, so a foreground tree can still hide part of the pond.
@@ -130,14 +131,26 @@ assessment in mixed gardens and tree shade.
   without requiring repetitive production? Its size and unlock are undecided.
 - Where should gems come from, and which different types and uses make sense?
   Collecting or storing fading tree energy is a possibility, not a decision.
-- Explore harvesting some lightning afterglow for spells. Consider collecting
-  visible motes without draining a tree's existing charge, and a way to use
-  magic without waiting for storms. Costs, storage, replenishment and which
-  spells need energy are undecided; the current seed spell remains free.
+- Lightning afterglow is built as a first experiment: one spark per strike,
+  collected without draining the tree, stored up to 7 and spent on starting
+  the seed spell. Which further spells use it, and whether a later choice
+  should trade tree charge for more afterglow, are undecided.
 - How might buildings and special materials support creative play rather than
   merely introducing larger resource requirements?
 
 ### Nature and living places
+
+- **Waters, sacred islands and a sailboat (goal, not designed).** Players
+  create different bodies of water with sacred islands or patches of land
+  inside. The fairy can fly over water carrying small things such as seeds,
+  but larger things (saplings, offerings) need a sailboat. Islands fit the
+  existing rule that threads cannot cross water: they are naturally isolated
+  places for altars, and lanternwings could be the living link to them.
+  This needs a larger, scrolling map, water stored as editable terrain data
+  instead of a fixed pond shape, a carrying rule, and boat movement. That is
+  a major architecture step and needs its own refactoring round first.
+  Possible order: one fixed island in a larger map (fly with seeds only), then
+  the boat for heavy items, then player-made water.
 
 - Explore forest spacing, overlapping crowns, pines, blueberries, cranberries,
   curly ferns, mushrooms and other woodland plants, adding only interactions

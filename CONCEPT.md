@@ -46,13 +46,12 @@ Keep the game to these features until playtests show they are enjoyable.
 2. **Living connections (built, extend carefully).** Flower threads, sigils,
    pond ring, water and charge spreading through links.
 3. **Weather and lightning (built).** Storms charge awake trees.
-4. **Afterglow (proposal).** After a strike, the fairy can collect a little
+4. **Afterglow (first experiment built).** After a strike, the fairy can collect a little
    leftover light near the tree. It is stored in a small, limited vessel.
    Collecting does **not** drain the tree's charge, at least at first. Basic
-   gardening never costs afterglow. The first planned use is activating the
-   seed-walking spell on a grown flower. The prototype spell is still free.
-   A new garden starts with a small afterglow reserve, so the spell can be
-   tried before the first storm.
+   gardening never costs afterglow. Starting the seed-walking spell on a grown
+   flower costs one afterglow; stopping is free. A new garden starts with 3,
+   the vessel holds 7, and each strike leaves one. [built as first experiment]
 5. **Woven spells (proposal).** Spells are discovered or invented, not bought
    from a list. See [Invented spells](#invented-spells-and-real-chaos).
 6. **Gatherings and inhabitants (proposal).** Walking seeds (built) can gather
@@ -142,29 +141,75 @@ test case for whether the concept works. Status per step in brackets.
    the flower charged, or collect the seeds and stop it. No choice is wrong;
    collected seeds are never lost. [proposal]
 6. **Awaken.** If the circle lasts until the next storm, lightning prefers it
-   over a tree. A moth appears. Offerings the player placed on the circle
+   over a tree. A lanternwing appears. Offerings the player placed on the circle
    influence its traits; its wing pattern comes from the circle's arrangement
    through the chaotic process, so it is individual to that garden. [proposal]
-7. **Nurture.** Moths follow the brightest light at night. They sip light
-   from charged flowers and carry it to where they settle, crossing gaps that
-   threads cannot, such as the pond. The player steers them by deciding where
-   light shines. [proposal]
-8. **Gather.** Many moths drawn to the same tree wrap it in a cocoon that
+7. **Nurture.** Lanternwings, a fantasy mix of moth and firefly, follow the
+   brightest nearby light at night. They sip light from charged flowers and
+   carry it to where they settle, crossing gaps that threads cannot, such as
+   the pond. Together they draw light displays. The player steers them by
+   deciding where light shines. [proposal]
+8. **Gather.** Many lanternwings drawn to the same tree wrap it in a cocoon that
    twitches and pulses: eerie but harmless. Something hatches from the tree.
    [proposal; what hatches is open]
 9. **Become.** The garden now looks different because of choices the player
    made: a lit circle, living lights crossing the water, a transformed tree.
-   Another circle with other offerings gives a different moth.
+   Another circle with other offerings gives a different lanternwing.
 
 **What this example must prove in a playtest:** the player notices the
 gathering without being told; they understand roughly why it happened; they
-care about the moth; and the garden looks better afterwards. If any of these
+care about the lanternwing; and the garden looks better afterwards. If any of these
 fail, fix that before adding more features.
 
 **Open in this example:** how lightning chooses between circle and tree, what
-happens to the circle afterwards, the size of the starting reserve and the
-spell price, which offerings exist and whether they are consumed, how many
-moths make a cocoon, and what hatches. The tone stays eerie-cute, never horror.
+happens to the circle afterwards, whether the afterglow amounts feel right,
+which existing resources make good offerings, how many lanternwings make a
+cocoon, and what hatches. Something likeable, not a generic monster; a
+comical moth-guardian is one candidate. The tone stays eerie-cute, never
+horror (a horror variant is a joke for much later).
+
+Offerings are used up. They may leave an inert residue, but only if it has a
+role (decoration or a later use); otherwise it adds a pointless item.
+
+## Chains, numbers and rewards
+
+A **chain** is the number of distinct conditions or player actions needed to
+reach a result.
+
+| Chain length | Reward | Example |
+|---|---|---|
+| 1-2 | Small, frequent, visible response | A flower links; a tree casts shade |
+| 3 | A discovery | Mixed sigil gives dew; dew wakes a tree |
+| 5 | A major, rare reward; not obvious | Lantern Circle awakening |
+| 7 | Upper limit, for the game's deepest secrets | Cocoon hatching |
+
+- Cap any chain at 7. Beyond that, players cannot remember why something
+  happened, and it feels like a hidden recipe rather than a discovery.
+- Each step must leave a visible trace, so the player can see progress and
+  retrace the chain. Grow the game by **branching** chains, not lengthening them.
+- Mystic numbers and primes (3, 5, 7, 13) are good thresholds and visual
+  rhythms: a triangle sigil is already 3; a cocoon might need 7 lanternwings;
+  a display might pulse in a 13-beat pattern. The game should show the
+  number (seven cocoon segments, five glowing stones) rather than require
+  the player to guess it.
+
+## Chaos with direction
+
+The chaos formula stays, and it must follow the player's actions and the
+garden's light, not a recipe list. Its starting numbers come from things the
+player shaped: the direction and strength of light reaching the meeting place,
+the offerings placed there, and the arrangement of the circle. Similar choices
+give related results; very different choices give clearly different ones.
+Offerings push traits in a direction (an offering of dew might lean towards
+dusk colours) instead of selecting a fixed creature.
+
+## Later possibilities
+
+- **Fog creatures.** Creatures shaped from the forest lake's mist (inspired by
+  artists who draw fog creatures into mountain photographs, not copying their
+  work). They fit the existing mist and eerie-cute tone. They could be one
+  answer to "what hatches", or an ambient discovery in an old forest lake.
+  Not designed or built.
 
 ## Guardrails
 
