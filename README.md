@@ -1,1 +1,120 @@
-# fairy-realms
+# Fae Realms
+
+## Clearing prototype
+
+Move the fairy with the arrow keys and walk over flower seeds or a sapling to
+collect them. Click Flower or Tree in the planting bar, then click the ground
+near the fairy. The bar shows the available resources and explains when a spot
+cannot be used. Planting does not consume a resource if the spot is invalid.
+
+New plants grow for about 8 seconds before they mature. Mature flowers and
+trees drop their own seeds or saplings at random intervals of 8-16 seconds.
+Each plant can have up to 3 uncollected drops; walk over them to collect them.
+These prototype timings can be adjusted on the Clearing node in the Inspector.
+A tree waits to finish growing if the fairy is standing inside its trunk area.
+
+Trees tint nearby flowers blue to demonstrate shade.
+
+### Observing the garden
+
+Select **Observe**, then click a flower, tree or pond to see its current state.
+Watered flowers show droplets and damp ground; charged flowers have small
+lavender motes. The pond sends magical moisture through connected flowers, not
+visible streams or new ponds. Rain waters flowers too.
+
+Lightning charges awake trees. Up to three nearby mature flowers receive that
+charge, which continues along their threads. Charged flowers make seeds faster;
+they do not become taller from the charge. Ferns and lilies grow slowly around
+the tree's roots while it holds charge.
+
+### Removing plants
+
+Select **Remove**, move close to a plant and click it. Removal is free and
+returns its seed or sapling, even while the plant is still growing. A ripe seed
+on the plant is collected too; loose seeds remain where they fell. Removing an
+awake tree also removes its charge and root growth.
+
+Removing a flower opens any patterns that used it. Their moss disappears, and
+the pond rests if it no longer has a ring. Close a ring again to wake it.
+
+### Saving
+
+The garden saves itself every 5 seconds and when the game window closes, and opens
+again at the next start. New garden puts the current one aside and starts fresh.
+Weather is not saved: every visit starts calm.
+
+The file is `garden.json` in the project's user data folder (in Godot: Project >
+Open User Data Folder). `garden.json.backup` is the save before it, and
+`garden_previous.json` is the garden from before New garden. A file that cannot be
+read is kept as `garden_unreadable.json`. To go back to an older garden, close the
+game and rename that file to `garden.json`.
+
+### Light and sigils experiment
+
+1. Two grown flowers link with a thread of light when they are 40-140 pixels
+   apart. Different kinds link too, using the shorter of their two reaches.
+   Threads never cross each other or the water, or run through another flower.
+2. After two red flowers link, the ground glows softly wherever a third one
+   would complete a triangle.
+3. A closed triangle becomes a sigil: a star shines briefly on the ground, then
+   fades to a few small stars. Light circulates, and the sigil leaves one
+   moonbell seed if all three flowers are red. A triangle of different kinds
+   leaves a drop of twilight dew instead. Each flower can belong to only one sigil.
+4. Two moonbells link up to 240 pixels apart. A closed ring of flowers around
+   the pond wakes it, and the water reflects a sky. Moonbells bring a starry
+   night, red flowers a bright day, and mixes the times between. Every flower
+   linked to the ring counts, less with each step away from it, so planting more
+   can still change the sky. At night each grown flower is a star, placed as on
+   a small map of the garden, and finished patterns draw constellations. The
+   reflection blends with the water so fish and lilies remain visible.
+   The reflected moon slowly changes phases over five minutes of play; its phase
+   is saved and has no gameplay effect yet.
+5. Flowers in a completed sigil or ring settle. Loose seeds they dropped float to
+   the fairy, and each flower then holds one ripe seed; walk up to collect it.
+   Moss spreads over the ground, up to the shore inside a pond ring, and the
+   light rests until the fairy is near. Ivy joins the moss near grown trees, and
+   reeds grow along the far shore.
+6. Linked flowers respond to their neighbours: they grow slightly taller, lean
+   towards each other and borrow a little petal colour from other kinds.
+7. An awake pond sends water along its flower threads, weakening with each link.
+   Watered flowers gradually become a little fuller and show droplets. Rain also
+   waters flowers, including young and unconnected ones. When the source goes
+   away the flowers gradually dry; water does not create new ponds yet.
+
+### Waking trees and storms
+
+1. Collect twilight dew, select it in the bar and click a grown tree near the
+   fairy. The tree wakes and small lights appear in its crown.
+2. Storms come on their own. The sky darkens for about 12 seconds first, then
+   rain makes young plants grow twice as fast. Nothing is ever damaged.
+3. Lightning visits only awake trees and charges the one with the least charge.
+4. A charged tree feeds the three closest flowers in its shade (160 pixels).
+   The charge flows on along the threads and weakens at every flower. Charged
+   flowers shine and make seeds up to three times as fast. A full charge lasts
+   about 90 seconds.
+5. While a tree holds charge, growth slowly spreads from its roots and stays for
+   good. One storm brings roughly half of it. Lily of the valley grows where the
+   light of a nearby flower reaches, and ferns where it is dark. Every flower the
+   tree feeds adds a vine to the trunk, up to three, with blooms in its colour.
+   The growth changes when flowers around the tree change. It never blocks planting.
+
+Storm timing and darkness are set on the Weather node, `charge_duration` and
+`undergrowth_duration` on `tree.tscn`, and `charge_carried` and `leads_per_tree` on LightWeb.
+
+### Adjusting the experiment
+
+Adjust `connection_reach` on `plant.tscn` and `moonbell.tscn`, and the shared
+distance and triangle settings on the Clearing's LightWeb node. Its
+`light_speed` and `spiral_radius` control how the breeze of light moves, and
+`resting_glow` sets how visible settled light stays. Moss settings are on GroveGround.
+The Pond's WaterShape is a `CollisionPolygon2D` traced around the artwork. If
+the pond drawing changes, select WaterShape and drag its points to match.
+
+Art in `placeholder_art/` is temporary: SVG drawings written with AI assistance.
+Replace it with hand-drawn art by assigning a new texture to the sprite.
+
+After importing the project in Godot, the headless regression test can be run
+with `godot --headless --path . --script res://tests/planting_test.gd`.
+For propagation checks, use `res://tests/propagation_test.gd` instead,
+`res://tests/sigil_test.gd` for threads, sigils and the pond, and
+`res://tests/saving_test.gd` for saving.

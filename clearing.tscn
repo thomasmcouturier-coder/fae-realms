@@ -8,19 +8,32 @@
 [ext_resource type="Script" uid="uid://b2mksbn7hpjws" path="res://seed.gd" id="4_bt6l1"]
 [ext_resource type="Texture2D" uid="uid://o7dhq80m6csf" path="res://my_assets/seed.png" id="6_pcaps"]
 [ext_resource type="Texture2D" uid="uid://8m43m3jrbtj5" path="res://my_assets/pond.png" id="7_w85ei"]
+[ext_resource type="PackedScene" path="res://tree.tscn" id="8_tree"]
+[ext_resource type="Texture2D" path="res://placeholder_art/moonbell_seed.svg" id="9_moonseed"]
+[ext_resource type="PackedScene" path="res://moonbell.tscn" id="10_moonbell"]
+[ext_resource type="Script" path="res://light_web.gd" id="11_web"]
+[ext_resource type="Shader" path="res://sigil_hint.gdshader" id="12_hint"]
+[ext_resource type="Script" path="res://pond_life.gd" id="13_life"]
+[ext_resource type="Texture2D" path="res://placeholder_art/water_lily.svg" id="14_lily"]
+[ext_resource type="Texture2D" path="res://placeholder_art/goldfish.svg" id="15_fish"]
+[ext_resource type="Script" path="res://grove_ground.gd" id="16_ground"]
+[ext_resource type="Texture2D" path="res://placeholder_art/moss.svg" id="17_moss"]
+[ext_resource type="Texture2D" path="res://placeholder_art/tiny_bloom.svg" id="18_bloom"]
+[ext_resource type="Texture2D" path="res://placeholder_art/ivy.svg" id="19_ivy"]
+[ext_resource type="Texture2D" path="res://placeholder_art/reed.svg" id="20_reed"]
+[ext_resource type="Script" path="res://weather.gd" id="21_weather"]
+[ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="22_dew"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_w85ei"]
-size = Vector2(148, 31)
-
 [sub_resource type="CircleShape2D" id="CircleShape2D_13fuj"]
 radius = 8.0
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_kqdn3"]
-radius = 61.0
-height = 396.0
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hint"]
+shader = ExtResource("12_hint")
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_planting"]
 
 [node name="Clearing" type="Node2D" unique_id=484963734 node_paths=PackedStringArray("fairy", "pond")]
 y_sort_enabled = true
@@ -28,6 +41,23 @@ script = ExtResource("1_13fuj")
 fairy = NodePath("Fairy")
 pond = NodePath("Pond")
 plant_scene = ExtResource("2_kqdn3")
+tree_scene = ExtResource("8_tree")
+moonbell_scene = ExtResource("10_moonbell")
+
+[node name="LightWeb" type="Node2D" parent="."]
+script = ExtResource("11_web")
+
+[node name="GroveGround" type="Node2D" parent="LightWeb"]
+z_index = -2
+script = ExtResource("16_ground")
+moss_texture = ExtResource("17_moss")
+bloom_texture = ExtResource("18_bloom")
+ivy_texture = ExtResource("19_ivy")
+reed_texture = ExtResource("20_reed")
+
+[node name="Hint" type="Polygon2D" parent="LightWeb"]
+z_index = -2
+material = SubResource("ShaderMaterial_hint")
 
 [node name="Fairy" type="CharacterBody2D" parent="." unique_id=937237875]
 position = Vector2(208, 284)
@@ -42,20 +72,8 @@ texture = ExtResource("1_sal3j")
 position = Vector2(0, 1)
 shape = SubResource("CircleShape2D_krxr3")
 
-[node name="TreeBody" type="StaticBody2D" parent="." unique_id=426776343]
-position = Vector2(962, 180)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="TreeBody" unique_id=2054409841]
-position = Vector2(4, 107.5)
-shape = SubResource("RectangleShape2D_w85ei")
-
-[node name="TreeAnchor" type="Node2D" parent="." unique_id=469724612]
-position = Vector2(970, 287)
-
-[node name="TreeSprite" type="Sprite2D" parent="TreeAnchor" unique_id=1132546333]
-position = Vector2(-8, -107)
-scale = Vector2(0.08, 0.08)
-texture = ExtResource("3_s1ben")
+[node name="Tree" parent="." instance=ExtResource("8_tree")]
+position = Vector2(966, 287.5)
 
 [node name="Seed" type="Area2D" parent="." unique_id=2109901520]
 position = Vector2(422, 80)
@@ -70,17 +88,204 @@ texture = ExtResource("6_pcaps")
 scale = Vector2(1.0000001, 1)
 shape = SubResource("CircleShape2D_13fuj")
 
+[node name="FlowerSeed" type="Area2D" parent="."]
+position = Vector2(300, 235)
+script = ExtResource("4_bt6l1")
+
+[node name="SeedSprite" type="Sprite2D" parent="FlowerSeed"]
+scale = Vector2(0.041101553, 0.041101556)
+texture = ExtResource("6_pcaps")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FlowerSeed"]
+shape = SubResource("CircleShape2D_13fuj")
+
+[node name="Sapling" type="Area2D" parent="."]
+position = Vector2(350, 300)
+script = ExtResource("4_bt6l1")
+resource_type = 1
+
+[node name="SaplingSprite" type="Sprite2D" parent="Sapling"]
+scale = Vector2(0.025, 0.025)
+texture = ExtResource("3_s1ben")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Sapling"]
+shape = SubResource("CircleShape2D_13fuj")
+
 [node name="Pond" type="Area2D" parent="." unique_id=1363289799]
 position = Vector2(608, 362)
 collision_layer = 2
 
-[node name="WaterShape" type="CollisionShape2D" parent="Pond" unique_id=1528587863]
-rotation = 1.5707964
-shape = SubResource("CapsuleShape2D_kqdn3")
+[node name="WaterShape" type="CollisionPolygon2D" parent="Pond" unique_id=1528587863]
+polygon = PackedVector2Array(-196.1, 1.3, -162.7, -19.7, -129.4, -24.6, -102.0, -37.9, -102.0, -43.8, -62.7, -56.6, 7.8, -59.5, 37.3, -55.6, 47.1, -50.1, 105.9, -34.4, 139.2, -27.2, 127.4, -18.7, 172.5, -12.4, 196.1, -1.7, 186.3, 7.2, 170.6, 16.0, 162.7, 24.8, 137.2, 29.7, 102.0, 48.9, 9.8, 59.3, -3.9, 59.3, -54.9, 41.7, -98.0, 40.9, -104.3, 34.6, -92.1, 28.7, -131.4, 20.5, -156.8, 12.3, -184.3, 8.1)
 
 [node name="PondSprite" type="Sprite2D" parent="Pond" unique_id=1912562238]
+z_index = -1
 scale = Vector2(0.15535246, 0.15535247)
 texture = ExtResource("7_w85ei")
 
+[node name="PondLife" type="Node2D" parent="Pond" node_paths=PackedStringArray("pond_sprite")]
+z_index = -1
+script = ExtResource("13_life")
+pond_sprite = NodePath("../PondSprite")
+
+[node name="Fish" type="Node2D" parent="Pond/PondLife"]
+
+[node name="Fish1" type="Sprite2D" parent="Pond/PondLife/Fish"]
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("15_fish")
+
+[node name="Fish2" type="Sprite2D" parent="Pond/PondLife/Fish"]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("15_fish")
+
+[node name="Fish3" type="Sprite2D" parent="Pond/PondLife/Fish"]
+scale = Vector2(0.22, 0.22)
+texture = ExtResource("15_fish")
+
+[node name="Lilies" type="Node2D" parent="Pond/PondLife"]
+
+[node name="Lily1" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+position = Vector2(-112, -8)
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("14_lily")
+
+[node name="Lily2" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+position = Vector2(-62, 24)
+scale = Vector2(0.22, 0.22)
+texture = ExtResource("14_lily")
+
+[node name="Lily3" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+position = Vector2(42, -26)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("14_lily")
+
+[node name="Lily4" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+position = Vector2(118, 10)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("14_lily")
+
+[node name="Weather" type="Node2D" parent="." node_paths=PackedStringArray("pond")]
+z_index = 5
+script = ExtResource("21_weather")
+pond = NodePath("../Pond")
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="PlantingPanel" type="PanelContainer" parent="Interface"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -120.0
+offset_right = 430.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="Interface/PlantingPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Contents" type="VBoxContainer" parent="Interface/PlantingPanel/Margin"]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Interface/PlantingPanel/Margin/Contents"]
+layout_mode = 2
+
+[node name="FlowerButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+custom_minimum_size = Vector2(190, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Flower: 0"
+icon = ExtResource("6_pcaps")
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+
+[node name="TreeButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+custom_minimum_size = Vector2(190, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Tree: 0"
+icon = ExtResource("3_s1ben")
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+
+[node name="MoonbellButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+visible = false
+custom_minimum_size = Vector2(190, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Moonbell: 0"
+icon = ExtResource("9_moonseed")
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+
+[node name="DewButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+visible = false
+custom_minimum_size = Vector2(190, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Dew: 0"
+icon = ExtResource("22_dew")
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+
+[node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+custom_minimum_size = Vector2(130, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Remove"
+
+[node name="ObserveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_planting")
+text = "Observe"
+
+[node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
+layout_mode = 2
+text = "Select a plant, then click nearby. Walk over seeds to collect."
+autowrap_mode = 2
+
+[node name="NewGardenButton" type="Button" parent="Interface"]
+visible = false
+modulate = Color(1, 1, 1, 0.7)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -126.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 47.0
+grow_horizontal = 0
+focus_mode = 0
+text = "New garden"
+
+[node name="NewGardenDialog" type="ConfirmationDialog" parent="Interface"]
+title = "Start a new garden?"
+size = Vector2i(420, 140)
+ok_button_text = "Start new garden"
+cancel_button_text = "Keep this one"
+dialog_text = "This garden will be put aside. Its file is kept as garden_previous.json until you start another new garden."
+dialog_autowrap = true
+
+[connection signal="pressed" from="Interface/NewGardenButton" to="." method="_on_new_garden_button_pressed"]
+[connection signal="confirmed" from="Interface/NewGardenDialog" to="." method="_on_new_garden_confirmed"]
 [connection signal="body_entered" from="Seed" to="Seed" method="_on_body_entered"]
 [connection signal="fairy_entered_pickup" from="Seed" to="." method="_on_seed_fairy_entered_pickup"]
+[connection signal="body_entered" from="FlowerSeed" to="FlowerSeed" method="_on_body_entered"]
+[connection signal="fairy_entered_pickup" from="FlowerSeed" to="." method="_on_seed_fairy_entered_pickup"]
+[connection signal="body_entered" from="Sapling" to="Sapling" method="_on_body_entered"]
+[connection signal="fairy_entered_pickup" from="Sapling" to="." method="_on_seed_fairy_entered_pickup"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton" to="." method="_on_flower_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton" to="." method="_on_tree_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/MoonbellButton" to="." method="_on_moonbell_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/DewButton" to="." method="_on_dew_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/RemoveButton" to="." method="_on_remove_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/ObserveButton" to="." method="_on_observe_button_pressed"]

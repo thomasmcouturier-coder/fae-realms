@@ -1,32 +1,118 @@
 class_name SacredPlant
 extends Node2D
 
-@export var water_reach: float = 160.0
+@export var seed_type: ResourcePickup.ResourceType = ResourcePickup.ResourceType.FLOWER_SEED
+## How far this kind of flower can send a thread of light to its own kind.
+@export var connection_reach: float = 140.0
+@export var light_color: Color = Color(1.0, 0.82, 0.4)
+@export var light_texture: Texture2D
+## A triangle of these flowers gives a moonbell seed, and the ground hints at the third spot.
+@export var gives_moon_seed: bool = false
+## Main colour of the petals. Linked flowers of other kinds borrow some of it.
+@export var petal_color: Color = Color(0.85, 0.28, 0.28)
+## The mood this flower brings to a ring around the pond: 0 is moonlit, 1 is sunlit.
+@export_range(0.0, 1.0, 0.05) var pond_warmth: float = 1.0
 
-@onready var _light: Sprite2D = $Light
+@onready var _stem: Node2D = $Plant
+@onready var _flower: Sprite2D = $Plant/PlantSprite
+@onready var _normal_color: Color = _flower.modulate
+@onready var _sway_time: float = randf() * TAU
 
-var _pond: Area2D
-var _phase: float = 0.0
+const PETAL_SHADER: Shader = preload("res://petal_blend.gdshader")
+
+var is_mature: bool = true
+var borrowed_amount: float = 0.0
+## Lightning that reaches this flower from an awake tree, from 0 to 1.
+var charge: float = 0.0
+## Water from the pond network or rain, from 0 to 1.
+var water: float = 0.0
+var _shown_charge: float = 0.0
+var _shown_water: float = 0.0
+var _company_scale: float = 1.0
+var _company_lean: float = 0.0
+var _shown_amount: float = 0.0
+var _shown_scale: float = 1.0
+var _shown_lean: float = 0.0
+var _petals: ShaderMaterial
+var _effects: Node2D
+var _full_sprite_scale: Vector2
 
 
-func set_pond(pond: Area2D) -> void:
-	_pond = pond
-	print("MAGIC DEBUG: plant=", global_position, " pond=", pond.global_position, " distance=", global_position.distance_to(pond.global_position), " reach=", water_reach, " texture=", _light.texture, " scale=", _light.scale)
+func _ready() -> void:
+	_full_sprite_scale = _flower.scale
+	_effects = Node2D.new()
+	_effects.draw.connect(_draw_effects)
+	_stem.add_child(_effects)
+	_petals = ShaderMaterial.new()
+	_petals.shader = PETAL_SHADER
+	_petals.set_shader_parameter("petal_color", petal_color)
+	_flower.material = _petals
+
+
+## Linked flowers are company: they make each other taller, lean together and share colour.
+func set_company(neighbours: Array[SacredPlant]) -> void:
+	var sum := Color(0, 0, 0)
+	var different := 0
+	var direction := 0.0
+	for other in neighbours:
+		direction += signf(other.global_position.x - global_position.x)
+		if other.seed_type != seed_type:
+			sum += other.petal_color
+			different += 1
+	_company_scale = 1.0 + 0.05 * mini(neighbours.size(), 3)
+	_company_lean = 0.07 * direction / maxi(1, neighbours.size())
+	borrowed_amount = [0.0, 0.22, 0.32][mini(different, 2)]
+	if different > 0:
+		_petals.set_shader_parameter("borrowed_color", sum / different)
+
+
+func is_shaded() -> bool:
+	for node in get_tree().get_nodes_in_group("shade_trees"):
+		if node is SanctuaryTree and global_position.distance_to(node.global_position) <= node.shade_radius:
+			return true
+	return false
+
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_pond):
-		_light.visible = false
-		return
+	_sway_time += delta
+	_shown_amount = move_toward(_shown_amount, borrowed_amount, delta * 0.15)
+	_shown_scale = move_toward(_shown_scale, _company_scale, delta * 0.04)
+	_shown_lean = move_toward(_shown_lean, _company_lean, delta * 0.03)
+	_shown_water = move_toward(_shown_water, water, delta * 0.15)
+	_petals.set_shader_parameter("amount", _shown_amount)
+	_stem.scale = Vector2.ONE * _shown_scale * (1.0 + 0.06 * _shown_water)
+	_stem.rotation = _shown_lean + sin(_sway_time * 1.3) * 0.05
 
-	var near_water := global_position.distance_to(_pond.global_position) <= water_reach
-	_light.visible = near_water
+	_shown_charge = move_toward(_shown_charge, charge, delta * 0.5)
+	var shine := 1.0 + _shown_charge * (0.3 + 0.12 * sin(_sway_time * 1.7))
+	var tint := _normal_color * Color(0.55, 0.75, 1.0) if is_shaded() else _normal_color
+	_flower.modulate = Color(tint.r * shine, tint.g * shine, tint.b * shine, tint.a)
+	_effects.queue_redraw()
 
-	if not near_water:
-		return
 
-	_phase = fposmod(_phase + delta * 0.5, 2.0)
-	var progress := _phase if _phase <= 1.0 else 2.0 - _phase
-
-	var start := global_position + Vector2(0, -35)
-	var destination := _pond.global_position + Vector2(0, -35)
-	_light.global_position = start.lerp(destination, progress)
+func _draw_effects() -> void:
+	var growth := _flower.scale.x / _full_sprite_scale.x
+	if _shown_water > 0.01:
+		var damp_ground := PackedVector2Array()
+		for index in range(24):
+			var angle := TAU * index / 24.0
+			damp_ground.append(Vector2(cos(angle) * 17.0, sin(angle) * 5.0) * growth)
+		_effects.draw_colored_polygon(damp_ground, Color(0.35, 0.68, 0.75, 0.15 * _shown_water))
+		for offset in [Vector2(-7, 8), Vector2(8, 12)]:
+			var center: Vector2 = _flower.position + offset * growth
+			var size := 3.8 * growth
+			var shape := PackedVector2Array([
+				center + Vector2(0, -size * 1.4),
+				center + Vector2(size * 0.8, 0),
+				center + Vector2(size * 0.7, size * 0.7),
+				center + Vector2(0, size),
+				center + Vector2(-size * 0.7, size * 0.7),
+				center + Vector2(-size * 0.8, 0),
+			])
+			_effects.draw_colored_polygon(shape, Color(0.67, 0.88, 0.95, 0.85 * _shown_water))
+			_effects.draw_circle(center + Vector2(-size * 0.25, 0), size * 0.2, Color(1, 1, 1, _shown_water))
+	if _shown_charge > 0.01:
+		for index in range(2):
+			var angle := _sway_time * 0.7 + index * PI
+			var spot := _flower.position + Vector2(cos(angle) * 13.0, sin(angle) * 6.0 - 4.0) * growth
+			_effects.draw_circle(spot, 2.0 * growth, Color(0.86, 0.8, 1.0, 0.75 * _shown_charge))

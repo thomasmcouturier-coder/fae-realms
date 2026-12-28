@@ -1,0 +1,376 @@
+extends SceneTree
+
+var failures: Array[String] = []
+var world: Node
+var web: LightWeb
+
+
+func _initialize() -> void:
+	create_timer(40.0).timeout.connect(_on_timeout)
+	call_deferred("_run")
+
+
+func _on_timeout() -> void:
+	push_error("Sigil test timed out.")
+	quit(1)
+
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+
+func _reset() -> void:
+	if world != null:
+		world.queue_free()
+		await process_frame
+	world = load("res://clearing.tscn").instantiate()
+	root.add_child(world)
+	web = world.get_node("LightWeb")
+	await process_frame
+	await physics_frame
+
+
+func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> SacredPlant:
+	world.flower_seed_count = 1
+	world.moonbell_seed_count = 1 if type == ResourcePickup.ResourceType.MOON_SEED else 0
+	world.get_node("Fairy").global_position = spot + Vector2(0, 60)
+	await physics_frame
+	await physics_frame
+	var before: int = world._placements.size()
+	world._try_plant(spot, type)
+	_check(world._placements.size() == before + 1, "can plant at %s: %s" % [spot, world._message.text])
+	if world._placements.size() == before:
+		return null
+	for state in world._lifecycles:
+		state.drop_timer = 100000.0
+	world._advance_lifecycles(world.growth_duration)
+	return world._placements[-1]
+
+
+func _run() -> void:
+	const MOON := ResourcePickup.ResourceType.MOON_SEED
+	const DEW := ResourcePickup.ResourceType.TWILIGHT_DEW
+
+	await _reset()
+	await _grow(Vector2(200, 100))
+	_check(web.threads.is_empty() and not web.hint_is_active(), "one flower has no thread or hint")
+	var second := await _grow(Vector2(300, 120))
+	_check(web.threads.size() == 1 and web.hint_is_active(), "two nearby flowers link and hint")
+	world.flower_seed_count = 1
+	world._try_plant(Vector2(240, 180), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(not web.hint_is_active(), "hint rests while a fitting flower grows")
+	_check(web.loops.is_empty(), "a growing flower does not complete a sigil")
+	world._advance_lifecycles(world.growth_duration)
+	_check(web.loops.size() == 1 and web.loops[0].is_sigil, "an irregular triangle becomes a sigil")
+	_check(not world._moonbell_button.visible, "moonbells stay hidden until discovered")
+	world.get_node("Fairy").global_position = Vector2(100, 400)
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	var gifts := []
+	for pickup in get_nodes_in_group("resource_pickups"):
+		if pickup.resource_type == MOON:
+			gifts.append(pickup)
+	_check(gifts.size() == 1, "a sigil leaves exactly one moonbell seed")
+	if gifts.size() == 1:
+		world.moonbell_seed_count = 0
+		gifts[0]._on_body_entered(world.get_node("Fairy"))
+		_check(world.moonbell_seed_count == 1 and world._moonbell_button.visible, "collecting it reveals the moonbell")
+	await _grow(Vector2(330, 200))
+	_check(web.loops.size() == 1, "flowers in a sigil are not reused for another")
+	second.queue_free()
+	await process_frame
+	await process_frame
+	_check(web.loops.is_empty(), "removing a flower opens the sigil")
+
+	await _reset()
+	var first := await _grow(Vector2(200, 100))
+	var first_state = world._lifecycles[-1]
+	for count in range(2):
+		first_state.drop_timer = 0.01
+		world._advance_lifecycles(0.02)
+	_check(first_state.drops.size() == 2, "an unsettled flower scatters seeds")
+	await _grow(Vector2(300, 120))
+	await _grow(Vector2(240, 180))
+	world.get_node("Fairy").global_position = Vector2(100, 400)
+	world._advance_lifecycles(0.02)
+	_check(world.flower_seed_count == 2 and first_state.drops.is_empty(), "settling gathers loose seeds without losing any")
+	_check(web._ground.tuft_count(web.loops[0]) > 0, "moss grows in a settled grove")
+	for count in range(3):
+		first_state.drop_timer = 0.01
+		world._advance_lifecycles(0.02)
+	_check(first_state.drops.size() == 1 and first.is_ancestor_of(first_state.drops[0]), "a settled flower holds only one ripe seed")
+	first_state.drop_timer = 100000.0
+	world.get_node("Fairy").global_position = first.global_position
+	for count in range(3):
+		await physics_frame
+	_check(world.flower_seed_count == 3, "walking up to the flower collects its ripe seed once")
+	world._advance_lifecycles(0.02)
+	first_state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(first_state.drops.size() == 1, "another seed ripens after collecting")
+
+	await _reset()
+	await _grow(Vector2(150, 100))
+	await _grow(Vector2(300, 100))
+	_check(web.threads.is_empty(), "flowers beyond reach do not link")
+	await _grow(Vector2(225, 103))
+	_check(web.threads.size() == 2 and web.loops.is_empty(), "a line of flowers is not a sigil")
+	var bell := await _grow(Vector2(225, 180), MOON)
+	_check(web.neighbours_of(bell).size() == 3 and web.loops.size() == 1, "different kinds link and form a mixed sigil")
+	_check(world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == DEW, "a mixed sigil leaves one drop of dew")
+	world.get_node("Fairy").global_position = Vector2(100, 400)
+	for count in range(3):
+		await physics_frame
+	var dew := get_nodes_in_group("resource_pickups").filter(func(pickup: Node) -> bool: return pickup.resource_type == DEW)
+	_check(dew.size() == 1, "the dew appears in the grove")
+	dew[0]._on_body_entered(world.get_node("Fairy"))
+	_check(world.twilight_dew_count == 1 and world._dew_button.visible, "collecting dew reveals it")
+	_check(bell.borrowed_amount > 0.0 and web.neighbours_of(bell)[0].borrowed_amount > 0.0, "linked kinds share colour")
+
+	await _reset()
+	await _grow(Vector2(150, 100))
+	await _grow(Vector2(330, 100), MOON)
+	_check(web.threads.is_empty(), "a mixed link uses the shorter reach")
+
+	await _reset()
+	await _grow(Vector2(200, 100))
+	await _grow(Vector2(250, 190), MOON)
+	await _grow(Vector2(300, 110), MOON)
+	_check(web.loops.size() == 1, "moonbells and a flower share a sigil")
+
+	await _reset()
+	await _grow(Vector2(200, 100))
+	await _grow(Vector2(300, 100))
+	await _grow(Vector2(250, 20), MOON)
+	_check(web.loops.size() == 1, "a moonbell can complete a triangle")
+
+	await _reset()
+	await _grow(Vector2(608, 270), MOON)
+	await _grow(Vector2(608, 455), MOON)
+	_check(web.threads.is_empty(), "threads do not cross water")
+
+	await _reset()
+	for spot in [Vector2(150, 80), Vector2(350, 80), Vector2(250, 150)]:
+		await _grow(spot, MOON)
+	_check(web.loops.size() == 1 and world._pending_rewards.is_empty(), "a moonbell sigil glows without a seed gift")
+	_check(not world._pond_life.is_awake, "a loop beside the pond does not wake it")
+
+	await _reset()
+	var ring := [Vector2(350, 370), Vector2(490, 255), Vector2(712, 250), Vector2(858, 385), Vector2(735, 480), Vector2(505, 472)]
+	for index in range(ring.size()):
+		_check(not world._pond_life.is_awake, "an open ring leaves the pond asleep")
+		await _grow(ring[index], MOON)
+	_check(world._pond_life.is_awake, "an irregular closed ring wakes the pond")
+	_check(world._pond_life.warmth == 0.0 and world._pond_life.starlight() == 1.0, "moonbells bring a starry night to the pond")
+	_check(web.loops.size() == 1 and web.loops[0].flowers.size() == 6, "light follows all six ring flowers")
+	var shore_moss := 0
+	var wet_moss := 0
+	for tuft in web._ground._tufts[web.loops[0]]:
+		if web._crosses_water(tuft.spot, tuft.spot + Vector2(1, 0)):
+			wet_moss += 1
+		if tuft.spot.distance_to(Vector2(608, 285)) < 20.0:
+			shore_moss += 1
+	_check(shore_moss > 0 and wet_moss == 0, "moss reaches the shore but not the water")
+	var waterside := await _grow(Vector2(300, 260))
+	var one_red: float = world._pond_life.warmth
+	_check(one_red > 0.0 and one_red < 1.0 / 7.0, "a flower linked to the ring warms the sky a little less than one in it")
+	var farther := await _grow(Vector2(200, 200))
+	var isolated := await _grow(Vector2(100, 60))
+	var warmth_with_farther: float = world._pond_life.warmth
+	_check(warmth_with_farther > one_red, "another connected flower influences the sky")
+	web.rain = 0.0
+	web.spread_water()
+	_check(is_equal_approx(waterside.water, web.charge_carried), "water reaches a linked flower and weakens along the thread")
+	_check(is_equal_approx(farther.water, web.charge_carried * web.charge_carried), "water reaches a flower two links away")
+	_check(isolated.water == 0.0, "an unconnected flower stays dry without rain")
+	world._on_observe_button_pressed()
+	world._try_plant(waterside.global_position, world.OBSERVE)
+	_check("watered by the pond" in world._message.text and "not carrying tree energy" in world._message.text, "observing a watered flower explains its source")
+	world._try_plant(isolated.global_position, world.OBSERVE)
+	_check("dry" in world._message.text, "observing an isolated flower explains that it is dry")
+	world._try_plant(world.pond.global_position, world.OBSERVE)
+	_check("pond is awake" in world._message.text and "no new pond" in world._message.text, "observing the pond explains its moisture")
+	world._weather.rain = 0.7
+	world._physics_process(0.0)
+	web.spread_water()
+	_check(is_equal_approx(isolated.water, 0.7) and waterside.water > isolated.water, "rain waters isolated flowers without weakening pond water")
+	world._observe(isolated.global_position)
+	_check("watered by rain" in world._message.text, "observing a flower distinguishes rain from pond water")
+	world._weather.rain = 0.0
+	world._physics_process(0.0)
+	web.spread_water()
+	_check(isolated.water == 0.0 and waterside.water > 0.0, "pond water remains after rain stops")
+	world.get_node("Fairy").global_position = waterside.global_position + Vector2(0, 60)
+	world._try_plant(waterside.global_position, world.REMOVE_PLANT)
+	web.spread_water()
+	_check(web.pond_is_encircled and farther.water == 0.0, "removing a connecting flower cuts off its branch without closing the pond")
+	world._pond_life.moon_phase = 0.25
+	world._pond_life._process(world._pond_life.moon_cycle_duration * 0.25)
+	_check(is_equal_approx(world._pond_life.moon_phase, 0.5), "the reflected moon advances through its phases")
+	world._pond_life.cloud_cover = 1.0
+	_check(world._pond_life.starlight() < 0.5, "storm clouds hide the stars")
+
+	world._on_remove_button_pressed()
+	var ring_flower: SacredPlant = world._placements[1]
+	world.get_node("Fairy").global_position = Vector2(100, 100)
+	world._try_plant(ring[0], world.REMOVE_PLANT)
+	_check(world._pond_life.is_awake, "a distant plant is not removed")
+	world.get_node("Fairy").global_position = ring[0] + Vector2(0, 100)
+	var seeds_before: int = world.moonbell_seed_count
+	world._try_plant(ring[0], world.REMOVE_PLANT)
+	_check(world.moonbell_seed_count == seeds_before + 1, "removal returns the moonbell seed")
+	_check(not web.pond_is_encircled and not world._pond_life.is_awake, "opening the pond ring puts it to sleep")
+	web.rain = 0.0
+	web.spread_water()
+	_check(ring_flower.water == 0.0, "breaking the pond ring stops its water")
+	var open_garden: Dictionary = world.capture_garden()
+	await _reset()
+	_check(world.restore_garden(open_garden), "an opened ring can be restored")
+	_check(not world._pond_life.is_awake and not web.pond_is_encircled, "the pond stays asleep after restoring")
+	await physics_frame
+	await _grow(ring[0], MOON)
+	_check(world._pond_life.is_awake and web.pond_is_encircled, "closing the ring wakes the pond again")
+	world._pond_life.sleep()
+	world._pond_life.wake(0.0)
+	await create_timer(3.7).timeout
+	for index in range(world._pond_life._lilies.size()):
+		_check(world._pond_life._lilies[index].scale.is_equal_approx(world._pond_life._lily_scales[index]), "lilies finish growing after a quick sleep and wake")
+
+	await _reset()
+	var removed := await _grow(Vector2(200, 100))
+	await _grow(Vector2(300, 120))
+	await _grow(Vector2(240, 180))
+	var state = world._lifecycles.filter(func(item) -> bool: return item.plant == removed)[0]
+	state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(state.drops.size() == 1 and removed.is_ancestor_of(state.drops[0]), "a ripe seed is ready before removal")
+	world.get_node("Fairy").global_position = removed.global_position + Vector2(0, 60)
+	var flowers_before: int = world.flower_seed_count
+	world._try_plant(removed.global_position, world.REMOVE_PLANT)
+	_check(world.flower_seed_count == flowers_before + 2, "removal returns both plant and ripe seed")
+	_check(web.loops.is_empty() and web.threads.size() == 1, "removal opens the sigil and removes its threads")
+	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
+	_check(world.flower_seed_count == flowers_before + 2, "removing the same spot twice cannot duplicate seeds")
+
+	await _reset()
+	var scattering := await _grow(Vector2(200, 100))
+	var scattering_state = world._lifecycles.filter(func(item) -> bool: return item.plant == scattering)[0]
+	scattering_state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(scattering_state.drops.size() == 1, "an unsettled flower has a loose seed")
+	world.get_node("Fairy").global_position = scattering.global_position + Vector2(0, 60)
+	world._try_plant(scattering.global_position, world.REMOVE_PLANT)
+	var loose_garden: Dictionary = world.capture_garden()
+	_check(loose_garden["pickups"].any(func(item: Dictionary) -> bool: return item["plant"] == -1), "a loose seed remains after its plant is removed")
+	await _reset()
+	_check(world.restore_garden(loose_garden), "a loose seed from a removed plant can be restored")
+	await process_frame
+	_check(world.capture_garden()["pickups"].any(func(item: Dictionary) -> bool: return item["plant"] == -1), "the loose seed survives reopening")
+
+	await _reset()
+	world.flower_seed_count = 1
+	world.get_node("Fairy").global_position = Vector2(200, 160)
+	await physics_frame
+	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(world.flower_seed_count == 0, "planting a young flower consumes its seed")
+	web.rain = 0.6
+	web.spread_water()
+	_check(is_equal_approx(world._placements[-1].water, 0.6), "rain also waters growing flowers")
+	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
+	_check(world.flower_seed_count == 1 and world._placements.is_empty(), "a young flower can be removed for its seed")
+
+	await _reset()
+	var original_tree: SanctuaryTree = world.get_node("Tree")
+	world.get_node("Fairy").global_position = original_tree.global_position + Vector2(0, 100)
+	world._try_plant(original_tree.global_position, world.REMOVE_PLANT)
+	_check(world.tree_sapling_count == 1, "the original tree returns a sapling")
+	var no_tree: Dictionary = world.capture_garden()
+	await _reset()
+	_check(world.restore_garden(no_tree), "a garden without its original tree can be restored")
+	await process_frame
+	_check(world.get_node_or_null("Tree") == null, "the original tree does not return on reload")
+
+	await _reset()
+	for spot in ring.slice(0, 5):
+		await _grow(spot, MOON)
+	await _grow(Vector2(610, 485))
+	await _grow(ring[5], MOON)
+	_check(world._pond_life.warmth > 0.0 and world._pond_life.warmth < 0.5, "one red flower in a moonbell ring brings the first hint of dawn")
+
+	await _reset()
+	var mixed_ring := [Vector2(400, 300), Vector2(490, 255), Vector2(600, 240), Vector2(712, 250), Vector2(800, 300), Vector2(850, 385), Vector2(790, 460), Vector2(680, 485), Vector2(560, 480), Vector2(450, 455), Vector2(370, 385)]
+	for index in range(mixed_ring.size()):
+		await _grow(mixed_ring[index], MOON if index % 2 == 1 else ResourcePickup.ResourceType.FLOWER_SEED)
+	_check(is_equal_approx(world._pond_life.warmth, 6.0 / 11.0), "every flower in a mixed ring counts, even beside longer threads")
+
+	await _reset()
+	var weather: Weather = world._weather
+	var tree: SanctuaryTree = world.get_node("Tree")
+	var near := await _grow(Vector2(900, 390))
+	var linked := await _grow(Vector2(1010, 460))
+	var alone := await _grow(Vector2(200, 100))
+	weather._start_phase(Weather.Phase.STORM)
+	weather.advance(6.0)
+	_check(not tree._is_filling, "lightning leaves a sleeping tree alone")
+	world.twilight_dew_count = 1
+	world._try_plant(Vector2(966, 150), DEW)
+	_check(not tree.is_awake and world.twilight_dew_count == 1, "a distant tree does not use up dew")
+	world.get_node("Fairy").global_position = Vector2(966, 360)
+	world._try_plant(Vector2(500, 100), DEW)
+	_check(world.twilight_dew_count == 1, "dew on empty ground is not used up")
+	world._try_plant(Vector2(966, 150), DEW)
+	_check(tree.is_awake and world.twilight_dew_count == 0, "dew wakes a tree")
+	world.twilight_dew_count = 1
+	world._try_plant(Vector2(966, 150), DEW)
+	_check(world.twilight_dew_count == 1, "an awake tree does not use up more dew")
+	tree._process(60.0)
+	_check(tree.undergrowth.spread == 0.0, "nothing grows around a tree before lightning")
+	weather._strike_left = 0.0
+	weather.advance(0.01)
+	tree._process(2.0)
+	web.spread_charge()
+	_check(tree.charge > 0.9 and near.charge > 0.9, "lightning charges the tree and a flower in its shade")
+	_check(linked.charge > 0.5 and linked.charge < near.charge, "charge weakens along threads")
+	_check(alone.charge == 0.0, "charge does not reach an unconnected flower")
+	world._observe(near.global_position)
+	_check("in tree shade" in world._message.text and "carrying tree energy" in world._message.text and not "not carrying tree energy" in world._message.text, "observing a charged flower explains its shade and energy")
+	world._observe(tree.global_position + Vector2(0, -180))
+	_check("holds lightning" in world._message.text, "observing a charged tree explains its energy")
+	tree._process(200.0)
+	web.spread_charge()
+	_check(tree.charge == 0.0 and near.charge == 0.0 and linked.charge == 0.0, "charge runs out")
+	const FERN := Undergrowth.Kind.FERN
+	const LILY := Undergrowth.Kind.LILY
+	_check(tree.undergrowth.spread > 0.0, "growth stays after the charge is gone")
+	tree.undergrowth.spread = 1.0
+	var lilies := tree.undergrowth.count(LILY)
+	_check(lilies > 0 and tree.undergrowth.count(FERN) > 0, "lilies grow near flower light and ferns in the dark")
+	_check(tree.undergrowth.vines.size() == 1 and tree.undergrowth.vines[0].is_fed, "each fed flower adds one vine")
+	web.remove_flower(near)
+	web.spread_charge()
+	_check(tree.undergrowth.count(LILY) < lilies and not tree.undergrowth.vines[0].is_fed, "growth responds when a flower is gone")
+	weather.rain = 1.0
+	world.flower_seed_count = 1
+	world.get_node("Fairy").global_position = Vector2(250, 250)
+	await physics_frame
+	await physics_frame
+	world._try_plant(Vector2(200, 200), ResourcePickup.ResourceType.FLOWER_SEED)
+	weather.rain = 1.0
+	world._advance_lifecycles(world.growth_duration * 0.55)
+	_check(world._placements[-1].is_mature, "rain helps young plants grow faster")
+	for step in range(3):
+		weather._phase_left = 0.0
+		weather.advance(0.01)
+	_check(weather.phase == Weather.Phase.GATHERING, "another storm gathers after a calm")
+
+	world.queue_free()
+	await process_frame
+	if failures.is_empty():
+		print("Sigil tests passed.")
+		quit(0)
+	else:
+		print("%d sigil test(s) failed." % failures.size())
+		quit(1)

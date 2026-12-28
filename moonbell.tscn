@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://plant.gd" id="1_plant"]
+[ext_resource type="Texture2D" path="res://placeholder_art/moonbell.svg" id="2_moonbell"]
+
+[sub_resource type="Gradient" id="Gradient_orb"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.72, 0.78, 1, 0.8, 0.6, 0.68, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_orb"]
+gradient = SubResource("Gradient_orb")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Moonbell" type="Node2D"]
+script = ExtResource("1_plant")
+seed_type = 2
+connection_reach = 240.0
+light_color = Color(0.68, 0.76, 1, 1)
+petal_color = Color(0.72, 0.74, 1, 1)
+pond_warmth = 0.0
+light_texture = SubResource("GradientTexture2D_orb")
+
+[node name="Plant" type="Node2D" parent="."]
+
+[node name="PlantSprite" type="Sprite2D" parent="Plant"]
+position = Vector2(1, -27)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("2_moonbell")

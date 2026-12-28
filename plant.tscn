@@ -6,6 +6,8 @@
 
 [node name="plant" type="Node2D" unique_id=2082476739]
 script = ExtResource("1_qljma")
+light_texture = ExtResource("1_mbetm")
+gives_moon_seed = true
 
 [node name="Plant" type="Node2D" parent="." unique_id=213151287]
 
@@ -13,8 +15,3 @@ script = ExtResource("1_qljma")
 position = Vector2(0.9999999, -22)
 scale = Vector2(0.029813666, 0.029813666)
 texture = ExtResource("2_qljma")
-
-[node name="Light" type="Sprite2D" parent="." unique_id=943076964]
-position = Vector2(2, -49.999996)
-scale = Vector2(0.0055607045, 0.0055607054)
-texture = ExtResource("1_mbetm")
