@@ -51,6 +51,8 @@ Keep the game to these features until playtests show they are enjoyable.
    Collecting does **not** drain the tree's charge, at least at first. Basic
    gardening never costs afterglow. The first planned use is activating the
    seed-walking spell on a grown flower. The prototype spell is still free.
+   A new garden starts with a small afterglow reserve, so the spell can be
+   tried before the first storm.
 5. **Woven spells (proposal).** Spells are discovered or invented, not bought
    from a list. See [Invented spells](#invented-spells-and-real-chaos).
 6. **Gatherings and inhabitants (proposal).** Walking seeds (built) can gather
@@ -140,26 +142,29 @@ test case for whether the concept works. Status per step in brackets.
    the flower charged, or collect the seeds and stop it. No choice is wrong;
    collected seeds are never lost. [proposal]
 6. **Awaken.** If the circle lasts until the next storm, lightning prefers it
-   over a tree. A small inhabitant appears, for example a lantern moth. Its
-   wing pattern comes from the circle's arrangement through the chaotic
-   process, so it is individual to that garden. [proposal]
-7. **Nurture.** The moth needs flowers of several colours within reach and
-   returns to the circle at night. Looked after, it carries colour between
-   flowers, deliberately shifting nearby blossoms, which the player can steer
-   by where they plant. [proposal; colour sharing itself is built]
-8. **Become.** The garden now looks different because of choices the player
-   made: new colours, a lit circle at night, a creature that belongs there.
-   Building a second circle elsewhere gives a different moth.
+   over a tree. A moth appears. Offerings the player placed on the circle
+   influence its traits; its wing pattern comes from the circle's arrangement
+   through the chaotic process, so it is individual to that garden. [proposal]
+7. **Nurture.** Moths follow the brightest light at night. They sip light
+   from charged flowers and carry it to where they settle, crossing gaps that
+   threads cannot, such as the pond. The player steers them by deciding where
+   light shines. [proposal]
+8. **Gather.** Many moths drawn to the same tree wrap it in a cocoon that
+   twitches and pulses: eerie but harmless. Something hatches from the tree.
+   [proposal; what hatches is open]
+9. **Become.** The garden now looks different because of choices the player
+   made: a lit circle, living lights crossing the water, a transformed tree.
+   Another circle with other offerings gives a different moth.
 
 **What this example must prove in a playtest:** the player notices the
 gathering without being told; they understand roughly why it happened; they
 care about the moth; and the garden looks better afterwards. If any of these
 fail, fix that before adding more features.
 
-**Open in this example:** whether the moth is the right first inhabitant,
-whether a building fits better, how lightning chooses between circle and tree,
-what happens to the circle afterwards, and how to price seed-walking without
-making players wait through storms to try it.
+**Open in this example:** how lightning chooses between circle and tree, what
+happens to the circle afterwards, the size of the starting reserve and the
+spell price, which offerings exist and whether they are consumed, how many
+moths make a cocoon, and what hatches. The tone stays eerie-cute, never horror.
 
 ## Guardrails
 
