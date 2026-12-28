@@ -91,10 +91,12 @@ func _run() -> void:
 	await _reset()
 	var first := await _grow(Vector2(200, 100))
 	var first_state = world._lifecycles[-1]
+	world.max_drops_per_plant = 3
 	for count in range(2):
 		first_state.drop_timer = 0.01
 		world._advance_lifecycles(0.02)
 	_check(first_state.drops.size() == 2, "an unsettled flower scatters seeds")
+	world.max_drops_per_plant = 1
 	await _grow(Vector2(300, 120))
 	await _grow(Vector2(240, 180))
 	world.get_node("Fairy").global_position = Vector2(100, 400)
@@ -147,7 +149,7 @@ func _run() -> void:
 	_check(not "share their colours" in world._message.text, "incompatible flowers do not claim to share colours")
 	var red := await _grow(Vector2(210, 180))
 	var red_mask := red.petal_mask.get_image()
-	_check(red_mask.get_pixel(400, 150).a > 0.3 and red_mask.get_pixel(400, 1000).a < 0.01, "red flower colour mask protects its stem and leaves")
+	_check(red_mask.get_pixel(80, 30).a > 0.3 and red_mask.get_pixel(30, 190).a < 0.01 and red_mask.get_pixel(80, 67).a < 0.01, "red flower colour mask protects its stem, leaves and centre")
 	_check(web.loops.size() == 1 and world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == DEW, "incompatible colours can still form a mixed sigil")
 	_check(woodland.borrowed_amount > 0.0 and moon.borrowed_amount > 0.0 and red.borrowed_amount > 0.0, "both compatible pairs share colour")
 	_check(red._borrowed_color.is_equal_approx(woodland.shared_petal_color), "nearest compatible neighbour influences colour")
@@ -341,6 +343,46 @@ func _run() -> void:
 	for index in range(mixed_ring.size()):
 		await _grow(mixed_ring[index], MOON if index % 2 == 1 else ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(is_equal_approx(world._pond_life.warmth, 6.0 / 11.0), "every flower in a mixed ring counts, even beside longer threads")
+
+	await _reset()
+	for spot in ring:
+		await _grow(spot, MOON)
+	var pond_loop: LightWeb.LightLoop = web.loops.filter(func(loop: LightWeb.LightLoop) -> bool: return not loop.is_sigil)[0]
+	pond_loop.age = 20.0
+	var old_members := pond_loop.flowers.duplicate()
+	var old_tufts: Array = web._ground._tufts[pond_loop].duplicate()
+	var wake_events := [0]
+	web.pond_encircled.connect(func(_flowers: Array[SacredPlant]) -> void: wake_events[0] += 1)
+	var adopted := await _grow(Vector2(610, 530), MOON)
+	_check(pond_loop.flowers.has(adopted) and pond_loop.flowers.size() == old_members.size() + 1, "a nearby flower joins an existing pond ring")
+	_check(old_members.all(func(member: SacredPlant) -> bool: return member in pond_loop.flowers), "adapting a ring preserves its existing members")
+	_check(pond_loop.age >= 20.0 and wake_events[0] == 0 and world._pond_life.is_awake, "ring adaptation does not restart or reawaken the pond")
+	_check(world._pending_rewards.is_empty(), "ring adaptation does not repeat a discovery reward")
+	_check(old_tufts.any(func(tuft) -> bool: return tuft in web._ground._tufts[pond_loop]), "ring adaptation preserves established moss")
+	web.spread_water()
+	_check(is_equal_approx(adopted.water, 1.0), "an adopted flower receives full pond moisture")
+	var another := await _grow(Vector2(410, 290), MOON)
+	_check(pond_loop.flowers.has(another) and pond_loop.flowers.size() == old_members.size() + 2, "another edge can adapt without rebuilding the ring")
+	var adapted_tufts: Array = web._ground._tufts[pond_loop].map(func(tuft) -> Vector2: return tuft.spot)
+	var adapted_garden: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	var ring_save: Dictionary = adapted_garden["web"]["loops"].filter(func(entry: Dictionary) -> bool: return not entry["is_sigil"])[0]
+	var damaged_history: Array = ring_save["grove_history"].duplicate(true)
+	damaged_history[-1][0] = -1
+	var saved_nodes: Array[Node2D] = []
+	for lifecycle in world._lifecycles:
+		saved_nodes.append(lifecycle.plant)
+	_check(not web._valid_grove_history(damaged_history, pond_loop.flowers, saved_nodes), "damaged ring history is rejected")
+	await _reset()
+	_check(world.restore_garden(adapted_garden), "an adapted ring can be restored")
+	pond_loop = web.loops.filter(func(loop: LightWeb.LightLoop) -> bool: return not loop.is_sigil)[0]
+	_check(pond_loop.flowers.size() == old_members.size() + 2, "adopted flowers remain ring members after loading")
+	var restored_tufts: Array = web._ground._tufts[pond_loop].map(func(tuft) -> Vector2: return tuft.spot)
+	_check(restored_tufts == adapted_tufts, "the adapted ring keeps its moss arrangement after loading")
+	adopted = world._placements[-1]
+	adopted.queue_free()
+	await process_frame
+	await process_frame
+	_check(web.pond_is_encircled and world._pond_life.is_awake, "removing an adopted flower leaves the original ring intact")
 
 	await _reset()
 	var weather: Weather = world._weather

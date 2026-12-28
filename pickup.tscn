@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://seed.gd" id="1_pickup"]
 [ext_resource type="Texture2D" path="res://my_assets/seed.png" id="2_seed"]
-[ext_resource type="Texture2D" path="res://my_assets/tree.png" id="3_tree"]
+[ext_resource type="Texture2D" path="res://placeholder_art/sanctuary_tree.svg" id="3_tree"]
 [ext_resource type="Texture2D" path="res://placeholder_art/moonbell_seed.svg" id="4_moon"]
 [ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="5_dew"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_seed.svg" id="6_woodland"]
@@ -20,7 +20,7 @@ texture = ExtResource("2_seed")
 [node name="SaplingSprite" type="Sprite2D" parent="."]
 visible = false
 position = Vector2(0, -12)
-scale = Vector2(0.012, 0.012)
+scale = Vector2(0.075, 0.06)
 texture = ExtResource("3_tree")
 
 [node name="MoonSeedSprite" type="Sprite2D" parent="."]

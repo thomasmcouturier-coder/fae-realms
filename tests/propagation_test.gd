@@ -43,19 +43,18 @@ func _run() -> void:
 	if existing_state == null:
 		quit(1)
 		return
+	_check(world.drop_interval_min == 30.0 and world.drop_interval_max == 60.0 and world.max_drops_per_plant == 1, "ordinary seed supply uses the agreed slower rate and cap")
 	_check(existing_state.drop_timer >= world.drop_interval_min and existing_state.drop_timer <= world.drop_interval_max, "drop time is within the configured random interval")
 
-	for count in range(3):
-		existing_state.drop_timer = 0.01
-		world._advance_lifecycles(0.02)
-		_check(existing_state.drops.size() == count + 1, "mature tree produces saplings")
-		_check(existing_state.drop_timer >= world.drop_interval_min and existing_state.drop_timer <= world.drop_interval_max, "next drop uses the configured random interval")
-	_check(existing_state.drops.size() == 3, "tree has three uncollected saplings")
 	existing_state.drop_timer = 0.01
 	world._advance_lifecycles(0.02)
-	_check(existing_state.drops.size() == 3, "uncollected drops are capped per plant")
+	_check(existing_state.drops.size() == 1, "mature tree produces a sapling")
+	_check(existing_state.drop_timer >= world.drop_interval_min and existing_state.drop_timer <= world.drop_interval_max, "next drop uses the configured random interval")
+	existing_state.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(existing_state.drops.size() == 1, "uncollected drops are capped per plant")
 	_check(is_instance_valid(existing_tree), "producing saplings does not remove the tree")
-	if existing_state.drops.size() != 3:
+	if existing_state.drops.size() != 1:
 		quit(1)
 		return
 
@@ -72,7 +71,7 @@ func _run() -> void:
 	_check(world.tree_sapling_count == 1, "walking over a dropped sapling collects it")
 	existing_state.drop_timer = 0.01
 	world._advance_lifecycles(0.02)
-	_check(existing_state.drops.size() == 3, "collecting a drop makes room for another")
+	_check(existing_state.drops.size() == 1, "collecting a drop makes room for another")
 	existing_state.drop_timer = 100000.0
 
 	fairy.global_position = Vector2(208, 284)
@@ -125,9 +124,9 @@ func _run() -> void:
 		flower_state.drop_timer = 0.01
 		tree_state.drop_timer = 0.01
 		world._advance_lifecycles(0.02)
-		_check(flower_state.drops.size() == count + 1, "grown flower produces more than one seed")
-		_check(tree_state.drops.size() == count + 1, "grown tree produces more than one sapling")
-	if flower_state.drops.size() != 2 or tree_state.drops.size() != 2:
+		_check(flower_state.drops.size() == 1, "grown flower keeps one uncollected seed")
+		_check(tree_state.drops.size() == 1, "grown tree keeps one uncollected sapling")
+	if flower_state.drops.size() != 1 or tree_state.drops.size() != 1:
 		quit(1)
 		return
 	_check(flower_state.drops[0].resource_type == ResourcePickup.ResourceType.FLOWER_SEED, "flower produces flower seeds")

@@ -5,14 +5,17 @@
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).
 
-Move the fairy with the arrow keys and walk over flower seeds or a sapling to
-collect them. Click Flower or Tree in the planting bar, then click the ground
-near the fairy. The bar shows the available resources and explains when a spot
-cannot be used. Planting does not consume a resource if the spot is invalid.
+Move the fairy with the arrow keys. A new garden starts with three flower
+seeds, plus another flower seed and a sapling to collect from the ground.
+Click Flower or Tree in the planting bar, then click the ground near the fairy.
+The bar shows the available resources and explains when a spot cannot be used.
+Planting does not consume a resource if the spot is invalid. Existing gardens
+keep their saved inventories and pickups.
 
 New plants grow for about 8 seconds before they mature. Mature flowers and
-trees drop their own seeds or saplings at random intervals of 8-16 seconds.
-Each plant can have up to 3 uncollected drops; walk over them to collect them.
+trees produce their own seeds or saplings at random intervals of 30-60 seconds.
+Each plant can have one uncollected ordinary drop; walk over it to collect it.
+Existing extra drops in older gardens remain available until collected.
 These prototype timings can be adjusted on the Clearing node in the Inspector.
 A tree waits to finish growing if the fairy is standing inside its trunk area.
 
@@ -84,7 +87,9 @@ game and rename that file to `garden.json`.
    the pond wakes it, and the water reflects a sky. Moonbells bring a starry
    night, red flowers a bright day, and mixes the times between. Every flower
    linked to the ring counts, less with each step away from it, so planting more
-   can still change the sky. At night each grown flower is a star, placed as on
+   can still change the sky. A new flower can join an existing ring when it is
+   close to a ring edge and links to both flowers on that edge; the rest of the
+   ring stays in place. At night each grown flower is a star, placed as on
    a small map of the garden, and finished patterns draw constellations. The
    reflection blends with the water so fish and lilies remain visible.
    The reflected moon slowly changes phases over five minutes of play; its phase

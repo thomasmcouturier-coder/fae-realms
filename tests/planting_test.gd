@@ -54,30 +54,30 @@ func _run() -> void:
 	var fairy := world.get_node("Fairy") as CharacterBody2D
 	var flower_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton") as Button
 	var tree_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton") as Button
-	var first_seed := world.get_node("Seed") as ResourcePickup
-	var second_seed := world.get_node("FlowerSeed") as ResourcePickup
+	var flower_seed := world.get_node("FlowerSeed") as ResourcePickup
 	var sapling := world.get_node("Sapling") as ResourcePickup
 
 	_check(flower_button.button_pressed and not tree_button.button_pressed, "flower is selected initially")
-	_check(world.flower_seed_count == 0 and world.tree_sapling_count == 0, "inventory starts empty")
+	_check(world.flower_seed_count == 3 and world.tree_sapling_count == 0, "a fresh garden starts with three flower seeds")
+	_check(get_nodes_in_group("resource_pickups").size() == 2, "a fresh garden has one flower seed and one sapling to collect")
+	world.flower_seed_count = 0
 	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(world._placements.is_empty(), "planting without a seed does nothing")
 	world.flower_seed_count = 1
-	world._try_plant(second_seed.global_position, ResourcePickup.ResourceType.FLOWER_SEED)
+	world._try_plant(flower_seed.global_position, ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(world.flower_seed_count == 1 and world._placements.is_empty(), "planting cannot cover a pickup")
 	world.flower_seed_count = 0
 
-	fairy.global_position = first_seed.global_position
+	fairy.global_position = flower_seed.global_position
 	await physics_frame
 	await physics_frame
 	await physics_frame
 	_check(world.flower_seed_count == 1, "walking over a seed collects it")
 	fairy.global_position = Vector2(208, 284)
-	second_seed._on_body_entered(fairy)
-	second_seed._on_body_entered(fairy)
 	sapling._on_body_entered(fairy)
-	_check(world.flower_seed_count == 2 and world.tree_sapling_count == 1, "pickups count once and remain separate")
-	_check(flower_button.text == "Flower: 2 (selected)" and tree_button.text == "Tree: 1", "buttons show inventory")
+	sapling._on_body_entered(fairy)
+	_check(world.flower_seed_count == 1 and world.tree_sapling_count == 1, "pickups count once and remain separate")
+	_check(flower_button.text == "Flower: 1 (selected)" and tree_button.text == "Tree: 1", "buttons show inventory")
 
 	_click(tree_button)
 	_check(world._selected_resource == ResourcePickup.ResourceType.TREE_SAPLING, "tree button selects saplings")
@@ -101,6 +101,7 @@ func _run() -> void:
 	await physics_frame
 	_check(growing_tree.is_mature, "tree finishes growing")
 	_check(fairy.test_move(fairy.global_transform, Vector2(40, 0)), "planted tree blocks the fairy")
+	world.flower_seed_count = 2
 	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
 	world._try_plant(Vector2(80, 284), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(world.flower_seed_count == 0 and world._placements.size() == 3, "two flowers can be planted")

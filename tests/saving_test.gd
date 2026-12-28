@@ -126,6 +126,26 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 
+	world = _open_world()
+	world.max_drops_per_plant = 3
+	var legacy_tree = world._lifecycles[0]
+	for count in range(3):
+		legacy_tree.drop_timer = 0.01
+		world._advance_lifecycles(0.02)
+	world.flower_seed_count = 0
+	var legacy_garden: Dictionary = world.capture_garden()
+	_check(legacy_tree.drops.size() == 3, "an older garden can contain three uncollected saplings")
+	world.queue_free()
+	await process_frame
+	world = _open_world()
+	_check(world.restore_garden(legacy_garden), "an older garden opens with the new seed economy")
+	legacy_tree = world._lifecycles[0]
+	legacy_tree.drop_timer = 0.01
+	world._advance_lifecycles(0.02)
+	_check(world.flower_seed_count == 0 and legacy_tree.drops.size() == 3, "old inventory and excess drops are preserved without adding seeds")
+	world.queue_free()
+	await process_frame
+
 	var damaged := FileAccess.open(PATH, FileAccess.WRITE)
 	damaged.store_string("{ not a garden")
 	damaged.close()

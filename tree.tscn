@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://tree.gd" id="1_tree"]
-[ext_resource type="Texture2D" path="res://my_assets/tree.png" id="2_tree"]
+[ext_resource type="Texture2D" path="res://placeholder_art/sanctuary_tree.svg" id="2_tree"]
 
 [ext_resource type="Script" path="res://undergrowth.gd" id="3_undergrowth"]
 [ext_resource type="Texture2D" path="res://placeholder_art/fern.svg" id="4_fern"]
@@ -18,8 +18,8 @@ script = ExtResource("1_tree")
 [node name="BehindTrunk" type="Node2D" parent="."]
 
 [node name="TreeSprite" type="Sprite2D" parent="."]
-position = Vector2(-4, -107.5)
-scale = Vector2(0.08, 0.08)
+position = Vector2(0, -120)
+scale = Vector2(0.6, 0.6)
 texture = ExtResource("2_tree")
 
 [node name="Undergrowth" type="Node2D" parent="." node_paths=PackedStringArray("_behind")]

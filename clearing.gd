@@ -38,9 +38,9 @@ class PlantLifecycle:
 @export var plant_radius: float = 12.0
 @export var tree_radius: float = 74.0
 @export_range(0.1, 120.0, 0.1) var growth_duration: float = 8.0
-@export_range(0.1, 120.0, 0.1) var drop_interval_min: float = 8.0
-@export_range(0.1, 120.0, 0.1) var drop_interval_max: float = 16.0
-@export_range(1, 20, 1) var max_drops_per_plant: int = 3
+@export_range(0.1, 120.0, 0.1) var drop_interval_min: float = 30.0
+@export_range(0.1, 120.0, 0.1) var drop_interval_max: float = 60.0
+@export_range(1, 20, 1) var max_drops_per_plant: int = 1
 
 @onready var _flower_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton
 @onready var _tree_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton
@@ -54,7 +54,7 @@ class PlantLifecycle:
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
 @onready var _new_garden_dialog: ConfirmationDialog = $Interface/NewGardenDialog
 
-var flower_seed_count: int = 0
+var flower_seed_count: int = 3
 var tree_sapling_count: int = 0
 var moonbell_seed_count: int = 0
 var twilight_dew_count: int = 0
@@ -260,7 +260,8 @@ func restore_garden(garden: Dictionary) -> bool:
 	for plant in scene_plants.values():
 		plant.queue_free()
 
-	_web.restore(nodes, garden["web"])
+	if not _web.restore(nodes, garden["web"]):
+		return false
 	_pond_life.moon_phase = garden.get("moon_phase", 0.5)
 	if _web.pond_is_encircled:
 		_pond_life.wake(_web.pond_warmth(), true)
@@ -531,7 +532,7 @@ func _try_remove_plant(target_position: Vector2) -> void:
 		var hit := plant.global_position.distance_to(target_position) <= plant_radius * 2.0
 		if plant is SanctuaryTree:
 			var sprite := plant.get_node("TreeSprite") as Sprite2D
-			hit = sprite.get_rect().has_point(sprite.to_local(target_position))
+			hit = hit or sprite.get_rect().has_point(sprite.to_local(target_position))
 		if not hit:
 			continue
 		if chosen == null:

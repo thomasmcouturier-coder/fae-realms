@@ -104,6 +104,34 @@ func remove_grove(loop: LightWeb.LightLoop) -> void:
 	queue_redraw()
 
 
+func reshape_grove(loop: LightWeb.LightLoop, previous_path: Curve2D, is_water: Callable) -> void:
+	var previous: Array = _tufts.get(loop, [])
+	add_grove(loop, is_water)
+	var candidates: Array = _tufts[loop]
+	var old_outline := previous_path.get_baked_points()
+	var new_outline := loop.path.get_baked_points()
+	var kept: Array[Tuft] = []
+	var occupied: Dictionary = {}
+	for tuft in previous:
+		if not Geometry2D.is_point_in_polygon(tuft.spot, new_outline) and loop.path.get_closest_point(tuft.spot).distance_to(tuft.spot) > ring_width:
+			continue
+		kept.append(tuft)
+		occupied[Vector2i((tuft.spot / spacing).floor())] = tuft.spot
+	for tuft in candidates:
+		if Geometry2D.is_point_in_polygon(tuft.spot, old_outline) or previous_path.get_closest_point(tuft.spot).distance_to(tuft.spot) <= ring_width:
+			continue
+		if _is_crowded(tuft.spot, occupied):
+			continue
+		kept.append(tuft)
+		occupied[Vector2i((tuft.spot / spacing).floor())] = tuft.spot
+	kept.sort_custom(func(a: Tuft, b: Tuft) -> bool:
+		if (a.growth == Growth.MOSS) != (b.growth == Growth.MOSS):
+			return a.growth == Growth.MOSS
+		return a.spot.y < b.spot.y)
+	_tufts[loop] = kept
+	queue_redraw()
+
+
 func tuft_count(loop: LightWeb.LightLoop) -> int:
 	return _tufts[loop].size() if _tufts.has(loop) else 0
 

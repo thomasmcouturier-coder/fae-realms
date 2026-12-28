@@ -23,6 +23,7 @@ class LightLoop:
 	var age: float = 0.0
 	var path: Curve2D
 	var colors: Gradient
+	var grove_history: Array = []
 
 
 @export var min_distance: float = 40.0
@@ -103,7 +104,10 @@ func add_flower(flower: SacredPlant) -> void:
 	if not candidates.is_empty():
 		thread_formed.emit(flower)
 	_look_for_sigil(flower, candidates)
-	_look_for_pond_ring(flower)
+	if pond_is_encircled:
+		_include_in_pond_ring(flower)
+	else:
+		_look_for_pond_ring(flower)
 	_update_hint()
 	_announce_pond_light()
 
@@ -142,15 +146,23 @@ func grown_flowers() -> Array[SacredPlant]:
 func capture(plants: Array[Node2D]) -> Dictionary:
 	return {
 		"threads": threads.map(func(thread: LightThread) -> Array: return [plants.find(thread.a), plants.find(thread.b)]),
-		"loops": loops.map(func(loop: LightLoop) -> Dictionary: return {
-			"flowers": loop.flowers.map(func(flower: SacredPlant) -> int: return plants.find(flower)),
-			"is_sigil": loop.is_sigil,
-		}),
+		"loops": loops.map(func(loop: LightLoop) -> Dictionary: return _capture_loop(loop, plants)),
 	}
 
 
+func _capture_loop(loop: LightLoop, plants: Array[Node2D]) -> Dictionary:
+	var saved := {
+		"flowers": loop.flowers.map(func(flower: SacredPlant) -> int: return plants.find(flower)),
+		"is_sigil": loop.is_sigil,
+	}
+	if loop.grove_history.size() > 1:
+		saved["grove_history"] = loop.grove_history.map(func(stage: Array) -> Array:
+			return stage.map(func(flower: SacredPlant) -> int: return plants.find(flower)))
+	return saved
+
+
 ## Brings back saved links without celebrating them or giving their gifts again.
-func restore(plants: Array[Node2D], saved: Dictionary) -> void:
+func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
 	for plant in plants:
 		if plant is SacredPlant:
 			_watch_removal(plant)
@@ -164,11 +176,65 @@ func restore(plants: Array[Node2D], saved: Dictionary) -> void:
 		var flowers: Array[SacredPlant] = []
 		for index in entry["flowers"]:
 			flowers.append(plants[int(index)])
+		if entry.has("grove_history") and (entry["is_sigil"] or not _valid_grove_history(entry["grove_history"], flowers, plants)):
+			push_error("The saved pond ring has an invalid growth history.")
+			return false
 		_add_loop(flowers, entry["is_sigil"])
+		if entry.has("grove_history"):
+			_restore_grove_history(loops[-1], entry["grove_history"], plants)
 		loops[-1].age = 1000.0
 		pond_is_encircled = pond_is_encircled or not entry["is_sigil"]
 	_update_company()
 	_update_hint()
+	return true
+
+
+func _valid_grove_history(history: Variant, final_flowers: Array[SacredPlant], plants: Array[Node2D]) -> bool:
+	if not history is Array or history.size() < 2:
+		return false
+	var previous: Array[SacredPlant] = []
+	for stage in history:
+		if not stage is Array or stage.size() < 3:
+			return false
+		var flowers: Array[SacredPlant] = []
+		for value in stage:
+			if not (value is int or value is float) or value != int(value):
+				return false
+			var index := int(value)
+			if index < 0 or index >= plants.size() or not plants[index] is SacredPlant or plants[index] in flowers:
+				return false
+			flowers.append(plants[index])
+		if not previous.is_empty():
+			if flowers.size() != previous.size() + 1:
+				return false
+			var follows_previous := false
+			for index in range(flowers.size()):
+				var without_new := flowers.duplicate()
+				without_new.remove_at(index)
+				if without_new == previous:
+					follows_previous = true
+					break
+			if not follows_previous:
+				return false
+		previous = flowers
+	return previous == final_flowers
+
+
+func _restore_grove_history(loop: LightLoop, history: Array, plants: Array[Node2D]) -> void:
+	loop.grove_history.clear()
+	for indexes in history:
+		var flowers: Array[SacredPlant] = []
+		for index in indexes:
+			flowers.append(plants[int(index)])
+		var previous_path := loop.path
+		loop.flowers = flowers
+		loop.path = _closed_path(flowers)
+		loop.grove_history.append(flowers.duplicate())
+		if loop.grove_history.size() == 1:
+			_ground.add_grove(loop, _is_water)
+		else:
+			_ground.reshape_grove(loop, previous_path, _is_water)
+	loop.colors = _blend_along(loop.path, loop.flowers, true)
 
 
 func _add_thread(a: SacredPlant, b: SacredPlant) -> void:
@@ -329,6 +395,44 @@ func _look_for_pond_ring(flower: SacredPlant) -> void:
 				return
 
 
+func _include_in_pond_ring(flower: SacredPlant) -> void:
+	var neighbours := neighbours_of(flower)
+	for loop in loops:
+		if loop.is_sigil or flower in loop.flowers:
+			continue
+		var best_index := -1
+		var best_distance := 70.0
+		for index in range(loop.flowers.size()):
+			var a := loop.flowers[index]
+			var b := loop.flowers[(index + 1) % loop.flowers.size()]
+			if not a in neighbours or not b in neighbours:
+				continue
+			var nearest := Geometry2D.get_closest_point_to_segment(flower.global_position, a.global_position, b.global_position)
+			var distance := nearest.distance_to(flower.global_position)
+			if distance > best_distance:
+				continue
+			var proposed := loop.flowers.duplicate()
+			proposed.insert(index + 1, flower)
+			var points := PackedVector2Array(proposed.map(func(member: SacredPlant) -> Vector2: return member.global_position))
+			if not Geometry2D.is_point_in_polygon(pond.global_position, points):
+				continue
+			best_index = index
+			best_distance = distance
+		if best_index < 0:
+			continue
+		var previous_path := loop.path
+		loop.flowers.insert(best_index + 1, flower)
+		loop.grove_history.append(loop.flowers.duplicate())
+		loop.path = _closed_path(loop.flowers)
+		loop.colors = _blend_along(loop.path, loop.flowers, true)
+		for thread in threads:
+			thread.in_loop = false
+		for existing in loops:
+			_mark_loop_threads(existing)
+		_ground.reshape_grove(loop, previous_path, _is_water)
+		return
+
+
 ## Far-reaching threads can skip flowers that visibly belong to the ring. Take them in,
 ## so that every flower counts and light passes through all of them.
 func _include_nearby(ring: Array[SacredPlant]) -> Array[SacredPlant]:
@@ -375,6 +479,8 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	var loop := LightLoop.new()
 	loop.flowers = flowers
 	loop.is_sigil = is_sigil
+	if not is_sigil:
+		loop.grove_history.append(flowers.duplicate())
 	loop.path = _closed_path(flowers)
 	loop.colors = _blend_along(loop.path, flowers, true)
 	loops.append(loop)
