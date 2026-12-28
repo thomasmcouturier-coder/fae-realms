@@ -195,6 +195,8 @@ func capture_garden() -> Dictionary:
 			entry["is_awake"] = plant.is_awake
 			entry["charge"] = plant.charge
 			entry["undergrowth"] = plant.undergrowth.spread
+			if plant.is_pine:
+				entry["pine_ground"] = plant.get_node("PineGround")._amount
 		for drop in lifecycle.drops:
 			if is_instance_valid(drop) and not drop.is_queued_for_deletion():
 				dropped[drop] = true

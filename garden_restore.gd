@@ -48,6 +48,8 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 			plant.awaken()
 			plant.charge = entry["charge"]
 			plant.undergrowth.spread = entry.get("undergrowth", 0.0)
+		if plant is SanctuaryTree and plant.is_pine:
+			plant.get_node("PineGround")._amount = entry.get("pine_ground", 0.0)
 		nodes.append(plant)
 	for plant in scene_plants.values():
 		plant.queue_free()

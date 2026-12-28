@@ -105,6 +105,8 @@ static func valid(garden: Dictionary) -> bool:
 				return false
 			if plant.has("undergrowth") and (not _number(plant["undergrowth"]) or plant["undergrowth"] < 0.0 or plant["undergrowth"] > 1.0):
 				return false
+			if plant.has("pine_ground") and (int(plant["type"]) != 5 or not _number(plant["pine_ground"]) or plant["pine_ground"] < 0.0 or plant["pine_ground"] > 1.0):
+				return false
 	var special_owners := {}
 	for pickup in garden["pickups"]:
 		if not pickup is Dictionary or not _integer(pickup.get("type")) or int(pickup["type"]) < 0 or int(pickup["type"]) >= ResourcePickup.ResourceType.size() or not _point(pickup.get("spot")):
