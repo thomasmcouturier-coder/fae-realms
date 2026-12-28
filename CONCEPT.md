@@ -49,7 +49,8 @@ Keep the game to these features until playtests show they are enjoyable.
 4. **Afterglow (proposal).** After a strike, the fairy can collect a little
    leftover light near the tree. It is stored in a small, limited vessel.
    Collecting does **not** drain the tree's charge, at least at first. Basic
-   gardening never costs afterglow.
+   gardening never costs afterglow. The first planned use is activating the
+   seed-walking spell on a grown flower. The prototype spell is still free.
 5. **Woven spells (proposal).** Spells are discovered or invented, not bought
    from a list. See [Invented spells](#invented-spells-and-real-chaos).
 6. **Gatherings and inhabitants (proposal).** Walking seeds (built) can gather
@@ -131,9 +132,10 @@ test case for whether the concept works. Status per step in brackets.
    it. Nearby linked flowers glow and grow extra blossoms. [built]
 3. **Collect.** Afterglow lingers after the strike; the fairy gathers some.
    The tree keeps its charge. [proposal]
-4. **Notice.** The player sends seeds walking. Passing a charged flower, they
-   pause. When several pause together, they turn toward one another and form a
-   small circle that glows faintly. [walking: built; gathering: proposal]
+4. **Notice.** The player spends afterglow to cast the seed-walking spell on a
+   flower. Passing a charged flower, the walking seeds pause. When several
+   pause together, they turn toward one another and form a small circle that
+   glows faintly. [walking: built; cost and gathering: proposal]
 5. **Choose.** The player can let the circle be, keep it supplied by keeping
    the flower charged, or collect the seeds and stop it. No choice is wrong;
    collected seeds are never lost. [proposal]
@@ -156,8 +158,8 @@ fail, fix that before adding more features.
 
 **Open in this example:** whether the moth is the right first inhabitant,
 whether a building fits better, how lightning chooses between circle and tree,
-what happens to the circle afterwards, and what afterglow is spent on in this
-first loop (a first woven spell, or keeping the circle lit).
+what happens to the circle afterwards, and how to price seed-walking without
+making players wait through storms to try it.
 
 ## Guardrails
 

@@ -68,12 +68,12 @@ func _run() -> void:
 	_check(is_zero_approx(flower._shown_charge), "flower returns to its normal form when energy fades")
 	world._walking_seeds._physics_process(0.1)
 	_check(world._walking_seeds._walkers[seed]["target"] == null, "seed resumes delivery when attraction fades")
-	var before: int = world.flower_seed_count
+	var before: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
 	for index in range(500):
 		world._walking_seeds._physics_process(0.2)
 		if seed.is_queued_for_deletion():
 			break
-	_check(seed.is_queued_for_deletion() and world.flower_seed_count == before + 1, "walking seed arrives exactly once")
+	_check(seed.is_queued_for_deletion() and world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == before + 1, "walking seed arrives exactly once")
 
 	world._ripen_seed(state, true)
 	world._advance_lifecycles(0.0)
@@ -84,10 +84,10 @@ func _run() -> void:
 	fairy = world.get_node("Fairy")
 	fairy.global_position = flower.global_position
 	world._try_remove_plant(flower.global_position)
-	_check(not special.is_queued_for_deletion() and world.woodland_seed_count == 0, "removing its flower does not duplicate or destroy a walking seed")
+	_check(not special.is_queued_for_deletion() and world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 0, "removing its flower does not duplicate or destroy a walking seed")
 	world._on_seed_fairy_entered_pickup(special)
 	world._on_seed_fairy_entered_pickup(special)
-	_check(world.woodland_seed_count == 1, "a walking seed can be collected once by the fairy")
+	_check(world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 1, "a walking seed can be collected once by the fairy")
 	world.queue_free()
 	await process_frame
 
@@ -100,9 +100,9 @@ func _run() -> void:
 	world._seed_store.global_position = Vector2(608, 362)
 	for index in range(50):
 		world._walking_seeds._physics_process(0.2)
-	_check(is_instance_valid(special) and not special.is_queued_for_deletion() and world.woodland_seed_count == 0, "blocked store leaves the seed recoverable")
+	_check(is_instance_valid(special) and not special.is_queued_for_deletion() and world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 0, "blocked store leaves the seed recoverable")
 	world._on_seed_fairy_entered_pickup(special)
-	_check(world.woodland_seed_count == 1 and is_zero_approx(state.woodland_progress), "manual recovery resets special seed progress")
+	_check(world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 1 and is_zero_approx(state.woodland_progress), "manual recovery resets special seed progress")
 	world.queue_free()
 	await process_frame
 

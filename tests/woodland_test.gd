@@ -27,7 +27,7 @@ func _run() -> void:
 	await process_frame
 	_check(not world._is_saving, "test cannot autosave the player's garden")
 	world.get_node("Fairy").global_position = Vector2(200, 200)
-	world.flower_seed_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
 	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(world._placements.size() == 1, "test flower planted")
 	if world._placements.is_empty():
@@ -84,12 +84,12 @@ func _run() -> void:
 	state = _state_for(world, flower)
 	_check(is_instance_valid(state.woodland_seed) and state.drops.size() == world.max_drops_per_plant, "both kinds of ripe seed restore")
 	world._on_seed_fairy_entered_pickup(state.woodland_seed)
-	_check(world.woodland_seed_count == 1 and world._woodland_button.visible and state.woodland_progress == 0.0, "collection discovers seed and resets progress")
+	_check(world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 1 and world._woodland_button.visible and state.woodland_progress == 0.0, "collection discovers seed and resets progress")
 	world._on_woodland_button_pressed()
 	_check(world._selected_resource == ResourcePickup.ResourceType.WOODLAND_SEED, "woodland seed can be selected")
 	world.get_node("Fairy").global_position = Vector2(300, 240)
 	world._try_plant(Vector2(300, 140), ResourcePickup.ResourceType.WOODLAND_SEED)
-	_check(world._placements.size() == 2 and world.woodland_seed_count == 0, "woodland seed plants a flower")
+	_check(world._placements.size() == 2 and world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 0, "woodland seed plants a flower")
 	var woodland: SacredPlant = world._placements[1]
 	var woodland_state = _state_for(world, woodland)
 	_check(woodland.seed_type == ResourcePickup.ResourceType.WOODLAND_SEED, "woodland flower has its own seed type")
@@ -113,7 +113,7 @@ func _run() -> void:
 	world._ripen_seed(state, true)
 	world.get_node("Fairy").global_position = flower.global_position
 	world._try_remove_plant(flower.global_position)
-	_check(world.woodland_seed_count == 1, "removing a plant preserves its ripe special seed")
+	_check(world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 1, "removing a plant preserves its ripe special seed")
 	var older: Dictionary = partial_save.duplicate(true)
 	older.erase("woodland_seeds")
 	older.erase("knows_woodland")
@@ -123,7 +123,7 @@ func _run() -> void:
 	await process_frame
 	world = load("res://clearing.tscn").instantiate()
 	root.add_child(world)
-	_check(world.restore_garden(older) and world.woodland_seed_count == 0, "older saves without woodland fields open")
+	_check(world.restore_garden(older) and world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 0, "older saves without woodland fields open")
 	world.queue_free()
 	if failures.is_empty():
 		print("Woodland tests passed.")

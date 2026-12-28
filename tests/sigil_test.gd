@@ -33,9 +33,9 @@ func _reset() -> void:
 
 
 func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> SacredPlant:
-	world.flower_seed_count = 1
-	world.moonbell_seed_count = 1 if type == ResourcePickup.ResourceType.MOON_SEED else 0
-	world.woodland_seed_count = 1 if type == ResourcePickup.ResourceType.WOODLAND_SEED else 0
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
+	world.inventory.set_count(ResourcePickup.ResourceType.MOON_SEED, 1 if type == ResourcePickup.ResourceType.MOON_SEED else 0)
+	world.inventory.set_count(ResourcePickup.ResourceType.WOODLAND_SEED, 1 if type == ResourcePickup.ResourceType.WOODLAND_SEED else 0)
 	world.get_node("Fairy").global_position = spot + Vector2(0, 60)
 	await physics_frame
 	await physics_frame
@@ -61,7 +61,7 @@ func _run() -> void:
 	var second := await _grow(Vector2(300, 120))
 	_check(web.threads.size() == 1 and web.hint_is_active(), "two nearby flowers link and hint")
 	_check(second.borrowed_amount == 0.0 and world._placements[0].borrowed_amount == 0.0, "same-kind neighbours keep their colours")
-	world.flower_seed_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
 	world._try_plant(Vector2(240, 180), ResourcePickup.ResourceType.FLOWER_SEED)
 	_check(not web.hint_is_active(), "hint rests while a fitting flower grows")
 	_check(web.loops.is_empty(), "a growing flower does not complete a sigil")
@@ -78,9 +78,9 @@ func _run() -> void:
 			gifts.append(pickup)
 	_check(gifts.size() == 1, "a sigil leaves exactly one moonbell seed")
 	if gifts.size() == 1:
-		world.moonbell_seed_count = 0
+		world.inventory.set_count(ResourcePickup.ResourceType.MOON_SEED, 0)
 		gifts[0]._on_body_entered(world.get_node("Fairy"))
-		_check(world.moonbell_seed_count == 1 and world._moonbell_button.visible, "collecting it reveals the moonbell")
+		_check(world.inventory.count(ResourcePickup.ResourceType.MOON_SEED) == 1 and world._moonbell_button.visible, "collecting it reveals the moonbell")
 	await _grow(Vector2(330, 200))
 	_check(web.loops.size() == 1, "flowers in a sigil are not reused for another")
 	second.queue_free()
@@ -101,7 +101,7 @@ func _run() -> void:
 	await _grow(Vector2(240, 180))
 	world.get_node("Fairy").global_position = Vector2(100, 400)
 	world._advance_lifecycles(0.02)
-	_check(world.flower_seed_count == 2 and first_state.drops.is_empty(), "settling gathers loose seeds without losing any")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 2 and first_state.drops.is_empty(), "settling gathers loose seeds without losing any")
 	_check(web._ground.tuft_count(web.loops[0]) > 0, "moss grows in a settled grove")
 	for count in range(3):
 		first_state.drop_timer = 0.01
@@ -111,7 +111,7 @@ func _run() -> void:
 	world.get_node("Fairy").global_position = first.global_position
 	for count in range(3):
 		await physics_frame
-	_check(world.flower_seed_count == 3, "walking up to the flower collects its ripe seed once")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 3, "walking up to the flower collects its ripe seed once")
 	world._advance_lifecycles(0.02)
 	first_state.drop_timer = 0.01
 	world._advance_lifecycles(0.02)
@@ -132,7 +132,7 @@ func _run() -> void:
 	var dew := get_nodes_in_group("resource_pickups").filter(func(pickup: Node) -> bool: return pickup.resource_type == DEW)
 	_check(dew.size() == 1, "the dew appears in the grove")
 	dew[0]._on_body_entered(world.get_node("Fairy"))
-	_check(world.twilight_dew_count == 1 and world._dew_button.visible, "collecting dew reveals it")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1 and world._dew_button.visible, "collecting dew reveals it")
 	_check(bell.borrowed_amount > 0.0 and web.neighbours_of(bell)[0].borrowed_amount > 0.0, "linked kinds share colour")
 
 	await _reset()
@@ -257,9 +257,9 @@ func _run() -> void:
 	world._try_plant(ring[0], world.REMOVE_PLANT)
 	_check(world._pond_life.is_awake, "a distant plant is not removed")
 	world.get_node("Fairy").global_position = ring[0] + Vector2(0, 100)
-	var seeds_before: int = world.moonbell_seed_count
+	var seeds_before: int = world.inventory.count(ResourcePickup.ResourceType.MOON_SEED)
 	world._try_plant(ring[0], world.REMOVE_PLANT)
-	_check(world.moonbell_seed_count == seeds_before + 1, "removal returns the moonbell seed")
+	_check(world.inventory.count(ResourcePickup.ResourceType.MOON_SEED) == seeds_before + 1, "removal returns the moonbell seed")
 	_check(not web.pond_is_encircled and not world._pond_life.is_awake, "opening the pond ring puts it to sleep")
 	web.rain = 0.0
 	web.spread_water()
@@ -286,12 +286,12 @@ func _run() -> void:
 	world._advance_lifecycles(0.02)
 	_check(state.drops.size() == 1 and removed.is_ancestor_of(state.drops[0]), "a ripe seed is ready before removal")
 	world.get_node("Fairy").global_position = removed.global_position + Vector2(0, 60)
-	var flowers_before: int = world.flower_seed_count
+	var flowers_before: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
 	world._try_plant(removed.global_position, world.REMOVE_PLANT)
-	_check(world.flower_seed_count == flowers_before + 2, "removal returns both plant and ripe seed")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == flowers_before + 2, "removal returns both plant and ripe seed")
 	_check(web.loops.is_empty() and web.threads.size() == 1, "removal opens the sigil and removes its threads")
 	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
-	_check(world.flower_seed_count == flowers_before + 2, "removing the same spot twice cannot duplicate seeds")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == flowers_before + 2, "removing the same spot twice cannot duplicate seeds")
 
 	await _reset()
 	var scattering := await _grow(Vector2(200, 100))
@@ -309,22 +309,22 @@ func _run() -> void:
 	_check(world.capture_garden()["pickups"].any(func(item: Dictionary) -> bool: return item["plant"] == -1), "the loose seed survives reopening")
 
 	await _reset()
-	world.flower_seed_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
 	world.get_node("Fairy").global_position = Vector2(200, 160)
 	await physics_frame
 	world._try_plant(Vector2(200, 100), ResourcePickup.ResourceType.FLOWER_SEED)
-	_check(world.flower_seed_count == 0, "planting a young flower consumes its seed")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 0, "planting a young flower consumes its seed")
 	web.rain = 0.6
 	web.spread_water()
 	_check(is_equal_approx(world._placements[-1].water, 0.6), "rain also waters growing flowers")
 	world._try_plant(Vector2(200, 100), world.REMOVE_PLANT)
-	_check(world.flower_seed_count == 1 and world._placements.is_empty(), "a young flower can be removed for its seed")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 1 and world._placements.is_empty(), "a young flower can be removed for its seed")
 
 	await _reset()
 	var original_tree: SanctuaryTree = world.get_node("Tree")
 	world.get_node("Fairy").global_position = original_tree.global_position + Vector2(0, 100)
 	world._try_plant(original_tree.global_position, world.REMOVE_PLANT)
-	_check(world.tree_sapling_count == 1, "the original tree returns a sapling")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TREE_SAPLING) == 1, "the original tree returns a sapling")
 	var no_tree: Dictionary = world.capture_garden()
 	await _reset()
 	_check(world.restore_garden(no_tree), "a garden without its original tree can be restored")
@@ -393,17 +393,17 @@ func _run() -> void:
 	weather._start_phase(Weather.Phase.STORM)
 	weather.advance(6.0)
 	_check(not tree._is_filling, "lightning leaves a sleeping tree alone")
-	world.twilight_dew_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, 1)
 	world._try_plant(Vector2(966, 150), DEW)
-	_check(not tree.is_awake and world.twilight_dew_count == 1, "a distant tree does not use up dew")
+	_check(not tree.is_awake and world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "a distant tree does not use up dew")
 	world.get_node("Fairy").global_position = Vector2(966, 360)
 	world._try_plant(Vector2(500, 100), DEW)
-	_check(world.twilight_dew_count == 1, "dew on empty ground is not used up")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "dew on empty ground is not used up")
 	world._try_plant(Vector2(966, 150), DEW)
-	_check(tree.is_awake and world.twilight_dew_count == 0, "dew wakes a tree")
-	world.twilight_dew_count = 1
+	_check(tree.is_awake and world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 0, "dew wakes a tree")
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, 1)
 	world._try_plant(Vector2(966, 150), DEW)
-	_check(world.twilight_dew_count == 1, "an awake tree does not use up more dew")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "an awake tree does not use up more dew")
 	tree._process(60.0)
 	_check(tree.undergrowth.spread == 0.0, "nothing grows around a tree before lightning")
 	weather._strike_left = 0.0
@@ -431,7 +431,7 @@ func _run() -> void:
 	web.spread_charge()
 	_check(tree.undergrowth.count(LILY) < lilies and not tree.undergrowth.vines[0].is_fed, "growth responds when a flower is gone")
 	weather.rain = 1.0
-	world.flower_seed_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
 	world.get_node("Fairy").global_position = Vector2(250, 250)
 	await physics_frame
 	await physics_frame

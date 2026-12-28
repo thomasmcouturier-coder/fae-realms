@@ -68,7 +68,7 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	await physics_frame
-	_check(world.tree_sapling_count == 1, "walking over a dropped sapling collects it")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TREE_SAPLING) == 1, "walking over a dropped sapling collects it")
 	existing_state.drop_timer = 0.01
 	world._advance_lifecycles(0.02)
 	_check(existing_state.drops.size() == 1, "collecting a drop makes room for another")
@@ -77,7 +77,7 @@ func _run() -> void:
 	fairy.global_position = Vector2(208, 284)
 	await physics_frame
 	await physics_frame
-	world.flower_seed_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
 	world._try_plant(Vector2(300, 184), ResourcePickup.ResourceType.FLOWER_SEED)
 	world._try_plant(Vector2(100, 284), ResourcePickup.ResourceType.TREE_SAPLING)
 	_check(world._placements.size() == 2, "flower and collected tree sapling can be planted")
@@ -137,7 +137,7 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	await physics_frame
-	_check(world.flower_seed_count >= 1, "walking over a dropped flower seed collects it")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) >= 1, "walking over a dropped flower seed collects it")
 	fairy.global_position = Vector2(230, 150)
 	await physics_frame
 	await physics_frame

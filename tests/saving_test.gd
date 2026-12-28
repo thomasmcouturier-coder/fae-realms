@@ -28,9 +28,9 @@ func _open_world() -> Node:
 
 
 func _plant(world: Node, spot: Vector2, type: int) -> void:
-	world.flower_seed_count = 1
-	world.moonbell_seed_count = 1
-	world.tree_sapling_count = 1
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
+	world.inventory.set_count(ResourcePickup.ResourceType.MOON_SEED, 1)
+	world.inventory.set_count(ResourcePickup.ResourceType.TREE_SAPLING, 1)
 	world.get_node("Fairy").global_position = spot + Vector2(0, 100)
 	await physics_frame
 	await physics_frame
@@ -84,7 +84,7 @@ func _run() -> void:
 	await _plant(world, Vector2(120, 400), TREE)
 	await _plant(world, Vector2(290, 150), RED)
 	world._advance_lifecycles(world.growth_duration * 0.4)
-	world.flower_seed_count = 7
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 7)
 	world._pond_life.moon_phase = 0.3
 	_check(world._pond_life.is_awake and _pond_ring(world) != null, "the garden has an awake pond")
 	_check(scattering.drops.size() == 1 and world._lifecycles[1].drops.size() == 1, "the garden has a loose and a ripe seed")
@@ -105,7 +105,7 @@ func _run() -> void:
 	_check(is_equal_approx(world._pond_life.moon_phase, 0.3), "the moon phase survives saving")
 	_check(world._web._ground.tuft_count(_pond_ring(world)) == moss, "the same moss covers the ground")
 	world._advance_lifecycles(0.02)
-	_check(world.flower_seed_count == 7 and world._lifecycles[1].drops.size() == 1, "ripe seeds stay on their flowers")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 7 and world._lifecycles[1].drops.size() == 1, "ripe seeds stay on their flowers")
 	await process_frame
 	_check(get_nodes_in_group("resource_pickups").size() == pickup_count, "no seed is lost or added")
 	world.get_node("Fairy").global_position = Vector2(300, 560)
@@ -132,7 +132,7 @@ func _run() -> void:
 	for count in range(3):
 		legacy_tree.drop_timer = 0.01
 		world._advance_lifecycles(0.02)
-	world.flower_seed_count = 0
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 0)
 	var legacy_garden: Dictionary = world.capture_garden()
 	_check(legacy_tree.drops.size() == 3, "an older garden can contain three uncollected saplings")
 	world.queue_free()
@@ -142,7 +142,7 @@ func _run() -> void:
 	legacy_tree = world._lifecycles[0]
 	legacy_tree.drop_timer = 0.01
 	world._advance_lifecycles(0.02)
-	_check(world.flower_seed_count == 0 and legacy_tree.drops.size() == 3, "old inventory and excess drops are preserved without adding seeds")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 0 and legacy_tree.drops.size() == 3, "old inventory and excess drops are preserved without adding seeds")
 	world.queue_free()
 	await process_frame
 

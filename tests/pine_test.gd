@@ -27,10 +27,25 @@ func _run() -> void:
 	await process_frame
 	_check(not world._is_saving, "test does not touch the player's garden")
 	var tree: SanctuaryTree = world.get_node("Tree")
+	var weather: Weather = world.get_node("Weather")
+	var struck: Array[SanctuaryTree] = []
+	weather.lightning_struck.connect(func(target: SanctuaryTree) -> void: struck.append(target))
+	weather._strike()
+	_check(struck.is_empty() and weather._bolt.is_empty(), "no awake tree means no lightning or gift")
+
+	var other: SanctuaryTree = world.tree_scene.instantiate()
+	world.add_child(other)
+	other.global_position = tree.global_position + Vector2(120, 0)
 	tree.awaken()
-	world._on_lightning_struck(tree)
-	world._on_lightning_struck(tree)
+	other.awaken()
+	tree.charge = 0.7
+	other.charge = 0.2
+	weather._strike()
+	_check(struck.size() == 1 and struck[0] == other and other._is_filling and not tree._is_filling, "lightning charges the least-charged awake tree")
+	_check(not weather._bolt.is_empty() and weather._bolt[-1].is_equal_approx(weather.to_local(other.global_position) + Weather.TREE_TOP), "bolt ends at the chosen tree's crown")
+	weather._strike()
 	_check(world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == PINE, "first strike queues exactly one pine gift")
+	other.queue_free()
 	world._pending_rewards[0][1] = Vector2(-1000, -1000)
 	world._give_sigil_rewards()
 	_check(world._pending_rewards.size() == 1, "blocked gift remains pending")
@@ -60,11 +75,11 @@ func _run() -> void:
 		return
 	world._on_seed_fairy_entered_pickup(gift)
 	world._on_seed_fairy_entered_pickup(gift)
-	_check(world.pine_sapling_count == 1 and world._pine_button.visible, "collecting pine reveals its inventory button exactly once")
+	_check(world.inventory.count(ResourcePickup.ResourceType.PINE_SAPLING) == 1 and world._pine_button.visible, "collecting pine reveals its inventory button exactly once")
 	world.get_node("Fairy").global_position = Vector2(250, 230)
 	await physics_frame
 	world._try_plant(Vector2(250, 130), PINE)
-	_check(world.pine_sapling_count == 0 and not world._placements.is_empty(), "planting uses a pine sapling")
+	_check(world.inventory.count(ResourcePickup.ResourceType.PINE_SAPLING) == 0 and not world._placements.is_empty(), "planting uses a pine sapling")
 	var pine: SanctuaryTree = world._placements[-1]
 	_check(pine.is_pine and not pine.is_mature, "planted pine starts young")
 	world._advance_lifecycles(world.growth_duration)
@@ -104,7 +119,7 @@ func _run() -> void:
 	_check(pine.is_pine and pine.is_awake and is_equal_approx(pine.charge, 0.6), "pine type, awakening and charge survive saving")
 	world.get_node("Fairy").global_position = pine.global_position + Vector2(0, 100)
 	world._try_remove_plant(pine.global_position)
-	_check(world.pine_sapling_count == 1, "removing a pine returns its sapling")
+	_check(world.inventory.count(ResourcePickup.ResourceType.PINE_SAPLING) == 1, "removing a pine returns its sapling")
 	var old_save: Dictionary = saved.duplicate(true)
 	old_save.erase("pine_revealed")
 	old_save.erase("pine_saplings")

@@ -91,18 +91,27 @@ func _start_phase(next: Phase) -> void:
 			storm_ended.emit()
 
 
-## The tree with the least charge attracts the lightning, so every awake tree gets a turn.
 func _strike() -> void:
+	var target := _choose_lightning_tree()
+	if target == null:
+		return
+	target.receive_lightning()
+	_show_lightning_at(to_local(target.global_position) + TREE_TOP)
+	lightning_struck.emit(target)
+
+
+## The tree with the least charge attracts the lightning, so every awake tree gets a turn.
+func _choose_lightning_tree() -> SanctuaryTree:
 	var target: SanctuaryTree = null
 	for node in get_tree().get_nodes_in_group("awake_trees"):
 		if node is SanctuaryTree and (target == null or node.charge < target.charge):
 			target = node
-	if target == null:
-		return
-	target.receive_lightning()
-	_bolt = _make_bolt(to_local(target.global_position) + TREE_TOP)
+	return target
+
+
+func _show_lightning_at(local_position: Vector2) -> void:
+	_bolt = _make_bolt(local_position)
 	_bolt_age = 0.0
-	lightning_struck.emit(target)
 
 
 func _make_bolt(end: Vector2) -> PackedVector2Array:

@@ -97,8 +97,9 @@ Work in this order, revisiting it when playtesting changes what we know.
 6. **Playtest walking seeds and charged flowers (first experiment built).**
    A free per-flower spell sends ripe seeds to a shared-inventory store.
    Charged flowers temporarily grow extra blossoms and attract passing seeds.
-   Blocked seeds remain collectible. The spell's progression, its eventual
-   cost, and whether the interactions create interesting routes remain open.
+   Blocked seeds remain collectible. Activating the spell is the first
+   planned use for collected afterglow; the amount, unlock and how to avoid
+   frustrating waits remain open.
 7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
    floor, shore, mist, canopy light and occasional wildlife. Trees keep their
    original shapes, so a foreground tree can still hide part of the pond.
@@ -285,10 +286,12 @@ Fantasy inspiration need not behave like real electrical circuits.
       try the backup when the primary is structurally invalid. Preserve a
       recovered backup when saving again.
 - [x] Prevent New Garden from proceeding when saving the current garden fails.
-- [ ] Gradually separate inventory, plant lifecycle, save restoration and
-      interface responsibilities from the central clearing script. Adding a
-      plant currently touches several hard-coded resource branches; introduce
-      shared data only where it reduces real duplication.
+- [x] Separate inventory counts, save keys and scene restoration from the
+      central clearing script without changing the save format.
+- [x] Separate lightning target selection from bolt drawing. Only awake trees
+      can be struck until another target and its gameplay rules are designed.
+- [ ] Continue separating plant lifecycle and interface responsibilities when
+      upcoming features need those boundaries.
 - [ ] Measure larger gardens before optimising. The light web repeatedly
       traverses links, and adapted rings save and replay their moss-shape
       history. These are potential scaling concerns, not measured slowdowns.

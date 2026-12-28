@@ -1,5 +1,7 @@
+class_name GardenClearing
 extends Node2D
 
+const ResourceType = ResourcePickup.ResourceType
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
@@ -60,12 +62,7 @@ class PlantLifecycle:
 @onready var _walking_seeds: WalkingSeeds = $WalkingSeeds
 @onready var _seed_store: Node2D = $SeedStore
 
-var flower_seed_count: int = 3
-var tree_sapling_count: int = 0
-var moonbell_seed_count: int = 0
-var twilight_dew_count: int = 0
-var woodland_seed_count: int = 0
-var pine_sapling_count: int = 0
+var inventory := GardenInventory.new()
 var _pine_revealed: bool = false
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
@@ -221,14 +218,8 @@ func capture_garden() -> Dictionary:
 	for pickup in get_tree().get_nodes_in_group("resource_pickups"):
 		if is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
 			pickups.append({"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking})
-	return {
+	var garden := {
 		"fairy": _to_pair(fairy.global_position),
-		"flower_seeds": flower_seed_count,
-		"tree_saplings": tree_sapling_count,
-		"moonbell_seeds": moonbell_seed_count,
-		"twilight_dew": twilight_dew_count,
-		"woodland_seeds": woodland_seed_count,
-		"pine_saplings": pine_sapling_count,
 		"pine_revealed": _pine_revealed,
 		"moon_phase": _pond_life.moon_phase,
 		"knows_moonbells": _moonbell_button.visible,
@@ -240,95 +231,13 @@ func capture_garden() -> Dictionary:
 		"pending_gifts": _pending_rewards.map(func(gift: Array) -> Dictionary: return {"type": gift[0], "spot": _to_pair(gift[1])}),
 		"web": _web.capture(nodes),
 	}
+	garden.merge(inventory.capture())
+	return garden
 
 
 func restore_garden(garden: Dictionary) -> bool:
-	if not GardenSave.valid(garden):
-		_report_error("The saved garden has invalid data and was not opened.")
+	if not GardenRestore.apply(self, garden):
 		return false
-	for child in get_children():
-		if child is ResourcePickup:
-			child.queue_free()
-	var scene_plants := {}
-	for lifecycle in _lifecycles:
-		scene_plants[String(lifecycle.plant.name)] = lifecycle.plant
-	_lifecycles.clear()
-
-	var scenes := {
-		ResourcePickup.ResourceType.FLOWER_SEED: plant_scene,
-		ResourcePickup.ResourceType.TREE_SAPLING: tree_scene,
-		ResourcePickup.ResourceType.MOON_SEED: moonbell_scene,
-		ResourcePickup.ResourceType.WOODLAND_SEED: woodland_scene,
-		ResourcePickup.ResourceType.PINE_SAPLING: pine_scene,
-	}
-	var nodes: Array[Node2D] = []
-	for entry in garden["plants"]:
-		var type := int(entry["type"])
-		var plant: Node2D = scene_plants.get(entry.get("scene_name", ""))
-		if plant != null:
-			scene_plants.erase(entry["scene_name"])
-		else:
-			plant = scenes[type].instantiate()
-			if not entry["is_mature"]:
-				_make_young(plant)
-			add_child(plant)
-			_placements.append(plant)
-		plant.global_position = _from_pair(entry["spot"])
-		_register_plant(plant, type, not entry["is_mature"])
-		var lifecycle := _lifecycles[-1]
-		lifecycle.growth_elapsed = entry["growth"]
-		lifecycle.drop_timer = entry["next_drop"]
-		lifecycle.woodland_progress = entry.get("woodland_progress", 0.0)
-		lifecycle.walking_charm = entry.get("walking_charm", false)
-		if plant is SacredPlant:
-			plant.woodland_progress = lifecycle.woodland_progress
-		if not lifecycle.is_mature:
-			_update_growth_visual(lifecycle)
-		if plant is SanctuaryTree and entry["is_awake"]:
-			plant.awaken()
-			plant.charge = entry["charge"]
-			# Gardens saved before trees had undergrowth do not know this value.
-			plant.undergrowth.spread = entry.get("undergrowth", 0.0)
-		nodes.append(plant)
-	for plant in scene_plants.values():
-		plant.queue_free()
-
-	if not _web.restore(nodes, garden["web"]):
-		return false
-	_pond_life.moon_phase = garden.get("moon_phase", 0.5)
-	if _web.pond_is_encircled:
-		_pond_life.wake(_web.pond_warmth(), true)
-	for lifecycle in _lifecycles:
-		lifecycle.is_settled = lifecycle.plant is SacredPlant and _web.is_settled(lifecycle.plant)
-	for entry in garden["pickups"]:
-		var owner_index := int(entry["plant"])
-		if entry["is_ripe"]:
-			if entry.get("special", false):
-				_ripen_seed(_lifecycles[owner_index], true)
-			else:
-				_ripen_seed(_lifecycles[owner_index])
-			continue
-		var pickup := _create_pickup(int(entry["type"]))
-		add_child(pickup)
-		pickup.global_position = _from_pair(entry["spot"])
-		if owner_index >= 0:
-			if entry.get("special", false):
-				_lifecycles[owner_index].woodland_seed = pickup
-			else:
-				_lifecycles[owner_index].drops.append(pickup)
-		if entry.get("walking", false):
-			_walking_seeds.start(pickup)
-	for gift in garden["pending_gifts"]:
-		_pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
-
-	fairy.global_position = _from_pair(garden["fairy"])
-	flower_seed_count = int(garden["flower_seeds"])
-	tree_sapling_count = int(garden["tree_saplings"])
-	moonbell_seed_count = int(garden["moonbell_seeds"])
-	twilight_dew_count = int(garden["twilight_dew"])
-	woodland_seed_count = int(garden.get("woodland_seeds", 0))
-	pine_sapling_count = int(garden.get("pine_saplings", 0))
-	_pine_revealed = garden.get("pine_revealed", false)
 	_moonbell_button.visible = garden["knows_moonbells"]
 	_dew_button.visible = garden["knows_dew"]
 	_woodland_button.visible = garden.get("knows_woodland", false)
@@ -339,10 +248,6 @@ func restore_garden(garden: Dictionary) -> bool:
 
 func _to_pair(spot: Vector2) -> Array:
 	return [spot.x, spot.y]
-
-
-func _from_pair(pair: Array) -> Vector2:
-	return Vector2(pair[0], pair[1])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -366,7 +271,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _try_wake_tree(target_position: Vector2) -> void:
-	if twilight_dew_count < 1:
+	var dew := inventory.count(ResourceType.TWILIGHT_DEW)
+	if dew < 1:
 		_message.text = "Different flowers in one triangle leave twilight dew."
 		return
 	var tree: SanctuaryTree = null
@@ -382,7 +288,7 @@ func _try_wake_tree(target_position: Vector2) -> void:
 	elif fairy.global_position.distance_to(tree.global_position) > planting_reach:
 		_message.text = "Move closer to the tree's roots to give it the dew."
 	else:
-		twilight_dew_count -= 1
+		inventory.set_count(ResourceType.TWILIGHT_DEW, dew - 1)
 		tree.awaken()
 		_message.text = "The tree drinks the dew and wakes. It is listening for a storm."
 		_update_inventory_display()
@@ -422,31 +328,31 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	var radius: float
 	match resource_type:
 		ResourcePickup.ResourceType.FLOWER_SEED:
-			if flower_seed_count < 1:
+			if inventory.count(resource_type) < 1:
 				_message.text = "Collect a flower seed before planting a flower."
 				return
 			scene = plant_scene
 			radius = plant_radius
 		ResourcePickup.ResourceType.TREE_SAPLING:
-			if tree_sapling_count < 1:
+			if inventory.count(resource_type) < 1:
 				_message.text = "Collect a sapling before planting a tree."
 				return
 			scene = tree_scene
 			radius = tree_radius
 		ResourcePickup.ResourceType.PINE_SAPLING:
-			if pine_sapling_count < 1:
+			if inventory.count(resource_type) < 1:
 				_message.text = "A charged tree may reveal a pine sapling."
 				return
 			scene = pine_scene
 			radius = tree_radius
 		ResourcePickup.ResourceType.MOON_SEED:
-			if moonbell_seed_count < 1:
+			if inventory.count(resource_type) < 1:
 				_message.text = "Collect a moonbell seed before planting a moonbell."
 				return
 			scene = moonbell_scene
 			radius = plant_radius
 		ResourcePickup.ResourceType.WOODLAND_SEED:
-			if woodland_seed_count < 1:
+			if inventory.count(resource_type) < 1:
 				_message.text = "Collect a woodland seed before planting it."
 				return
 			scene = woodland_scene
@@ -493,23 +399,19 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	add_child(node)
 	var planted := node as Node2D
 	planted.global_position = target_position
+	inventory.set_count(resource_type, inventory.count(resource_type) - 1)
 	if planted is SacredPlant:
 		_web.expect_flower(planted)
 		if resource_type == ResourcePickup.ResourceType.MOON_SEED:
-			moonbell_seed_count -= 1
 			_message.text = "Moonbell planted. Its light will reach far."
 		elif resource_type == ResourcePickup.ResourceType.WOODLAND_SEED:
-			woodland_seed_count -= 1
 			_message.text = "Woodland flower planted. It will grow its own seeds."
 		else:
-			flower_seed_count -= 1
 			_message.text = "Flower planted. It will grow and drop seeds."
 	else:
 		if resource_type == ResourcePickup.ResourceType.PINE_SAPLING:
-			pine_sapling_count -= 1
 			_message.text = "Pine planted. A nearby grown flower may nurture its woodland floor."
 		else:
-			tree_sapling_count -= 1
 			_message.text = "Tree planted. It will grow and drop saplings."
 	_placements.append(planted)
 	_register_plant(planted, resource_type, true)
@@ -1011,19 +913,7 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
 
 
 func _add_to_inventory(resource_type: int) -> void:
-	match resource_type:
-		ResourcePickup.ResourceType.FLOWER_SEED:
-			flower_seed_count += 1
-		ResourcePickup.ResourceType.TREE_SAPLING:
-			tree_sapling_count += 1
-		ResourcePickup.ResourceType.MOON_SEED:
-			moonbell_seed_count += 1
-		ResourcePickup.ResourceType.TWILIGHT_DEW:
-			twilight_dew_count += 1
-		ResourcePickup.ResourceType.WOODLAND_SEED:
-			woodland_seed_count += 1
-		ResourcePickup.ResourceType.PINE_SAPLING:
-			pine_sapling_count += 1
+	inventory.set_count(resource_type, inventory.count(resource_type) + 1)
 
 
 func _on_flower_button_pressed() -> void:
@@ -1081,6 +971,12 @@ func _on_walk_button_pressed() -> void:
 
 
 func _update_inventory_display() -> void:
+	var flower_seed_count := inventory.count(ResourceType.FLOWER_SEED)
+	var tree_sapling_count := inventory.count(ResourceType.TREE_SAPLING)
+	var moonbell_seed_count := inventory.count(ResourceType.MOON_SEED)
+	var twilight_dew_count := inventory.count(ResourceType.TWILIGHT_DEW)
+	var woodland_seed_count := inventory.count(ResourceType.WOODLAND_SEED)
+	var pine_sapling_count := inventory.count(ResourceType.PINE_SAPLING)
 	var flower_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.FLOWER_SEED else ""
 	var tree_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.TREE_SAPLING else ""
 	var moonbell_selected := " (selected)" if _selected_resource == ResourcePickup.ResourceType.MOON_SEED else ""
