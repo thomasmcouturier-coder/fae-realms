@@ -169,6 +169,35 @@ show no planting hint, which may be good; keep it that way for now. The lights
 between flowers felt like aggressive lasers and are now a slow, spiralling
 breeze of motes. Overall, magic should feel soothing and aesthetic.
 
+### Latest playtest and ideas
+
+- **Readability:** lightning wakes a response, but the flower glow, root growth
+  and water are hard to notice. The player expected visible water or a new pond;
+  magical moisture currently creates neither. An Observe mode and clearer plant
+  cues have been added for playtesting. Keep the magic calm, not laser-like.
+- **Next discovery experiment (accepted):** a watered flower in tree shade
+  gradually offers a special seed while retaining ordinary seeds. If conditions
+  disappear, progress pauses. The resulting plant and its effect need a choice;
+  this is a designed discovery, not yet emergent behaviour.
+- **Walking seeds:** give them the job of delivering seeds to a store. Their
+  attraction to other seeds and plants could create surprising groups, including
+  a seed cult, without losing seeds. Decide how the spell is unlocked.
+- **Seed economy:** players currently collect too many seeds relative to what
+  they plant. Explore fewer seeds, meaningful uses, or both, without forcing
+  grinding. Removing established plants should have a reasonable cost, but the
+  resource and amount are open; removal remains free in the current prototype.
+- **Living development:** treat player-discovered dead ends as opportunities to
+  discuss and extend the game, rather than committing to every solution in advance.
+- **Future care:** revisit architecture, documentation and refactoring soon,
+  keeping code approachable and extensible without redesigning everything early.
+- **Sound and creatures:** explore ambient rain, birds, purring cats and wild
+  felines. The environment could influence music made from composed pieces or
+  rules; generative AI is not required.
+- **Further ideas:** a reviewable player-submitted field guide for remarkable
+  creations; tree reflections; streams, lakes and waterfalls; an unlockable
+  neighbouring area; gems from the landscape; responsive plant artwork; pine
+  groves with berries, curly ferns and mushrooms. Keep these exploratory.
+
 ### Agreed order of the next steps
 
 Agreed on 2026-12-27. Playtest after each step before starting the next one; the

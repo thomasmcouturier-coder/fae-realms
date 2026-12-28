@@ -15,6 +15,18 @@ A tree waits to finish growing if the fairy is standing inside its trunk area.
 
 Trees tint nearby flowers blue to demonstrate shade.
 
+### Observing the garden
+
+Select **Observe**, then click a flower, tree or pond to see its current state.
+Watered flowers show droplets and damp ground; charged flowers have small
+lavender motes. The pond sends magical moisture through connected flowers, not
+visible streams or new ponds. Rain waters flowers too.
+
+Lightning charges awake trees. Up to three nearby mature flowers receive that
+charge, which continues along their threads. Charged flowers make seeds faster;
+they do not become taller from the charge. Ferns and lilies grow slowly around
+the tree's roots while it holds charge.
+
 ### Removing plants
 
 Select **Remove**, move close to a plant and click it. Removal is free and

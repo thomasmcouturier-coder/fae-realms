@@ -4,6 +4,7 @@ const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const REMOVE_PLANT: int = -1
+const OBSERVE: int = -2
 const SAVE_PATH: String = "user://garden.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
 const SAVE_INTERVAL: float = 5.0
@@ -325,6 +326,9 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	if resource_type == REMOVE_PLANT:
 		_try_remove_plant(target_position)
 		return
+	if resource_type == OBSERVE:
+		_observe(target_position)
+		return
 	if resource_type == ResourcePickup.ResourceType.TWILIGHT_DEW:
 		_try_wake_tree(target_position)
 		return
@@ -418,6 +422,53 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 	_placements.append(planted)
 	_register_plant(planted, resource_type, true)
 	_update_inventory_display()
+
+
+func _observe(target_position: Vector2) -> void:
+	var chosen: Node2D
+	for lifecycle in _lifecycles:
+		var plant := lifecycle.plant
+		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
+			continue
+		if plant is SacredPlant and (
+				plant.global_position.distance_to(target_position) <= plant_radius * 2.0
+				or lifecycle.sprite.get_rect().has_point(lifecycle.sprite.to_local(target_position))):
+			if chosen == null or chosen is SanctuaryTree or plant.global_position.y > chosen.global_position.y:
+				chosen = plant
+		elif plant is SanctuaryTree and chosen == null and plant.is_drawn_at(target_position):
+			chosen = plant
+	if chosen is SacredPlant:
+		var flower := chosen as SacredPlant
+		var pond_water: float = _web._pond_influence().get(flower, 0.0)
+		var moisture := "dry"
+		if pond_water > 0.05 and _web.rain > 0.05:
+			moisture = "watered by the pond and rain"
+		elif pond_water > 0.05:
+			moisture = "watered by the pond"
+		elif _web.rain > 0.05:
+			moisture = "watered by rain"
+		var shade := "in tree shade" if flower.is_shaded() else "outside tree shade"
+		var energy := "carrying tree energy" if flower.charge > 0.05 else "not carrying tree energy"
+		_message.text = "This flower is %s, %s and %s." % [moisture, shade, energy]
+		if flower.charge > 0.05:
+			_message.text += " Energy helps it make seeds faster."
+	elif chosen is SanctuaryTree:
+		var tree := chosen as SanctuaryTree
+		if not tree.is_mature:
+			_message.text = "This tree is still growing."
+		elif not tree.is_awake:
+			_message.text = "This tree is sleeping. Twilight dew can wake it."
+		elif tree.charge > 0.05:
+			_message.text = "This tree holds lightning. It feeds nearby grown flowers and grows plants around its roots."
+		else:
+			_message.text = "This tree is awake and listening for lightning."
+	elif _web._is_water(target_position):
+		if _pond_life.is_awake:
+			_message.text = "The pond is awake. Moisture reaches flowers connected to its ring; no new pond forms yet."
+		else:
+			_message.text = "The pond is resting. A connected ring of flowers around it can wake it."
+	else:
+		_message.text = "Select Observe, then click a flower, tree or pond."
 
 
 func _try_remove_plant(target_position: Vector2) -> void:
@@ -683,7 +734,7 @@ func _on_storm_started() -> void:
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
 	for node in get_children():
-		if node is SacredPlant and node.is_mature and node.global_position.distance_to(tree.global_position) <= tree.shade_radius:
+		if node is SacredPlant and node.is_mature and node.global_position.distance_to(tree.global_position) <= tree.shade_radius and not _web._crosses_water(tree.global_position, node.global_position):
 			_message.text = "Lightning settles in the tree. Its charge flows to your flowers, and something stirs among the roots."
 			return
 	_message.text = "Lightning settles in the tree. Something stirs among the roots. Flowers in its shade could share the charge."
@@ -691,7 +742,7 @@ func _on_lightning_struck(tree: SanctuaryTree) -> void:
 
 func _on_pond_encircled(_flowers: Array[SacredPlant]) -> void:
 	_pond_life.wake(_web.pond_warmth())
-	_message.text = "Light circles the water. The pond wakes and reflects %s!" % _pond_life.sky_name()
+	_message.text = "The pond wakes, reflects %s and sends moisture along its flower links." % _pond_life.sky_name()
 
 
 func _on_pond_light_changed(warmth: float) -> void:
@@ -801,6 +852,12 @@ func _on_dew_button_pressed() -> void:
 func _on_remove_button_pressed() -> void:
 	_selected_resource = REMOVE_PLANT
 	_message.text = "Remove selected. Click a nearby plant to return its seed."
+	_update_inventory_display()
+
+
+func _on_observe_button_pressed() -> void:
+	_selected_resource = OBSERVE
+	_message.text = "Observe selected. Click a flower, tree or pond to see what it is doing."
 	_update_inventory_display()
 
 
