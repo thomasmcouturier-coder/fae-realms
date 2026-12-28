@@ -23,15 +23,31 @@ lavender motes. The pond sends magical moisture through connected flowers, not
 visible streams or new ponds. Rain waters flowers too.
 
 Lightning charges awake trees. Up to three nearby mature flowers receive that
-charge, which continues along their threads. Charged flowers make seeds faster;
-they do not become taller from the charge. Ferns and lilies grow slowly around
-the tree's roots while it holds charge.
+charge, which continues along their threads. It helps special woodland seeds
+develop faster, but does not affect ordinary seed production. Ferns and lilies
+grow slowly around the tree's roots while it holds charge.
+
+### Woodland seed experiment
+
+A mature red flower or moonbell with both water and tree shade slowly grows a
+small green woodland seed. Rain or pond moisture above 0.05 counts as water.
+Without lightning it takes 30 seconds; tree energy can make it up to three
+times faster. Growth pauses if water or shade disappears and continues when
+both return. Observe the flower to check its progress. One woodland seed can
+ripen at a time, independently of its ordinary seeds.
+
+Walk up to collect the ripe seed, select Woodland in the bar and plant it to
+grow a pale green woodland flower. It makes more woodland seeds like other
+flowers make their own seeds, but has no additional power yet. Its artwork and
+seed artwork are temporary placeholders. This is a designed discovery to
+playtest, not yet an example of genuinely emergent behaviour.
 
 ### Removing plants
 
 Select **Remove**, move close to a plant and click it. Removal is free and
 returns its seed or sapling, even while the plant is still growing. A ripe seed
-on the plant is collected too; loose seeds remain where they fell. Removing an
+on the plant, including a ripe woodland seed, is collected too; an unfinished
+woodland seed is lost. Loose seeds remain where they fell. Removing an
 awake tree also removes its charge and root growth.
 
 Removing a flower opens any patterns that used it. Their moss disappears, and
@@ -41,7 +57,8 @@ the pond rests if it no longer has a ring. Close a ring again to wake it.
 
 The garden saves itself every 5 seconds and when the game window closes, and opens
 again at the next start. New garden puts the current one aside and starts fresh.
-Weather is not saved: every visit starts calm.
+Weather is not saved: every visit starts calm. Woodland seed progress, ripe
+woodland seeds and discoveries are saved.
 
 The file is `garden.json` in the project's user data folder (in Godot: Project >
 Open User Data Folder). `garden.json.backup` is the save before it, and
@@ -90,7 +107,8 @@ game and rename that file to `garden.json`.
 3. Lightning visits only awake trees and charges the one with the least charge.
 4. A charged tree feeds the three closest flowers in its shade (160 pixels).
    The charge flows on along the threads and weakens at every flower. Charged
-   flowers shine and make seeds up to three times as fast. A full charge lasts
+   flowers shine and can grow woodland seeds up to three times as fast when
+   watered and shaded. Ordinary seed timing does not change. A full charge lasts
    about 90 seconds.
 5. While a tree holds charge, growth slowly spreads from its roots and stays for
    good. One storm brings roughly half of it. Lily of the valley grows where the

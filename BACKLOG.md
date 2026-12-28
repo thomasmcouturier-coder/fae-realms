@@ -175,10 +175,12 @@ breeze of motes. Overall, magic should feel soothing and aesthetic.
   and water are hard to notice. The player expected visible water or a new pond;
   magical moisture currently creates neither. An Observe mode and clearer plant
   cues have been added for playtesting. Keep the magic calm, not laser-like.
-- **Next discovery experiment (accepted):** a watered flower in tree shade
-  gradually offers a special seed while retaining ordinary seeds. If conditions
-  disappear, progress pauses. The resulting plant and its effect need a choice;
-  this is a designed discovery, not yet emergent behaviour.
+- **Woodland discovery experiment (built; playtest):** a watered red flower or
+  moonbell in tree shade gradually offers a woodland seed alongside ordinary
+  seeds; lightning speeds it up and lost conditions pause progress. The seed
+  grows a distinct flower that reproduces normally. Its artwork is temporary
+  and its eventual role is open. This is a designed discovery, not yet emergent
+  behaviour. Check if the growing seed and its conditions are understandable.
 - **Walking seeds:** give them the job of delivering seeds to a store. Their
   attraction to other seeds and plants could create surprising groups, including
   a seed cult, without losing seeds. Decide how the spell is unlocked.

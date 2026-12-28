@@ -26,6 +26,7 @@ var borrowed_amount: float = 0.0
 var charge: float = 0.0
 ## Water from the pond network or rain, from 0 to 1.
 var water: float = 0.0
+var woodland_progress: float = 0.0
 var _shown_charge: float = 0.0
 var _shown_water: float = 0.0
 var _company_scale: float = 1.0
@@ -92,6 +93,12 @@ func _process(delta: float) -> void:
 
 func _draw_effects() -> void:
 	var growth := _flower.scale.x / _full_sprite_scale.x
+	if woodland_progress > 0.0 and woodland_progress < 1.0:
+		var bud := Vector2(-9, -16)
+		var size := 2.0 + woodland_progress * 4.0
+		_effects.draw_circle(bud, size + 1.0, Color(0.19, 0.35, 0.3))
+		_effects.draw_circle(bud, size, Color(0.61, 0.84, 0.68))
+		_effects.draw_circle(bud + Vector2(-1, -1), size * 0.3, Color(0.9, 0.97, 0.79))
 	if _shown_water > 0.01:
 		var damp_ground := PackedVector2Array()
 		for index in range(24):
