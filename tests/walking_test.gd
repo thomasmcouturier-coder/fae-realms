@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Walker := preload("res://walker.gd")
+
 var failures: Array[String] = []
 
 
@@ -66,19 +68,19 @@ func _test_rings() -> void:
 	flower.charge = 1.0
 	for member in members:
 		member.global_position = flower.global_position + Vector2(0, 19)
-		walking._walkers[member]["visited"].clear()
+		walking._walkers[member].visited.clear()
 		_visit(walking, member, flower)
 	ring = walking.ring_at(flower)
 	var outsider := _add_walker(world, Vector2(150, 130))
 	walking.startle(flower.global_position + Vector2(0, -60))
-	_check(walking._walkers[outsider]["fleeing"] and not walking._walkers[members[0]]["fleeing"], "ring seeds ignore lightning elsewhere while other walkers flee")
+	_check(walking._walkers[outsider].state == Walker.State.FLEEING and walking._walkers[members[0]].state != Walker.State.FLEEING, "ring seeds ignore lightning elsewhere while other walkers flee")
 
 	var weather: Weather = world.get_node("Weather")
 	var struck: Array = []
 	weather.ring_struck.connect(func(target: Node2D) -> void: struck.append(target))
 	weather._strike()
 	_check(struck == [ring], "lightning can choose a seed ring")
-	_check(members.all(func(member: ResourcePickup) -> bool: return walking._walkers[member]["fleeing"]) and ring.strength == 0, "a struck ring scatters its seeds")
+	_check(members.all(func(member: ResourcePickup) -> bool: return walking._walkers[member].state == Walker.State.FLEEING) and ring.strength == 0, "a struck ring scatters its seeds")
 	var struck_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(struck_save) and struck_save["rings"][0]["strength"] == 1.0, "a strike is saved before the seeds come back")
 	var answers: Array = []
@@ -124,12 +126,33 @@ func _test_rings() -> void:
 	world.queue_free()
 	await process_frame
 
+	world = _open_world()
+	await physics_frame
+	world.restore_garden(struck_save)
+	await physics_frame
+	walking = world._walking_seeds
+	var altar: Node2D = walking.rings()[0]
+	flower = altar.flower
+	walking.strike_ring(altar)
+	var runner: ResourcePickup
+	for pickup in walking._walkers:
+		if walking.ring_of(pickup) == altar:
+			runner = pickup
+	world.get_node("Fairy").global_position = flower.global_position
+	world._try_remove_plant(flower.global_position)
+	var fled_from := runner.global_position
+	for index in range(5):
+		walking._physics_process(0.1)
+	_check(walking.rings().is_empty() and runner.global_position.distance_to(fled_from) > 5.0, "seeds keep fleeing when their altar is removed mid-flight")
+	world.queue_free()
+	await process_frame
+
 
 func _run() -> void:
 	var world := _open_world()
 	await physics_frame
 	var fairy: Node2D = world.get_node("Fairy")
-	var around_pond: PackedVector2Array = world._walking_seeds._route(Vector2(350, 362), Vector2(860, 362))
+	var around_pond: PackedVector2Array = world._walking_seeds._paths.route(Vector2(350, 362), Vector2(860, 362))
 	var goes_around := false
 	for point in around_pond:
 		goes_around = goes_around or absf(point.y - 362.0) > 65.0
@@ -191,12 +214,12 @@ func _run() -> void:
 	flower._process(3.0)
 	_check(is_equal_approx(flower._shown_charge, 1.0), "tree energy visibly develops the flower")
 	world._walking_seeds._physics_process(0.1)
-	_check(world._walking_seeds._walkers[seed]["target"] == flower, "charged flower attracts a nearby walking seed")
+	_check(world._walking_seeds._walkers[seed].target == flower, "charged flower attracts a nearby walking seed")
 	flower.charge = 0.0
 	flower._process(3.0)
 	_check(is_zero_approx(flower._shown_charge), "flower returns to its normal form when energy fades")
 	world._walking_seeds._physics_process(0.1)
-	_check(world._walking_seeds._walkers[seed]["target"] == null, "seed resumes delivery when attraction fades")
+	_check(world._walking_seeds._walkers[seed].target == null, "seed resumes delivery when attraction fades")
 	var before: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
 	for index in range(500):
 		world._walking_seeds._physics_process(0.2)
@@ -254,24 +277,24 @@ func _run() -> void:
 		world._walking_seeds.start(walker)
 		walkers.append(walker)
 	var walking: WalkingSeeds = world._walking_seeds
-	var first: Dictionary = walking._walkers[walkers[0]]
-	var second: Dictionary = walking._walkers[walkers[1]]
-	var third: Dictionary = walking._walkers[walkers[2]]
+	var first: Walker = walking._walkers[walkers[0]]
+	var second: Walker = walking._walkers[walkers[1]]
+	var third: Walker = walking._walkers[walkers[2]]
 	walking._arrive_at_flower(walkers[0], first, flower)
 	_check(walking._gatherings.is_empty(), "one seed visiting a flower does not create a gathering")
 	walking._arrive_at_flower(walkers[1], second, flower)
-	_check(walking._gatherings.has(flower) and first["circle"] == flower and second["circle"] == flower, "two overlapping visits form a gathering")
+	_check(walking._gatherings.has(flower) and first.flower == flower and second.flower == flower and second.state == Walker.State.GATHERED, "two overlapping visits form a gathering")
 	walking._arrive_at_flower(walkers[2], third, other_flower)
 	walking._physics_process(0.1)
-	_check(third["target"] == flower and third["meeting"] == null, "a nearby gathering attracts a waiting seed away from another flower")
+	_check(third.target == flower and third.state == Walker.State.TRAVELLING, "a nearby gathering attracts a waiting seed away from another flower")
 	var gathered_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(gathered_save), "gathered seeds save as ordinary walking pickups")
 	walking._physics_process(WalkingSeeds.GATHERING_DURATION + 0.1)
-	_check(walking._gatherings.is_empty() and first["circle"] == null and second["circle"] == null, "a temporary gathering releases its seeds")
+	_check(walking._gatherings.is_empty() and first.state == Walker.State.TRAVELLING and second.state == Walker.State.TRAVELLING, "a temporary gathering releases its seeds")
 	walking._arrive_at_flower(walkers[0], first, flower)
 	walking._arrive_at_flower(walkers[1], second, flower)
 	walking.startle(flower.global_position + Vector2(0, -50))
-	_check(first["fleeing"] and first["circle"] == null, "lightning can startle a seed out of its circle")
+	_check(first.state == Walker.State.FLEEING and first.flower == null, "lightning can startle a seed out of its circle")
 	walking._physics_process(0.1)
 	_check(walking._gatherings.is_empty(), "a circle ends when all its seeds flee")
 	world.queue_free()
@@ -314,7 +337,7 @@ func _run() -> void:
 	_check(walkers[0].global_position.distance_to(circle_start) > 1.0, "gathered seeds visibly move around the flower")
 	flower.charge = 0.0
 	walking._physics_process(0.1)
-	_check(walking._gatherings.is_empty() and walking._walkers[walkers[0]]["circle"] == null, "fading charge releases a gathering")
+	_check(walking._gatherings.is_empty() and walking._walkers[walkers[0]].state == Walker.State.TRAVELLING, "fading charge releases a gathering")
 	world._on_seed_fairy_entered_pickup(walkers[0])
 	_check(walkers[0].is_queued_for_deletion(), "a released seed remains collectible")
 	world.queue_free()
@@ -334,13 +357,13 @@ func _run() -> void:
 		walkers.append(walker)
 	await physics_frame
 	world._on_lightning_struck(lightning_tree)
-	_check(walking._walkers[walkers[0]]["fleeing"] and not walking._walkers[walkers[1]]["fleeing"], "a strike startles nearby walking seeds, not distant ones")
+	_check(walking._walkers[walkers[0]].state == Walker.State.FLEEING and walking._walkers[walkers[1]].state != Walker.State.FLEEING, "a strike startles nearby walking seeds, not distant ones")
 	var escape_start: Vector2 = walkers[0].global_position
 	for index in range(120):
 		walking._physics_process(0.1)
-		if not walking._walkers[walkers[0]]["fleeing"]:
+		if walking._walkers[walkers[0]].state != Walker.State.FLEEING:
 			break
-	_check(not walking._walkers[walkers[0]]["fleeing"] and walkers[0].global_position.distance_to(escape_start) > 20.0, "a startled seed runs away and resumes its journey")
+	_check(walking._walkers[walkers[0]].state != Walker.State.FLEEING and walkers[0].global_position.distance_to(escape_start) > 20.0, "a startled seed runs away and resumes its journey")
 	world._on_seed_fairy_entered_pickup(walkers[0])
 	_check(walkers[0].is_queued_for_deletion(), "a startled seed remains collectible")
 	world.queue_free()

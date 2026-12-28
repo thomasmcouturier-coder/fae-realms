@@ -3,6 +3,8 @@ extends Node2D
 
 const ResourceType = ResourcePickup.ResourceType
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
+const GardenCapture := preload("res://garden_capture.gd")
+const GardenObserver := preload("res://garden_observer.gd")
 const PICKUP_RADIUS: float = 8.0
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const WALK_SPELL_COST: int = 1
@@ -174,91 +176,8 @@ func _on_new_garden_confirmed() -> void:
 		_report_error("The old garden could not be put aside, so it stays. Close the game and try again.")
 
 
-## Only what cannot be worked out again. Moss, colours and the sky follow from this.
 func capture_garden() -> Dictionary:
-	var nodes: Array[Node2D] = []
-	var plants := []
-	var pickups := []
-	var dropped := {}
-	var saved_plants := _lifecycles.map(func(lifecycle: PlantLifecycle) -> Variant: return lifecycle.plant).filter(func(plant: Variant) -> bool: return is_instance_valid(plant) and not plant.is_queued_for_deletion())
-	for lifecycle in _lifecycles:
-		var plant := lifecycle.plant
-		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
-			continue
-		var entry := {
-			"type": lifecycle.resource_type,
-			"spot": _to_pair(plant.global_position),
-			"is_mature": lifecycle.is_mature,
-			"growth": lifecycle.growth_elapsed,
-			"next_drop": lifecycle.drop_timer,
-			"woodland_progress": lifecycle.woodland_progress,
-		}
-		if lifecycle.walking_charm:
-			entry["walking_charm"] = true
-		if not plant in _placements:
-			entry["scene_name"] = String(plant.name)
-		if plant is SanctuaryTree:
-			entry["is_awake"] = plant.is_awake
-			entry["charge"] = plant.charge
-			entry["undergrowth"] = plant.undergrowth.spread
-			if plant.is_pine:
-				entry["pine_ground"] = plant.get_node("PineGround")._amount
-		for drop in lifecycle.drops:
-			if is_instance_valid(drop) and not drop.is_queued_for_deletion():
-				dropped[drop] = true
-				var drop_entry := {
-					"type": drop.resource_type,
-					"spot": _to_pair(drop.global_position),
-					"plant": nodes.size(),
-					"is_ripe": plant.is_ancestor_of(drop),
-					"walking": drop.walking,
-				}
-				_save_membership(drop_entry, drop, saved_plants)
-				pickups.append(drop_entry)
-		if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion():
-			dropped[lifecycle.woodland_seed] = true
-			var seed_entry := {
-				"type": ResourcePickup.ResourceType.WOODLAND_SEED,
-				"spot": _to_pair(lifecycle.woodland_seed.global_position),
-				"plant": nodes.size(),
-				"is_ripe": plant.is_ancestor_of(lifecycle.woodland_seed),
-				"special": true,
-				"walking": lifecycle.woodland_seed.walking,
-			}
-			_save_membership(seed_entry, lifecycle.woodland_seed, saved_plants)
-			pickups.append(seed_entry)
-		nodes.append(plant)
-		plants.append(entry)
-	for pickup in get_tree().get_nodes_in_group("resource_pickups"):
-		if is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
-			var entry := {"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking}
-			if pickup.spark_origin != null:
-				entry["spark_origin"] = _to_pair(pickup.spark_origin)
-			_save_membership(entry, pickup, saved_plants)
-			pickups.append(entry)
-	var rings := []
-	for ring in _walking_seeds.rings():
-		var index := saved_plants.find(ring.flower) if is_instance_valid(ring.flower) else -1
-		if index >= 0:
-			# A strike that no seed has answered yet counts, so reopening loses nothing.
-			var strength: int = mini(ring.strength + int(ring.answer_pending), ring.MAX_STRENGTH)
-			rings.append({"plant": index, "storms_left": ring.storms_left, "strength": strength})
-	var garden := {
-		"rings": rings,
-		"fairy": _to_pair(fairy.global_position),
-		"pine_revealed": _pine_revealed,
-		"moon_phase": _pond_life.moon_phase,
-		"knows_moonbells": _moonbell_button.visible,
-		"knows_dew": _dew_button.visible,
-		"knows_woodland": _woodland_button.visible,
-		"knows_pine": _pine_button.visible,
-		"plants": plants,
-		"pickups": pickups,
-		"pending_gifts": _pending_rewards.map(func(gift: Array) -> Dictionary: return {"type": gift[0], "spot": _to_pair(gift[1])}),
-		"web": _web.capture(nodes),
-	}
-	garden.merge(inventory.capture())
-	return garden
+	return GardenCapture.capture(self)
 
 
 func restore_garden(garden: Dictionary) -> bool:
@@ -270,17 +189,6 @@ func restore_garden(garden: Dictionary) -> bool:
 	_pine_button.visible = garden.get("knows_pine", false)
 	_update_inventory_display()
 	return true
-
-
-## A ring is named in the save by the index of its flower.
-func _save_membership(entry: Dictionary, pickup: ResourcePickup, saved_plants: Array) -> void:
-	var ring := _walking_seeds.ring_of(pickup)
-	if ring != null and is_instance_valid(ring.flower) and saved_plants.has(ring.flower):
-		entry["ring"] = saved_plants.find(ring.flower)
-
-
-func _to_pair(spot: Vector2) -> Array:
-	return [spot.x, spot.y]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -481,75 +389,7 @@ func _try_walk_spell(target_position: Vector2) -> void:
 
 
 func _observe(target_position: Vector2) -> void:
-	var chosen: Node2D
-	for lifecycle in _lifecycles:
-		var plant := lifecycle.plant
-		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
-			continue
-		if plant is SacredPlant and (
-				plant.global_position.distance_to(target_position) <= plant_radius * 2.0
-				or lifecycle.sprite.get_rect().has_point(lifecycle.sprite.to_local(target_position))):
-			if chosen == null or chosen is SanctuaryTree or plant.global_position.y > chosen.global_position.y:
-				chosen = plant
-		elif plant is SanctuaryTree and chosen == null and plant.is_drawn_at(target_position):
-			chosen = plant
-	if chosen is SacredPlant:
-		var flower := chosen as SacredPlant
-		var pond_water: float = _web._pond_influence().get(flower, 0.0)
-		var moisture := "dry"
-		if pond_water > 0.05 and _web.rain > 0.05:
-			moisture = "watered by the pond and rain"
-		elif pond_water > 0.05:
-			moisture = "watered by the pond"
-		elif _web.rain > 0.05:
-			moisture = "watered by rain"
-		var shade := "in tree shade" if flower.is_shaded() else "outside tree shade"
-		var energy := "carrying tree energy" if flower.charge > 0.05 else "not carrying tree energy"
-		_message.text = "This flower is %s, %s and %s." % [moisture, shade, energy]
-		for lifecycle in _lifecycles:
-			if lifecycle.plant == flower and lifecycle.walking_charm:
-				_message.text += " Its ripe seeds walk to the store."
-				break
-		var ring := _walking_seeds.ring_at(flower)
-		if ring != null:
-			_message.text += " It is an altar that the sky has answered." if ring.is_lasting() else " Walking seeds wait in a ring around it."
-		if flower.is_mature and flower.seed_type != ResourcePickup.ResourceType.WOODLAND_SEED:
-			var state: PlantLifecycle
-			for lifecycle in _lifecycles:
-				if lifecycle.plant == flower:
-					state = lifecycle
-					break
-			if state != null:
-				if is_instance_valid(state.woodland_seed) and not state.woodland_seed.is_queued_for_deletion():
-					_message.text += " A woodland seed is ready to collect."
-				elif flower.water > 0.05 and flower.is_shaded():
-					_message.text += " A woodland seed is forming (%d%%)." % int(state.woodland_progress * 100.0)
-				elif state.woodland_progress > 0.0:
-					_message.text += " Woodland seed growth is paused until it has water and shade."
-				else:
-					_message.text += " Water and tree shade together can nurture a woodland seed."
-			if flower.charge > 0.05:
-				_message.text += " Tree energy helps it develop faster."
-	elif chosen is SanctuaryTree:
-		var tree := chosen as SanctuaryTree
-		if not tree.is_mature:
-			_message.text = "This tree is still growing."
-		elif not tree.is_awake:
-			_message.text = "This living tree's magic is sleeping. Twilight dew can wake it."
-		elif tree.charge > 0.05:
-			_message.text = "This tree holds lightning. It feeds nearby grown flowers and grows plants around its roots."
-		else:
-			_message.text = "This tree is awake and listening for lightning."
-		if tree.is_pine and tree.is_mature:
-			var ground := tree.get_node("PineGround")
-			_message.text += " Its woodland floor grows with a nearby grown flower." if ground._connected else " A nearby grown flower could nurture its woodland floor."
-	elif _web._is_water(target_position):
-		if _pond_life.is_awake:
-			_message.text = "The pond is awake. Moisture reaches flowers connected to its ring; no new pond forms yet."
-		else:
-			_message.text = "The pond is resting. A connected ring of flowers around it can wake it."
-	else:
-		_message.text = "Select Observe, then click a flower, tree or pond."
+	_message.text = GardenObserver.describe(self, target_position)
 
 
 func _try_remove_plant(target_position: Vector2) -> void:

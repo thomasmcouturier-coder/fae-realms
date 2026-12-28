@@ -212,10 +212,14 @@ assessment in mixed gardens and tree shade.
   Playtest: whether three seeds ever meet (each flower holds one seed, so it
   takes three spell-cast flowers ripening close together), whether rings held
   seeds feel stuck, and whether altars steal too much lightning from trees.
-  Refactor before storm seeds: the walker state dictionary in `walking_seeds.gd`
-  should become a small class with named states.
-- **Next:** storm seeds grow a storm flower that draws the next strike
-  (lightning rod). A tree keeps at most 3 uncollected sparks (built).
+  Built for this: walker states are a small class in `walker.gd`, path finding
+  is in `seed_paths.gd`, and saving and Observe texts have left `clearing.gd`.
+  Next refactor when growth or seed production changes: move the plant
+  lifecycle (growing, ripening, dropping) out of `clearing.gd`.
+- **Next (undecided):** offerings on an altar, then a strike hatches a first
+  lanternwing (see CONCEPT.md, Lantern Circle). Storm seeds and their
+  storm-flower lightning rod are on hold: nothing above depends on them.
+  A tree keeps at most 3 uncollected sparks (built).
   Sigil gatherings are a separate future experiment.
 - **Later ideas for rings (not built):** first strike turns the circling
   seeds into a rare "storm seed", a later strike hatches a first lanternwing.

@@ -135,17 +135,18 @@ test case for whether the concept works. Status per step in brackets.
    The tree keeps its charge. [built]
 4. **Notice.** The player spends afterglow to cast the seed-walking spell on a
    flower. Passing a charged flower, walking seeds pause. When two visits
-   overlap, they circle the flower and attract nearby walking seeds. New
-   arrivals extend the temporary gathering; nearby lightning can startle the
-   seeds away. The gathering also ends if the flower's charge fades. [built]
+   overlap, they circle the flower and attract nearby walking seeds. A third
+   seed turns the circle into a ring that waits through three storms; nearby
+   lightning can startle a temporary circle away, but not a ring. [built]
 5. **Choose.** The player can watch the gathering or collect its seeds.
-   The seeds otherwise resume delivery when the gathering ends. [built]
-6. **Awaken.** If the circle lasts until the next storm, lightning prefers it
-   over a tree. While it lasts, the circle acts as an **altar**: the player can
-   place existing garden resources on it as offerings (flower, moonbell or
-   woodland seeds, twilight dew, a pine sapling). When lightning strikes, a
-   lanternwing appears and the offerings are used up. They influence its
-   traits; its wing pattern comes from the circle's arrangement through the
+   A temporary circle ends after a short while or when the flower's charge
+   fades, and its seeds resume delivery. [built]
+6. **Awaken.** Lightning can choose the ring as readily as an awake tree. Its
+   seeds hide, return, and the ring becomes a lasting **altar**. [built] The
+   player can place existing garden resources on it as offerings (flower,
+   moonbell or woodland seeds, twilight dew, a pine sapling). When lightning
+   strikes, a lanternwing appears and the offerings are used up. They influence
+   its traits; its wing pattern comes from the circle's arrangement through the
    chaotic process, so it is individual to that garden. [proposal]
 7. **Nurture.** Lanternwings, a fantasy mix of moth and firefly, follow the
    brightest nearby light at night. They sip light from charged flowers and
@@ -164,8 +165,8 @@ gathering without being told; they understand roughly why it happened; they
 care about the lanternwing; and the garden looks better afterwards. If any of these
 fail, fix that before adding more features.
 
-**Open in this example:** how lightning chooses between circle and tree, what
-happens to the circle afterwards, whether the afterglow amounts feel right,
+**Open in this example:** what happens to the altar after a lanternwing,
+whether the afterglow amounts feel right,
 which existing resources make good offerings, how many lanternwings make a
 cocoon, and what hatches. Something likeable, not a generic monster; a
 comical moth-guardian is one candidate. The tone stays eerie-cute, never
