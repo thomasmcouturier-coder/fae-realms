@@ -622,8 +622,10 @@ func _process(delta: float) -> void:
 	for loop in loops:
 		loop.age += delta
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _hint_thread != null else 0.0, delta)
-	queue_redraw()
-	_charge_layer.queue_redraw()
+	# Slow ambient drawing is rebuilt every second frame, taking turns with other systems.
+	if Engine.get_process_frames() % 2 == 0:
+		queue_redraw()
+		_charge_layer.queue_redraw()
 
 
 func _draw() -> void:

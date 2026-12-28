@@ -125,8 +125,9 @@ func _process(delta: float) -> void:
 			sprout.kind = sprout.wanted
 	for vine in vines:
 		vine.climbed = move_toward(vine.climbed, 1.0 if vine.is_fed else 0.0, delta / CLIMB_TIME)
-	queue_redraw()
-	_behind.queue_redraw()
+	if Engine.get_process_frames() % 2 == 1:
+		queue_redraw()
+		_behind.queue_redraw()
 
 
 func _draw() -> void:

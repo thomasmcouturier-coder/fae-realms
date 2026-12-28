@@ -111,7 +111,8 @@ func _process(delta: float) -> void:
 	else:
 		charge = move_toward(charge, 0.0, delta / charge_duration)
 	undergrowth.spread = minf(undergrowth.spread + delta * charge / undergrowth_duration, 1.0)
-	_glow.queue_redraw()
+	if Engine.get_process_frames() % 2 == 1:
+		_glow.queue_redraw()
 
 
 func _draw_glow() -> void:

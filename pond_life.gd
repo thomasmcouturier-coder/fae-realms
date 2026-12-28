@@ -124,7 +124,8 @@ func _process(delta: float) -> void:
 		# Moonlit fish are pearly, sunlit fish golden.
 		var appear := 0.9 * smoothstep(1.5 + index * 0.7, 3.0 + index * 0.7, _time)
 		fish.modulate = Color(Color(1.0, 1.35, 2.8).lerp(Color(1.15, 1.2, 1.0), _sunniness(index, _fish.size())), appear)
-	queue_redraw()
+	if Engine.get_process_frames() % 2 == 1:
+		queue_redraw()
 
 
 func _update_sky() -> void:

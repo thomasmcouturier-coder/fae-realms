@@ -54,7 +54,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _process(delta: float) -> void:
 	if walking or spark_origin != null:
 		_walk_time += delta
-	if walking:
+	if walking and Engine.get_process_frames() % 2 == 0:
 		_walking_art.queue_redraw()
 	if spark_origin != null and _sparkle_art != null:
 		_sparkle_art.queue_redraw()

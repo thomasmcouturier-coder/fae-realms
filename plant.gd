@@ -43,6 +43,9 @@ var _shown_scale: float = 1.0
 var _shown_lean: float = 0.0
 var _petals: ShaderMaterial
 var _effects: Node2D
+var _orbit: Node2D
+## What the effects were last drawn from, so that they are only rebuilt on a change.
+var _drawn_effects := Vector4.ZERO
 var _full_sprite_scale: Vector2
 
 
@@ -51,6 +54,9 @@ func _ready() -> void:
 	_effects = Node2D.new()
 	_effects.draw.connect(_draw_effects)
 	_stem.add_child(_effects)
+	_orbit = Node2D.new()
+	_orbit.draw.connect(_draw_orbit)
+	_effects.add_child(_orbit)
 	_petals = ShaderMaterial.new()
 	_petals.shader = PETAL_SHADER
 	_petals.set_shader_parameter("petal_mask", petal_mask)
@@ -109,7 +115,14 @@ func _process(delta: float) -> void:
 	var shine := 1.0 + _shown_charge * (0.3 + 0.12 * sin(_sway_time * 1.7))
 	var tint := _normal_color * Color(0.72, 0.84, 1.0) if is_shaded() else _normal_color
 	_flower.modulate = Color(tint.r * shine, tint.g * shine, tint.b * shine, tint.a)
-	_effects.queue_redraw()
+	# Rounded, because tree charge fades a tiny amount every frame.
+	var effects := Vector4(snappedf(_shown_water, 0.02), snappedf(_shown_charge, 0.02), _flower.scale.x, snappedf(woodland_progress, 0.005))
+	if effects != _drawn_effects:
+		_drawn_effects = effects
+		_effects.queue_redraw()
+		_orbit.queue_redraw()
+	elif _shown_charge > 0.01 and Engine.get_process_frames() % 2 == 0:
+		_orbit.queue_redraw()
 
 
 func _draw_effects() -> void:
@@ -151,7 +164,14 @@ func _draw_effects() -> void:
 				var tip := blossom + Vector2.from_angle(TAU * petal / 5.0) * 4.5 * growth
 				_effects.draw_circle(tip, 4.0 * growth, bloom_color)
 			_effects.draw_circle(blossom, 3.2 * growth, Color(1.0, 0.91, 0.65, _shown_charge))
-		for index in range(2):
-			var angle := _sway_time * 0.7 + index * PI
-			var spot := _flower.position + Vector2(cos(angle) * 13.0, sin(angle) * 6.0 - 4.0) * growth
-			_effects.draw_circle(spot, 2.0 * growth, Color(0.86, 0.8, 1.0, 0.75 * _shown_charge))
+
+
+## The only part of the effects that keeps moving.
+func _draw_orbit() -> void:
+	if _shown_charge <= 0.01:
+		return
+	var growth := _flower.scale.x / _full_sprite_scale.x
+	for index in range(2):
+		var angle := _sway_time * 0.7 + index * PI
+		var spot := _flower.position + Vector2(cos(angle) * 13.0, sin(angle) * 6.0 - 4.0) * growth
+		_orbit.draw_circle(spot, 2.0 * growth, Color(0.86, 0.8, 1.0, 0.75 * _shown_charge))
