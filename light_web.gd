@@ -40,7 +40,7 @@ class LightLoop:
 
 ## How much lightning charge is left after it passes from one flower to the next.
 ## Kept low so a strike lights its own corner of the garden, not the far side of the pond.
-@export_range(0.1, 0.95, 0.05) var charge_carried: float = 0.6
+@export_range(0.1, 0.95, 0.05) var charge_carried: float = 0.3
 ## How much pond water or sky colour is left after it passes from one flower to the next.
 @export_range(0.1, 0.95, 0.05) var pond_carried: float = 0.85
 ## How many flowers in its shade a charged tree feeds directly.
@@ -652,12 +652,9 @@ func spread_charge() -> void:
 		for flower in fed:
 			_charge_leads.append([_open_path(roots, flower.global_position), tree])
 			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
-	for flower in _flowers:
-		if flower.carried_light > level.get(flower, 0.0):
-			level[flower] = flower.carried_light
 	_spread(level, charge_carried)
 	for flower in _flowers:
-		flower.charge = level.get(flower, 0.0)
+		flower.charge = maxf(level.get(flower, 0.0), flower.carried_light)
 
 
 ## Every flower connected to the ring colours the sky: 0 is night, 1 is day.

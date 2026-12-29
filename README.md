@@ -119,16 +119,14 @@ saving and reopening; the short two-seed circles do not.
    nexus is open, lightning on another completed altar does not queue or count.
    Later gifts still hatch more lanternwings without adding arches.
 3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
-   a dark flower for 40 seconds, even across the pond. The carried light flows on
-   along that flower's threads. Between errands they flit among flowers and
+   a dark flower for 40 seconds, even across the pond. That light stays on the
+   flower instead of flowing along its threads. Between errands they flit among flowers and
    awake trees. After about 50 seconds out, the flock rests together
    in the nearest grown tree for about 25 seconds; a lanternwing already carrying
    light finishes its trip first.
    When a flower loses its charge and returns to normal, it rests from
-   lanternwing light for five minutes of play. A lanternwing also avoids
-   lighting another flower if that light would reach a resting flower through
-   threads. Lightning and its usual flow through the web still work. Remaining
-   rest time survives saving and reopening.
+   lanternwing light for five minutes of play. Lightning and its usual flow
+   through the web still work. Remaining rest time survives saving and reopening.
 4. Once there are three lanternwings and a charged tree, they fly to the
    brightest one and spin a cocoon in its crown (on the roots by the forest
    lake). The rest of the flock keeps flying. Only one cocoon is spun at a
@@ -259,7 +257,7 @@ number if needed) when the recovered garden is next saved.
    altar is struck first, then a waiting cocoon. Otherwise among trees it charges
    the one with the least charge.
 4. A charged tree feeds the three closest flowers in its shade (160 pixels).
-   The charge flows on along the threads; each link passes on 60% of it. Charged
+   The charge flows on along the threads; each link passes on 30% of it. Charged
    flowers shine and can grow woodland seeds up to three times as fast when
    watered and shaded. Ordinary seed timing does not change. A full charge lasts
    about 90 seconds.

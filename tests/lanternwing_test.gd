@@ -58,12 +58,18 @@ func _test_moth_rest() -> void:
 	flowers[0]._process(0.5)
 	flowers[0]._process(0.5)
 	_check(is_equal_approx(flowers[0].moth_rest_left, 300.0), "the five-minute rest starts after the flower finishes returning to normal")
-	creatures._update_resting_light_reach()
-	_check(not creatures._wants(moth, flowers[0]) and not creatures._wants(moth, flowers[1]), "moths cannot light a resting flower directly or through a thread")
-	_check(not creatures._wants(moth, flowers[4]) and creatures._wants(moth, flowers[5]), "the rest protects only flowers within reach of moth light")
-	moth.errand = flowers[1]
+	_check(not creatures._wants(moth, flowers[0]) and creatures._wants(moth, flowers[1]), "moths avoid a resting flower but can visit its neighbour")
+	moth.errand = flowers[0]
 	creatures._physics_process(0.1)
-	_check(moth.errand != flowers[1] and flowers[1].carried_light == 0.0, "a moth abandons a delivery that would reach a resting flower")
+	_check(moth.errand != flowers[0] and flowers[0].carried_light == 0.0, "a moth abandons a delivery to a resting flower")
+	flowers[1].carried_light = creatures.CARRIED_LIGHT
+	world._web.spread_charge()
+	_check(is_equal_approx(flowers[1].charge, creatures.CARRIED_LIGHT) and flowers[0].charge == 0.0 and flowers[2].charge == 0.0, "moth light energises only its destination, not linked flowers")
+	moth.carrying = false
+	_check(not creatures._wants(moth, flowers[1]), "moths do not sip light left by another moth")
+	moth.carrying = true
+	flowers[1].carried_light = 0.0
+	world._web.spread_charge()
 	var tree: SanctuaryTree = world.get_node("Tree")
 	tree.global_position = flowers[0].global_position + Vector2(0, 40)
 	tree.awaken()
@@ -102,7 +108,6 @@ func _test_moth_rest() -> void:
 	restored._process(300.0)
 	creatures = world._lanternwings
 	moth = creatures.moths[0]
-	creatures._update_resting_light_reach()
 	_check(creatures._wants(moth, restored), "moths may return after the full rest")
 	world.queue_free()
 	await process_frame

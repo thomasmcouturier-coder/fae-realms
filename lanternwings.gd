@@ -32,7 +32,6 @@ var _gathering_tree: SanctuaryTree
 var _gathered: float = 0.0
 var _flock := FlockRest.new(self)
 var _clouds := DrizzelknotController.new(self)
-var _resting_light_reach: Dictionary = {}
 
 
 func add_moth(spot: Vector2, home: Vector2, wings: Array, carrying: bool = false) -> Node2D:
@@ -163,7 +162,6 @@ func describe_at(spot: Vector2) -> String:
 
 func _physics_process(delta: float) -> void:
 	_fade_carried_light(delta)
-	_update_resting_light_reach()
 	for cocoon in cocoons.duplicate():
 		if not is_instance_valid(cocoon.tree) or cocoon.tree.is_queued_for_deletion():
 			_drop_cocoon(cocoon)
@@ -284,18 +282,9 @@ func _wander(moth: Node2D, delta: float) -> void:
 ## A moth sips where a tree's light reaches, and drops it where no light is.
 func _wants(moth: Node2D, flower: SacredPlant) -> bool:
 	if moth.carrying:
-		return flower.charge <= 0.05 and _resting_light_reach.get(flower, 0.0) <= 0.05
+		return flower.charge <= 0.05 and flower.moth_rest_left <= 0.0
 	# Only light brighter than a moth can leave is worth a sip, so moths never feed on each other.
 	return flower.charge > CARRIED_LIGHT + 0.05
-
-
-func _update_resting_light_reach() -> void:
-	_resting_light_reach.clear()
-	for flower in clearing._web.grown_flowers():
-		if flower.moth_rest_left > 0.0:
-			_resting_light_reach[flower] = CARRIED_LIGHT
-	# Threads carry light both ways, so spreading from rests finds unsafe destinations.
-	clearing._web._spread(_resting_light_reach, clearing._web.charge_carried)
 
 
 func _find_flower(moth: Node2D) -> SacredPlant:

@@ -165,13 +165,15 @@ assessment in mixed gardens and tree shade.
   chaotic patterned wings, dew drops and a floating miniature stone-arch halo.
 - **Moth deity and its breath (agreed, build after the Phase 1 refactor):**
   the cocoon hatches the moth deity (Dew-Maw Sovereign) instead of the
-  Drizzelknot. Inspired by Vorja Sánchez's misty mountain creatures, not copied.
-  - The deity roams calmly and, like moths, is drawn to light, especially
-    lamps. Which in-game lights count as lamps is open [?].
+  Drizzelknot. Its direction combines moth, storm and carnivorous plant.
+  Inspired by Vorja Sánchez's misty mountain creatures, not copied.
+  - The deity roams calmly, visits the lake's sunbeams and the nexus, and
+    visits other things on a whim. A lamp design is not needed yet.
   - At calm, random intervals it exhales a tiny, low-lying cloud spirit, one at
     a time. That cloud is today's Drizzelknot with the same behaviour (calm
-    drift, watering dry plants, rainbows at the pond's sunbeams, blue dew
-    drops). It dissipates after a while. Dew already dropped stays.
+    drift, watering dry plants, rainbows at the pond's sunbeams and little
+    bolts). It lasts long enough for its antics before dissipating. Dew already
+    dropped stays; collectible blue dew is not part of today's Drizzelknot.
   - Open: cloud lifetime and interval; save migration (an existing
     Drizzelknot becomes the deity, so no creature is lost); what Remove does
     to the deity; whether Remove still applies to a temporary cloud.
@@ -179,9 +181,11 @@ assessment in mixed gardens and tree shade.
   deity lands on a completed three-arch altar, nearby walking seeds drop their
   errand, circle the stones and chant, with funny visuals (cultist seed poses
   above). The chant gives dew or storm charge depending on the henge's
-  location. Open: which locations give which, the cap per chant (free dew must
-  not trivialise altar gifts), and how often the deity lands. Carried seeds
-  must be delivered afterwards, never lost.
+  location. The deity should also visit the nexus and trigger behaviours there;
+  whether the same chant happens at both places is open. Also open: which
+  locations give which, the cap per chant (free dew must not trivialise altar
+  gifts), and how often the deity lands. Carried seeds must be delivered
+  afterwards, never lost.
 - Seed parades, excited flower reactions, and wing-generated dew or static are
   proposed behaviours, not implemented. Decide their gameplay and resource
   effects separately before building them.
@@ -356,14 +360,16 @@ assessment in mixed gardens and tree shade.
     jaws, moonbells twin hanging pitchers, and woodland flowers three toothed
     lobes and a tiny eye. Once a flower is no longer energised, the charged
     form withers and the ordinary flower grows back. Each thread link now
-    passes on 60% of lightning charge (was 85%), so a strike lights its own
+    passes on 30% of lightning charge (previously 60%), so a strike lights its own
     corner rather than the far side of the garden; pond water and sky colour
     keep 85%. Playtest
     whether the silhouettes, teeth and tongues read at normal scale.
-  - Built: a flower rests from lanternwing light for five minutes of play after
-    returning to normal. Moths avoid lighting it directly or via threads;
-    lightning still flows normally. Rest time survives saving. Playtest
-    whether connected resting flowers leave moths too few places to visit.
+  - Built: moth-carried light stays on one flower rather than passing through
+    threads. A flower rests from lanternwing light for five minutes of play
+    after returning to normal; lightning still flows normally. Rest time
+    survives saving. Playtest whether the moths and flowers feel calmer.
+  - Next to design: lanternwings spend longer resting together in dark parts of
+    the forest. The rest duration and how to identify a dark place are open.
   - Built: new lasting altars need more than two altar widths of space.
   - Built: the Remove tool crumbles an altar and returns its ring seeds and
     waiting dew; removing only its flower keeps the altar standing.
