@@ -58,7 +58,60 @@ func _check_flower_swap(flower_scene: PackedScene) -> void:
 	flower.free()
 
 
+func _check_adaptive_trees() -> void:
+	var garden = load("res://clearing.tscn").instantiate()
+	root.add_child(garden)
+	var elder: SanctuaryTree = garden.get_node("Tree")
+	elder.global_position = Vector2(189, 410)
+	elder.set_process(false)
+	var younger: SanctuaryTree = garden.tree_scene.instantiate()
+	garden._gardening.make_young(younger)
+	garden.add_child(younger)
+	younger.global_position = Vector2(319, 410)
+	garden._placements.append(younger)
+	garden._register_plant(younger, ResourcePickup.ResourceType.TREE_SAPLING, true)
+	younger.set_process(false)
+	var sprite: Sprite2D = younger.get_node("TreeSprite")
+	var forest = garden.get_node("Pond/ForestLake")
+	var young_scale := sprite.scale
+	younger._shape.advance(2.5)
+	_check(sprite.scale == young_scale and is_zero_approx(sprite.rotation), "a growing tree keeps its normal growth visual")
+	garden._advance_lifecycles(garden.growth_duration)
+	_check(forest._overlaps_water(younger), "the full-size tree would overlap the pond")
+	var selectable_before := younger.is_drawn_at(younger.global_position + Vector2(120, -150))
+	elder._shape.advance(2.5)
+	younger._shape.advance(1.25)
+	_check(is_equal_approx(younger._shape._width, 0.875), "the younger crown narrows gradually")
+	younger._shape.advance(1.25)
+	_check(is_equal_approx(sprite.scale.x, 0.45) and is_equal_approx(sprite.rotation, deg_to_rad(6.0)), "the younger broadleaf becomes narrower and leans away")
+	_check(is_equal_approx(elder.get_node("TreeSprite").scale.x, 0.6), "the elder retains its full width")
+	_check(forest._overlaps_water(younger), "adaptive shape does not change pond framing")
+	_check(younger.is_drawn_at(younger.global_position + Vector2(120, -150)) == selectable_before, "adaptive shape does not change tree selection")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(garden.capture_garden()))
+	_check(GardenSave.valid(saved), "the adaptive grove needs no new save fields")
+	garden.queue_free()
+	await process_frame
+
+	garden = load("res://clearing.tscn").instantiate()
+	root.add_child(garden)
+	_check(garden.restore_garden(saved), "the grove reopens")
+	elder = garden.get_node("Tree")
+	younger = garden._placements[0]
+	elder.set_process(false)
+	younger.set_process(false)
+	younger._shape.advance(2.5)
+	_check(is_equal_approx(younger._shape._width, 0.75) and younger._shape._lean > 0.0, "saved plant order restores the same elder")
+	elder.queue_free()
+	younger._shape.advance(1.25)
+	_check(is_equal_approx(younger._shape._width, 0.875), "the remaining tree gradually resumes its full shape")
+	younger._shape.advance(1.25)
+	_check(is_equal_approx(younger._shape._width, 1.0) and is_zero_approx(younger._shape._lean), "an isolated tree returns upright")
+	garden.queue_free()
+	await process_frame
+
+
 func _run() -> void:
+	await _check_adaptive_trees()
 	var world = load("res://clearing.tscn").instantiate()
 	if world.get_script() == null:
 		push_error("Clearing script did not load.")

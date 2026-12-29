@@ -17,6 +17,7 @@ const FOREST_FERN: Texture2D = preload("res://placeholder_art/fern.svg")
 const FOREST_BERRIES: Texture2D = preload("res://placeholder_art/forest_berries.svg")
 const FOREST_MUSHROOMS: Texture2D = preload("res://placeholder_art/forest_mushrooms.svg")
 const LAKE_FRAME: GDScript = preload("res://forest_lake_frame.gd")
+const TREE_SHAPE: GDScript = preload("res://tree_shape.gd")
 
 @onready var _sprite: Sprite2D = $TreeSprite
 @onready var undergrowth: Undergrowth = $Undergrowth
@@ -33,10 +34,12 @@ var _forest_detail: Node2D
 var _forest_amount: float = 0.0
 var _forest_target: float = 0.0
 var _lake_frame
+var _shape
 
 
 func _ready() -> void:
 	add_to_group("garden_trees")
+	_shape = TREE_SHAPE.new(self, _sprite)
 	_lake_frame = LAKE_FRAME.new()
 	_lake_frame.tree = self
 	_lake_frame.visible = false
@@ -96,6 +99,10 @@ func is_drawn_at(spot: Vector2) -> bool:
 
 
 func _process(delta: float) -> void:
+	var before_shape := _sprite.transform
+	_shape.advance(delta)
+	if _forest_amount > 0.0 and _sprite.transform != before_shape:
+		_forest_detail.queue_redraw()
 	if lake_framed():
 		_lake_frame.queue_redraw()
 	_part_for_fairy(delta)
@@ -149,10 +156,12 @@ func _draw_forest_detail() -> void:
 	rng.seed = hash(global_position)
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
 	var moss := Color(0.49, 0.66, 0.4, _forest_amount)
+	_forest_detail.draw_set_transform(Vector2.ZERO, _sprite.rotation, Vector2(_shape._width, 1.0))
 	_forest_detail.draw_line(Vector2(side * 13, -12), Vector2(side * 12, -90), moss, 8.0, true)
 	for index in range(5):
 		var up := -20.0 - index * 14.0
 		_forest_detail.draw_circle(Vector2(side * (12.0 + index % 2 * 3.0), up), 5.0, moss)
+	_forest_detail.draw_set_transform(Vector2.ZERO)
 	if is_pine:
 		return
 	var web := get_parent().get_node_or_null("LightWeb") as LightWeb

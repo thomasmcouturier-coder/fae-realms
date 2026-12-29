@@ -30,6 +30,11 @@ Nearby trees add overhanging branches. The original tree artwork returns when
 it no longer overlaps the water. These changes are visual, do not move the
 tree or alter its gameplay, and remain early placeholder art.
 
+As an initial grove experiment, a mature broadleaf tree near an older
+broadleaf gradually becomes narrower and leans away. Removing the older tree
+lets it return upright. Plant order supplies the best available age order in
+older saves; shade, planting space, selection and pond framing are unchanged.
+
 Trees tint nearby flowers blue to demonstrate shade.
 
 ### Observing the garden

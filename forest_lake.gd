@@ -67,8 +67,9 @@ func _overlaps_water(tree: SanctuaryTree) -> bool:
 		return false
 	var sprite := tree.get_node("TreeSprite") as Sprite2D
 	var rect := sprite.get_rect()
-	var top_left := pond.to_local(sprite.to_global(rect.position))
-	var bottom_right := pond.to_local(sprite.to_global(rect.end))
+	var original: Transform2D = tree._shape.unadapted_transform()
+	var top_left := pond.to_local(tree.to_global(original * rect.position))
+	var bottom_right := pond.to_local(tree.to_global(original * rect.end))
 	return Rect2(top_left, bottom_right - top_left).intersects(Rect2(-196, -60, 392, 120))
 
 

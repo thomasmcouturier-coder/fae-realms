@@ -229,12 +229,14 @@ assessment in mixed gardens and tree shade.
   response to nearby plants and their environment. The current lake art is
   still a simple placeholder.
 
-- **Adaptive forest direction (proposed; not built).** Let each tree respond
+- **Adaptive forest direction (partly built).** Let each tree respond
   to mature neighbours and water, like letters adapting to their neighbours.
   Keep individual variation deterministic and stable at a given position.
-  - An elder keeps a fuller crown while younger neighbours become narrower
-    and lean away, making space for interlocking silhouettes. Merging groves,
-    removing an elder and identifying elders in existing saves need decisions.
+  - First broadleaf experiment built: a mature tree near an earlier mature
+    broadleaf gradually narrows to 75% width and leans away by up to 6 degrees.
+    It returns upright when no older broadleaf remains nearby. Saved plant order
+    is the best available age approximation for existing gardens. Review the
+    look at play scale; full cluster-wide elder selection is not built.
   - Broadleaf groves could form leafy arches with hanging vines, while pine
     groves become tall, narrow and shadowy. Their ground cover could merge
     into a continuous carpet, retaining each tree's characteristic plants.
@@ -245,8 +247,8 @@ assessment in mixed gardens and tree shade.
   - Near charged flowers, broadleaf trees could develop subtle cool tones and
     lilies, while pines could show luminous mushrooms and resin. Blinking eyes,
     small creatures and mist are possible ambient details, not yet designed.
-  - The suggested widths, tilt limits, density thresholds and interaction
-    distances need play-scale review and approval; this map has no tile grid.
+  - Further widths, tilt limits, density thresholds and interaction distances
+    need play-scale review and approval; this map has no tile grid.
     Preserve tree selection, shade, pathfinding, saves and resources.
   - A supplied pond illustration combines the little storm cloud, a rainbow,
     mist, frogs and fish with this forest. It is visual direction, not a
