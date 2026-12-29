@@ -71,6 +71,12 @@ func _run() -> void:
 	var dark := _plant(world, Vector2(330, 160), ResourcePickup.ResourceType.FLOWER_SEED)
 	var moths: Array = creatures.moths
 	creatures.moths = [moths[0]]
+	var home: Vector2 = moths[0].global_position
+	var farthest := 0.0
+	for step in range(15):
+		_fly(world, 1.0)
+		farthest = maxf(farthest, moths[0].global_position.distance_to(home))
+	_check(farthest > 70.0, "without lightning light a lanternwing wanders between flowers")
 	flower.charge = 1.0
 	_fly(world, 12.0)
 	world._web.spread_charge()

@@ -12,6 +12,9 @@ var carrying: bool = false
 ## The flower it is flying to.
 var errand: SacredPlant
 var pause: float = 0.0
+## Where it will rest next while there is no lightning light about.
+var perch := Vector2.INF
+var visits: int = 0
 var age: float = 0.0
 var _wing: ImageTexture
 var _glow: GradientTexture2D

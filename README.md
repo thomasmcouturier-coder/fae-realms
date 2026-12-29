@@ -104,7 +104,8 @@ do not.
    is. The third gift closes the stone circle; that altar takes no more.
 3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
    a dark flower for 40 seconds, even across the pond. The carried light flows on
-   along that flower's threads.
+   along that flower's threads. While no tree holds lightning, they flit from
+   flower to flower and wait.
 4. Once there are three lanternwings and a charged tree, they fly to the
    brightest one and spin a cocoon in its crown (on the roots by the forest
    lake). Something peeps out.

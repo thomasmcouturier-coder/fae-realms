@@ -11,6 +11,9 @@ const Cocoon := preload("res://cocoon.gd")
 const Mothman := preload("res://mothman.gd")
 const FLY_SPEED: float = 55.0
 const SIP_TIME: float = 3.0
+const REST_TIME: float = 2.5
+## How far an idle lanternwing looks for its next resting place.
+const WANDER_REACH: float = 260.0
 const SETTLE_TIME: float = 4.0
 ## How brightly a flower shines with carried light, and for how many seconds.
 const CARRIED_LIGHT: float = 0.5
@@ -119,6 +122,8 @@ func describe_at(spot: Vector2) -> String:
 		if spot.distance_to(moth.global_position) <= 18.0:
 			if moth.carrying:
 				return "A lanternwing, full of light, looking for a dark flower to leave it on."
+			if _charged_trees().is_empty():
+				return "A lanternwing, flitting about. No tree holds lightning just now. Three of them would spin together in one that does."
 			return "A lanternwing. It sips light from flowers that a tree feeds. Three of them together love a charged tree."
 	return ""
 
@@ -190,6 +195,7 @@ func _run_errand(moth: Node2D, delta: float) -> void:
 	if errand == null or not is_instance_valid(errand) or errand.is_queued_for_deletion() or not _wants(moth, errand):
 		moth.errand = _find_flower(moth)
 	if moth.errand != null:
+		moth.perch = Vector2.INF
 		var flower: SacredPlant = moth.errand
 		var spot := flower.global_position + Vector2(0, -34)
 		moth.global_position = moth.global_position.move_toward(spot, FLY_SPEED * delta)
@@ -204,16 +210,40 @@ func _run_errand(moth: Node2D, delta: float) -> void:
 		moth.carrying = not moth.carrying
 		moth.errand = null
 		return
-	# Nothing to carry or nowhere to take it: circle the brightest tree, or go home.
-	var center: Vector2 = moth.home + Vector2(0, -36)
+	# Nothing to carry or nowhere to take it: circle the brightest tree, or wander.
 	var brightest: SanctuaryTree = null
 	for tree in _charged_trees():
 		if brightest == null or tree.charge > brightest.charge:
 			brightest = tree
-	if brightest != null:
-		center = brightest.global_position + Cocoon.crown(brightest)
+	if brightest == null:
+		_wander(moth, delta)
+		return
+	_circle(moth, brightest.global_position + Cocoon.crown(brightest), delta)
+
+
+func _circle(moth: Node2D, center: Vector2, delta: float) -> void:
 	var around := Vector2.from_angle(moth.age * 0.9 + moth.get_index() * 2.4) * Vector2(34, 16)
 	moth.global_position = moth.global_position.move_toward(center + around, FLY_SPEED * delta)
+
+
+## With no lightning light about, it flits between flowers and awake trees.
+func _wander(moth: Node2D, delta: float) -> void:
+	if moth.perch == Vector2.INF:
+		var spots: Array = clearing._web.grown_flowers().map(func(flower: SacredPlant) -> Vector2: return flower.global_position + Vector2(0, -34))
+		for tree in _awake_trees():
+			spots.append(tree.global_position + Cocoon.crown(tree))
+		var near := spots.filter(func(spot: Vector2) -> bool:
+			var distance: float = moth.global_position.distance_to(spot)
+			return distance > 30.0 and distance < WANDER_REACH)
+		if near.is_empty():
+			_circle(moth, moth.home + Vector2(0, -36), delta)
+			return
+		moth.perch = near[(moth.visits * 7 + moth.get_index() * 3) % near.size()]
+	moth.global_position = moth.global_position.move_toward(moth.perch, FLY_SPEED * 0.7 * delta)
+	if moth.global_position.distance_to(moth.perch) <= 1.0:
+		moth.perch = Vector2.INF
+		moth.visits += 1
+		moth.pause = REST_TIME
 
 
 ## A moth sips where a tree's light reaches, and drops it where no light is.
@@ -261,7 +291,11 @@ func _walk(mothman: Node2D, delta: float) -> void:
 
 
 func _charged_trees() -> Array:
-	return get_tree().get_nodes_in_group("awake_trees").filter(func(tree: Node) -> bool: return tree.charge > 0.05 and not tree.is_queued_for_deletion() and clearing.is_ancestor_of(tree))
+	return _awake_trees().filter(func(tree: Node) -> bool: return tree.charge > 0.05)
+
+
+func _awake_trees() -> Array:
+	return get_tree().get_nodes_in_group("awake_trees").filter(func(tree: Node) -> bool: return not tree.is_queued_for_deletion() and clearing.is_ancestor_of(tree))
 
 
 func _drop_cocoon(cocoon: Node2D) -> void:
