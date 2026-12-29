@@ -101,10 +101,15 @@ static func make_young(young: Node) -> void:
 func remove(target_position: Vector2) -> void:
 	var creature: Node2D = world._lanternwings.removable_at(target_position)
 	if creature != null:
-		remove_asked = null
 		if world.fairy.global_position.distance_to(creature.global_position) > world.planting_reach:
+			remove_asked = null
 			world._message.text = "Move closer to let this creature go."
+		elif creature in world._lanternwings.storms and remove_asked != creature:
+			# A new cloud needs a whole cocoon, so one stray click keeps it.
+			remove_asked = creature
+			world._message.text = "The Drizzelknot would drift away for good. Click it again to let it go."
 		else:
+			remove_asked = null
 			world._message.text = world._lanternwings.release_creature(creature)
 		return
 	var chosen := plant_at(target_position)

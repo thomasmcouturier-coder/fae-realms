@@ -213,6 +213,8 @@ func _run() -> void:
 	_check(creatures.storms.size() == 1, "Remove cannot release a cloud outside the fairy's reach")
 	world.fairy.global_position = storm.global_position
 	world._try_remove_plant(storm.body_position())
+	_check(creatures.storms.size() == 1 and not storm.is_queued_for_deletion(), "the first click on a cloud only asks, so a stray click keeps it")
+	world._try_remove_plant(storm.body_position())
 	_check(storm.is_queued_for_deletion() and world.capture_garden()["storms"].is_empty(), "Remove hits the cloud body and leaves the cloud out of the save")
 	tree.charge = 1.0
 	_fly(world, 45.0)

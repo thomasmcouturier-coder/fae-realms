@@ -131,7 +131,7 @@ do not.
 Removing an altar's flower returns a waiting dew, but its arches are gone.
 Removing a cocooned tree sets the three lanternwings free. Creatures are saved.
 Use **Remove** to click a nearby lanternwing or the Drizzelknot's floating body
-and let it go. When the last Drizzelknot leaves, another cocoon can form.
+and let it go (the Drizzelknot asks for a second click). When the last Drizzelknot leaves, another cocoon can form.
 
 After every storm, each triangle of different flowers leaves one new drop of
 dew, unless one is still lying there.

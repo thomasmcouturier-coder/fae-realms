@@ -30,7 +30,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Drizzelknot | A dry flower, chosen on a whim (nearer and drier is likelier) | Takes a curved path past trees and flowers without being blocked, then dawdles after each shower. Its drizzle keeps a flower wet for 45 seconds, which counts for woodland growth. With no flower or sunbeam to visit, it dawdles near the fairy. |
 | Drizzelknot | A sunray over the forest lake | Sometimes detours to the pond and lingers in a beam. A small, soft rainbow shows inside its drizzle. |
 | Drizzelknot's little bolt, every 20–45 seconds | A walking seed below it (not a ring seed) | The seed runs off and resumes its journey; it is never lost. |
-| Remove tool, within the fairy's reach | Lanternwing or Drizzelknot | Lets the clicked creature go. After the last cloud leaves, three moths can spin another cocoon. |
+| Remove tool, within the fairy's reach | Lanternwing or Drizzelknot | Lets the clicked creature go; the Drizzelknot needs a second click. After the last cloud leaves, three moths can spin another cocoon. |
 | End of a storm | Each triangle of different flowers | Gathers one dew, unless one already lies there. |
 | Fairy selects a seed or sapling | Pointer | A translucent plant preview shows the likely planting footprint. Valid spots are outlined; too-far, blocked, or out-of-bounds spots are dimmed. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid and keeps that kind selected. Clicking the selected option again switches back to Observe. The plant grows before becoming mature. |

@@ -19,6 +19,8 @@ const DAWDLE_TIME := Vector2(15.0, 35.0)
 const DAWDLE_REACH: float = 70.0
 const SUN_REST := Vector2(8.0, 14.0)
 const SUN_BREAK := Vector2(45.0, 75.0)
+## Seconds after which a sunbeam trip is given up, arrived or not.
+const SUN_TRIP_LIMIT: float = 90.0
 ## Seconds between two small lightning bolts.
 const ZAP_TIME := Vector2(20.0, 45.0)
 const BOLT_TIME: float = 0.6
@@ -48,6 +50,7 @@ var _flower_bend: float = 0.0
 var _sun_goal := Vector2.INF
 var _sun_rest: float = 0.0
 var _sun_wait: float = 0.0
+var _sun_trip: float = 0.0
 var _showers: int = 0
 var _dawdle_left: float = 0.0
 var _wander_to: Vector2
@@ -63,6 +66,7 @@ var _wings: Array[Texture2D] = []
 
 
 func _ready() -> void:
+	_whim.randomize()
 	_zap_wait = _whim.randf_range(ZAP_TIME.x, ZAP_TIME.y)
 	if _soft == null:
 		_soft = _soft_texture()
@@ -162,13 +166,17 @@ func _visit_sun(spots: Array[Vector2], delta: float) -> bool:
 	if not _sun_goal in spots:
 		_sun_goal = spots[_whim.randi_range(0, spots.size() - 1)]
 		_sun_rest = _whim.randf_range(SUN_REST.x, SUN_REST.y)
+		_sun_trip = 0.0
 	var ground := _sun_goal + Vector2(0, FLOAT_HEIGHT)
 	_drift(ground, delta)
-	if global_position.distance_to(ground) <= 5.0 and sunlight > 0.0:
+	_sun_trip += delta
+	if global_position.distance_to(ground) <= 5.0:
 		_sun_rest -= delta
-		if _sun_rest <= 0.0:
-			_sun_goal = Vector2.INF
-			_sun_wait = _whim.randf_range(SUN_BREAK.x, SUN_BREAK.y)
+	# A beam it can't quite settle in doesn't keep it forever.
+	if _sun_rest <= 0.0 or _sun_trip > SUN_TRIP_LIMIT:
+		_sun_trip = 0.0
+		_sun_goal = Vector2.INF
+		_sun_wait = _whim.randf_range(SUN_BREAK.x, SUN_BREAK.y)
 	return true
 
 
