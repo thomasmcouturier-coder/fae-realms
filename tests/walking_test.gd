@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Walker := preload("res://walker.gd")
+const SeedRing := preload("res://seed_ring.gd")
 
 var failures: Array[String] = []
 
@@ -82,7 +83,7 @@ func _test_rings() -> void:
 	_check(struck == [ring], "lightning can choose a seed ring")
 	_check(members.all(func(member: ResourcePickup) -> bool: return walking._walkers[member].state == Walker.State.FLEEING) and ring.strength == 0, "a struck ring scatters its seeds")
 	var struck_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
-	_check(GardenSave.valid(struck_save) and struck_save["rings"][0]["strength"] == 1.0, "a strike is saved before the seeds come back")
+	_check(GardenSave.valid(struck_save) and struck_save["rings"][0]["answer_pending"], "a strike stays pending in the save until its seeds come back")
 	var answers: Array = []
 	walking.gods_answered.connect(func(_target: Node2D) -> void: answers.append(true))
 	var farthest := 0.0
@@ -117,35 +118,243 @@ func _test_rings() -> void:
 	_check(world.restore_garden(struck_save), "a garden with an altar reopens")
 	walking = world._walking_seeds
 	var restored: Array = walking.rings()
-	_check(restored.size() == 1 and restored[0].strength == 1 and walking._ring_members(restored[0]) == 3, "the altar and its seeds survive reopening")
+	_check(restored.size() == 1 and restored[0].answer_pending and walking._ring_members(restored[0]) == 3, "the altar and its seeds survive reopening")
 	flower = restored[0].flower
+	var flower_seeds_before: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
 	world.get_node("Fairy").global_position = flower.global_position
 	world._try_remove_plant(flower.global_position)
 	world._try_remove_plant(flower.global_position)
 	walking._physics_process(0.1)
-	_check(walking.rings().is_empty() and walking._walkers.size() == 4, "removing the flower ends the altar and keeps the seeds")
+	var detached_ring: SeedRing = walking.rings()[0]
+	_check(detached_ring.anchor_detached and detached_ring.flower == null and walking._ring_members(detached_ring) == 3, "removing the altar flower leaves the altar and ring seeds")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == flower_seeds_before + 1, "removing the altar flower returns its seed exactly once")
+	var detached_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(detached_save) and detached_save["rings"][0]["plant"] == -1, "a flowerless altar can be saved")
 	world.queue_free()
 	await process_frame
 
 	world = _open_world()
 	await physics_frame
-	world.restore_garden(struck_save)
+	_check(world.restore_garden(detached_save), "a flowerless altar reopens")
 	await physics_frame
 	walking = world._walking_seeds
-	var altar: Node2D = walking.rings()[0]
-	flower = altar.flower
-	walking.strike_ring(altar)
-	var runner: ResourcePickup
+	var altar: SeedRing = walking.rings()[0]
+	_check(altar.flower == null and walking._ring_members(altar) == 3, "the detached altar and its devoted seeds survive reopening")
+	world.get_node("Fairy").global_position = altar.global_position
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, 1)
+	world._try_use_dew(altar.global_position)
+	var seeds_before_dismantling: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
+	var altar_edge := altar.global_position + Vector2(30, 0)
+	world._try_remove_plant(altar_edge)
+	world._try_remove_plant(altar_edge)
+	_check(walking.rings().is_empty() and walking._ring_members(altar) == 0, "removing the altar returns its ring seeds to inventory")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == seeds_before_dismantling + 3, "dismantling returns every ring seed")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "dismantling returns dew waiting on the altar")
+	world.queue_free()
+	await process_frame
+
+
+func _test_altar_spacing() -> void:
+	var world := _open_world()
+	await physics_frame
+	var walking: WalkingSeeds = world._walking_seeds
+	var first := world.plant_scene.instantiate() as SacredPlant
+	first.is_mature = true
+	first.charge = 1.0
+	world.add_child(first)
+	first.global_position = Vector2(200, 100)
+	var altar := walking.add_ring(first, SeedRing.STORMS_TO_WAIT, 1)
+	var blocked := []
+	walking.altar_spacing_blocked.connect(func(flower: SacredPlant) -> void: blocked.append(flower))
+
+	for distance in [215.0, 216.0]:
+		var flower := world.plant_scene.instantiate() as SacredPlant
+		flower.is_mature = true
+		flower.charge = 1.0
+		world.add_child(flower)
+		flower.global_position = altar.global_position + Vector2(distance, 0)
+		for index in range(3):
+			var member := _add_walker(world, flower.global_position)
+			walking._arrive_at_flower(member, walking._walkers[member], flower)
+		if distance < SeedRing.MIN_ALTAR_DISTANCE:
+			_check(walking.ring_at(flower) == null and blocked == [flower], "a nearby gathering cannot form another altar")
+		else:
+			_check(walking.ring_at(flower) != null, "altars can form once they are spaced far enough apart")
+	world.queue_free()
+	await process_frame
+
+
+func _test_altar_limit() -> void:
+	var world := _open_world()
+	await physics_frame
+	var walking: WalkingSeeds = world._walking_seeds
+	for spot in [Vector2(100, 100), Vector2(400, 100), Vector2(700, 100)]:
+		var flower := world.plant_scene.instantiate() as SacredPlant
+		flower.is_mature = true
+		world.add_child(flower)
+		flower.global_position = spot
+		walking.add_ring(flower, SeedRing.STORMS_TO_WAIT, 1)
+	var waiting_flower := world.plant_scene.instantiate() as SacredPlant
+	waiting_flower.is_mature = true
+	world.add_child(waiting_flower)
+	waiting_flower.global_position = Vector2(1000, 100)
+	var waiting_ring := walking.add_ring(waiting_flower)
+	var members: Array[ResourcePickup] = []
+	for index in range(3):
+		var member := _add_walker(world, waiting_ring.global_position)
+		walking.join_ring(member, waiting_ring)
+		members.append(member)
+
+	world._rewards.ring_struck(waiting_ring)
+	_check(
+		walking.altar_count() == 3 and waiting_ring.strength == 0 and not waiting_ring.answer_pending
+		and members.all(func(member: ResourcePickup) -> bool: return is_instance_valid(member) and walking.ring_of(member) == waiting_ring),
+		"when three altars exist, lightning leaves new seed rings circling without answering them"
+	)
+	for storm in range(3):
+		walking.storm_passed()
+	_check(waiting_ring.is_queued_for_deletion() and members.all(func(member: ResourcePickup) -> bool: return is_instance_valid(member)), "an ignored seed ring releases its seeds safely after three storms")
+	world.queue_free()
+	await process_frame
+
+
+func _return_ring_seeds(walking: WalkingSeeds, ring: SeedRing) -> void:
 	for pickup in walking._walkers:
-		if walking.ring_of(pickup) == altar:
-			runner = pickup
-	world.get_node("Fairy").global_position = flower.global_position
-	world._try_remove_plant(flower.global_position)
-	world._try_remove_plant(flower.global_position)
-	var fled_from := runner.global_position
-	for index in range(5):
-		walking._physics_process(0.1)
-	_check(walking.rings().is_empty() and runner.global_position.distance_to(fled_from) > 5.0, "seeds keep fleeing when their altar is removed mid-flight")
+		if walking.ring_of(pickup) == ring:
+			var walker: Walker = walking._walkers[pickup]
+			walker.state = Walker.State.GATHERED
+			walker.path.clear()
+			pickup.global_position = ring.global_position
+	walking._physics_process(0.1)
+
+
+func _answer_ring(world: Node, walking: WalkingSeeds, ring: SeedRing, with_gift: bool = false) -> void:
+	if with_gift:
+		ring.gift = true
+	world._rewards.ring_struck(ring)
+	_return_ring_seeds(walking, ring)
+
+
+func _test_nexus() -> void:
+	var world := _open_world()
+	await physics_frame
+	var flower := world.plant_scene.instantiate() as SacredPlant
+	flower.is_mature = true
+	world.add_child(flower)
+	flower.global_position = Vector2(300, 180)
+	world._register_plant(flower, flower.seed_type, false)
+	world._placements.append(flower)
+	world._web.add_flower(flower)
+	for spot in [Vector2(360, 180), Vector2(330, 230)]:
+		var neighbour := world.plant_scene.instantiate() as SacredPlant
+		neighbour.is_mature = true
+		world.add_child(neighbour)
+		neighbour.global_position = spot
+		world._register_plant(neighbour, neighbour.seed_type, false)
+		world._placements.append(neighbour)
+		world._web.add_flower(neighbour)
+	var walking: WalkingSeeds = world._walking_seeds
+	var ring := walking.add_ring(flower)
+	var members: Array[ResourcePickup] = []
+	for index in range(3):
+		var member := _add_walker(world, ring.global_position)
+		walking.join_ring(member, ring)
+		members.append(member)
+
+	_answer_ring(world, walking, ring)
+	_check(ring.strength == 1 and ring.arches == 0, "the first ungifted strike forms the lasting altar")
+	_answer_ring(world, walking, ring)
+	_check(ring.strength == 1 and ring.arches == 0, "later ungifted lightning does not advance the altar")
+	_answer_ring(world, walking, ring, true)
+	_check(ring.strength == 2 and ring.arches == 1, "a dew-backed answer grows the altar and raises its first arch")
+	_answer_ring(world, walking, ring)
+	_check(ring.strength == 2 and ring.arches == 1, "ungifted lightning between gifts makes no progress")
+
+	ring.gift = true
+	world._rewards.ring_struck(ring)
+	var gifted_pending_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(
+		ring.answer_pending and ring.answer_gifted and not ring.gift
+		and gifted_pending_save["rings"][0]["answer_gifted"] and GardenSave.valid(gifted_pending_save),
+		"a pending gift-backed strike is saved with its answer state"
+	)
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(gifted_pending_save), "a pending gift-backed strike reopens")
+	walking = world._walking_seeds
+	ring = walking.rings()[0]
+	_check(ring.answer_pending and ring.answer_gifted, "the restored seeds remember that dew backed the pending strike")
+	_return_ring_seeds(walking, ring)
+	_check(ring.strength == 3 and ring.arches == 2, "the restored gift-backed answer advances the altar")
+	_answer_ring(world, walking, ring, true)
+	_check(ring.strength == 3 and ring.arches == 3 and not ring.nexus_open, "the third dew gift completes all three arches but does not open the gateway")
+	_answer_ring(world, walking, ring)
+	_check(ring.nexus_open and ring.answered_strikes == 4 and ring.anchor_detached and ring.flower == null, "the fourth answered strike opens the gateway and absorbs the flower")
+	_check(not world._web._formation_echoes.is_empty(), "absorbing the centre flower preserves its previous flower network as a quiet echo")
+
+	var second_flower := world.plant_scene.instantiate() as SacredPlant
+	second_flower.is_mature = true
+	world.add_child(second_flower)
+	second_flower.global_position = Vector2(560, 180)
+	world._register_plant(second_flower, second_flower.seed_type, false)
+	world._web.add_flower(second_flower)
+	world._placements.append(second_flower)
+	var waiting_ring := walking.add_ring(second_flower)
+	waiting_ring.strength = 3
+	waiting_ring.answered_strikes = 3
+	waiting_ring.arches = 3
+	walking.strike_ring(waiting_ring)
+	_check(waiting_ring.strength == 3 and waiting_ring.answered_strikes == 3 and not waiting_ring.nexus_open, "a second altar stays at three stages while the territory nexus exists")
+	var dew_before: int = world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW)
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, dew_before + 1)
+	world._try_use_dew(ring.global_position)
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == dew_before + 1 and not ring.gift, "an open gateway refuses dew without consuming it")
+
+	var opened_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(opened_save), "an open gateway with ring seeds can be saved")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(opened_save), "an open gateway reopens")
+	_check(not world._web._formation_echoes.is_empty(), "the absorbed flower's network echo survives reopening")
+	walking = world._walking_seeds
+	ring = null
+	waiting_ring = null
+	for restored_ring in walking.rings():
+		if restored_ring.nexus_open:
+			ring = restored_ring
+		else:
+			waiting_ring = restored_ring
+	_check(ring.nexus_open and ring.flower == null and walking._ring_members(ring) == 3, "the open gateway and its seeds survive reopening")
+	_check(waiting_ring != null and waiting_ring.strength == 3, "the second altar stays closed after reopening")
+	world.get_node("Fairy").global_position = ring.global_position
+	var seed_count_before: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
+	var portal_edge := ring.global_position + Vector2(40, 0)
+	world._try_remove_plant(portal_edge)
+	world._try_remove_plant(portal_edge)
+	_check(walking.rings().size() == 1 and world.inventory.count(ResourcePickup.ResourceType.FULGURITE) == 1, "dismantling the gateway returns one Fulgurite and frees the territory")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == seed_count_before + 3, "dismantling the gateway returns its ring seeds, not the absorbed flower seed")
+	walking.strike_ring(waiting_ring)
+	_check(waiting_ring.nexus_open and waiting_ring.answered_strikes == 4, "the next lightning after removal opens the waiting altar")
+	var second_portal_edge := waiting_ring.global_position + Vector2(40, 0)
+	world.get_node("Fairy").global_position = waiting_ring.global_position
+	world._try_remove_plant(second_portal_edge)
+	world._try_remove_plant(second_portal_edge)
+	_check(walking.rings().is_empty() and world.inventory.count(ResourcePickup.ResourceType.FULGURITE) == 2, "a later nexus can open after the first is dismantled")
+	var dismantled_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(dismantled_save), "the Fulgurite inventory can be saved")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(dismantled_save) and world.inventory.count(ResourcePickup.ResourceType.FULGURITE) == 2, "Fulgurite crystals survive reopening")
+	_check(world._fulgurite_count.get_parent().visible and world._fulgurite_count.text == "Fulgurite: 2", "Fulgurite crystals appear in the inventory")
 	world.queue_free()
 	await process_frame
 
@@ -175,7 +384,7 @@ func _check_lake_ring() -> void:
 	_check(world.seeds_walk and loose.walking, "the lake ring wakes even the seeds already on the ground")
 	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 12)
 	world._on_walking_seed_delivered(loose)
-	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 12, "a full store does not overflow")
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 13, "a full store still keeps a delivered seed")
 	world.queue_free()
 	await process_frame
 
@@ -329,6 +538,9 @@ func _run() -> void:
 	await process_frame
 
 	await _test_rings()
+	await _test_altar_spacing()
+	await _test_altar_limit()
+	await _test_nexus()
 
 	world = _open_world()
 	await physics_frame

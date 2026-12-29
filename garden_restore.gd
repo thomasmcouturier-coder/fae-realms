@@ -2,6 +2,7 @@ class_name GardenRestore
 extends RefCounted
 
 const Gardening := preload("res://gardening.gd")
+const SeedRing := preload("res://seed_ring.gd")
 
 
 static func apply(world: GardenClearing, garden: Dictionary) -> bool:
@@ -62,15 +63,33 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		world._pond_life.wake(world._web.pond_warmth(), true)
 	for lifecycle in world._lifecycles:
 		lifecycle.is_settled = lifecycle.plant is SacredPlant and world._web.is_settled(lifecycle.plant)
-	var rings := {}
+	var rings_by_plant := {}
+	var rings: Array[SeedRing] = []
 	for entry in garden.get("rings", []):
 		var index := int(entry["plant"])
-		rings[index] = world._walking_seeds.add_ring(nodes[index], int(entry["storms_left"]), int(entry["strength"]))
-		rings[index].gift = entry.get("gift", false)
-		rings[index].arches = int(entry.get("arches", 0))
-		rings[index]._shown_arches = rings[index].arches
-		rings[index].queue_redraw()
-		rings[index]._front.queue_redraw()
+		var flower: SacredPlant = nodes[index] if index >= 0 else null
+		var ring := world._walking_seeds.add_ring(flower, int(entry["storms_left"]), int(entry["strength"]))
+		if entry.has("spot"):
+			ring.global_position = _from_pair(entry["spot"])
+		ring.source_type = int(entry.get("source_type", flower.seed_type if flower != null else ResourcePickup.ResourceType.FLOWER_SEED))
+		ring.source_links.clear()
+		for link in entry.get("source_links", []):
+			ring.source_links.append(_from_pair(link))
+		ring.anchor_detached = entry.get("detached", flower == null)
+		ring.source_seed_returned = entry.get("source_seed_returned", false)
+		ring.answered_strikes = int(entry.get("answers", entry["strength"]))
+		ring.answer_pending = entry.get("answer_pending", false)
+		ring.answer_gifted = entry.get("answer_gifted", false)
+		ring.nexus_open = entry.get("nexus_open", false)
+		ring.gift = entry.get("gift", false)
+		ring.arches = int(entry.get("arches", 0))
+		ring._shown = ring.strength
+		ring._shown_arches = ring.arches
+		if index >= 0:
+			rings_by_plant[index] = ring
+		rings.append(ring)
+		ring.queue_redraw()
+		ring._front.queue_redraw()
 	var creatures := world._lanternwings
 	for entry in garden.get("lanternwings", []):
 		creatures.add_moth(_from_pair(entry["spot"]), _from_pair(entry["home"]), entry["wings"], entry["carrying"])
@@ -100,8 +119,10 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 				world._lifecycles[owner_index].drops.append(pickup)
 		if entry.get("walking", false):
 			world._walking_seeds.start(pickup)
-			if entry.has("ring"):
-				world._walking_seeds.join_ring(pickup, rings[int(entry["ring"])])
+			if entry.has("ring_index"):
+				world._walking_seeds.join_ring(pickup, rings[int(entry["ring_index"])])
+			elif entry.has("ring"):
+				world._walking_seeds.join_ring(pickup, rings_by_plant[int(entry["ring"])])
 	for gift in garden["pending_gifts"]:
 		if int(gift["type"]) != ResourcePickup.ResourceType.RETIRED_AFTERGLOW:
 			world._pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])

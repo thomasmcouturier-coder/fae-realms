@@ -24,6 +24,9 @@ extends Node2D
 @onready var _sway_time: float = randf() * TAU
 
 const PETAL_SHADER: Shader = preload("res://petal_blend.gdshader")
+const CHARGED_RED: Texture2D = preload("res://placeholder_art/charged_red.svg")
+const CHARGED_MOONBELL: Texture2D = preload("res://placeholder_art/charged_moonbell.svg")
+const CHARGED_WOODLAND: Texture2D = preload("res://placeholder_art/charged_woodland.svg")
 
 var is_mature: bool = true
 var borrowed_amount: float = 0.0
@@ -38,6 +41,7 @@ var woodland_progress: float = 0.0
 ## Seconds that the Drizzelknot's rain still keeps this flower wet.
 var drizzled_left: float = 0.0
 var _shown_charge: float = 0.0
+var _form_progress: float = 0.0
 var _shown_water: float = 0.0
 var _company_scale: float = 1.0
 var _company_lean: float = 0.0
@@ -48,6 +52,7 @@ var _shown_scale: float = 1.0
 var _shown_lean: float = 0.0
 var _petals: ShaderMaterial
 var _effects: Node2D
+var _charged_form: Sprite2D
 var _orbit: Node2D
 ## What the effects were last drawn from, so that they are only rebuilt on a change.
 var _drawn_effects := Vector4.ZERO
@@ -59,6 +64,17 @@ func _ready() -> void:
 	_effects = Node2D.new()
 	_effects.draw.connect(_draw_effects)
 	_stem.add_child(_effects)
+	_charged_form = Sprite2D.new()
+	match seed_type:
+		ResourcePickup.ResourceType.MOON_SEED:
+			_charged_form.texture = CHARGED_MOONBELL
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			_charged_form.texture = CHARGED_WOODLAND
+		_:
+			_charged_form.texture = CHARGED_RED
+	_charged_form.offset.y = -_charged_form.texture.get_height() * 0.5
+	_charged_form.hide()
+	_stem.add_child(_charged_form)
 	_orbit = Node2D.new()
 	_orbit.draw.connect(_draw_orbit)
 	_effects.add_child(_orbit)
@@ -118,12 +134,20 @@ func _process(delta: float) -> void:
 	_shown_water = move_toward(_shown_water, moisture(), delta * 0.15)
 	_petals.set_shader_parameter("amount", _shown_amount)
 	_petals.set_shader_parameter("borrowed_color", _shown_borrowed_color)
-	_stem.scale = Vector2.ONE * _shown_scale * (1.0 + 0.06 * _shown_water)
-	_stem.rotation = _shown_lean + sin(_sway_time * 1.3) * 0.05
+	_stem.rotation = _shown_lean + sin(_sway_time * 1.3) * 0.05 + sin(_sway_time * 0.35) * 0.07 * _shown_charge
 
 	_shown_charge = move_toward(_shown_charge, charge, delta * 0.5)
+	var charging := charge > 0.05
+	_form_progress = move_toward(_form_progress, 1.0 if charging else 0.0, delta * 1.25)
+	var transformed := _form_progress > 0.5
+	var expansion := absf(_form_progress * 2.0 - 1.0)
+	var height := maxf(0.001, ease(expansion, 0.55 if transformed == charging else 1.6))
+	_stem.scale = Vector2(lerpf(0.45, 1.0, height), height) * _shown_scale * (1.0 + 0.06 * _shown_water)
+	_flower.visible = _form_progress < 0.5
+	_charged_form.visible = transformed
 	var shine := 1.0 + _shown_charge * (0.3 + 0.12 * sin(_sway_time * 1.7))
-	var tint := _normal_color * Color(0.72, 0.84, 1.0) if is_shaded() else _normal_color
+	var shade := Color(0.72, 0.84, 1.0) if is_shaded() else Color.WHITE
+	var tint := _normal_color * shade
 	_flower.modulate = Color(tint.r * shine, tint.g * shine, tint.b * shine, tint.a)
 	# Rounded, because tree charge fades a tiny amount every frame.
 	var effects := Vector4(snappedf(_shown_water, 0.02), snappedf(_shown_charge, 0.02), _flower.scale.x, snappedf(woodland_progress, 0.005))
@@ -133,6 +157,9 @@ func _process(delta: float) -> void:
 		_orbit.queue_redraw()
 	elif _shown_charge > 0.01 and Engine.get_process_frames() % 2 == 0:
 		_orbit.queue_redraw()
+	if transformed:
+		_charged_form.scale = Vector2.ONE * (0.85 * _flower.scale.x / _full_sprite_scale.x)
+		_charged_form.modulate = shade.lerp(shade * _shown_borrowed_color, _shown_amount * 0.22)
 
 
 func _draw_effects() -> void:
@@ -162,18 +189,6 @@ func _draw_effects() -> void:
 			])
 			_effects.draw_colored_polygon(shape, Color(0.67, 0.88, 0.95, 0.85 * _shown_water))
 			_effects.draw_circle(center + Vector2(-size * 0.25, 0), size * 0.2, Color(1, 1, 1, _shown_water))
-	if _shown_charge > 0.01:
-		# Additional blossoms make the temporary form visible even without a glow.
-		var bloom_color := petal_color.lightened(0.25)
-		bloom_color.a = _shown_charge
-		var stem_color := Color(0.43, 0.72, 0.58, _shown_charge)
-		for side in [-1.0, 1.0]:
-			var blossom := Vector2(side * 18.0, -43.0) * growth
-			_effects.draw_line(Vector2(0, -10) * growth, blossom, stem_color, 2.5 * growth, true)
-			for petal in range(5):
-				var tip := blossom + Vector2.from_angle(TAU * petal / 5.0) * 4.5 * growth
-				_effects.draw_circle(tip, 4.0 * growth, bloom_color)
-			_effects.draw_circle(blossom, 3.2 * growth, Color(1.0, 0.91, 0.65, _shown_charge))
 
 
 ## The only part of the effects that keeps moving.

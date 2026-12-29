@@ -9,6 +9,7 @@ static func capture(world: GardenClearing) -> Dictionary:
 	var pickups := []
 	var dropped := {}
 	var saved_plants := world._lifecycles.map(func(lifecycle) -> Variant: return lifecycle.plant).filter(func(plant: Variant) -> bool: return is_instance_valid(plant) and not plant.is_queued_for_deletion())
+	var ring_nodes: Array = world._walking_seeds.rings()
 	for lifecycle in world._lifecycles:
 		var plant: Node2D = lifecycle.plant
 		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
@@ -39,7 +40,7 @@ static func capture(world: GardenClearing) -> Dictionary:
 					"is_ripe": plant.is_ancestor_of(drop),
 					"walking": drop.walking,
 				}
-				_save_membership(world, drop_entry, drop, saved_plants)
+				_save_membership(world, drop_entry, drop, saved_plants, ring_nodes)
 				pickups.append(drop_entry)
 		if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion():
 			dropped[lifecycle.woodland_seed] = true
@@ -51,22 +52,35 @@ static func capture(world: GardenClearing) -> Dictionary:
 				"special": true,
 				"walking": lifecycle.woodland_seed.walking,
 			}
-			_save_membership(world, seed_entry, lifecycle.woodland_seed, saved_plants)
+			_save_membership(world, seed_entry, lifecycle.woodland_seed, saved_plants, ring_nodes)
 			pickups.append(seed_entry)
 		nodes.append(plant)
 		plants.append(entry)
 	for pickup in world.get_tree().get_nodes_in_group("resource_pickups"):
 		if world.is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
 			var entry := {"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking}
-			_save_membership(world, entry, pickup, saved_plants)
+			_save_membership(world, entry, pickup, saved_plants, ring_nodes)
 			pickups.append(entry)
 	var rings := []
-	for ring in world._walking_seeds.rings():
+	for ring in ring_nodes:
 		var index := saved_plants.find(ring.flower) if is_instance_valid(ring.flower) else -1
-		if index >= 0:
-			# A strike that no seed has answered yet counts, so reopening loses nothing.
-			var strength: int = mini(ring.strength + int(ring.answer_pending), ring.MAX_STRENGTH)
-			rings.append({"plant": index, "storms_left": ring.storms_left, "strength": strength, "gift": ring.gift, "arches": ring.arches})
+		if index >= 0 or ring.anchor_detached:
+			rings.append({
+				"plant": index,
+				"spot": _to_pair(ring.global_position),
+				"source_type": ring.source_type,
+				"source_links": ring.source_links.map(func(link: Vector2) -> Array: return _to_pair(link)),
+				"detached": ring.anchor_detached,
+				"source_seed_returned": ring.source_seed_returned,
+				"storms_left": ring.storms_left,
+				"strength": ring.strength,
+				"answers": maxi(ring.answered_strikes, ring.strength),
+				"answer_pending": ring.answer_pending,
+				"answer_gifted": ring.answer_gifted,
+				"nexus_open": ring.nexus_open,
+				"gift": ring.gift,
+				"arches": ring.arches,
+			})
 	var creatures := world._lanternwings
 	var cocoons := []
 	for cocoon in creatures.cocoons:
@@ -97,11 +111,11 @@ static func capture(world: GardenClearing) -> Dictionary:
 	return garden
 
 
-## A ring is named in the save by the index of its flower.
-static func _save_membership(world: GardenClearing, entry: Dictionary, pickup: ResourcePickup, saved_plants: Array) -> void:
+## Ring pickups use a ring index so detached altars remain saveable.
+static func _save_membership(world: GardenClearing, entry: Dictionary, pickup: ResourcePickup, saved_plants: Array, ring_nodes: Array) -> void:
 	var ring := world._walking_seeds.ring_of(pickup)
-	if ring != null and is_instance_valid(ring.flower) and saved_plants.has(ring.flower):
-		entry["ring"] = saved_plants.find(ring.flower)
+	if ring != null and ring_nodes.has(ring):
+		entry["ring_index"] = ring_nodes.find(ring)
 
 
 static func _to_pair(spot: Vector2) -> Array:

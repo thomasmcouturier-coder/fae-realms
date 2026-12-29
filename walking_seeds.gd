@@ -5,6 +5,7 @@ extends Node
 signal delivered(pickup: ResourcePickup)
 signal ring_formed(ring: SeedRing)
 signal gods_answered(ring: SeedRing)
+signal altar_spacing_blocked(flower: SacredPlant)
 
 const SeedRing := preload("res://seed_ring.gd")
 const Walker := preload("res://walker.gd")
@@ -18,6 +19,7 @@ const MEETING_WAIT: float = 12.0
 const GATHERING_DURATION: float = 12.0
 const RING_SIZE: int = 3
 const RING_CAPACITY: int = 6
+const MAX_ALTARS: int = 3
 const HIDE_TIME: float = 4.0
 const CIRCLE_RADIUS: float = 19.0
 const STARTLE_RADIUS: float = 220.0
@@ -81,11 +83,15 @@ func free_walkers_near(spot: Vector2, radius: float) -> Array:
 		return is_instance_valid(pickup) and not pickup.is_queued_for_deletion() and _walkers[pickup].ring == null and pickup.global_position.distance_to(spot) <= radius)
 
 
-func strike_ring(ring: SeedRing) -> void:
+func strike_ring(ring: SeedRing, with_gift: bool = false) -> void:
+	if not can_strike_ring(ring):
+		return
 	# With no seed left to come back, the altar answers at once.
 	if _ring_members(ring) == 0:
-		ring.answer()
+		ring.answer_gifted = with_gift
+		_answer_ring(ring)
 		return
+	ring.answer_gifted = with_gift
 	ring.answer_pending = true
 	startle(ring.global_position, ring)
 
@@ -108,6 +114,18 @@ func rings() -> Array:
 	return get_tree().get_nodes_in_group("seed_rings").filter(func(ring: Node) -> bool: return not ring.is_queued_for_deletion() and clearing.is_ancestor_of(ring))
 
 
+func has_open_nexus() -> bool:
+	return rings().any(func(ring: Node) -> bool: return ring is SeedRing and ring.nexus_open)
+
+
+func altar_count() -> int:
+	return rings().filter(func(ring: Node) -> bool: return ring is SeedRing and ring.is_lasting()).size()
+
+
+func can_strike_ring(ring: SeedRing) -> bool:
+	return not ring.nexus_open and (ring.is_lasting() or altar_count() < MAX_ALTARS)
+
+
 func ring_at(flower: Variant) -> SeedRing:
 	for ring in rings():
 		if ring.flower == flower:
@@ -115,31 +133,68 @@ func ring_at(flower: Variant) -> SeedRing:
 	return null
 
 
+func altar_at(spot: Vector2) -> SeedRing:
+	var nearest: SeedRing
+	for ring in rings():
+		if not ring.is_altar_click(spot):
+			continue
+		if nearest == null or spot.distance_squared_to(ring.global_position) < spot.distance_squared_to(nearest.global_position):
+			nearest = ring
+	return nearest
+
+
 func ring_of(pickup: ResourcePickup) -> SeedRing:
 	return _walkers[pickup].ring if _walkers.has(pickup) else null
 
 
-func add_ring(flower: SacredPlant, storms_left: int = SeedRing.STORMS_TO_WAIT, strength: int = 0) -> SeedRing:
+func add_ring(flower: SacredPlant = null, storms_left: int = SeedRing.STORMS_TO_WAIT, strength: int = 0) -> SeedRing:
 	var ring := SeedRing.new()
 	ring.flower = flower
 	ring.storms_left = storms_left
 	ring.strength = strength
+	ring.answered_strikes = strength
 	clearing.add_child(ring)
-	ring.global_position = flower.global_position
+	if is_instance_valid(flower):
+		ring.global_position = flower.global_position
+		ring.source_type = flower.seed_type
+		ring.remember_links(clearing._web.neighbours_of(flower))
 	return ring
 
 
 func join_ring(pickup: ResourcePickup, ring: SeedRing) -> void:
 	var walker: Walker = _walkers[pickup]
-	_join_gathering(pickup, walker, ring.flower)
 	walker.join_ring(ring)
+
+
+func detach_flower(ring: SeedRing, seed_returned: bool) -> void:
+	if not is_instance_valid(ring.flower) or ring.flower.is_queued_for_deletion():
+		return
+	ring.source_type = ring.flower.seed_type
+	ring.remember_links(clearing._web.neighbours_of(ring.flower))
+	ring.flower = null
+	ring.anchor_detached = true
+	ring.source_seed_returned = seed_returned
+	ring.queue_redraw()
+
+
+func dismantle(ring: SeedRing) -> void:
+	for pickup in _walkers.keys().duplicate():
+		if not is_instance_valid(pickup) or _walkers[pickup].ring != ring:
+			continue
+		_walkers.erase(pickup)
+		pickup.remove_from_group("resource_pickups")
+		pickup.queue_free()
+		clearing._add_to_inventory(pickup.resource_type)
+	ring.queue_free()
 
 
 func _physics_process(delta: float) -> void:
 	_paths.age(delta)
 	_advance_gatherings(delta)
 	for ring in rings():
-		var is_gone: bool = not is_instance_valid(ring.flower) or ring.flower.is_queued_for_deletion()
+		var is_gone: bool = not ring.anchor_detached and (
+			not is_instance_valid(ring.flower) or ring.flower.is_queued_for_deletion()
+		)
 		# An altar stays even when the fairy has collected every seed.
 		if is_gone or (not ring.is_lasting() and _ring_members(ring) == 0):
 			_end_ring(ring)
@@ -272,7 +327,8 @@ func _choose_attraction(pickup: ResourcePickup, walker: Walker) -> void:
 	var meeting_places := _gatherings.keys()
 	for ring in rings():
 		if _ring_members(ring) < RING_CAPACITY:
-			meeting_places.append(ring.flower)
+			if is_instance_valid(ring.flower) and not ring.flower.is_queued_for_deletion():
+				meeting_places.append(ring.flower)
 	for flower in meeting_places:
 		if not is_instance_valid(flower) or flower.is_queued_for_deletion() or flower in walker.visited:
 			continue
@@ -318,6 +374,10 @@ func _arrive_at_flower(pickup: ResourcePickup, walker: Walker, flower: SacredPla
 			_gatherings[flower] = GATHERING_DURATION
 			return
 		_gatherings.erase(flower)
+		if not _has_altar_room(flower.global_position):
+			_end_gathering(flower)
+			altar_spacing_blocked.emit(flower)
+			return
 		ring = add_ring(flower)
 		for member in circling:
 			join_ring(member, ring)
@@ -354,8 +414,7 @@ func _tend_ring(pickup: ResourcePickup, walker: Walker, delta: float) -> void:
 		walker.path = PackedVector2Array()
 		_circle(pickup, walker, ring.global_position, delta)
 		if ring.answer_pending:
-			ring.answer()
-			gods_answered.emit(ring)
+			_answer_ring(ring)
 		return
 	if walker.path.is_empty():
 		walker.path = _paths.route(pickup.global_position, ring.global_position)
@@ -393,6 +452,20 @@ func _ring_members(ring: SeedRing) -> int:
 		if is_instance_valid(member) and not member.is_queued_for_deletion() and _walkers[member].ring == ring:
 			members += 1
 	return members
+
+
+func _has_altar_room(spot: Vector2) -> bool:
+	for ring in rings():
+		if ring.is_lasting() and spot.distance_to(ring.global_position) < SeedRing.MIN_ALTAR_DISTANCE:
+			return false
+	return true
+
+
+func _answer_ring(ring: SeedRing) -> void:
+	if ring.nexus_open:
+		return
+	if ring.answer(ring.answer_gifted, not has_open_nexus()):
+		gods_answered.emit(ring)
 
 
 func _end_ring(ring: SeedRing) -> void:

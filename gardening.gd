@@ -2,6 +2,7 @@
 extends RefCounted
 
 const PlantGrowth := preload("res://plant_growth.gd")
+const SeedRing := preload("res://seed_ring.gd")
 
 var world: GardenClearing
 ## The grown tree or altar that was clicked once and awaits a second click.
@@ -113,6 +114,10 @@ func remove(target_position: Vector2) -> void:
 			world._message.text = world._lanternwings.release_creature(creature)
 		return
 	var chosen := plant_at(target_position)
+	var altar := world._walking_seeds.altar_at(target_position)
+	if altar != null and (chosen == null or chosen.plant != altar.flower):
+		_remove_altar(altar, target_position)
+		return
 	if chosen == null:
 		world._message.text = "Select Remove, then click a plant or flying creature."
 		return
@@ -122,13 +127,19 @@ func remove(target_position: Vector2) -> void:
 		return
 	var ring := world._walking_seeds.ring_at(chosen_plant)
 	var is_altar := ring != null and ring.is_lasting()
-	# Altars and grown trees take a long time to make, so one stray click keeps them.
-	if (is_altar or (chosen_plant is SanctuaryTree and chosen_plant.is_mature)) and remove_asked != chosen_plant:
+	# A centre-flower click removes only the flower; the stones remain.
+	if is_altar and remove_asked != chosen_plant:
 		remove_asked = chosen_plant
-		world._message.text = "This altar and its stones would be lost. Click it again to remove it." if is_altar else "This tree took a long time to grow. Click it again to remove it."
+		world._message.text = "The flower's seed returns, and the altar remains. Click the flower again to remove it."
+		return
+	if chosen_plant is SanctuaryTree and chosen_plant.is_mature and remove_asked != chosen_plant:
+		remove_asked = chosen_plant
+		world._message.text = "This tree took a long time to grow. Click it again to remove it."
 		return
 	remove_asked = null
 	_keep_ripe_seeds(chosen)
+	if is_altar:
+		world._walking_seeds.detach_flower(ring, true)
 	world._add_to_inventory(chosen.resource_type)
 	if ring != null and ring.gift:
 		ring.gift = false
@@ -146,6 +157,76 @@ func remove(target_position: Vector2) -> void:
 	if pond_was_awake and not world._pond_life.is_awake:
 		world._message.text = "The seed returns to you. The pond rests as its ring opens."
 	world._update_inventory_display()
+
+
+func absorb_altar_flower(ring: SeedRing) -> void:
+	if not is_instance_valid(ring.flower) or ring.flower.is_queued_for_deletion():
+		return
+	var lifecycle: PlantGrowth.Lifecycle
+	for candidate in world._lifecycles:
+		if candidate.plant == ring.flower:
+			lifecycle = candidate
+			break
+	if lifecycle == null:
+		world._report_error("The altar's centre flower has no garden lifecycle.")
+		return
+	_keep_ripe_seeds(lifecycle)
+	world._web.preserve_flower_formation(ring.flower)
+	world._walking_seeds.detach_flower(ring, false)
+	_remove_lifecycle_plant(lifecycle)
+	world._update_inventory_display()
+
+
+func _remove_altar(ring: SeedRing, target_position: Vector2) -> void:
+	if world.fairy.global_position.distance_to(ring.global_position) > world.planting_reach:
+		remove_asked = null
+		world._message.text = "Move closer to the altar to dismantle it."
+		return
+	if remove_asked != ring:
+		remove_asked = ring
+		world._message.text = "The altar would crumble. Its seeds and any waiting dew return; click its stones again to confirm."
+		return
+
+	remove_asked = null
+	var lifecycle: PlantGrowth.Lifecycle
+	if is_instance_valid(ring.flower) and not ring.flower.is_queued_for_deletion():
+		for candidate in world._lifecycles:
+			if candidate.plant == ring.flower:
+				lifecycle = candidate
+				break
+		if lifecycle == null:
+			world._report_error("The altar's centre flower has no garden lifecycle.")
+			return
+		_keep_ripe_seeds(lifecycle)
+		if not ring.source_seed_returned and not ring.nexus_open:
+			world._add_to_inventory(ring.source_type)
+			ring.source_seed_returned = true
+		_remove_lifecycle_plant(lifecycle)
+	elif not ring.source_seed_returned and not ring.nexus_open and not ring.anchor_detached:
+		world._add_to_inventory(ring.source_type)
+		ring.source_seed_returned = true
+
+	if ring.gift:
+		world._add_to_inventory(ResourcePickup.ResourceType.TWILIGHT_DEW)
+		ring.gift = false
+	var was_nexus := ring.nexus_open
+	if was_nexus:
+		world._add_to_inventory(ResourcePickup.ResourceType.FULGURITE)
+	world._walking_seeds.dismantle(ring)
+	world._update_inventory_display()
+	world._message.text = (
+		"The gateway crumbles. Its ring seeds, waiting dew and one Fulgurite return to you."
+		if was_nexus else
+		"The altar crumbles. Its flower, ring seeds and any waiting dew return to you."
+	)
+
+
+func _remove_lifecycle_plant(lifecycle: PlantGrowth.Lifecycle) -> void:
+	var plant := lifecycle.plant
+	world._lifecycles.erase(lifecycle)
+	world._placements.erase(plant)
+	world.remove_child(plant)
+	plant.queue_free()
 
 
 func _pond_is_set_up() -> bool:

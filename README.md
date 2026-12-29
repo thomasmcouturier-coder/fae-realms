@@ -35,8 +35,12 @@ Trees tint nearby flowers blue to demonstrate shade.
 ### Observing the garden
 
 Select **Observe**, then click a flower, tree or pond to see its current state.
-Watered flowers show droplets and damp ground; charged flowers grow two extra
-blossoms and show lavender motes. These blossoms fade when the charge fades.
+Watered flowers show droplets and damp ground. When charged, the ordinary flower
+withers down and a new form pops up in its place: a red bloom with a round jaw,
+twin hanging moonbell pitchers, or a three-lobed woodland trap. The forms never overlap.
+Their teeth, tongues and lavender motes are decorative: the plants do not bite
+or consume anything. As soon as a flower is no longer energised, the charged form
+withers and the ordinary flower grows back.
 The pond sends magical moisture through connected flowers, not
 visible streams or new ponds. Rain waters flowers too.
 
@@ -78,8 +82,8 @@ The little seed store is at the lower left. Once seeds are awake, new ordinary
 flower seeds ripen on the flower and walk to the store instead of falling nearby,
 and ripe woodland seeds do too. Seeds already lying on the ground stay where they
 are. Seeds reaching the store join the normal inventory; there is no separate
-store inventory. Currently, a walking seed arriving when its kind already has
-12 in inventory is discarded: this is a known resource-loss bug to fix.
+store inventory. A walking seed is kept even when its kind already has
+12 in inventory.
 Walking seeds avoid water and tree trunks. A nearby charged flower
 can attract a seed for a short visit. When two visits overlap, the seeds circle
 the flower for 12 seconds, drawing other nearby walkers towards the gathering.
@@ -90,15 +94,15 @@ If a third seed joins while the flower is still charged, the three tread a
 **seed ring**. A ring no longer needs the flower's charge. It waits for three
 storms to end; if lightning has not struck it by then, its seeds move on to the
 store. Lightning picks a seed ring as readily as an awake tree. Seeds in a ring
-are devoted: they ignore strikes elsewhere. When their own ring is struck they
-hide, in grown undergrowth if some is near, then creep back because the sky has
-answered. The ring then becomes a lasting altar. Each later answer adds to it, up
-to three stages: pale stones, a warm glow, and standing stones. A flower whose
-seed waits in a ring grows no new one until that seed is collected; a ring holds
-up to six seeds. Seeds in a ring are collected by walking over them; an unstruck
-ring ends when its last seed is gone, and an altar stays until you remove its
-flower. Rings and altars survive saving and reopening; the short two-seed circles
-do not.
+are devoted: they ignore strikes elsewhere. The first strike makes the ring a
+lasting altar. Later lightning only advances it when a drop of twilight dew is
+waiting there. Each gift hatches a lanternwing, and the first three gifts raise
+the altar's three arches; lightning without a gift makes no further progress.
+A flower whose seed waits in a ring grows no new one until that seed is
+collected; a ring holds up to six seeds. Seeds in a ring are collected by
+walking over them. Unstruck rings end when their last seed is gone; lasting
+altars can be removed separately from their flowers. Rings and altars survive
+saving and reopening; the short two-seed circles do not.
 
 ### Altar gifts, lanternwings and the Drizzelknot
 
@@ -107,8 +111,13 @@ do not.
 2. The sky takes the gift: a stone arch rises and a **lanternwing** hatches. Its
    wing pattern is drawn by a small chaotic system from the flower's kind, the
    directions of its light threads, the number of ring seeds and which gift this
-   is. The third gift closes the stone circle. Later gifts hatch more
-   lanternwings with varied wings, without adding arches.
+   is. The third gift completes all three arches, but does not open the gateway.
+   Only a later answered lightning opens the ley-line nexus. It appears once per
+   territory; dismantling it frees that place for another. There can be at most
+   three lasting altars in a territory. When all three places are taken, seeds
+   may still gather into rings, but lightning will not answer a new one. While a
+   nexus is open, lightning on another completed altar does not queue or count.
+   Later gifts still hatch more lanternwings without adding arches.
 3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
    a dark flower for 40 seconds, even across the pond. The carried light flows on
    along that flower's threads. Between errands they flit among flowers and
@@ -130,7 +139,16 @@ do not.
    runs off but is never lost, and ring seeds are left alone. It stretches when
    observed. Only one can hatch at a time.
 
-Removing an altar's flower returns a waiting dew, but its arches are gone.
+When a nexus opens, the whole altar becomes a compact stone-framed space with a
+circular portal, warm corona, branching light and a glimpse of another world.
+The former flower network remains as a quiet echo; its absorbed flower leaves a
+tiny stone mark, with other glyphs varied by the lanternwing chaos formula.
+Possible portal-comedy effects are optional ideas, not built; see
+[BACKLOG.md](BACKLOG.md).
+
+Removing an altar's flower returns waiting dew but keeps its stones. Removing an
+altar crumbles it and returns its ring seeds to inventory; removing an open
+nexus also returns one Fulgurite. Its absorbed flower seed is not returned.
 Removing a cocooned tree sets the three lanternwings free. Creatures are saved.
 Use **Remove** to click a nearby lanternwing or the Drizzelknot's floating body
 and let it go (the Drizzelknot asks for a second click). When the last Drizzelknot leaves, another cocoon can form.
@@ -195,10 +213,11 @@ number if needed) when the recovered garden is next saved.
    Threads never cross each other or the water, or run through another flower.
 2. After two red flowers link, the ground glows softly wherever a third one
    would complete a triangle.
-3. A closed triangle becomes a sigil: a star shines briefly on the ground, then
-   fades to a few small stars. Light circulates, and the sigil leaves one
-   moonbell seed if all three flowers are red. A triangle of different kinds
-   leaves a drop of twilight dew instead. Each flower can belong to only one sigil.
+3. A closed triangle becomes a sigil: a brighter star shines briefly, then
+   settles into a gentle, faint five-point star on the ground. Light circulates,
+   and the sigil leaves one moonbell seed if all three flowers are red. A
+   triangle of different kinds leaves a drop of twilight dew instead. Each
+   flower can belong to only one sigil.
 4. Two moonbells link up to 240 pixels apart. A closed ring of flowers around
    the pond wakes it, and the water reflects a sky. Moonbells bring a starry
    night, red flowers a bright day, and mixes the times between. Every flower
@@ -235,7 +254,7 @@ number if needed) when the recovered garden is next saved.
    altar is struck first, then a waiting cocoon. Otherwise among trees it charges
    the one with the least charge.
 4. A charged tree feeds the three closest flowers in its shade (160 pixels).
-   The charge flows on along the threads and weakens at every flower. Charged
+   The charge flows on along the threads; each link passes on 60% of it. Charged
    flowers shine and can grow woodland seeds up to three times as fast when
    watered and shaded. Ordinary seed timing does not change. A full charge lasts
    about 90 seconds.
@@ -246,7 +265,8 @@ number if needed) when the recovered garden is next saved.
    The growth changes when flowers around the tree change. It never blocks planting.
 
 Storm timing and darkness are set on the Weather node, `charge_duration` and
-`undergrowth_duration` on `tree.tscn`, and `charge_carried` and `leads_per_tree` on LightWeb.
+`undergrowth_duration` on `tree.tscn`, and `charge_carried`, `pond_carried` (pond water and
+sky colour per link, 85%) and `leads_per_tree` on LightWeb.
 
 ### Adjusting the experiment
 

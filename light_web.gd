@@ -34,12 +34,15 @@ class LightLoop:
 ## How far the motes spiral away from their path.
 @export var spiral_radius: float = 9.0
 ## How visible light and sigils in a settled grove stay while no fairy is near.
-@export_range(0.0, 1.0, 0.05) var resting_glow: float = 0.3
+@export_range(0.0, 1.0, 0.05) var resting_glow: float = 0.1
 ## Light in a settled grove wakes within this distance of the fairy.
 @export var waking_distance: float = 170.0
 
-## How much charge or sky colour is left after it passes from one flower to the next.
-@export_range(0.1, 0.95, 0.05) var charge_carried: float = 0.85
+## How much lightning charge is left after it passes from one flower to the next.
+## Kept low so a strike lights its own corner of the garden, not the far side of the pond.
+@export_range(0.1, 0.95, 0.05) var charge_carried: float = 0.6
+## How much pond water or sky colour is left after it passes from one flower to the next.
+@export_range(0.1, 0.95, 0.05) var pond_carried: float = 0.85
 ## How many flowers in its shade a charged tree feeds directly.
 @export var leads_per_tree: int = 3
 
@@ -68,6 +71,7 @@ var _neighbours: Dictionary = {}
 var _detail: float = 1.0
 ## Each entry holds a path from a tree to a flower and the tree itself.
 var _charge_leads: Array[Array] = []
+var _formation_echoes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -143,6 +147,60 @@ func remove_flower(flower: SacredPlant) -> void:
 	_announce_pond_light()
 
 
+## Keeps a quiet visual trace when a nexus absorbs a flower from a pattern.
+func preserve_flower_formation(flower: SacredPlant) -> void:
+	for thread in threads:
+		if thread.in_loop or (thread.a != flower and thread.b != flower):
+			continue
+		var linked_flowers: Array[SacredPlant] = [thread.a, thread.b]
+		_formation_echoes.append(_make_formation_echo(thread.path, false, linked_flowers))
+	for loop in loops:
+		if flower not in loop.flowers:
+			continue
+		var echo := _make_formation_echo(loop.path, true, loop.flowers)
+		if loop.is_sigil:
+			_add_sigil_echo(echo, loop.flowers)
+		_formation_echoes.append(echo)
+	queue_redraw()
+
+
+func _make_formation_echo(path: Curve2D, closed: bool, flowers: Array[SacredPlant]) -> Dictionary:
+	var color := Color(0.0, 0.0, 0.0, 0.0)
+	for flower in flowers:
+		color += flower.light_color / flowers.size()
+	return {
+		"path": path.get_baked_points(),
+		"closed": closed,
+		"color": color,
+		"star": PackedVector2Array(),
+		"pentagram": PackedVector2Array(),
+	}
+
+
+func _add_sigil_echo(echo: Dictionary, flowers: Array[SacredPlant]) -> void:
+	var a := flowers[0].global_position
+	var b := flowers[1].global_position
+	var c := flowers[2].global_position
+	var sides := Vector3(b.distance_to(c), c.distance_to(a), a.distance_to(b))
+	var perimeter := sides.x + sides.y + sides.z
+	var center := (a * sides.x + b * sides.y + c * sides.z) / perimeter
+	var radius := absf((b - a).cross(c - a)) / perimeter
+	var axes := Vector2(radius, radius * 0.6)
+	var star := PackedVector2Array()
+	for index in range(13):
+		var angle := TAU * index / 12.0 + _time * 0.04
+		star.append(center + Vector2.from_angle(angle) * axes * (0.95 if index % 2 == 0 else 0.45))
+	var points := PackedVector2Array()
+	for index in range(5):
+		var angle := TAU * index / 5.0 - PI * 0.5 + _time * 0.04
+		points.append(center + Vector2.from_angle(angle) * axes * 0.62)
+	var pentagram := PackedVector2Array()
+	for index in [0, 2, 4, 1, 3, 0]:
+		pentagram.append(points[index])
+	echo["star"] = star
+	echo["pentagram"] = pentagram
+
+
 func grown_flowers() -> Array[SacredPlant]:
 	return _flowers
 
@@ -152,7 +210,26 @@ func capture(plants: Array[Node2D]) -> Dictionary:
 	return {
 		"threads": threads.map(func(thread: LightThread) -> Array: return [plants.find(thread.a), plants.find(thread.b)]),
 		"loops": loops.map(func(loop: LightLoop) -> Dictionary: return _capture_loop(loop, plants)),
+		"echoes": _formation_echoes.map(_capture_formation_echo),
 	}
+
+
+func _capture_formation_echo(echo: Dictionary) -> Dictionary:
+	var color: Color = echo["color"]
+	return {
+		"path": _point_pairs(echo["path"]),
+		"closed": echo["closed"],
+		"color": [color.r, color.g, color.b, color.a],
+		"star": _point_pairs(echo["star"]),
+		"pentagram": _point_pairs(echo["pentagram"]),
+	}
+
+
+func _point_pairs(points: PackedVector2Array) -> Array:
+	var pairs := []
+	for point in points:
+		pairs.append([point.x, point.y])
+	return pairs
 
 
 func _capture_loop(loop: LightLoop, plants: Array[Node2D]) -> Dictionary:
@@ -168,6 +245,16 @@ func _capture_loop(loop: LightLoop, plants: Array[Node2D]) -> Dictionary:
 
 ## Brings back saved links without celebrating them or giving their gifts again.
 func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
+	_formation_echoes.clear()
+	for entry in saved.get("echoes", []):
+		var echo := {
+			"path": _from_pairs(entry["path"]),
+			"closed": entry["closed"],
+			"color": Color(entry["color"][0], entry["color"][1], entry["color"][2], entry["color"][3]),
+			"star": _from_pairs(entry["star"]),
+			"pentagram": _from_pairs(entry["pentagram"]),
+		}
+		_formation_echoes.append(echo)
 	for plant in plants:
 		if plant is SacredPlant:
 			_watch_removal(plant)
@@ -192,6 +279,13 @@ func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
 	_update_company()
 	_update_hint()
 	return true
+
+
+func _from_pairs(pairs: Array) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for pair in pairs:
+		points.append(Vector2(float(pair[0]), float(pair[1])))
+	return points
 
 
 func _valid_grove_history(history: Variant, final_flowers: Array[SacredPlant], plants: Array[Node2D]) -> bool:
@@ -561,7 +655,7 @@ func spread_charge() -> void:
 	for flower in _flowers:
 		if flower.carried_light > level.get(flower, 0.0):
 			level[flower] = flower.carried_light
-	_spread(level)
+	_spread(level, charge_carried)
 	for flower in _flowers:
 		flower.charge = level.get(flower, 0.0)
 
@@ -584,7 +678,7 @@ func _pond_influence() -> Dictionary:
 		if not loop.is_sigil:
 			for flower in loop.flowers:
 				level[flower] = 1.0
-	_spread(level)
+	_spread(level, pond_carried)
 	return level
 
 
@@ -603,11 +697,11 @@ func _announce_pond_light() -> void:
 
 
 ## Lets any influence flow from its sources along the threads, weakening at every flower.
-func _spread(level: Dictionary) -> void:
+func _spread(level: Dictionary, carried: float) -> void:
 	var queue := level.keys()
 	while not queue.is_empty():
 		var current: SacredPlant = queue.pop_front()
-		var passed_on: float = level[current] * charge_carried
+		var passed_on: float = level[current] * carried
 		if passed_on < 0.02:
 			continue
 		for next in neighbours_of(current):
@@ -640,6 +734,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	for echo in _formation_echoes:
+		_draw_formation_echo(echo)
 	var total := 0.0
 	for thread in threads:
 		total += thread.path.get_baked_length()
@@ -654,6 +750,25 @@ func _draw() -> void:
 		_draw_breeze(loop.path, loop.colors, true, smoothstep(0.0, 2.0, loop.age), _resting_level(loop))
 
 
+func _draw_formation_echo(echo: Dictionary) -> void:
+	var points: PackedVector2Array = echo["path"]
+	if points.size() < 2:
+		return
+	var center := Vector2.ZERO
+	for point in points:
+		center += point
+	center /= points.size()
+	var glow := _glow_at(center, resting_glow)
+	var color: Color = echo["color"]
+	draw_polyline(points, Color(color, 0.34 * glow), 1.4, echo["closed"])
+	var star: PackedVector2Array = echo["star"]
+	if not star.is_empty():
+		draw_polyline(star, Color(color, 0.18 * glow), 1.2, true)
+	var pentagram: PackedVector2Array = echo["pentagram"]
+	if not pentagram.is_empty():
+		draw_polyline(pentagram, Color(color, 0.16 * glow), 1.0, true)
+
+
 func _draw_charge() -> void:
 	for lead in _charge_leads:
 		if is_instance_valid(lead[1]):
@@ -665,7 +780,7 @@ func _draw_charge() -> void:
 	for loop in loops:
 		var passing := _average_charge(loop.flowers)
 		if passing > 0.02:
-			_draw_breeze(loop.path, _charge_colors, true, passing, 1.0, _charge_layer)
+			_draw_breeze(loop.path, _charge_colors, true, passing, _resting_level(loop), _charge_layer)
 
 
 ## A new pattern shines fully for a moment before it settles.
@@ -780,7 +895,7 @@ func _end_fade(travelled: float, length: float, closed: bool) -> float:
 	return 1.0 if closed else sqrt(sin(PI * fposmod(travelled, length) / length))
 
 
-## The star shines while it forms, then its lines dissolve and only small stars remain.
+## The formation star fades to a quiet five-point mark and tiny resting lights.
 func _draw_sigil(loop: LightLoop) -> void:
 	var a := loop.flowers[0].global_position
 	var b := loop.flowers[1].global_position
@@ -803,6 +918,15 @@ func _draw_sigil(loop: LightLoop) -> void:
 		draw_polyline(star, Color(color, 0.3 * line_strength), 1.5, true)
 
 	var glow := _glow_at(center, _resting_level(loop))
+	var points := PackedVector2Array()
+	for index in range(5):
+		var angle := TAU * index / 5.0 - PI * 0.5 + _time * 0.04
+		points.append(center + Vector2.from_angle(angle) * axes * 0.62)
+	var pentagram := PackedVector2Array()
+	for index in [0, 2, 4, 1, 3, 0]:
+		pentagram.append(points[index])
+	draw_polyline(pentagram, Color(color, 0.2 * glow), 1.1, true)
+
 	for index in range(0, 12, 2):
 		var twinkle := 0.5 + 0.5 * sin(_time * (0.7 + 0.13 * index) + index * 2.4)
 		var size := 9.0 + 4.0 * twinkle

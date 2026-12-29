@@ -70,6 +70,8 @@ static func valid(garden: Dictionary) -> bool:
 	for key in ["woodland_seeds", "pine_saplings"]:
 		if garden.has(key) and (not _integer(garden[key]) or garden[key] < 0):
 			return false
+	if garden.has("fulgurites") and (not _integer(garden["fulgurites"]) or garden["fulgurites"] < 0):
+		return false
 	for key in ["knows_moonbells", "knows_dew"]:
 		if not garden.get(key) is bool:
 			return false
@@ -111,18 +113,53 @@ static func valid(garden: Dictionary) -> bool:
 	var rings = garden.get("rings", [])
 	if not rings is Array:
 		return false
+	var open_nexus_count := 0
 	for ring in rings:
 		if not ring is Dictionary or not _integer(ring.get("plant")) or not _integer(ring.get("storms_left")) or not _integer(ring.get("strength")):
 			return false
 		var index := int(ring["plant"])
-		if index < 0 or index >= plants.size() or ring_plants.has(index) or int(plants[index]["type"]) in [1, 5] or not plants[index]["is_mature"]:
+		var detached: Variant = ring.get("detached", false)
+		if not detached is bool or (index < 0) != detached:
+			return false
+		if index >= plants.size() or index < -1:
+			return false
+		if index >= 0:
+			if ring_plants.has(index) or int(plants[index]["type"]) in [1, 5] or not plants[index]["is_mature"]:
+				return false
+		elif not _point(ring.get("spot")):
+			return false
+		if ring.has("source_type") and not _integer(ring["source_type"]):
+			return false
+		var source_type := int(ring.get("source_type", plants[index]["type"] if index >= 0 else -1))
+		if source_type not in [0, 2, 4] or (index >= 0 and source_type != int(plants[index]["type"])):
+			return false
+		if ring.has("source_links") and (not ring["source_links"] is Array or not ring["source_links"].all(_point)):
+			return false
+		if ring.has("source_seed_returned") and not ring["source_seed_returned"] is bool:
+			return false
+		var answers = ring.get("answers", ring["strength"])
+		var pending = ring.get("answer_pending", false)
+		var answer_gifted = ring.get("answer_gifted", false)
+		var nexus_open = ring.get("nexus_open", false)
+		if not _integer(answers) or answers < ring["strength"] or answers > 4 or ring["strength"] != mini(int(answers), 3):
+			return false
+		if not pending is bool or not answer_gifted is bool or (answer_gifted and not pending):
+			return false
+		if not nexus_open is bool or nexus_open != (answers >= 4) or (nexus_open and (pending or int(ring.get("arches", 0)) != 3)):
+			return false
+		if nexus_open:
+			open_nexus_count += 1
+			if open_nexus_count > 1:
+				return false
+		if ring.has("spot") and not _point(ring["spot"]):
 			return false
 		if ring["storms_left"] < 1 or ring["storms_left"] > 100 or ring["strength"] < 0 or ring["strength"] > 3:
 			return false
-		ring_plants[index] = true
+		if index >= 0:
+			ring_plants[index] = true
 		var arches = ring.get("arches", 0)
 		var gift = ring.get("gift", false)
-		if not _integer(arches) or arches < 0 or arches > 3 or not gift is bool:
+		if not _integer(arches) or arches < 0 or arches > 3 or not gift is bool or (nexus_open and gift):
 			return false
 		if (arches > 0 or gift) and ring["strength"] < 1:
 			return false
@@ -142,6 +179,14 @@ static func valid(garden: Dictionary) -> bool:
 		if pickup.has("walking") and (not pickup["walking"] is bool or (pickup["walking"] and pickup["is_ripe"])):
 			return false
 		if pickup.has("ring") and (not _integer(pickup["ring"]) or not ring_plants.has(int(pickup["ring"])) or not pickup.get("walking", false)):
+			return false
+		if pickup.has("ring_index") and (
+			not _integer(pickup["ring_index"])
+			or int(pickup["ring_index"]) < 0
+			or int(pickup["ring_index"]) >= rings.size()
+			or not pickup.get("walking", false)
+			or pickup.has("ring")
+		):
 			return false
 		if pickup.get("special", false):
 			if owner < 0 or (not pickup["is_ripe"] and not pickup.get("walking", false)) or int(pickup["type"]) != 4 or int(plants[owner]["type"]) not in [0, 2] or special_owners.has(owner):
@@ -193,6 +238,25 @@ static func _wings(value: Variant) -> bool:
 static func _valid_web(web: Dictionary, plants: Array) -> bool:
 	if not web.get("threads") is Array or not web.get("loops") is Array:
 		return false
+	var echoes = web.get("echoes", [])
+	if not echoes is Array or echoes.size() > 128:
+		return false
+	for echo in echoes:
+		if not echo is Dictionary or not echo.get("closed") is bool:
+			return false
+		if not _valid_saved_points(echo.get("path"), 2, 2048):
+			return false
+		var color = echo.get("color")
+		if not color is Array or color.size() != 4 or not color.all(
+			func(component: Variant) -> bool: return _number(component) and float(component) >= 0.0 and float(component) <= 1.0
+		):
+			return false
+		var star = echo.get("star", [])
+		var pentagram = echo.get("pentagram", [])
+		if not _valid_saved_points(star, 0, 13) or star.size() not in [0, 13]:
+			return false
+		if not _valid_saved_points(pentagram, 0, 6) or pentagram.size() not in [0, 6]:
+			return false
 	var edges := {}
 	for pair in web["threads"]:
 		if not _flower_indexes(pair, plants, 2) or pair.size() != 2:
@@ -255,6 +319,10 @@ static func _flower_indexes(indexes: Variant, plants: Array, minimum: int) -> bo
 
 static func _point(value: Variant) -> bool:
 	return value is Array and value.size() == 2 and _number(value[0]) and _number(value[1]) and absf(float(value[0])) <= 1000000.0 and absf(float(value[1])) <= 1000000.0
+
+
+static func _valid_saved_points(value: Variant, minimum: int, maximum: int) -> bool:
+	return value is Array and value.size() >= minimum and value.size() <= maximum and value.all(_point)
 
 
 static func _number(value: Variant) -> bool:

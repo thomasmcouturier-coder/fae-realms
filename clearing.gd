@@ -44,6 +44,7 @@ const MESSAGE_TIME: float = 8.0
 @onready var _dew_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/DewButton
 @onready var _woodland_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton
 @onready var _pine_button: Button = $Interface/PlantingPanel/Margin/Contents/Buttons/PineButton
+@onready var _fulgurite_count: Label = $Interface/PlantingPanel/Margin/Contents/Actions/FulguriteCount/Count
 @onready var _weather: Weather = $Weather
 @onready var _message: Label = $Interface/PlantingPanel/Margin/Contents/Message
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
@@ -139,7 +140,8 @@ func _ready() -> void:
 	_lanternwings.cocoon_spun.connect(func() -> void: _message.text = "Three lanternwings wrap themselves in silk. Something peeps out. The next storm will wake it.")
 	_lanternwings.storm_hatched.connect(func() -> void: _message.text = "The storm wakes the cocoon, and a very small storm climbs out of it!")
 	_walking_seeds.ring_formed.connect(func(_ring: Node2D) -> void: _message.text = "Three seeds tread a ring around the flower. They seem to be waiting for the sky.")
-	_walking_seeds.gods_answered.connect(func(_ring: Node2D) -> void: _message.text = "The little ones creep back. The sky has answered, and their altar grows.")
+	_walking_seeds.gods_answered.connect(_rewards.ring_answered)
+	_walking_seeds.altar_spacing_blocked.connect(func(_flower: SacredPlant) -> void: _message.text = "This place is too close to another altar. The seeds continue to the store.")
 	for child in get_children():
 		if child is SanctuaryTree:
 			_register_plant(child, ResourcePickup.ResourceType.TREE_SAPLING, false)
@@ -451,6 +453,8 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup, quiet: bool = false) 
 			explanation = "Collected a woodland seed. Select it to grow a woodland flower."
 		ResourcePickup.ResourceType.PINE_SAPLING:
 			explanation = "Collected a pine sapling. Select Pine to plant it."
+		ResourcePickup.ResourceType.FULGURITE:
+			explanation = "Collected fulgurite, the first crystal the sky left in your garden."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
@@ -464,9 +468,7 @@ func _on_seed_fairy_entered_pickup(pickup: ResourcePickup, quiet: bool = false) 
 			lifecycle.woodland_progress = 0.0
 			lifecycle.plant.woodland_progress = 0.0
 			break
-	# A store that is already full lets further walking seeds slip away.
-	if not quiet or inventory.count(pickup.resource_type) < PlantGrowth.SEED_PLENTY:
-		_add_to_inventory(pickup.resource_type)
+	_add_to_inventory(pickup.resource_type)
 	pickup.queue_free()
 	_update_inventory_display()
 

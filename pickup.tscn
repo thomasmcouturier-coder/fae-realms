@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="5_dew"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_seed.svg" id="6_woodland"]
 [ext_resource type="Texture2D" path="res://placeholder_art/pine_sapling.svg" id="7_pine"]
+[ext_resource type="Texture2D" path="res://placeholder_art/fulgurite.svg" id="8_fulgurite"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
 radius = 8.0
@@ -47,6 +48,12 @@ visible = false
 position = Vector2(0, -8)
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("7_pine")
+
+[node name="FulguriteSprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -4)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("8_fulgurite")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_pickup")

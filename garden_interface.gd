@@ -20,7 +20,7 @@ func select_remove() -> void:
 	world._selected_resource = world.REMOVE_PLANT
 	world._gardening.remove_asked = null
 	world.get_node("Interface/PlantingPanel/Margin/Contents/Actions/RemoveButton").set_pressed_no_signal(true)
-	world._message.text = "Remove selected. Click a nearby plant to return its seed, or a flying creature to let it go."
+	world._message.text = "Remove selected. Click a plant, altar stones or flying creature."
 	update_inventory()
 
 
@@ -58,3 +58,6 @@ func update_inventory() -> void:
 		world._woodland_button.show()
 	if pine_sapling_count > 0:
 		world._pine_button.show()
+	var fulgurite_count: int = world.inventory.count(ResourcePickup.ResourceType.FULGURITE)
+	world._fulgurite_count.text = "Fulgurite: %d" % fulgurite_count
+	world._fulgurite_count.get_parent().visible = fulgurite_count > 0

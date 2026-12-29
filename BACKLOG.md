@@ -130,8 +130,8 @@ Work in this order, revisiting it when playtesting changes what we know.
    connections are separate from the lanternwing coordinator. Refactor
    incrementally with tests rather than designing a speculative framework.
 7. **Playtest walking seeds and charged flowers.** After the unlock, ripe seeds
-   walk to a shared-inventory store. Charged flowers grow extra blossoms and
-   attract passing seeds. Blocked seeds remain collectible.
+   walk to a shared-inventory store. Charged flowers unfurl into their
+   carnivorous form and attract passing seeds. Blocked seeds remain collectible.
 8. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
    floor, shore, mist, overhanging branches, light from one selected canopy and
    occasional wildlife. Foreground trees that would cover the water become
@@ -145,6 +145,45 @@ Playtest after each change. The recent colour work also needs the player's own
 assessment in mixed gardens and tree shade.
 
 ## Design questions to resolve
+
+### Upcoming visual direction (not implemented)
+
+- Walking seeds should use small, rounded seed bodies, tiny sprouts or leaves,
+  simple expressive faces and distinct colour/silhouette variations.
+- **Walking seeds in cultist mode:** use the supplied seed trio as a ritual
+  pose reference. The green teardrop has a single leaf, the round red seed has
+  a leafy crown, and the blue-violet oval has a curled sprout and three eyes.
+  Raised twig arms, warm yellow eyes and little open mouths give them an
+  expression of awe. Make the pose readable at normal play scale before
+  relying on tiny details or sparkles. This is art direction, not a new mechanic.
+- Henges should draw from the supplied mossy stone-circle and small glowing
+  pool reference; the cocoon should feel like a silk-wrapped cradle suspended
+  from a branch.
+- The cocoon hatchling's visual target is the **Dew-Maw Sovereign**: a plump,
+  stubby moth-grub with three glowing eyes, a tiny fanged grin and tongue, four
+  chaotic patterned wings, dew drops and a floating miniature stone-arch halo.
+- **Moth deity and its breath (agreed, build after the Phase 1 refactor):**
+  the cocoon hatches the moth deity (Dew-Maw Sovereign) instead of the
+  Drizzelknot. Inspired by Vorja Sánchez's misty mountain creatures, not copied.
+  - The deity roams calmly and, like moths, is drawn to light, especially
+    lamps. Which in-game lights count as lamps is open [?].
+  - At calm, random intervals it exhales a tiny, low-lying cloud spirit, one at
+    a time. That cloud is today's Drizzelknot with the same behaviour (calm
+    drift, watering dry plants, rainbows at the pond's sunbeams, blue dew
+    drops). It dissipates after a while. Dew already dropped stays.
+  - Open: cloud lifetime and interval; save migration (an existing
+    Drizzelknot becomes the deity, so no creature is lost); what Remove does
+    to the deity; whether Remove still applies to a temporary cloud.
+- **Cult procession (agreed, build after the Phase 1 refactor):** when the
+  deity lands on a completed three-arch altar, nearby walking seeds drop their
+  errand, circle the stones and chant, with funny visuals (cultist seed poses
+  above). The chant gives dew or storm charge depending on the henge's
+  location. Open: which locations give which, the cap per chant (free dew must
+  not trivialise altar gifts), and how often the deity lands. Carried seeds
+  must be delivered afterwards, never lost.
+- Seed parades, excited flower reactions, and wing-generated dew or static are
+  proposed behaviours, not implemented. Decide their gameplay and resource
+  effects separately before building them.
 
 ### Discovery and progression
 
@@ -181,6 +220,12 @@ assessment in mixed gardens and tree shade.
   assets to copy; find an original, consistent style that remains readable
   during play. The current lake art is still a simple placeholder.
 
+- **Woodland flower and the pond (visual direction, not built).** Let woodland
+  flowers connected to the awake pond add dark mauve and a hint of muted
+  northern-lights green to its reflection. Keep it an accent to the existing
+  day/night blend, not a replacement sky. Check that the tint stays gentle
+  even when woodland flowers dominate the network.
+
 - **Waters, sacred islands and a sailboat (goal, not designed).** Players
   create different bodies of water with sacred islands or patches of land
   inside. The fairy can fly over water carrying small things such as seeds,
@@ -193,6 +238,15 @@ assessment in mixed gardens and tree shade.
   Possible order: one fixed island in a larger map (fly with seeds only), then
   the boat for heavy items, then player-made water.
 
+- **Adaptive forest forms (design direction, not built).** Tree shapes should
+  respond to spacing between nearby trees and to distinctive neighbouring tree
+  types. A planted grove should form an organic, varied forest rather than a
+  collection of separate, similar-looking trees. Preserve the existing lake
+  and fairy interactions through the redesign; they are valued. Exact shape
+  generation rules remain open.
+- **Tree moss (art pass, not built).** Where moss appears on a tree, keep it
+  on the same side across all trees. Make it a subtle accent. Choose the
+  direction and treatment during the art pass.
 - Explore forest spacing, overlapping crowns, pines, blueberries, cranberries,
   curly ferns, mushrooms and other woodland plants, adding only interactions
   that help the garden feel alive.
@@ -246,15 +300,17 @@ assessment in mixed gardens and tree shade.
   The plant lifecycle (growing, ripening, dropping) is in `plant_growth.gd`.
 - **Built, playtest (gifts to Drizzelknot):** a drop of dew on an altar is struck
   next; each answered gift raises one stone arch and hatches a lanternwing with
-  a chaotic wing pattern. Three gifts close the circle. Three lanternwings spin
-  a cocoon in a charged tree, and a later storm hatches a Drizzelknot. Every
-  mixed triangle gathers one dew after each storm, so dew no longer needs new
-  triangles. Playtest: whether the chain is understood (it is longer than the
-  cap of 7 in CONCEPT.md), whether losing arches by removing the flower feels
-  unfair, and whether moths are noticed carrying light.
-- **Next (undecided):** what the closed stone circle gives back; other offerings
-  than dew. Storm seeds and their storm-flower lightning rod are on hold:
-  nothing above depends on them.
+  a chaotic wing pattern. Three gifts create three lanternwings and raise all
+  three arches; only a later answered, gift-free strike opens the gateway. A
+  territory has at most three lasting altars and one open ley-line nexus.
+  Dismantling a nexus returns Fulgurite. Three lanternwings spin a cocoon in a
+  charged tree, and a later storm hatches a Drizzelknot. Every mixed triangle
+  gathers one dew after each storm, so dew no longer needs new triangles.
+  Playtest: whether the chain is understood (it is longer than the cap of 7 in
+  CONCEPT.md), whether losing arches by removing the flower feels unfair, and
+  whether moths are noticed carrying light.
+- **Next (undecided):** other offerings than dew. Storm seeds and their
+  storm-flower lightning rod are on hold: nothing above depends on them.
   Sigil gatherings are a separate future experiment.
 - **Refactored:** plant lifecycle, dew and reward rules, and planting-bar
   selection and display are separated from `clearing.gd`.
@@ -262,33 +318,56 @@ assessment in mixed gardens and tree shade.
   seeds into a rare "storm seed".
   Rings might eventually evolve into a building whose purpose is undecided.
   Open: what a storm seed does.
-- **Altar replaces the centre flower (proposal).** When a ring becomes an
-  altar, the flower the seeds circled transforms into it, keeping its place
-  in any light loop or sigil instead of breaking it. Agreed: the player can
-  dismantle an altar; its place becomes free and a flower can be planted there
-  again. Open: whether the altar still carries light like a flower, and what
-  dismantling returns.
+- **Altar flower and formation (partly built).** The centre flower is absorbed
+  when the gateway opens; removing a flower before then leaves its altar
+  standing. Removing the altar returns its ring seeds, and dismantling an open
+  nexus returns Fulgurite. Still open: whether altars should carry light like
+  flowers, and how far their visual evolution should go beyond the current
+  three stages and gateway.
+- **Portal comedy (ideas, not built or approved for implementation).** Keep
+  any gags occasional, cosmetic and gentle so they do not crowd the calm garden.
+  Possibilities: at night, lanternwings and ring seeds quietly bob in a
+  color-synced "moth rave"; nearby walking seeds briefly puff into static hair;
+  seeds briefly gather around and worship a harmless item if item-spawning is
+  ever designed; the portal sends a temporary pastel color pulse through nearby
+  grass, seeds or clouds; or a tiny soap-bubble portal drifts by and pops with
+  a soft bloop. The item gag would require a separate item-spawning design, and
+  the bloop should wait for the planned soundscape discussion. Preserve the
+  rule that resources are never lost.
 - **Mushroom fairy rings (idea, not built).** Mushrooms from pine ground cover
   could form circles that later let fairies appear. Possibly a second, quieter
   kind of gathering place beside seed rings. Undecided.
-- **Decluttering (agreed, not built yet).** Principle: things look busy only
-  where something is still happening; finished things go quiet.
-  - No global seed cap: each flower holds one seed and settled flowers already
-    stop dropping, so a cap would only hurt the early garden where altars form.
-  - Quiet finished things: threads and charge glows of completed loops fade
-    while the fairy is far, and wake when she comes near.
-  - The glowing extra stalks of an energised flower: keep the idea, but gentler,
-    more imaginative and less busy.
-  - Altar spacing: no new seed ring well around an existing altar (larger than
-    two altar widths), so altars spread out as sacred places need room.
-  - Remove tool on an altar: the stones crumble, the ring's seeds return to the
-    inventory; creatures stay. Removing the altar's flower keeps the altar
-    standing on its own.
-  - Altar evolution (aesthetic only, a hint of future development): lightning
-    keeps answering a closed circle; it grows somewhat (not huge), takes in its
-    centre flower, keeps its original formation, and gains a small, lovely
-    design from a mythological, folk or spiritual reference, possibly depending
-    on where it stands.
+- **Decluttering and altars (agreed; partly built).** Principle: things look
+  busy only where something is still happening; finished things go quiet.
+  - No global seed cap: settled flowers already hold one seed, and a cap would
+    hurt the early garden where altars form.
+  - Built: settled-loop threads and charge glows fade while the fairy is far
+    away, then wake as she approaches.
+  - Built: a sigil's forming star fades into a gentle, faint five-point star.
+    It is visual only.
+  - Built: energized flowers wither down before their charged shape pops up,
+    without a crossfade. The reference-inspired sprites give red flowers round
+    jaws, moonbells twin hanging pitchers, and woodland flowers three toothed
+    lobes and a tiny eye. Once a flower is no longer energised, the charged
+    form withers and the ordinary flower grows back. Each thread link now
+    passes on 60% of lightning charge (was 85%), so a strike lights its own
+    corner rather than the far side of the garden; pond water and sky colour
+    keep 85%. Playtest
+    whether the silhouettes, teeth and tongues read at normal scale.
+  - Built: new lasting altars need more than two altar widths of space.
+  - Built: the Remove tool crumbles an altar and returns its ring seeds and
+    waiting dew; removing only its flower keeps the altar standing.
+  - Built: at most three lasting altars and one open ley-line nexus per
+    territory. Three dew gifts form the moth flock and raise all three arches;
+    only a later answered lightning opens the gateway. Without dew, strikes
+    after the first do not advance an altar.
+  - Built: the whole altar becomes a smaller circular portal framed by
+    standing stones, a warm corona, branching light and a glimpse of an
+    imagined otherworld. The absorbed flower's network remains as a quiet echo;
+    its tiny stone mark and other glyphs vary by the lanternwing chaos formula.
+  - Still to refine: altar evolution should stay modest, preserve its original
+    formation, absorb the centre flower only when the gateway opens, and gain a
+    small folk, mythological or spiritual design that may depend on location.
 - **Built (Drizzelknot and flock, playtest):** the Drizzelknot drifts slowly
   with a sway, dawdles after showers, chooses dry flowers on a whim, shows a
   rainbow in sunrays over the forest lake, and teases walking seeds with a small
@@ -300,11 +379,9 @@ assessment in mixed gardens and tree shade.
   The player's quick check found the drifting, bolt and flock resting working;
   whether the bolt feels playful and the resting is noticed still needs a
   new-player playtest.
-- **Resource safety (open):** a walking seed delivered to a store already
-  holding twelve of its kind is currently discarded. This conflicts with the
-  rule that resources are never lost and needs a behaviour change. Unfinished
-  woodland seed growth is also lost on removal; whether progress counts as a
-  resource needs clarification.
+- **Resource safety:** walking seeds delivered to a store already holding
+  twelve of their kind are kept. Unfinished woodland seed growth is lost on
+  removal; whether progress counts as a resource needs clarification.
 - **Too many sparks (problem).** Every strike leaves a spark and nothing caps
   them per tree, so an idle garden collects a mechanical glowing ring. Proposal:
   at most a few waiting sparks per tree (for example 3); further strikes still

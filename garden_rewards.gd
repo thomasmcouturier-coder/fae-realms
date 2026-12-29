@@ -3,6 +3,7 @@ extends RefCounted
 const ResourceType = ResourcePickup.ResourceType
 const ReachRipple := preload("res://reach_ripple.gd")
 const WingPattern := preload("res://wing_pattern.gd")
+const SeedRing := preload("res://seed_ring.gd")
 
 var world: GardenClearing
 
@@ -22,8 +23,10 @@ func use_dew(target_position: Vector2) -> void:
 	_wake_tree(target_position)
 
 
-func _give_dew(ring: Node2D) -> void:
-	if not ring.is_lasting():
+func _give_dew(ring: SeedRing) -> void:
+	if ring.nexus_open:
+		world._message.text = "The open gateway no longer takes dew."
+	elif not ring.is_lasting():
 		world._message.text = "This ring still waits for the sky. Gifts are for altars that lightning has answered."
 	elif ring.gift:
 		world._message.text = "A drop of dew already waits here for the next storm."
@@ -105,20 +108,36 @@ func sigil_formed(flowers: Array[SacredPlant], center: Vector2) -> void:
 		world._message.text = "Light circles between the flowers."
 
 
-func ring_struck(ring: Node2D) -> void:
+func ring_struck(ring: SeedRing) -> void:
+	if ring.nexus_open:
+		return
+	if not world._walking_seeds.can_strike_ring(ring):
+		world._message.text = "Three altars already answer in this territory. These seeds keep circling, but the lightning passes them by."
+		return
 	var seeds: int = world._walking_seeds.ring_size(ring)
-	world._walking_seeds.strike_ring(ring)
+	if is_instance_valid(ring.flower) and not ring.flower.is_queued_for_deletion():
+		ring.source_type = ring.flower.seed_type
+		ring.remember_links(world._web.neighbours_of(ring.flower))
+	var gift_waiting := ring.gift
+	world._walking_seeds.strike_ring(ring, gift_waiting)
 	world._message.text = "Lightning touches the seed ring! The little ones run to hide."
-	if not ring.gift:
+	if not gift_waiting:
 		return
 	ring.gift = false
-	var links: Array = world._web.neighbours_of(ring.flower).map(func(other: SacredPlant) -> Vector2: return other.global_position - ring.flower.global_position)
 	var raises_arch: bool = ring.arches < ring.MAX_ARCHES
 	var gift_number: int = ring.arches if raises_arch else randi_range(ring.MAX_ARCHES, 1000000)
-	var wings: Array = WingPattern.numbers(ring.flower.seed_type, links, seeds, gift_number)
+	var wings: Array = WingPattern.numbers(ring.source_type, ring.source_links, seeds, gift_number)
 	world._lanternwings.add_moth(ring.global_position + Vector2(0, -20), ring.global_position, wings)
 	if raises_arch:
 		ring.arches += 1
 		world._message.text = "The third arch closes the stone circle, and a lanternwing hatches!" if ring.arches == ring.MAX_ARCHES else "The sky takes your gift. A stone arch rises, and a lanternwing hatches!"
 	else:
 		world._message.text = "The sky takes your gift, and another lanternwing hatches!"
+
+
+func ring_answered(ring: SeedRing) -> void:
+	if ring.nexus_open:
+		world._gardening.absorb_altar_flower(ring)
+		world._message.text = "A fourth answer opens the gateway. The flower slips through, leaving a Fulgurite behind in its heart."
+	else:
+		world._message.text = "The little ones creep back. The sky has answered, and their altar grows."

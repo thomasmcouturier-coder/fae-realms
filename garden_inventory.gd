@@ -9,6 +9,7 @@ const SAVE_KEYS: Dictionary[int, String] = {
 	ResourceType.TWILIGHT_DEW: "twilight_dew",
 	ResourceType.WOODLAND_SEED: "woodland_seeds",
 	ResourceType.PINE_SAPLING: "pine_saplings",
+	ResourceType.FULGURITE: "fulgurites",
 }
 
 var _counts: Dictionary[int, int] = {}

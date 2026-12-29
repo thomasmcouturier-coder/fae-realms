@@ -41,12 +41,30 @@ func _click_at(position: Vector2) -> void:
 		root.push_input(event, true)
 
 
+func _check_flower_swap(flower_scene: PackedScene) -> void:
+	var flower := flower_scene.instantiate() as SacredPlant
+	root.add_child(flower)
+	flower.set_process(false)
+	flower.charge = 0.2
+	flower._process(0.2)
+	_check(flower._flower.visible and not flower._charged_form.visible and flower._stem.scale.y < 1.0, "the ordinary flower withers by itself")
+	flower._process(0.19)
+	_check(flower._flower.visible and not flower._charged_form.visible and flower._stem.scale.y < 0.1, "the outgoing form nearly disappears before the swap")
+	flower._process(0.13)
+	_check(not flower._flower.visible and flower._charged_form.visible, "the charged form pops up alone")
+	flower.charge = 0.0
+	flower._process(0.4)
+	_check(flower._flower.visible and not flower._charged_form.visible, "fading charge swaps back without showing both forms")
+	flower.free()
+
+
 func _run() -> void:
 	var world = load("res://clearing.tscn").instantiate()
 	if world.get_script() == null:
 		push_error("Clearing script did not load.")
 		quit(1)
 		return
+	_check_flower_swap(world.plant_scene)
 	root.add_child(world)
 	await process_frame
 	await physics_frame

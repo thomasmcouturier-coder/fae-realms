@@ -2,7 +2,7 @@ class_name ResourcePickup
 extends Area2D
 
 ## RETIRED_AFTERGLOW keeps its number so that older saves can still be read.
-enum ResourceType { FLOWER_SEED, TREE_SAPLING, MOON_SEED, TWILIGHT_DEW, WOODLAND_SEED, PINE_SAPLING, RETIRED_AFTERGLOW }
+enum ResourceType { FLOWER_SEED, TREE_SAPLING, MOON_SEED, TWILIGHT_DEW, WOODLAND_SEED, PINE_SAPLING, RETIRED_AFTERGLOW, FULGURITE }
 
 ## The scene node that shows each kind of pickup.
 const SPRITE_NAMES: Dictionary[int, String] = {
@@ -12,6 +12,7 @@ const SPRITE_NAMES: Dictionary[int, String] = {
 	ResourceType.TWILIGHT_DEW: "DewSprite",
 	ResourceType.WOODLAND_SEED: "WoodlandSeedSprite",
 	ResourceType.PINE_SAPLING: "PineSaplingSprite",
+	ResourceType.FULGURITE: "FulguriteSprite",
 }
 
 signal fairy_entered_pickup(pickup: ResourcePickup)

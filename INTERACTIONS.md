@@ -16,13 +16,17 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
 | First flower ring around the pond | All flowers | Unlocks walking seeds for good: newly ripe ordinary and woodland seeds walk to the store. Existing loose drops stay on the ground. |
 | First tree woken | Fairy | Her planting reach widens for good; a short outward ripple marks the change. |
-| Walking seed | Store | On arrival, the seed joins ordinary inventory, except that it is currently discarded if its kind already has 12 in inventory (known resource-loss bug). It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
+| Walking seed | Store | On arrival, the seed joins ordinary inventory, even if its kind already has 12 in inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
 | Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey. Two overlapping visits start a 12-second circling gathering that draws nearby walkers. Seeds resume delivery when it ends or charge fades; distant gatherings can coexist. Sigils do not attract gatherings yet. |
+| Tree-fed charge | Mature flower | The ordinary flower withers first, then its distinct charged form pops up: round-jawed red bloom, twin moonbell pitchers, or three-lobed woodland trap. Once the flower is no longer energised, the charged form withers and the ordinary flower grows back, without overlapping silhouettes. Teeth and tongues are decorative. |
 | Third seed joining a gathering | The gathering | Becomes a seed ring (up to six seeds) that no longer needs charge. Three storm endings without a strike release the seeds. Walking over ring seeds collects them; removing the flower ends the ring. |
 | Lightning strike on a tree | Nearby walking seed | Briefly runs away along a clear route, leaving a gathering if necessary, then resumes delivery. Seeds in a ring ignore it. If no escape route is available, the seed remains collectible. |
-| Lightning strike on a seed ring | Its seeds and the ring | The seeds hide (in grown undergrowth if near), return, and the ring grows into a lasting altar, up to three stages. A ring with no seeds left answers at once. Other walkers nearby flee as usual. |
+| First lightning strike on a seed ring | Its seeds and the ring | The seeds hide (in grown undergrowth if near), return, and the ring becomes a lasting altar. A ring with no seeds left answers at once. Other walkers nearby flee as usual. |
 | Twilight dew, used by the fairy | Altar | Consumes one dew; it waits as a gift. One gift at a time, even on a completed altar. Unanswered rings take none. |
-| Storm lightning with a gift waiting | Altar | Strikes the gift before anything else. Each gift hatches a lanternwing; only the first three also raise arches. |
+| Later lightning on an altar without a gift | Altar | Seeds may hide and return, but the altar does not advance. Lightning does not queue or count on a completed altar while a nexus is open. |
+| Storm lightning with a gift waiting | Altar | Strikes the gift before anything else. Each gift hatches a lanternwing; the first three also raise its three arches. A later answered strike opens the gateway. |
+| Lightning on a new ring when three lasting altars exist | New ring | Ignored; its seeds may keep circling until the ring ends after three storms. Temporary rings do not count toward the altar limit. |
+| Lightning after the third arch stands | Completed altar | Transforms the whole altar into the territory's compact, circular ley-line nexus, unless another is already open. The former flower network remains as a quiet echo; a tiny flower mark and chaos-varied glyphs appear on the stones. The absorbed flower leaves Fulgurite when the nexus is removed. |
 | Charged tree's flowers and a lanternwing | Dark flower | The lanternwing sips and carries light to it for 40 seconds. Only tree-fed light can be sipped. |
 | Three lanternwings and a charged tree | Tree | They gather and spin a cocoon while the rest keep flying. No new cocoon forms while another cocoon or a Drizzelknot exists. |
 | Idle lanternwings, every ~50 seconds | Nearest grown tree | The flock rests together in its crown for ~25 seconds, wings slowly opening and closing. Moths carrying light finish their trip first. |
@@ -35,21 +39,22 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Fairy selects a seed or sapling | Pointer | A translucent plant preview shows the likely planting footprint. Valid spots are outlined; too-far, blocked, or out-of-bounds spots are dimmed. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid and keeps that kind selected. Clicking the selected option again switches back to Observe. The plant grows before becoming mature. |
 | Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. A grown tree or an altar flower needs a second click. |
+| Remove tool on an altar | Altar and ring seeds | The stones crumble; ring seeds and waiting dew return to inventory. Creatures stay. Removing only its flower leaves the altar standing. |
 | Twelve seeds of one kind (stored and loose) | Plants of that kind | They rest and ripen no more. Once seeds walk, only loose seeds count, so rings can still form. |
 | Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
 | Mature flower or tree | Matching seed or sapling | Produces ordinary drops every 30-60 seconds. A plant can have one uncollected ordinary drop; older saves retain any extras until collected. |
-| Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A separate woodland seed can coexist. |
+| Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A sigil keeps a gentle, faint five-point star after its forming glow fades. A separate woodland seed can coexist. |
 | Mature tree | Nearby flower | Casts shade, giving it a cooler tint. A tree does not need to be awake to cast shade. The fairy flies through trunks; trunks still constrain planting and seed paths. |
 | Eligible mature flowers within reach | Each other | Create threads of light, subject to distance and obstacles. Linked flowers lean and become slightly taller; compatible kinds share petal accents. |
 | Water and tree shade together | Mature red flower or moonbell | A woodland seed gradually develops. Losing either condition pauses its progress. Only one such seed can be ripe on a flower at a time. |
 | Tree energy, with water and shade | Mature red flower or moonbell | Speeds woodland seed development, up to three times the uncharged rate. Ordinary seed timing does not change. |
-| Water or tree energy | Mature woodland flower | Water makes it fuller and adds droplets; energy adds temporary extra blossoms and a glow. It makes ordinary woodland seeds, but does not grow the extra woodland discovery seed. |
+| Water or tree energy | Mature woodland flower | Water makes it fuller and adds droplets; charge brings out a three-lobed trap with a tiny central eye. It makes ordinary woodland seeds, but does not grow the extra woodland discovery seed. |
 | Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
 | A new sigil containing at least two flower kinds | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
 | Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
 | Storm lightning | Awake tree | Charges it. A waiting gift or cocoon goes first; otherwise each seed ring and each awake tree has the same chance to be struck; among trees, the one with the least charge is chosen. Sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. |
-| Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
-| Tree energy | Connected mature flowers | Extra blossoms grow gradually and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
+| Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads; each link passes on 60%. |
+| Tree energy | Connected mature flowers | Their charged forms appear and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
 | Charge held by a broadleaf tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
 | Mature flower near a mature pine, without water between | Pine's root area | Decorative curly ferns, berries and mushrooms grow gradually over about three minutes without dew or lightning: ferns first, mushrooms last. They fade over about ninety seconds when the last eligible flower is gone and return on reconnection. Growth is saved. They are not harvestable or obstacles. |
 | Flower ring surrounding the pond | Pond | Wakes it. The reflected sky follows the mix of flowers connected to the ring, with influence weakening along links. Fish and lilies appear. |
@@ -116,6 +121,12 @@ New flower kinds opt in mutually; they need a suitable mask and an accent colour
 - **Circuits and music:** consider charge flow, thresholds, storage and gentle
   pulses as inspirations. Sound and music are not implemented. Keep any future
   musical system bounded and pleasant even in a dense garden.
+- **Portal comedy (ideas, not built):** possible occasional visual gags include
+  a silent color-synced seed-and-lanternwing dance, brief static-puffed seed
+  petals, a temporary pastel color pulse, and a drifting bubble portal. A seed
+  gathering around a portal-spawned item would need a separate item-spawning
+  design; the bubble's bloop belongs after the soundscape is discussed. These
+  are optional ideas, not approved mechanics.
 
 Sources: [plant behaviour](plant.gd), [flower links and patterns](light_web.gd),
 [garden coordination and collection](clearing.gd), [plant growth](plant_growth.gd),

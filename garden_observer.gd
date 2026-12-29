@@ -22,6 +22,13 @@ static func describe(world: GardenClearing, target_position: Vector2) -> String:
 		return _describe_flower(world, chosen)
 	if chosen is SanctuaryTree:
 		return _describe_tree(chosen)
+	var altar := world._walking_seeds.altar_at(target_position)
+	if altar != null:
+		if altar.nexus_open:
+			return "The fourth answer opened a gateway to a distant world. It no longer takes dew. Use Remove on its stones to gather one Fulgurite and return its ring seeds."
+		if altar.anchor_detached:
+			return "The flower is gone, but its answered altar remains. Use Remove on its stones to dismantle it and return its ring seeds."
+		return "Walking seeds wait around this flower. Lightning can answer them and raise an altar."
 	if world._web._is_water(target_position):
 		if world._pond_life.is_awake:
 			return "The pond is awake. Moisture reaches flowers connected to its ring; no new pond forms yet."
@@ -52,11 +59,13 @@ static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> Stri
 	var ring: Node2D = world._walking_seeds.ring_at(flower)
 	if ring != null:
 		text += " It is an altar that the sky has answered." if ring.is_lasting() else " Walking seeds wait in a ring around it."
-		if ring.arches >= ring.MAX_ARCHES:
-			text += " Its stone circle is whole. More dew can call more lanternwings."
+		if ring.nexus_open:
+			text += " Its gateway is open and no longer takes dew."
+		elif ring.arches >= ring.MAX_ARCHES:
+			text += " Its three arches stand. Another answered lightning may open a ley-line gateway."
 		if ring.gift:
 			text += " Your gift of dew waits for the next storm."
-		elif ring.is_lasting() and ring.arches < ring.MAX_ARCHES:
+		elif ring.is_lasting() and not ring.nexus_open and ring.arches < ring.MAX_ARCHES:
 			text += " %d of 3 stone arches stand. A gift of dew would please the sky." % ring.arches
 	if flower.is_mature and flower.seed_type != ResourcePickup.ResourceType.WOODLAND_SEED:
 		if state != null:
