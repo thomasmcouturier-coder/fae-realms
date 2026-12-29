@@ -296,12 +296,11 @@ toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Observe"
 
-[node name="WalkButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Actions"]
-custom_minimum_size = Vector2(100, 48)
+[node name="Hint" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
 layout_mode = 2
-toggle_mode = true
-button_group = SubResource("ButtonGroup_planting")
-text = "Seed spell"
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.79, 0.9, 0.82, 0.9)
+theme_override_font_sizes/font_size = 14
 
 [node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
 layout_mode = 2
@@ -342,5 +341,4 @@ dialog_autowrap = true
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton" to="." method="_on_woodland_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/PineButton" to="." method="_on_pine_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/RemoveButton" to="." method="_on_remove_button_pressed"]
-[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/ObserveButton" to="." method="_on_observe_button_pressed"]
-[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/WalkButton" to="." method="_on_walk_button_pressed"]
+[connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Actions/ObserveButton" to="." method="_on_observe_button_pressed"]

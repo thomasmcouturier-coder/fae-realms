@@ -6,8 +6,7 @@
 [ext_resource type="Texture2D" path="res://placeholder_art/moonbell_seed.svg" id="4_moon"]
 [ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="5_dew"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_seed.svg" id="6_woodland"]
-[ext_resource type="Texture2D" path="res://placeholder_art/pine_sapling.svg" id="7_pine"]
-[ext_resource type="Texture2D" path="res://placeholder_art/afterglow.svg" id="8_afterglow"]
+[ext_resource type="Texture2D" path="res://placeholder_art/pine_sapling.svg" id="7_pine"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
 radius = 8.0
@@ -48,12 +47,6 @@ visible = false
 position = Vector2(0, -8)
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("7_pine")
-
-[node name="AfterglowSprite" type="Sprite2D" parent="."]
-visible = false
-position = Vector2(0, -6)
-scale = Vector2(0.32, 0.32)
-texture = ExtResource("8_afterglow")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_pickup")

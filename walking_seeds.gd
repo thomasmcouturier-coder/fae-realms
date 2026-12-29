@@ -12,7 +12,9 @@ const SeedPaths := preload("res://seed_paths.gd")
 const SPEED: float = 35.0
 const RETRY_DELAY: float = 4.0
 const ATTRACTION_DISTANCE: float = 110.0
-const MEETING_WAIT: float = 6.0
+## A flower shining with a tree's lightning calls seeds from much farther.
+const CHARGED_REACH: float = 260.0
+const MEETING_WAIT: float = 12.0
 const GATHERING_DURATION: float = 12.0
 const RING_SIZE: int = 3
 const RING_CAPACITY: int = 6
@@ -277,13 +279,22 @@ func _choose_attraction(pickup: ResourcePickup, walker: Walker) -> void:
 		return
 	if walker.target != null:
 		return
-	for flower in clearing._web.grown_flowers():
-		if flower.charge <= 0.05 or flower in walker.visited:
-			continue
-		var candidate: float = pickup.global_position.distance_to(flower.global_position)
-		if candidate < distance:
-			nearest = flower
-			distance = candidate
+	# A flower where another seed already waits calls first, so that they find each other.
+	distance = CHARGED_REACH
+	for other: Walker in _walkers.values():
+		if other != walker and other.state == Walker.State.MEETING and is_instance_valid(other.flower) and other.flower.charge > 0.05 and not other.flower in walker.visited:
+			var candidate: float = pickup.global_position.distance_to(other.flower.global_position)
+			if candidate < distance:
+				nearest = other.flower
+				distance = candidate
+	if nearest == null:
+		for flower in clearing._web.grown_flowers():
+			if flower.charge <= 0.05 or flower in walker.visited:
+				continue
+			var candidate: float = pickup.global_position.distance_to(flower.global_position)
+			if candidate < distance:
+				nearest = flower
+				distance = candidate
 	if nearest != null:
 		walker.target = nearest
 

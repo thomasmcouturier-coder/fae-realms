@@ -1,14 +1,14 @@
 extends Node2D
 ## Looks after the creatures that start at an altar. A lanternwing follows light and
 ## carries a little of it to dark flowers. Three of them drawn to the same charged
-## tree spin a cocoon, and lightning later wakes a mothman out of it.
+## tree spin a cocoon, and lightning later wakes a Drizzelknot, a little storm, out of it.
 
 signal cocoon_spun
-signal mothman_hatched
+signal storm_hatched
 
 const Lanternwing := preload("res://lanternwing.gd")
 const Cocoon := preload("res://cocoon.gd")
-const Mothman := preload("res://mothman.gd")
+const Drizzelknot := preload("res://drizzelknot.gd")
 const FLY_SPEED: float = 55.0
 const SIP_TIME: float = 3.0
 const REST_TIME: float = 2.5
@@ -26,7 +26,7 @@ const GATHER_REACH: float = 45.0
 var clearing: Node2D
 var moths: Array = []
 var cocoons: Array = []
-var mothmen: Array = []
+var storms: Array = []
 var _gathering_tree: SanctuaryTree
 var _gathered: float = 0.0
 
@@ -53,14 +53,15 @@ func add_cocoon(tree: SanctuaryTree, wings: Array, ripe: bool = false) -> Node2D
 	return cocoon
 
 
-## The mothman walks on the ground, so he sorts with the fairy and the plants.
-func add_mothman(spot: Vector2, wings: Array) -> Node2D:
-	var mothman := Mothman.new()
-	mothman.wings = wings
-	clearing.add_child(mothman)
-	mothman.global_position = spot
-	mothmen.append(mothman)
-	return mothman
+## A Drizzelknot walks on the ground, so it sorts with the fairy and the plants.
+## `parents` holds the wing numbers of the three lanternwings it came from.
+func add_storm(spot: Vector2, parents: Array) -> Node2D:
+	var storm := Drizzelknot.new()
+	storm.parents = parents
+	clearing.add_child(storm)
+	storm.global_position = spot
+	storms.append(storm)
+	return storm
 
 
 func cocoon_on(tree: SanctuaryTree) -> Node2D:
@@ -86,17 +87,15 @@ func storm_started() -> void:
 
 func wake(cocoon: Node2D) -> void:
 	var tree: SanctuaryTree = cocoon.tree
-	var wings := []
-	# The mothman's wings are a blend of his three parents.
-	for index in range(4):
-		var sum := 0.0
-		for parent in cocoon.wings:
-			sum += parent[index]
-		wings.append(sum / cocoon.wings.size())
-	var mothman := add_mothman(tree.global_position + Vector2(0, 40), wings)
-	mothman.hatch(40.0 - Cocoon.crown(tree).y)
+	var storm := add_storm(tree.global_position + Vector2(0, 40), cocoon.wings)
+	storm.hatch(40.0 - Cocoon.crown(tree).y)
+	var silk := cocoon.global_position
+	var parents: Array = cocoon.wings
 	_drop_cocoon(cocoon)
-	mothman_hatched.emit()
+	# The three parents come back to see what they made.
+	for index in range(parents.size()):
+		add_moth(silk + Vector2((index - 1) * 30, -10), tree.global_position, parents[index])
+	storm_hatched.emit()
 
 
 ## Removing a cocooned tree sets the three lanternwings free again.
@@ -112,9 +111,10 @@ func release(tree: SanctuaryTree) -> bool:
 
 
 func describe_at(spot: Vector2) -> String:
-	for mothman in mothmen:
-		if spot.distance_to(mothman.global_position + Vector2(0, -20)) <= 26.0:
-			return "A small mothman, still learning about feet. He waddles after bright light, and otherwise after you."
+	for storm in storms:
+		if spot.distance_to(storm.global_position + Vector2(0, -20)) <= 30.0:
+			storm.stretch()
+			return "A Drizzelknot, a pocket storm with six eyes. It stretches for you, then goes looking for thirsty flowers."
 	for cocoon in cocoons:
 		if spot.distance_to(cocoon.global_position) <= 30.0:
 			return "The cocoon twitches. The sky is about to wake it." if cocoon.ripe else "Something sleeps in the silk, and peeps out. The next storm will wake it."
@@ -142,13 +142,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		for moth in moths:
 			_run_errand(moth, delta)
-	for mothman in mothmen:
-		_walk(mothman, delta)
+	for storm in storms:
+		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta, clearing._web._is_water)
 
 
 ## The brightest tree without a cocoon calls, once there are enough moths for one.
 func _choose_gathering_tree() -> SanctuaryTree:
-	if moths.size() < COCOON_SIZE:
+	# One little storm is enough for one garden.
+	if moths.size() < COCOON_SIZE or not storms.is_empty():
 		return null
 	if is_instance_valid(_gathering_tree) and not _gathering_tree.is_queued_for_deletion() and _gathering_tree.charge > 0.05 and cocoon_on(_gathering_tree) == null:
 		return _gathering_tree
@@ -271,23 +272,6 @@ func _fade_carried_light(delta: float) -> void:
 		flower.carried_left -= delta
 		if flower.carried_left <= 0.0:
 			flower.carried_light = 0.0
-
-
-## He dances in rings around the brightest tree, and otherwise follows the fairy.
-func _walk(mothman: Node2D, delta: float) -> void:
-	var goal: Vector2 = clearing.fairy.global_position
-	var keep_away := Mothman.KEEP_AWAY
-	var brightest := 0.05
-	for tree in _charged_trees():
-		if tree.charge > brightest:
-			brightest = tree.charge
-			goal = tree.global_position + Vector2.from_angle(mothman.age * 0.3) * Vector2(80, 45)
-			keep_away = 2.0
-	var from: Vector2 = mothman.global_position
-	mothman.waddle(goal, delta, keep_away)
-	# He does not like wet feet.
-	if clearing._web._is_water(mothman.global_position):
-		mothman.global_position = from
 
 
 func _charged_trees() -> Array:

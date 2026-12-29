@@ -14,7 +14,8 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Source or condition | Recipient | Current response |
 |---|---|---|
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
-| Fairy casts Seed spell on a mature flower | That flower | Starting costs one afterglow; stopping is free. Newly ripe ordinary seeds and ripe special woodland seeds walk to the store. Existing loose drops stay on the ground. Without afterglow, the spell explains where to find some. |
+| First flower ring around the pond | All flowers | Unlocks walking seeds for good: newly ripe ordinary and woodland seeds walk to the store. Existing loose drops stay on the ground. |
+| First tree woken | Fairy | Her reach (the faint circle) widens for good. |
 | Walking seed | Store | On arrival, the seed joins ordinary inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
 | Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey. Two overlapping visits start a 12-second circling gathering that draws nearby walkers. Seeds resume delivery when it ends or charge fades; distant gatherings can coexist. Sigils do not attract gatherings yet. |
 | Third seed joining a gathering | The gathering | Becomes a seed ring (up to six seeds) that no longer needs charge. Three storm endings without a strike release the seeds. Walking over ring seeds collects them; removing the flower ends the ring. |
@@ -24,11 +25,12 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Storm lightning with a gift waiting | Altar | Strikes the gift before anything else: the gift is used up, a stone arch rises and a lanternwing hatches. |
 | Charged tree's flowers and a lanternwing | Dark flower | The lanternwing sips and carries light to it for 40 seconds. Only tree-fed light can be sipped. |
 | Three lanternwings and a charged tree | Tree | They gather and spin a cocoon (one per tree). |
-| A storm, after the cocoon was spun | Cocoon | Lightning goes to it (after gifts) and a mothman hatches. |
+| A storm, after the cocoon was spun | Cocoon | Lightning goes to it (after gifts) and a Drizzelknot hatches, shaped by the three wing patterns; the lanternwings return. One per garden. The ending moment follows. |
+| Drizzelknot | Driest flower | Drizzles on it; it stays wet for 45 seconds, which counts for woodland growth. |
 | End of a storm | Each triangle of different flowers | Gathers one dew, unless one already lies there. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
 | Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. A grown tree or an altar flower needs a second click. |
-| Twelve seeds of one kind (stored and loose) | Plants of that kind | They rest and ripen no more. For walking-spell flowers only loose seeds count, so rings can still form. |
+| Twelve seeds of one kind (stored and loose) | Plants of that kind | They rest and ripen no more. Once seeds walk, only loose seeds count, so rings can still form. |
 | Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
 | Mature flower or tree | Matching seed or sapling | Produces ordinary drops every 30-60 seconds. A plant can have one uncollected ordinary drop; older saves retain any extras until collected. |
 | Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A separate woodland seed can coexist. |
@@ -40,7 +42,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Three linked red flowers in a new sigil | Sigil | Leaves a moonbell seed. |
 | A new sigil containing at least two flower kinds | Sigil | Leaves twilight dew. Same-kind moonbell or woodland sigils have no special gift currently. |
 | Twilight dew, used by the fairy | Mature sleeping tree | Consumes one dew and wakes the tree. An awake tree does not consume another. |
-| Storm lightning | Awake tree | Charges it. A waiting gift or cocoon goes first; otherwise each seed ring and each awake tree has the same chance to be struck; among trees, the one with the least charge is chosen. Sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. Each strike leaves collectible afterglow (slowly drifting motes in the crown and a pickup marker near its roots) unless the tree already holds 3 uncollected sparks. Collecting does not reduce tree charge; a full vessel (7) leaves it waiting. |
+| Storm lightning | Awake tree | Charges it. A waiting gift or cocoon goes first; otherwise each seed ring and each awake tree has the same chance to be struck; among trees, the one with the least charge is chosen. Sleeping trees are not struck. The first strike reveals one pine sapling, kept pending if there is no space to place it. |
 | Charged awake tree | Nearby mature flowers | Feeds up to three closest eligible flowers in its shade, if the connection does not cross the pond. Energy can then travel through flower threads, weakening with each link. |
 | Tree energy | Connected mature flowers | Extra blossoms grow gradually and fade with the energy. Charged flowers can attract walking seeds; this does not increase ordinary seed production. |
 | Charge held by a broadleaf tree | Its root area | Gradually establishes undergrowth. Flower light influences ferns versus lilies of the valley and the colours of vines; established spread stays after the charge fades. |
@@ -105,8 +107,7 @@ New flower kinds opt in mutually; they need a suitable mask and an accent colour
 - **Adaptive patterns:** local pond-ring adoption is built and needs playtesting.
   For triangles, first decide what should happen when a new flower is nearby:
   adding a fourth vertex would no longer make it a triangle.
-- **Energy afterglow:** the starting reserve, spell cost and non-draining
-  collection are built; the amounts and presentation need playtesting.
+- **Unlocks:** check that players notice the walking seeds and the wider reach.
 - **Circuits and music:** consider charge flow, thresholds, storage and gentle
   pulses as inspirations. Sound and music are not implemented. Keep any future
   musical system bounded and pleasant even in a dense garden.

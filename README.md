@@ -58,23 +58,21 @@ gradually appear beneath it. They fade if no eligible flower remains and return
 when one grows nearby again. This natural response needs neither dew nor
 lightning. The plants are decorative, not harvestable.
 
-### Walking seed experiment
+### Unlocks, hints and the ending
 
-The little seed store is at the lower left. Select **Seed spell** and click a
-nearby mature flower. Starting the spell costs one spark of **afterglow**;
-stopping it is free. A new garden starts with 3 sparks, and the fairy can carry
-at most 7. Every lightning strike leaves gentle sparkles around the struck
-tree and a small pickup marker near its roots; walk over the marker to collect
-the spark without taking the tree's charge. A tree keeps at most 3 uncollected
-sparks; further strikes still charge it. With a full vessel, a spark waits until
-you have room. Older sparks still appear where they were left. The flower's new ordinary seeds ripen
-on the flower and walk to the store instead of falling nearby. A ripe woodland
-seed on that flower can walk there too. Seeds already lying on the ground stay
-where they are. Click the flower again with the spell to stop future deliveries;
-seeds already walking continue their journeys.
+A faint circle shows how far the fairy reaches. Waking the first tree widens it.
+Closing the first flower ring around the pond wakes the seeds: from then on they
+walk. One line above the messages hints at the next step. When the cocoon hatches,
+a short ending moment plays and the **Book** of pressed flowers can save a
+postcard of the garden into the user data folder. Gardening goes on afterwards.
 
-Seeds reaching the store join the normal inventory; there is no separate store
-inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
+### Walking seeds
+
+The little seed store is at the lower left. Once seeds are awake, new ordinary
+flower seeds ripen on the flower and walk to the store instead of falling nearby,
+and ripe woodland seeds do too. Seeds already lying on the ground stay where they
+are. Seeds reaching the store join the normal inventory; there is no separate
+store inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
 can attract a seed for a short visit. When two visits overlap, the seeds circle
 the flower for 12 seconds, drawing other nearby walkers towards the gathering.
 Lightning makes walkers near it run away briefly before continuing their
@@ -94,7 +92,7 @@ ring ends when its last seed is gone, and an altar stays until you remove its
 flower. Rings and altars survive saving and reopening; the short two-seed circles
 do not.
 
-### Altar gifts, lanternwings and the mothman
+### Altar gifts, lanternwings and the Drizzelknot
 
 1. Select Dew and click an altar while standing near it. One drop waits there.
    The next lightning strike goes to the gift before anything else.
@@ -109,8 +107,11 @@ do not.
 4. Once there are three lanternwings and a charged tree, they fly to the
    brightest one and spin a cocoon in its crown (on the roots by the forest
    lake). Something peeps out.
-5. A later storm wakes it: a small, clumsy mothman tumbles out. He circles
-   charged trees and otherwise waddles after the fairy. He cannot cross water.
+5. A later storm wakes it: a **Drizzelknot**, a catlike pocket storm, climbs out,
+   and the three lanternwings return. Its outline, speckles, tails, eyes and
+   proportions come from its parents' wing patterns. It drizzles on the driest
+   flowers (which counts as water) and stretches when observed. There is one per
+   garden.
 
 Removing an altar's flower returns a waiting dew, but its arches are gone.
 Removing a cocooned tree sets the three lanternwings free. Creatures are saved.
@@ -119,10 +120,8 @@ After every storm, each triangle of different flowers leaves one new drop of
 dew, unless one is still lying there.
 
 If a route is blocked, the seed waits and can still be collected by walking over it. Removing
-its flower does not remove a seed already walking. The spell and travelling
-seeds survive saving and reopening. Gardens saved before afterglow existed
-receive the starting reserve when reopened; flowers already under the spell
-keep it. The spell's eventual unlock and the right amounts need playtesting.
+its flower does not remove a seed already walking. The unlocks, the book and
+travelling seeds survive saving and reopening.
 
 ### Woodland seed experiment
 
@@ -254,4 +253,4 @@ covers woodland seeds, and `res://tests/walking_test.gd` covers walking seeds,
 charged-flower attraction and the forest lake. `res://tests/pine_test.gd`
 covers pine discovery, natural ground cover and saving.
 `res://tests/lanternwing_test.gd` covers altar gifts, lanternwings, the cocoon
-and the mothman.
+the Drizzelknot and the ending.

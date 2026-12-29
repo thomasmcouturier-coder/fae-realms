@@ -46,12 +46,9 @@ Keep the game to these features until playtests show they are enjoyable.
 2. **Living connections (built, extend carefully).** Flower threads, sigils,
    pond ring, water and charge spreading through links.
 3. **Weather and lightning (built).** Storms charge awake trees.
-4. **Afterglow (first experiment built).** After a strike, the fairy can collect a little
-   leftover light near the tree. It is stored in a small, limited vessel.
-   Collecting does **not** drain the tree's charge, at least at first. Basic
-   gardening never costs afterglow. Starting the seed-walking spell on a grown
-   flower costs one afterglow; stopping is free. A new garden starts with 3,
-   the vessel holds 7, and each strike leaves one. [built as first experiment]
+4. **Unlocks (built).** Magic grows through what the garden does, not through a
+   collected currency: the first pond ring wakes walking seeds, the first woken
+   tree widens the fairy's reach. (An afterglow resource was tried and removed.)
 5. **Woven spells (proposal).** Spells are discovered or invented, not bought
    from a list. See [Invented spells](#invented-spells-and-real-chaos).
 6. **Gatherings and inhabitants (proposal).** Walking seeds (built) can gather
@@ -100,7 +97,7 @@ own choices through a chaotic process, then:
 
 **How it could work (proposal, to prototype small).**
 
-1. The player **weaves**: spends afterglow and traces a route along their own
+1. The player **weaves**: traces a route along their own
    connected flowers, or chooses a few ingredients (flower colours, a tree,
    water).
 2. The game turns the weave into a handful of starting numbers: the order of
@@ -131,10 +128,8 @@ test case for whether the concept works. Status per step in brackets.
    the woodland floor, mist and canopy light begin to appear. [built]
 2. **Discover.** Twilight dew wakes a tree. A storm comes and lightning charges
    it. Nearby linked flowers glow and grow extra blossoms. [built]
-3. **Collect.** Afterglow lingers after the strike; the fairy gathers some.
-   The tree keeps its charge. [built]
-4. **Notice.** The player spends afterglow to cast the seed-walking spell on a
-   flower. Passing a charged flower, walking seeds pause. When two visits
+3. **Unlock.** The pond ring has woken the seeds: ripe ones now walk. [built]
+4. **Notice.** Passing a charged flower, walking seeds pause. When two visits
    overlap, they circle the flower and attract nearby walking seeds. A third
    seed turns the circle into a ring that waits through three storms; nearby
    lightning can startle a temporary circle away, but not a ring. [built]
@@ -153,8 +148,9 @@ test case for whether the concept works. Status per step in brackets.
    such as the pond. [built, simple] Following the fairy's light at night and
    drawing light displays remain a [proposal].
 8. **Gather.** Three lanternwings drawn to the same charged tree wrap it in a
-   cocoon that twitches and pulses: eerie but harmless. A later storm wakes a
-   small, clumsy mothman. [built]
+   cocoon that twitches and pulses: eerie but harmless. A later storm hatches a
+   **Drizzelknot**, a catlike pocket storm whose looks come from its three
+   parents, followed by the ending: book of pressed flowers and postcard. [built]
 9. **Become.** The garden now looks different because of choices the player
    made: a stone circle, living lights crossing the water, a new neighbour.
    Another circle gives a different lanternwing.
@@ -164,9 +160,8 @@ gathering without being told; they understand roughly why it happened; they
 care about the lanternwing; and the garden looks better afterwards. If any of these
 fail, fix that before adding more features.
 
-**Open in this example:** what the closed stone circle and the mothman give
-back, whether the afterglow amounts feel right, and which other resources make
-good offerings. The tone stays eerie-cute, never horror (a horror variant is a
+**Open in this example:** what the closed stone circle gives back and which
+other resources make good offerings. The tone stays eerie-cute, never horror (a horror variant is a
 joke for much later).
 
 Offerings are used up. They may leave an inert residue, but only if it has a

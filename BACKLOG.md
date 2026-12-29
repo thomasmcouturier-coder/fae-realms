@@ -74,18 +74,19 @@ ongoing playtesting. See the interaction catalogue for the precise rules.
 
 ## Towards a first complete version
 
-Proposed, awaiting a decision. Story: "make the garden answer you". Flowers
-make friends, triangles give gifts, a tree wakes, a stone circle rises and the
-mothman hatches. That is an ending you can reach, after which gardening goes on.
+Story: "make the garden answer you". Flowers make friends, triangles give gifts,
+a tree wakes, a stone circle rises and the Drizzelknot hatches. That is an ending
+you can reach, after which gardening goes on.
 
-1. One visible next-step clue at a time, a planting reach indicator, and three
-   empty arch places on the altar.
-2. A reliable altar ring: seeds walk to a charged flower without needing the
-   afterglow spell. Afterglow leaves the main path.
-3. An ending moment when the mothman hatches; the lanternwings return.
-4. A "twilight picture-book clearing": backdrop and framing, a smaller toolbar,
+1. Built: one next-step hint, a reach circle, three empty arch places.
+2. Built: walking seeds unlock at the first pond ring, reach widens at the first
+   woken tree, charged flowers attract more strongly. Afterglow and the seed
+   spell are removed. Still unproven: whether altars form reliably in real play.
+3. Built: ending moment, book of pressed flowers, postcard.
+4. Open: a "twilight picture-book clearing": backdrop and framing (the
+   background is flat grey today), a smaller toolbar, a quieter reach circle,
    ground shadows, then quiet atmosphere and sound.
-5. One new person plays it without help before any new content is added.
+5. Open: one new person plays it without help before any new content is added.
 
 Built from the playtest review: the light threads no longer slow a crowded
 garden (50 ms to 6 ms per frame with 177 plants), removal of grown trees and
@@ -113,13 +114,9 @@ Work in this order, revisiting it when playtesting changes what we know.
 5. **Continue code and architecture cleanup.** The first save-safety fixes
    are built, and walking-seed routing is separate from the clearing. Refactor
    incrementally with tests rather than designing a speculative framework.
-6. **Playtest walking seeds and charged flowers (first experiment built).**
-   A per-flower spell sends ripe seeds to a shared-inventory store. Starting
-   it costs one afterglow; stopping is free. A new garden has 3 afterglow, the
-   vessel holds 7, and each lightning strike leaves one beside the tree.
-   Charged flowers temporarily grow extra blossoms and attract passing seeds.
-   Blocked seeds remain collectible. Check whether the amounts feel generous
-   without making storms pointless, and whether the spell needs an unlock.
+6. **Playtest walking seeds and charged flowers.** After the unlock, ripe seeds
+   walk to a shared-inventory store. Charged flowers grow extra blossoms and
+   attract passing seeds. Blocked seeds remain collectible.
 7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
    floor, shore, mist, overhanging branches, light from one selected canopy and
    occasional wildlife. Foreground trees that would cover the water become
@@ -151,14 +148,12 @@ assessment in mixed gardens and tree shade.
   without requiring repetitive production? Its size and unlock are undecided.
 - Where should gems come from, and which different types and uses make sense?
   Collecting or storing fading tree energy is a possibility, not a decision.
-- Lightning afterglow is built as a first experiment: one spark per strike,
-  collected without draining the tree, stored up to 7 and spent on starting
-  the seed spell. Which further spells use it, and whether a later choice
-  should trade tree charge for more afterglow, are undecided.
+- Lightning afterglow and the seed spell were tried and removed: a resource to
+  collect before the fun part slowed the main path.
 - **Long-distance casting (idea, not built).** A discoverable spell should let
   the fairy cast from far away, so walking close is not required forever.
   Open: how it is discovered (for example through lanternwings or a ring),
-  whether it costs extra afterglow, which spells it applies to, and how the
+  which actions it applies to, and how the
   target is clearly shown. Early play should still teach by walking close.
 - How might buildings and special materials support creative play rather than
   merely introducing larger resource requirements?
@@ -210,8 +205,8 @@ assessment in mixed gardens and tree shade.
 
 ### Walking seeds, cults and lightning
 
-- Refine the seed-store experiment. Decide how the magic is unlocked and
-  whether delivery remains understandable without visual clutter.
+- Refine the seed store: check that delivery stays understandable without
+  visual clutter.
 - Seeds might react to neighbouring plants, other seeds or magical charge.
   Small local rules could produce routes and gatherings the designer did not
   specify individually. The player should be able to understand and influence
@@ -229,24 +224,23 @@ assessment in mixed gardens and tree shade.
   becomes a lasting, visual-only altar. Ring seeds ignore strikes elsewhere.
   Left out on purpose: the "solidifying while seeds join" and slow fading.
   Playtest: whether three seeds ever meet (each flower holds one seed, so it
-  takes three spell-cast flowers ripening close together), whether rings held
+  takes three flowers ripening close together), whether rings held
   seeds feel stuck, and whether altars steal too much lightning from trees.
   Built for this: walker states are a small class in `walker.gd`, path finding
   is in `seed_paths.gd`, and saving and Observe texts have left `clearing.gd`.
   Next refactor when growth or seed production changes: move the plant
   lifecycle (growing, ripening, dropping) out of `clearing.gd`.
-- **Built, playtest (gifts to mothman):** a drop of dew on an altar is struck
+- **Built, playtest (gifts to Drizzelknot):** a drop of dew on an altar is struck
   next; each answered gift raises one stone arch and hatches a lanternwing with
   a chaotic wing pattern. Three gifts close the circle. Three lanternwings spin
-  a cocoon in a charged tree, and a later storm wakes a clumsy mothman. Every
+  a cocoon in a charged tree, and a later storm hatches a Drizzelknot. Every
   mixed triangle gathers one dew after each storm, so dew no longer needs new
   triangles. Playtest: whether the chain is understood (it is longer than the
   cap of 7 in CONCEPT.md), whether losing arches by removing the flower feels
   unfair, and whether moths are noticed carrying light.
-- **Next (undecided):** what the mothman and the closed stone circle give back;
-  other offerings than dew. Storm seeds and their storm-flower lightning rod
-  are on hold: nothing above depends on them.
-  A tree keeps at most 3 uncollected sparks (built).
+- **Next (undecided):** what the closed stone circle gives back; other offerings
+  than dew. Storm seeds and their storm-flower lightning rod are on hold:
+  nothing above depends on them.
   Sigil gatherings are a separate future experiment.
 - **Next refactor:** `clearing.gd` is large; move the plant lifecycle and the
   dew and reward rules out before adding anything to it.

@@ -39,6 +39,28 @@ static func texture(wings: Array) -> ImageTexture:
 	return ImageTexture.create_from_image(_with_membrane(image, color(wings)))
 
 
+## The dots of a wing as points between -1 and 1, for anything that inherits its shape.
+static func points(wings: Array, count: int) -> PackedVector2Array:
+	var found := PackedVector2Array()
+	for attempt in range(6):
+		var a: float = wings[0] + attempt * 0.41
+		var b: float = wings[1]
+		var c: float = wings[2]
+		var d: float = wings[3]
+		var point := Vector2(0.1, 0.1)
+		var cells := {}
+		found = PackedVector2Array()
+		for step in range(count + 20):
+			point = Vector2(sin(a * point.y) + c * cos(a * point.x), sin(b * point.x) + d * cos(b * point.y))
+			if step >= 20:
+				var spot := point / Vector2(1.0 + absf(c), 1.0 + absf(d))
+				found.append(spot)
+				cells[Vector2i(spot * 16.0)] = true
+		if cells.size() >= mini(60, count / 4):
+			break
+	return found
+
+
 ## A thin skin spans the dots, so even a sparse pattern reads as a wing.
 static func _with_membrane(image: Image, tint: Color) -> Image:
 	for x in range(SIZE):

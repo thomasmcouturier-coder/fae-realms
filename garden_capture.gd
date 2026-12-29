@@ -21,8 +21,6 @@ static func capture(world: GardenClearing) -> Dictionary:
 			"next_drop": lifecycle.drop_timer,
 			"woodland_progress": lifecycle.woodland_progress,
 		}
-		if lifecycle.walking_charm:
-			entry["walking_charm"] = true
 		if not plant in world._placements:
 			entry["scene_name"] = String(plant.name)
 		if plant is SanctuaryTree:
@@ -60,8 +58,6 @@ static func capture(world: GardenClearing) -> Dictionary:
 	for pickup in world.get_tree().get_nodes_in_group("resource_pickups"):
 		if world.is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
 			var entry := {"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking}
-			if pickup.spark_origin != null:
-				entry["spark_origin"] = _to_pair(pickup.spark_origin)
 			_save_membership(world, entry, pickup, saved_plants)
 			pickups.append(entry)
 	var rings := []
@@ -81,9 +77,12 @@ static func capture(world: GardenClearing) -> Dictionary:
 		"rings": rings,
 		"lanternwings": creatures.moths.map(func(moth: Node2D) -> Dictionary: return {"spot": _to_pair(moth.global_position), "home": _to_pair(moth.home), "wings": moth.wings, "carrying": moth.carrying}),
 		"cocoons": cocoons,
-		"mothmen": creatures.mothmen.map(func(mothman: Node2D) -> Dictionary: return {"spot": _to_pair(mothman.global_position), "wings": mothman.wings}),
+		"storms": creatures.storms.map(func(storm: Node2D) -> Dictionary: return {"spot": _to_pair(storm.global_position), "parents": storm.parents}),
 		"fairy": _to_pair(world.fairy.global_position),
 		"pine_revealed": world._pine_revealed,
+		"seeds_walk": world.seeds_walk,
+		"wide_reach": world.reach_widened,
+		"book": world._ending.found.duplicate(),
 		"moon_phase": world._pond_life.moon_phase,
 		"knows_moonbells": world._moonbell_button.visible,
 		"knows_dew": world._dew_button.visible,

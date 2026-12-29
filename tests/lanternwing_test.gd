@@ -131,19 +131,32 @@ func _run() -> void:
 	weather._strike()
 	_check(ring.arches == 2 and creatures.cocoons.size() == 1, "a waiting gift is answered before the cocoon")
 	weather._strike()
-	_check(creatures.cocoons.is_empty() and creatures.mothmen.size() == 1, "the next strike wakes a mothman")
-	var mothman: Node2D = creatures.mothmen[0]
-	var fell_at: Vector2 = mothman.global_position
-	_fly(world, 4.0)
-	_check(mothman.global_position == fell_at, "he sits dazed at first")
+	_check(creatures.cocoons.is_empty() and creatures.storms.size() == 1, "the next strike wakes a Drizzelknot")
+	var storm: Node2D = creatures.storms[0]
+	_check(storm.parents == spun["cocoons"][0]["wings"], "it takes after its three parents")
+	var fell_at: Vector2 = storm.global_position
 	_fly(world, 6.0)
-	_check(mothman.global_position != fell_at, "then he waddles towards the light")
+	_check(storm.global_position == fell_at and storm.is_stretching(), "it climbs out and stretches before walking")
+	var drizzled := false
+	for second in range(60):
+		_fly(world, 1.0)
+		drizzled = drizzled or world._web.grown_flowers().any(func(plant: SacredPlant) -> bool: return plant.drizzled_left > 0.0)
+	_check(drizzled, "then it pads to a flower and drizzles on it")
+	var old: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	old["mothmen"] = [{"spot": old["storms"][0]["spot"], "wings": old["storms"][0]["parents"][0]}]
+	old.erase("storms")
+	_check(GardenSave.valid(old), "a garden with the earlier mothman still loads")
 	var hatched: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	world.queue_free()
 	await process_frame
 	world = _open_world()
 	await physics_frame
-	_check(world.restore_garden(hatched) and world._lanternwings.mothmen.size() == 1 and world._lanternwings.moths.size() == 1, "the mothman and lanternwings survive reopening")
+	_check(world.restore_garden(hatched) and world._lanternwings.storms.size() == 1 and world._lanternwings.moths.size() == 4, "the Drizzelknot and all lanternwings survive reopening")
+	world._ending.record(world._web.grown_flowers())
+	world._ending.show_moment()
+	world._ending.show_book()
+	await world._ending.make_postcard()
+	_check(world._ending.is_open() and world.get_node("Interface").visible, "the book and postcard open and give the garden back")
 	world.queue_free()
 	await process_frame
 

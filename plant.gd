@@ -35,6 +35,8 @@ var carried_left: float = 0.0
 ## Water from the pond network or rain, from 0 to 1.
 var water: float = 0.0
 var woodland_progress: float = 0.0
+## Seconds that the Drizzelknot's rain still keeps this flower wet.
+var drizzled_left: float = 0.0
 var _shown_charge: float = 0.0
 var _shown_water: float = 0.0
 var _company_scale: float = 1.0
@@ -95,6 +97,10 @@ func shares_color_with(other: SacredPlant) -> bool:
 	)
 
 
+func moisture() -> float:
+	return maxf(water, 0.8 if drizzled_left > 0.0 else 0.0)
+
+
 func is_shaded() -> bool:
 	for node in get_tree().get_nodes_in_group("shade_trees"):
 		if node is SanctuaryTree and global_position.distance_to(node.global_position) <= node.shade_radius:
@@ -108,7 +114,8 @@ func _process(delta: float) -> void:
 	_shown_borrowed_color = _shown_borrowed_color.lerp(_borrowed_color, minf(delta, 1.0))
 	_shown_scale = move_toward(_shown_scale, _company_scale, delta * 0.04)
 	_shown_lean = move_toward(_shown_lean, _company_lean, delta * 0.03)
-	_shown_water = move_toward(_shown_water, water, delta * 0.15)
+	drizzled_left = maxf(0.0, drizzled_left - delta)
+	_shown_water = move_toward(_shown_water, moisture(), delta * 0.15)
 	_petals.set_shader_parameter("amount", _shown_amount)
 	_petals.set_shader_parameter("borrowed_color", _shown_borrowed_color)
 	_stem.scale = Vector2.ONE * _shown_scale * (1.0 + 0.06 * _shown_water)

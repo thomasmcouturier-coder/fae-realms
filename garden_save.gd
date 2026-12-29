@@ -70,14 +70,14 @@ static func valid(garden: Dictionary) -> bool:
 	for key in ["woodland_seeds", "pine_saplings"]:
 		if garden.has(key) and (not _integer(garden[key]) or garden[key] < 0):
 			return false
-	if garden.has("afterglow") and (not _integer(garden["afterglow"]) or garden["afterglow"] < 0 or garden["afterglow"] > GardenInventory.AFTERGLOW_CAPACITY):
-		return false
 	for key in ["knows_moonbells", "knows_dew"]:
 		if not garden.get(key) is bool:
 			return false
-	for key in ["knows_woodland", "knows_pine", "pine_revealed"]:
+	for key in ["knows_woodland", "knows_pine", "pine_revealed", "seeds_walk", "wide_reach"]:
 		if garden.has(key) and not garden[key] is bool:
 			return false
+	if not garden.get("book", []) is Array or not garden.get("book", []).all(func(type: Variant) -> bool: return _integer(type)):
+		return false
 	if garden.has("moon_phase") and (not _number(garden["moon_phase"]) or garden["moon_phase"] < 0.0 or garden["moon_phase"] > 1.0):
 		return false
 	if not garden.get("plants") is Array or not garden.get("pickups") is Array or not garden.get("pending_gifts") is Array or not garden.get("web") is Dictionary:
@@ -143,8 +143,6 @@ static func valid(garden: Dictionary) -> bool:
 			return false
 		if pickup.has("ring") and (not _integer(pickup["ring"]) or not ring_plants.has(int(pickup["ring"])) or not pickup.get("walking", false)):
 			return false
-		if pickup.has("spark_origin") and (int(pickup["type"]) != ResourcePickup.ResourceType.AFTERGLOW or not _point(pickup["spark_origin"])):
-			return false
 		if pickup.get("special", false):
 			if owner < 0 or (not pickup["is_ripe"] and not pickup.get("walking", false)) or int(pickup["type"]) != 4 or int(plants[owner]["type"]) not in [0, 2] or special_owners.has(owner):
 				return false
@@ -159,11 +157,14 @@ static func valid(garden: Dictionary) -> bool:
 
 ## Gardens saved before there were lanternwings have none of these lists.
 static func _valid_creatures(garden: Dictionary, plants: Array) -> bool:
-	for key in ["lanternwings", "cocoons", "mothmen"]:
+	for key in ["lanternwings", "cocoons", "storms", "mothmen"]:
 		if not garden.get(key, []) is Array:
 			return false
 	for moth in garden.get("lanternwings", []):
 		if not moth is Dictionary or not _point(moth.get("spot")) or not _point(moth.get("home")) or not _wings(moth.get("wings")) or not moth.get("carrying") is bool:
+			return false
+	for storm in garden.get("storms", []):
+		if not storm is Dictionary or not _point(storm.get("spot")) or not _parents(storm.get("parents")):
 			return false
 	for mothman in garden.get("mothmen", []):
 		if not mothman is Dictionary or not _point(mothman.get("spot")) or not _wings(mothman.get("wings")):
@@ -176,10 +177,13 @@ static func _valid_creatures(garden: Dictionary, plants: Array) -> bool:
 		if index < 0 or index >= plants.size() or cocooned.has(index) or int(plants[index]["type"]) not in [1, 5] or not plants[index]["is_awake"]:
 			return false
 		cocooned[index] = true
-		var wings = cocoon.get("wings")
-		if not wings is Array or wings.size() != 3 or not wings.all(_wings):
+		if not _parents(cocoon.get("wings")):
 			return false
 	return true
+
+
+static func _parents(value: Variant) -> bool:
+	return value is Array and value.size() == 3 and value.all(_wings)
 
 
 static func _wings(value: Variant) -> bool:

@@ -47,6 +47,7 @@ func is_lasting() -> bool:
 func answer() -> void:
 	answer_pending = false
 	strength = mini(strength + 1, MAX_STRENGTH)
+	queue_redraw()
 
 
 ## Whether a spot is on the altar, for leaving a gift.
@@ -91,6 +92,14 @@ func _draw() -> void:
 			_draw_stone(self, foot + Vector2(0, -8.0 * standing), Vector2(4.0, 10.0 * standing))
 			draw_circle(foot + Vector2(0, -23.0 * standing), 1.8, Color(1.0, 0.93, 0.7, 0.85 * standing))
 	_draw_arch(self, 0)
+	# Faint footprints show where the arches still missing will stand.
+	if is_lasting():
+		for index in range(arches, MAX_ARCHES):
+			var foot := Vector2.from_angle(ARCH_ANGLES[index]) * HENGE_SIZE
+			for side in [-7.0, 7.0]:
+				draw_set_transform(foot + Vector2(side, 0), 0.0, Vector2(1.0, 0.55))
+				draw_circle(Vector2.ZERO, 4.5, Color(0.86, 0.86, 0.95, 0.35))
+			draw_set_transform(Vector2.ZERO)
 	var whole := clampf(_shown_arches - 2.0, 0.0, 1.0)
 	if whole > 0.0:
 		var circle := PackedVector2Array()

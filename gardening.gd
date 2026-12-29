@@ -1,0 +1,204 @@
+## The fairy's two hands-on actions: planting a seed and removing a plant.
+extends RefCounted
+
+const PlantGrowth := preload("res://plant_growth.gd")
+
+var world: GardenClearing
+## The grown tree or altar that was clicked once and awaits a second click.
+var remove_asked: Node2D
+
+
+func _init(clearing: GardenClearing) -> void:
+	world = clearing
+
+
+func plant(target_position: Vector2, resource_type: int) -> void:
+	if not _pond_is_set_up():
+		return
+
+	var scene: PackedScene
+	var radius := world.plant_radius
+	var missing: String
+	match resource_type:
+		ResourcePickup.ResourceType.FLOWER_SEED:
+			scene = world.plant_scene
+			missing = "Collect a flower seed before planting a flower."
+		ResourcePickup.ResourceType.TREE_SAPLING:
+			scene = world.tree_scene
+			radius = world.tree_radius
+			missing = "Collect a sapling before planting a tree."
+		ResourcePickup.ResourceType.PINE_SAPLING:
+			scene = world.pine_scene
+			radius = world.tree_radius
+			missing = "A charged tree may reveal a pine sapling."
+		ResourcePickup.ResourceType.MOON_SEED:
+			scene = world.moonbell_scene
+			missing = "Collect a moonbell seed before planting a moonbell."
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			scene = world.woodland_scene
+			missing = "Collect a woodland seed before planting it."
+		_:
+			world._report_error("Unknown planting resource.")
+			return
+	if world.inventory.count(resource_type) < 1:
+		world._message.text = missing
+		return
+
+	var bounds := world.planting_bounds
+	if radius <= 0.0 or bounds.size.x <= 2.0 * radius or bounds.size.y <= 2.0 * radius:
+		world._report_error("Planting radius and bounds must define a valid area.")
+		return
+	if world.fairy.global_position.distance_to(target_position) > world.planting_reach:
+		world._message.text = "That spot is too far away. Move closer to plant."
+		return
+	if not bounds.grow(-radius).has_point(target_position):
+		world._message.text = "That spot is outside the planting area."
+		return
+	var is_tree := resource_type in [ResourcePickup.ResourceType.TREE_SAPLING, ResourcePickup.ResourceType.PINE_SAPLING]
+	if not world._is_clear(target_position, radius, is_tree) or not world._pickup_position_is_clear(target_position, radius):
+		world._message.text = "There isn't enough space to plant there."
+		return
+
+	var node := _instantiate_plant(scene, resource_type, is_tree)
+	if node == null:
+		return
+	make_young(node)
+	world.add_child(node)
+	node.global_position = target_position
+	world.inventory.set_count(resource_type, world.inventory.count(resource_type) - 1)
+	if node is SacredPlant:
+		world._web.expect_flower(node)
+	world._message.text = _planted_message(resource_type)
+	world._placements.append(node)
+	world._register_plant(node, resource_type, true)
+	world._update_inventory_display()
+
+
+static func make_young(young: Node) -> void:
+	young.is_mature = false
+	if young is SanctuaryTree:
+		young.get_node("TreeBody/CollisionShape2D").disabled = true
+
+
+func remove(target_position: Vector2) -> void:
+	var chosen := _plant_at(target_position)
+	if chosen == null:
+		world._message.text = "Select Remove, then click a flower or tree."
+		return
+	var chosen_plant := chosen.plant
+	if world.fairy.global_position.distance_to(chosen_plant.global_position) > world.planting_reach:
+		world._message.text = "Move closer to the plant's roots to remove it."
+		return
+	var ring := world._walking_seeds.ring_at(chosen_plant)
+	var is_altar := ring != null and ring.is_lasting()
+	# Altars and grown trees take a long time to make, so one stray click keeps them.
+	if (is_altar or (chosen_plant is SanctuaryTree and chosen_plant.is_mature)) and remove_asked != chosen_plant:
+		remove_asked = chosen_plant
+		world._message.text = "This altar and its stones would be lost. Click it again to remove it." if is_altar else "This tree took a long time to grow. Click it again to remove it."
+		return
+	remove_asked = null
+	_keep_ripe_seeds(chosen)
+	world._add_to_inventory(chosen.resource_type)
+	if ring != null and ring.gift:
+		ring.gift = false
+		world._add_to_inventory(ResourcePickup.ResourceType.TWILIGHT_DEW)
+	var freed: bool = chosen_plant is SanctuaryTree and world._lanternwings.release(chosen_plant)
+	world._lifecycles.erase(chosen)
+	world._placements.erase(chosen_plant)
+	var pond_was_awake := world._pond_life.is_awake
+	# Removing it from the tree updates the light web before a save can run.
+	world.remove_child(chosen_plant)
+	chosen_plant.queue_free()
+	world._message.text = "The plant is removed and its seed is returned."
+	if freed:
+		world._message.text = "The sapling returns to you, and the three lanternwings flutter free."
+	if pond_was_awake and not world._pond_life.is_awake:
+		world._message.text = "The seed returns to you. The pond rests as its ring opens."
+	world._update_inventory_display()
+
+
+func _pond_is_set_up() -> bool:
+	var pond := world.pond
+	var has_water_shape := false
+	for owner_id in pond.get_shape_owners():
+		if not pond.is_shape_owner_disabled(owner_id) and pond.shape_owner_get_shape_count(owner_id) > 0:
+			has_water_shape = true
+			break
+	if not has_water_shape:
+		world._report_error("Pond needs an enabled collision shape or collision polygon.")
+		return false
+	if not pond.monitorable or (pond.collision_layer & 2) == 0:
+		world._report_error("Pond must be monitorable and use collision layer 2.")
+		return false
+	return true
+
+
+func _instantiate_plant(scene: PackedScene, resource_type: int, is_tree: bool) -> Node2D:
+	if scene == null or not scene.can_instantiate():
+		world._report_error("Assign a valid scene for the selected plant.")
+		return null
+	var node := scene.instantiate()
+	if node == null:
+		world._report_error("The selected plant scene could not be created.")
+		return null
+	if not is_tree:
+		if not node is SacredPlant or node.seed_type != resource_type or not (node.get_node_or_null("Plant/PlantSprite") is Sprite2D):
+			node.free()
+			world._report_error("The flower scene needs its SacredPlant script, matching seed type and PlantSprite.")
+			return null
+	else:
+		var tree_body := node.get_node_or_null("TreeBody") as StaticBody2D
+		var tree_shape := node.get_node_or_null("TreeBody/CollisionShape2D") as CollisionShape2D
+		if not node is SanctuaryTree or not (node.get_node_or_null("TreeSprite") is Sprite2D) or tree_body == null or tree_shape == null or tree_shape.shape == null:
+			node.free()
+			world._report_error("The tree scene needs its SanctuaryTree script, TreeSprite and trunk collision.")
+			return null
+	return node as Node2D
+
+
+func _planted_message(resource_type: int) -> String:
+	match resource_type:
+		ResourcePickup.ResourceType.MOON_SEED:
+			return "Moonbell planted. Its light will reach far."
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			return "Woodland flower planted. It will grow its own seeds."
+		ResourcePickup.ResourceType.PINE_SAPLING:
+			return "Pine planted. A nearby grown flower may nurture its woodland floor."
+		ResourcePickup.ResourceType.TREE_SAPLING:
+			return "Tree planted. It will grow and drop saplings."
+		_:
+			return "Flower planted. It will grow and drop seeds."
+
+
+## Flowers win over the trees behind them; otherwise the one drawn in front.
+func _plant_at(target_position: Vector2) -> PlantGrowth.Lifecycle:
+	var chosen: PlantGrowth.Lifecycle
+	for lifecycle in world._lifecycles:
+		var candidate: Node2D = lifecycle.plant
+		if not is_instance_valid(candidate) or candidate.is_queued_for_deletion():
+			continue
+		var hit := candidate.global_position.distance_to(target_position) <= world.plant_radius * 2.0
+		if candidate is SanctuaryTree:
+			var sprite := candidate.get_node("TreeSprite") as Sprite2D
+			hit = hit or (candidate.is_drawn_at(target_position) if candidate.lake_framed() else sprite.get_rect().has_point(sprite.to_local(target_position)))
+		if not hit:
+			continue
+		if chosen == null:
+			chosen = lifecycle
+		elif candidate is SacredPlant and chosen.plant is SanctuaryTree:
+			chosen = lifecycle
+		elif (candidate is SacredPlant) == (chosen.plant is SacredPlant) and candidate.global_position.y > chosen.plant.global_position.y:
+			chosen = lifecycle
+	return chosen
+
+
+## Ripe seeds would otherwise disappear with their parent plant.
+func _keep_ripe_seeds(lifecycle: PlantGrowth.Lifecycle) -> void:
+	var ripe: Array[ResourcePickup] = lifecycle.drops.duplicate()
+	if is_instance_valid(lifecycle.woodland_seed):
+		ripe.append(lifecycle.woodland_seed)
+	for pickup in ripe:
+		if is_instance_valid(pickup) and not pickup.is_queued_for_deletion() and lifecycle.plant.is_ancestor_of(pickup):
+			world._add_to_inventory(pickup.resource_type)
+			pickup.remove_from_group("resource_pickups")
+			pickup.queue_free()

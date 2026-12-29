@@ -150,6 +150,36 @@ func _test_rings() -> void:
 	await process_frame
 
 
+## Red flowers alone can close the ring around the pond, which teaches seeds to walk.
+func _check_lake_ring() -> void:
+	var world := _open_world()
+	await physics_frame
+	var fairy: Node2D = world.get_node("Fairy")
+	fairy.global_position = Vector2(150, 150)
+	world._try_plant(Vector2(150, 90), ResourcePickup.ResourceType.FLOWER_SEED)
+	world._advance_lifecycles(world.growth_duration)
+	var state = world._lifecycles[-1]
+	_check(world._try_spawn_pickup(ResourcePickup.ResourceType.FLOWER_SEED, Vector2(150, 90), 40.0) != null, "a loose seed lies by the flower")
+	state.drops.append(world.get_tree().get_nodes_in_group("resource_pickups")[-1])
+	var loose: ResourcePickup = state.drops[-1]
+	_check(not world.seeds_walk and not loose.walking, "seeds lie still before the lake ring")
+	for index in range(14):
+		var spot := Vector2(608, 362) + Vector2.from_angle(TAU * index / 14.0) * Vector2(250, 112)
+		world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
+		fairy.global_position = spot + Vector2(0, 45 if spot.y > 362.0 else -45)
+		await physics_frame
+		await physics_frame
+		world._try_plant(spot, ResourcePickup.ResourceType.FLOWER_SEED)
+		world._advance_lifecycles(world.growth_duration)
+	_check(world._web.pond_is_encircled, "fourteen red flowers close the ring around the pond (%d planted)" % (world._placements.size() - 1))
+	_check(world.seeds_walk and loose.walking, "the lake ring wakes even the seeds already on the ground")
+	world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 12)
+	world._on_walking_seed_delivered(loose)
+	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == 12, "a full store does not overflow")
+	world.queue_free()
+	await process_frame
+
+
 func _run() -> void:
 	var world := _open_world()
 	await physics_frame
@@ -168,40 +198,28 @@ func _run() -> void:
 	var flower: SacredPlant = world._placements[0]
 	var state = world._lifecycles[-1]
 	world._advance_lifecycles(world.growth_duration)
-	const AFTERGLOW := ResourcePickup.ResourceType.AFTERGLOW
-	_check(world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW, "a new garden starts with an afterglow reserve")
-	world._try_walk_spell(flower.global_position)
-	_check(state.walking_charm and world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW - 1, "starting the spell costs one afterglow")
-	world._try_walk_spell(flower.global_position)
-	_check(not state.walking_charm and world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW - 1, "stopping the spell is free")
-	world.inventory.set_count(AFTERGLOW, 0)
-	world._try_walk_spell(flower.global_position)
-	_check(not state.walking_charm and world._message.text.contains("afterglow"), "without afterglow the spell explains where to find some")
-	var spark: ResourcePickup = world._create_pickup(AFTERGLOW)
-	world.add_child(spark)
-	world.inventory.set_count(AFTERGLOW, GardenInventory.AFTERGLOW_CAPACITY)
-	world._on_seed_fairy_entered_pickup(spark)
-	_check(not spark.is_queued_for_deletion() and world.inventory.count(AFTERGLOW) == GardenInventory.AFTERGLOW_CAPACITY, "a full vessel leaves the spark waiting")
-	world.inventory.set_count(AFTERGLOW, 1)
-	world._on_seed_fairy_entered_pickup(spark)
-	_check(spark.is_queued_for_deletion() and world.inventory.count(AFTERGLOW) == 2, "afterglow can be collected when there is room")
-	world._try_walk_spell(flower.global_position)
-	_check(state.walking_charm, "spell marks a mature flower")
+	world.seeds_walk = true
 	world._ripen_seed(state)
 	world._advance_lifecycles(0.0)
 	var seed: ResourcePickup = state.drops[0]
 	_check(seed.walking and seed.get_parent() == world, "ripe seed starts walking independently")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
-	_check(GardenSave.valid(saved), "walking seed and spell produce a valid save")
+	_check(GardenSave.valid(saved), "a walking seed produces a valid save")
+	# A garden from the time of the seed spell had a charm on the flower and no unlock.
 	var legacy := saved.duplicate(true)
-	legacy.erase("afterglow")
-	_check(GardenSave.valid(legacy), "a garden saved before afterglow is still valid")
+	legacy.erase("seeds_walk")
+	legacy["afterglow"] = 3
+	for plant in legacy["plants"]:
+		if int(plant["type"]) == ResourcePickup.ResourceType.FLOWER_SEED:
+			plant["walking_charm"] = true
+	legacy["pending_gifts"].append({"type": ResourcePickup.ResourceType.RETIRED_AFTERGLOW, "spot": [300.0, 300.0]})
+	_check(GardenSave.valid(legacy), "a garden saved with the seed spell is still valid")
 	world.queue_free()
 	await process_frame
 
 	world = _open_world()
 	await physics_frame
-	_check(world.restore_garden(legacy) and world.inventory.count(AFTERGLOW) == GardenInventory.STARTING_AFTERGLOW, "an older garden receives the starting afterglow reserve")
+	_check(world.restore_garden(legacy) and world.seeds_walk and world._pending_rewards.is_empty(), "an older garden keeps its walking seeds and drops retired sparks")
 	world.queue_free()
 	await process_frame
 
@@ -211,7 +229,7 @@ func _run() -> void:
 	state = world._lifecycles[-1]
 	flower = state.plant
 	seed = state.drops[0]
-	_check(state.walking_charm and seed.walking and world.inventory.count(AFTERGLOW) == 1, "spell, walking seed and afterglow survive reopening")
+	_check(world.seeds_walk and seed.walking, "the unlock and the walking seed survive reopening")
 	flower.charge = 1.0
 	flower._process(3.0)
 	_check(is_equal_approx(flower._shown_charge, 1.0), "tree energy visibly develops the flower")
@@ -245,6 +263,7 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 
+	await _check_lake_ring()
 	world = _open_world()
 	await physics_frame
 	_check(world.restore_garden(special_save), "walking woodland seed reopens")
@@ -368,38 +387,6 @@ func _run() -> void:
 	_check(walking._walkers[walkers[0]].state != Walker.State.FLEEING and walkers[0].global_position.distance_to(escape_start) > 20.0, "a startled seed runs away and resumes its journey")
 	world._on_seed_fairy_entered_pickup(walkers[0])
 	_check(walkers[0].is_queued_for_deletion(), "a startled seed remains collectible")
-	world.queue_free()
-	await process_frame
-
-	world = _open_world()
-	await physics_frame
-	var struck_tree: SanctuaryTree = world.get_node("Tree")
-	struck_tree.awaken()
-	world._on_lightning_struck(struck_tree)
-	world._give_sigil_rewards()
-	var saved_spark: ResourcePickup
-	for pickup in get_nodes_in_group("resource_pickups"):
-		if pickup.resource_type == ResourcePickup.ResourceType.AFTERGLOW and world.is_ancestor_of(pickup):
-			saved_spark = pickup
-			break
-	_check(saved_spark != null and saved_spark.spark_origin == struck_tree.global_position, "lightning leaves collectible sparkles anchored to the tree")
-	var spark_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
-	_check(GardenSave.valid(spark_save), "tree sparkle origin has a valid save")
-	var broken_spark := spark_save.duplicate(true)
-	for entry in broken_spark["pickups"]:
-		if entry.has("spark_origin"):
-			entry["spark_origin"] = ["bad", 1]
-	_check(not GardenSave.valid(broken_spark), "invalid sparkle origins are rejected")
-	world.queue_free()
-	await process_frame
-	world = _open_world()
-	await physics_frame
-	_check(world.restore_garden(spark_save), "a garden with tree sparkles reopens")
-	var spark_restored := false
-	for pickup in get_nodes_in_group("resource_pickups"):
-		if pickup.resource_type == ResourcePickup.ResourceType.AFTERGLOW and world.is_ancestor_of(pickup):
-			spark_restored = pickup.spark_origin == world.get_node("Tree").global_position
-	_check(spark_restored, "tree sparkle origin survives reopening")
 	world.queue_free()
 	await process_frame
 

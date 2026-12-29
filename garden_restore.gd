@@ -1,6 +1,8 @@
 class_name GardenRestore
 extends RefCounted
 
+const Gardening := preload("res://gardening.gd")
+
 
 static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 	if not GardenSave.valid(garden):
@@ -30,7 +32,7 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		else:
 			plant = scenes[type].instantiate()
 			if not entry["is_mature"]:
-				world._make_young(plant)
+				Gardening.make_young(plant)
 			world.add_child(plant)
 			world._placements.append(plant)
 		plant.global_position = _from_pair(entry["spot"])
@@ -39,11 +41,10 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		lifecycle.growth_elapsed = entry["growth"]
 		lifecycle.drop_timer = entry["next_drop"]
 		lifecycle.woodland_progress = entry.get("woodland_progress", 0.0)
-		lifecycle.walking_charm = entry.get("walking_charm", false)
 		if plant is SacredPlant:
 			plant.woodland_progress = lifecycle.woodland_progress
 		if not lifecycle.is_mature:
-			world._update_growth_visual(lifecycle)
+			world._growth.update_visual(lifecycle)
 		if plant is SanctuaryTree and entry["is_awake"]:
 			plant.awaken()
 			plant.charge = entry["charge"]
@@ -76,9 +77,14 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 	for entry in garden.get("cocoons", []):
 		var cocoon: Node2D = creatures.add_cocoon(nodes[int(entry["plant"])], entry["wings"], entry["ripe"])
 		cocoon.age = 100.0
+	for entry in garden.get("storms", []):
+		creatures.add_storm(_from_pair(entry["spot"]), entry["parents"])
+	# Older gardens had a mothman in the Drizzelknot's place.
 	for entry in garden.get("mothmen", []):
-		creatures.add_mothman(_from_pair(entry["spot"]), entry["wings"])
+		creatures.add_storm(_from_pair(entry["spot"]), [entry["wings"], entry["wings"], entry["wings"]])
 	for entry in garden["pickups"]:
+		if int(entry["type"]) == ResourcePickup.ResourceType.RETIRED_AFTERGLOW:
+			continue
 		var owner_index := int(entry["plant"])
 		var special: bool = entry.get("special", false)
 		if entry["is_ripe"]:
@@ -87,8 +93,6 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		var pickup := world._create_pickup(int(entry["type"]))
 		world.add_child(pickup)
 		pickup.global_position = _from_pair(entry["spot"])
-		if entry.has("spark_origin"):
-			pickup.set_spark_origin(_from_pair(entry["spark_origin"]))
 		if owner_index >= 0:
 			if special:
 				world._lifecycles[owner_index].woodland_seed = pickup
@@ -99,10 +103,17 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 			if entry.has("ring"):
 				world._walking_seeds.join_ring(pickup, rings[int(entry["ring"])])
 	for gift in garden["pending_gifts"]:
-		world._pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
+		if int(gift["type"]) != ResourcePickup.ResourceType.RETIRED_AFTERGLOW:
+			world._pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
 	world.fairy.global_position = _from_pair(garden["fairy"])
 	world.inventory.restore(garden)
 	world._pine_revealed = garden.get("pine_revealed", false)
+	# Gardens where the old seed spell was in use already know walking seeds.
+	world.seeds_walk = world._web.pond_is_encircled or garden.get("seeds_walk", garden["plants"].any(func(plant: Dictionary) -> bool: return plant.get("walking_charm", false)))
+	for type in garden.get("book", []):
+		world._ending.found.append(int(type))
+	if garden.get("wide_reach", garden["plants"].any(func(plant: Dictionary) -> bool: return plant.get("is_awake", false))):
+		world.widen_reach()
 	return true
 
 

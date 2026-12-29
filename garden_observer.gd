@@ -47,7 +47,7 @@ static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> Stri
 		if lifecycle.plant == flower:
 			state = lifecycle
 			break
-	if state != null and state.walking_charm:
+	if state != null and world.seeds_walk:
 		text += " Its ripe seeds walk to the store."
 	var ring: Node2D = world._walking_seeds.ring_at(flower)
 	if ring != null:
@@ -62,7 +62,7 @@ static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> Stri
 		if state != null:
 			if is_instance_valid(state.woodland_seed) and not state.woodland_seed.is_queued_for_deletion():
 				text += " A woodland seed is ready to collect."
-			elif flower.water > 0.05 and flower.is_shaded():
+			elif flower.moisture() > 0.05 and flower.is_shaded():
 				text += " A woodland seed is forming (%d%%)." % int(state.woodland_progress * 100.0)
 			elif state.woodland_progress > 0.0:
 				text += " Woodland seed growth is paused until it has water and shade."
