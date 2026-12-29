@@ -178,6 +178,7 @@ func _physics_process(delta: float) -> void:
 			if not _flock.settle(moth, index, delta):
 				moth.resting = false
 				_run_errand(moth, delta)
+	_flock.update_glow()
 	_clouds.advance(delta)
 
 

@@ -16,7 +16,7 @@ var pause: float = 0.0
 var perch := Vector2.INF
 var visits: int = 0
 var age: float = 0.0
-## Sitting with the flock in a tree, wings slowly opening and closing.
+## Resting with the flock by a trunk, wings slowly opening and closing.
 var resting: bool = false
 var _wing: ImageTexture
 var _glow: GradientTexture2D

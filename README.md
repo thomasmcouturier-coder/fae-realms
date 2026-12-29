@@ -121,9 +121,11 @@ saving and reopening; the short two-seed circles do not.
 3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
    a dark flower for 40 seconds, even across the pond. That light stays on the
    flower instead of flowing along its threads. Between errands they flit among flowers and
-   awake trees. After about 50 seconds out, the flock rests together
-   in the nearest grown tree for about 25 seconds; a lanternwing already carrying
-   light finishes its trip first.
+   awake trees. After about 50 seconds out, the flock has a 90-second rest window,
+   including travel, near a grown tree's trunk. They prefer a grove, falling back
+   to a lone tree if there is none. Two or more settled together in a grove give
+   off a soft shared light. A lanternwing already carrying light finishes its
+   trip first.
    When a flower loses its charge and returns to normal, it rests from
    lanternwing light for five minutes of play. Lightning and its usual flow
    through the web still work. Remaining rest time survives saving and reopening.

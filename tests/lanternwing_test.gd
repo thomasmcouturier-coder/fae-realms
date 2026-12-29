@@ -119,8 +119,69 @@ func _test_moth_rest() -> void:
 	await process_frame
 
 
+func _test_flock_rest() -> void:
+	var world := _open_world()
+	await physics_frame
+	var creatures: Node2D = world._lanternwings
+	var lonely: SanctuaryTree = world.get_node("Tree")
+	lonely.global_position = Vector2(150, 160)
+	var grove: SanctuaryTree = world.tree_scene.instantiate()
+	grove.position = Vector2(600, 160)
+	world.add_child(grove)
+	var neighbour: SanctuaryTree = world.tree_scene.instantiate()
+	neighbour.position = Vector2(700, 160)
+	world.add_child(neighbour)
+	var wings := WingPattern.numbers(0, [], 0, 0)
+	var first: Node2D = creatures.add_moth(Vector2(150, 150), Vector2(150, 150), wings)
+	var second: Node2D = creatures.add_moth(Vector2(150, 150), Vector2(150, 150), wings)
+	var flock = creatures._flock
+	flock.clock = flock.FLOCK_AWAKE
+	flock.advance(0.0)
+	_check(flock.roost == grove, "the flock prefers a grove over a nearer lone tree")
+	flock.settle(first, 0, 30.0)
+	flock.update_glow()
+	_check(first.resting and first.global_position.distance_to(grove.global_position) < 50.0, "a moth rests near the trunk")
+	_check(flock._halo == null or not flock._halo.visible, "one resting moth does not produce a group halo")
+	flock.settle(second, 1, 30.0)
+	flock.update_glow()
+	_check(second.resting and flock._halo != null and flock._halo.visible, "two settled moths in a grove share a soft halo")
+	grove.set_lake_framing(true, Vector2(608, 362))
+	flock.update_glow()
+	_check(not flock._halo.visible, "the halo disappears when the roost becomes lake framing")
+	flock.advance(0.0)
+	_check(flock.roost == neighbour, "the flock chooses another tree when its roost becomes lake framing")
+	grove.set_lake_framing(false, Vector2(608, 362))
+	flock.roost = grove
+	flock.update_glow()
+	second.resting = false
+	flock.update_glow()
+	_check(not flock._halo.visible, "the halo disappears when fewer than two moths remain")
+	second.resting = true
+	flock.update_glow()
+	neighbour.queue_free()
+	flock.update_glow()
+	_check(not flock._halo.visible, "the halo disappears if the grove becomes a lone tree")
+	flock.advance(89.0)
+	_check(flock.roost == grove, "the flock stays in its rest window for at least 89 seconds")
+	flock.advance(1.0)
+	flock.update_glow()
+	_check(flock.roost == null and not flock._halo.visible, "the 90-second rest ends and the halo disappears")
+	first.global_position = lonely.global_position
+	second.global_position = lonely.global_position
+	flock.clock = flock.FLOCK_AWAKE
+	flock.advance(0.0)
+	_check(flock.roost == lonely, "without a grove the flock falls back to the nearest mature tree")
+	flock.settle(first, 0, 30.0)
+	flock.settle(second, 1, 30.0)
+	flock.update_glow()
+	_check(not flock._halo.visible, "resting beside a lone tree does not create a grove halo")
+	world.queue_free()
+	await process_frame
+
+
 func _run() -> void:
 	await _test_moth_rest()
+	await _test_flock_rest()
 	var world := _open_world()
 	await physics_frame
 	var flower := _plant(world, Vector2(200, 160), ResourcePickup.ResourceType.FLOWER_SEED)
@@ -184,7 +245,7 @@ func _run() -> void:
 	creatures._flock.clock = creatures._flock.FLOCK_AWAKE
 	_fly(world, 15.0)
 	var flock_tree: SanctuaryTree = creatures._flock.roost
-	_check(flock_tree != null and moths[0].resting and moths[0].global_position.distance_to(flock_tree.global_position + creatures.Cocoon.crown(flock_tree)) < 40.0, "after a while out, the flock rests together in a tree")
+	_check(flock_tree != null and moths[0].resting and moths[0].global_position.distance_to(flock_tree.global_position) < 50.0, "after a while out, the flock rests together near a trunk")
 	creatures._flock.clock = 0.0
 	_fly(world, 1.0)
 	_check(not moths[0].resting and creatures._flock.roost == null, "then it flies out again")

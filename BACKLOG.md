@@ -368,8 +368,11 @@ assessment in mixed gardens and tree shade.
     threads. A flower rests from lanternwing light for five minutes of play
     after returning to normal; lightning still flows normally. Rest time
     survives saving. Playtest whether the moths and flowers feel calmer.
-  - Next to design: lanternwings spend longer resting together in dark parts of
-    the forest. The rest duration and how to identify a dark place are open.
+  - Built: after about 50 seconds out, lanternwings have a 90-second rest
+    window, including travel, near a trunk. They prefer a tree with another
+    mature tree within its shade radius, falling back to a lone tree. Two
+    settled moths in a grove share a subtle glow. This is a first approximation
+    of a dark forest resting place; playtest its look and pacing.
   - Built: new lasting altars need more than two altar widths of space.
   - Built: the Remove tool crumbles an altar and returns its ring seeds and
     waiting dew; removing only its flower keeps the altar standing.
