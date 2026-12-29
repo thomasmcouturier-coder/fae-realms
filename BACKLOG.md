@@ -72,6 +72,25 @@ This is a collection of experiments, not yet a complete or balanced game.
 Automated tests cover important behaviour, but the feel and clarity need
 ongoing playtesting. See the interaction catalogue for the precise rules.
 
+## Towards a first complete version
+
+Proposed, awaiting a decision. Story: "make the garden answer you". Flowers
+make friends, triangles give gifts, a tree wakes, a stone circle rises and the
+mothman hatches. That is an ending you can reach, after which gardening goes on.
+
+1. One visible next-step clue at a time, a planting reach indicator, and three
+   empty arch places on the altar.
+2. A reliable altar ring: seeds walk to a charged flower without needing the
+   afterglow spell. Afterglow leaves the main path.
+3. An ending moment when the mothman hatches; the lanternwings return.
+4. A "twilight picture-book clearing": backdrop and framing, a smaller toolbar,
+   ground shadows, then quiet atmosphere and sound.
+5. One new person plays it without help before any new content is added.
+
+Built from the playtest review: the light threads no longer slow a crowded
+garden (50 ms to 6 ms per frame with 177 plants), removal of grown trees and
+altars asks twice, and there are fewer messages and seeds.
+
 ## Current priorities
 
 Work in this order, revisiting it when playtesting changes what we know.

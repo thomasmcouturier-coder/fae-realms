@@ -145,7 +145,11 @@ Select **Remove**, move close to a plant and click it. Removal is free and
 returns its seed or sapling, even while the plant is still growing. A ripe seed
 on the plant, including a ripe woodland seed, is collected too; an unfinished
 woodland seed is lost. Loose seeds remain where they fell. Removing an
-awake tree also removes its charge and root growth.
+awake tree also removes its charge and root growth. A grown tree, and a flower
+with an altar, asks for a second click first.
+
+Plants rest once there are twelve seeds of their kind, so seeds do not pile up.
+Each kind of pickup is explained once, and messages fade after a few seconds.
 
 Removing a flower opens any patterns that used it. Their moss disappears, and
 the pond rests if it no longer has a ring. Close a ring again to wake it.

@@ -17,6 +17,8 @@ const WOODLAND_GROW_TIME: float = 30.0
 const SAVE_PATH: String = "user://garden.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
 const SAVE_INTERVAL: float = 5.0
+const MESSAGE_TIME: float = 8.0
+const SEED_PLENTY: int = 12
 
 class PlantLifecycle:
 	var plant: Node2D
@@ -71,6 +73,11 @@ class PlantLifecycle:
 
 var inventory := GardenInventory.new()
 var _pine_revealed: bool = false
+var _remove_asked: Node2D
+## Kinds of pickup already explained in this session.
+var _explained: Dictionary = {}
+var _shown_message: String = ""
+var _message_left: float = 0.0
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
@@ -111,7 +118,6 @@ func _ready() -> void:
 	_walking_seeds.delivered.connect(_on_walking_seed_delivered)
 	_weather.storm_gathering.connect(func() -> void: _message.text = "The sky grows dark. A storm is gathering.")
 	_weather.storm_started.connect(_on_storm_started)
-	_weather.storm_ended.connect(func() -> void: _message.text = "The storm moves on, and the clearing smells of rain.")
 	_weather.lightning_struck.connect(_on_lightning_struck)
 	_weather.storm_ended.connect(_walking_seeds.storm_passed)
 	_weather.ring_struck.connect(_on_ring_struck)
@@ -204,7 +210,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var world_position: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
+			_message_left = MESSAGE_TIME
 			_pending_clicks.append([world_position, _selected_resource])
+
+
+func _process(delta: float) -> void:
+	if _message.text != _shown_message:
+		_shown_message = _message.text
+		_message_left = MESSAGE_TIME
+	_message_left -= delta
+	_message.modulate.a = clampf(_message_left, 0.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -467,6 +482,14 @@ func _try_remove_plant(target_position: Vector2) -> void:
 	if fairy.global_position.distance_to(plant.global_position) > planting_reach:
 		_message.text = "Move closer to the plant's roots to remove it."
 		return
+	var ring := _walking_seeds.ring_at(plant)
+	var is_altar := ring != null and ring.is_lasting()
+	# Altars and grown trees take a long time to make, so one stray click keeps them.
+	if (is_altar or (plant is SanctuaryTree and plant.is_mature)) and _remove_asked != plant:
+		_remove_asked = plant
+		_message.text = "This altar and its stones would be lost. Click it again to remove it." if is_altar else "This tree took a long time to grow. Click it again to remove it."
+		return
+	_remove_asked = null
 	# Ripe seeds would otherwise disappear with their parent plant.
 	for drop in chosen.drops:
 		if is_instance_valid(drop) and not drop.is_queued_for_deletion() and plant.is_ancestor_of(drop):
@@ -478,7 +501,6 @@ func _try_remove_plant(target_position: Vector2) -> void:
 		chosen.woodland_seed.remove_from_group("resource_pickups")
 		chosen.woodland_seed.queue_free()
 	_add_to_inventory(chosen.resource_type)
-	var ring := _walking_seeds.ring_at(plant)
 	if ring != null and ring.gift:
 		ring.gift = false
 		_add_to_inventory(ResourceType.TWILIGHT_DEW)
@@ -573,13 +595,25 @@ func _advance_lifecycles(delta: float) -> void:
 
 		lifecycle.drop_timer -= delta
 		if lifecycle.drop_timer <= 0.0:
-			if settled or lifecycle.walking_charm:
+			if _has_plenty(lifecycle):
+				lifecycle.drop_timer = _rng.randf_range(drop_interval_min, drop_interval_max)
+			elif settled or lifecycle.walking_charm:
 				_ripen_seed(lifecycle)
 				lifecycle.drop_timer = _rng.randf_range(drop_interval_min, drop_interval_max)
 			elif _try_drop_seed(lifecycle):
 				lifecycle.drop_timer = _rng.randf_range(drop_interval_min, drop_interval_max)
 			else:
 				lifecycle.drop_timer = 2.0
+
+
+## Plants rest while there are already plenty of their seeds. Walking seeds only
+## count while loose, so that a full store never stops them from forming rings.
+func _has_plenty(lifecycle: PlantLifecycle) -> bool:
+	var count := 0 if lifecycle.walking_charm else inventory.count(lifecycle.resource_type)
+	for pickup: ResourcePickup in get_tree().get_nodes_in_group("resource_pickups"):
+		if pickup.resource_type == lifecycle.resource_type and not pickup.is_queued_for_deletion() and is_ancestor_of(pickup):
+			count += 1
+	return count >= SEED_PLENTY
 
 
 func _update_growth_visual(lifecycle: PlantLifecycle) -> void:
@@ -651,8 +685,7 @@ func _send_seed_walking(pickup: ResourcePickup) -> void:
 
 
 func _on_walking_seed_delivered(pickup: ResourcePickup) -> void:
-	_on_seed_fairy_entered_pickup(pickup)
-	_message.text = "A walking seed reached the store and joined your inventory."
+	_on_seed_fairy_entered_pickup(pickup, true)
 
 
 ## The seed hangs on the swaying stem, but is collected by walking up to the plant.
@@ -846,31 +879,36 @@ func _is_clear(target_position: Vector2, radius: float, block_fairy: bool) -> bo
 	return space.intersect_shape(query, 1).is_empty()
 
 
-func _on_seed_fairy_entered_pickup(pickup: ResourcePickup) -> void:
+func _on_seed_fairy_entered_pickup(pickup: ResourcePickup, quiet: bool = false) -> void:
 	if pickup.is_queued_for_deletion():
 		return
 	if not inventory.has_room(pickup.resource_type):
 		_message.text = "Your vessel already holds all the afterglow it can. This spark will wait here until you use some."
 		return
 
+	var explanation := ""
 	match pickup.resource_type:
 		ResourcePickup.ResourceType.FLOWER_SEED:
-			_message.text = "Collected a flower seed."
+			explanation = "Collected a flower seed."
 		ResourcePickup.ResourceType.TREE_SAPLING:
-			_message.text = "Collected a tree sapling."
+			explanation = "Collected a tree sapling."
 		ResourcePickup.ResourceType.MOON_SEED:
-			_message.text = "Collected a moonbell seed. Its light reaches far, perhaps even around the pond."
+			explanation = "Collected a moonbell seed. Its light reaches far, perhaps even around the pond."
 		ResourcePickup.ResourceType.TWILIGHT_DEW:
-			_message.text = "Collected twilight dew. A sleeping tree might like to drink it."
+			explanation = "Collected twilight dew. A sleeping tree might like to drink it."
 		ResourcePickup.ResourceType.WOODLAND_SEED:
-			_message.text = "Collected a woodland seed. Select it to grow a woodland flower."
+			explanation = "Collected a woodland seed. Select it to grow a woodland flower."
 		ResourcePickup.ResourceType.PINE_SAPLING:
-			_message.text = "Collected a pine sapling. Select Pine to plant it."
+			explanation = "Collected a pine sapling. Select Pine to plant it."
 		ResourcePickup.ResourceType.AFTERGLOW:
-			_message.text = "Collected afterglow. The tree keeps its charge; the spark can power a spell."
+			explanation = "Collected afterglow. The tree keeps its charge; the spark can power a spell."
 		_:
 			_report_error("Pickup has an unknown resource type.")
 			return
+	# Each kind is explained once; after that the counters say enough.
+	if not quiet and not _explained.has(pickup.resource_type):
+		_explained[pickup.resource_type] = true
+		_message.text = explanation
 	for lifecycle in _lifecycles:
 		if lifecycle.woodland_seed == pickup:
 			lifecycle.woodland_seed = null
@@ -924,6 +962,7 @@ func _on_pine_button_pressed() -> void:
 
 func _on_remove_button_pressed() -> void:
 	_selected_resource = REMOVE_PLANT
+	_remove_asked = null
 	_message.text = "Remove selected. Click a nearby plant to return its seed."
 	_update_inventory_display()
 

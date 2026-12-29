@@ -143,6 +143,7 @@ func _run() -> void:
 	_check(is_equal_approx(pine.get_node("PineGround")._amount, 0.4), "pine woodland floor keeps its growth after saving")
 	world.get_node("Fairy").global_position = pine.global_position + Vector2(0, 100)
 	world._try_remove_plant(pine.global_position)
+	world._try_remove_plant(pine.global_position)
 	_check(world.inventory.count(ResourcePickup.ResourceType.PINE_SAPLING) == 1, "removing a pine returns its sapling")
 	var old_save: Dictionary = saved.duplicate(true)
 	old_save.erase("pine_revealed")

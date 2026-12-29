@@ -44,6 +44,8 @@ class LightLoop:
 @export var leads_per_tree: int = 3
 
 const CHARGE_UPDATE_TIME: float = 0.25
+## Gardens with more pixels of thread than this get sparser motes, to stay smooth.
+const FULL_DETAIL_LENGTH: float = 6000.0
 
 @onready var _hint: Polygon2D = $Hint
 @onready var _ground: GroveGround = $GroveGround
@@ -62,6 +64,8 @@ var _mote_texture: GradientTexture2D
 var _charge_colors: Gradient
 var _charge_layer: Node2D
 var _charge_update_left: float = 0.0
+var _neighbours: Dictionary = {}
+var _detail: float = 1.0
 ## Each entry holds a path from a tree to a flower and the tree itself.
 var _charge_leads: Array[Array] = []
 
@@ -117,6 +121,7 @@ func remove_flower(flower: SacredPlant) -> void:
 	_growing.erase(flower)
 	_flowers.erase(flower)
 	threads = threads.filter(func(thread: LightThread) -> bool: return thread.a != flower and thread.b != flower)
+	_neighbours.clear()
 	for loop in loops:
 		if flower in loop.flowers:
 			_ground.remove_grove(loop)
@@ -244,6 +249,7 @@ func _add_thread(a: SacredPlant, b: SacredPlant) -> void:
 	thread.path = _open_path(a.global_position, b.global_position)
 	thread.colors = _blend_along(thread.path, [a, b])
 	threads.append(thread)
+	_neighbours.clear()
 
 
 func completes_triangle(a: Vector2, b: Vector2, c: Vector2, reach: float) -> bool:
@@ -325,13 +331,15 @@ func _triangle_height(a: Vector2, b: Vector2, c: Vector2) -> float:
 
 
 func neighbours_of(flower: SacredPlant) -> Array[SacredPlant]:
-	var result: Array[SacredPlant] = []
-	for thread in threads:
-		if thread.a == flower:
-			result.append(thread.b)
-		elif thread.b == flower:
-			result.append(thread.a)
-	return result
+	if _neighbours.is_empty():
+		for thread in threads:
+			for pair in [[thread.a, thread.b], [thread.b, thread.a]]:
+				if not _neighbours.has(pair[0]):
+					var linked: Array[SacredPlant] = []
+					_neighbours[pair[0]] = linked
+				_neighbours[pair[0]].append(pair[1])
+	var none: Array[SacredPlant] = []
+	return _neighbours.get(flower, none)
 
 
 func _update_company() -> void:
@@ -632,6 +640,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var total := 0.0
+	for thread in threads:
+		total += thread.path.get_baked_length()
+	_detail = minf(1.0, FULL_DETAIL_LENGTH / maxf(total, 1.0))
 	for loop in loops:
 		if loop.is_sigil:
 			_draw_sigil(loop)
@@ -723,7 +735,9 @@ func _blend_along(path: Curve2D, flowers: Array[SacredPlant], closed: bool = fal
 func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float, resting: float, canvas: CanvasItem = self) -> void:
 	var length := path.get_baked_length()
 
-	for index in range(maxi(1, roundi(length / 110.0))):
+	# A very full garden drops the wisps and keeps a few motes on every thread.
+	var wisps := maxi(1, roundi(length / 110.0)) if _detail > 0.5 else 0
+	for index in range(wisps):
 		var head := length * index / maxi(1, roundi(length / 110.0)) + _time * light_speed * 1.3
 		var side := 4.0 * sin(_time * 0.6 + index * 2.4)
 		var points := PackedVector2Array()
@@ -739,7 +753,7 @@ func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float,
 		if points.size() > 1:
 			canvas.draw_polyline_colors(points, colors, 1.5, true)
 
-	for index in range(maxi(6, int(length / 10.0))):
+	for index in range(maxi(maxi(2, roundi(6.0 * _detail)), int(length * _detail / 10.0))):
 		var chance := fposmod(index * 0.618034, 1.0)
 		var other_chance := fposmod(index * 0.754878, 1.0)
 		var travelled := chance * length + _time * light_speed * (0.7 + 0.6 * other_chance)

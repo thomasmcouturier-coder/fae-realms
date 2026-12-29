@@ -324,6 +324,8 @@ func _run() -> void:
 	var original_tree: SanctuaryTree = world.get_node("Tree")
 	world.get_node("Fairy").global_position = original_tree.global_position + Vector2(0, 100)
 	world._try_plant(original_tree.global_position, world.REMOVE_PLANT)
+	_check(not original_tree.is_queued_for_deletion() and world.inventory.count(ResourcePickup.ResourceType.TREE_SAPLING) == 0, "one click does not remove a grown tree")
+	world._try_plant(original_tree.global_position, world.REMOVE_PLANT)
 	_check(world.inventory.count(ResourcePickup.ResourceType.TREE_SAPLING) == 1, "the original tree returns a sapling")
 	var no_tree: Dictionary = world.capture_garden()
 	await _reset()

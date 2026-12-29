@@ -109,9 +109,11 @@ func _run() -> void:
 	var sleeping: Array = cocoon.wings
 	world.get_node("Fairy").global_position = tree.global_position + Vector2(0, 50)
 	world._try_remove_plant(tree.global_position)
+	world._try_remove_plant(tree.global_position)
 	_check(creatures.cocoons.is_empty() and creatures.moths.size() == 3 and creatures.moths[0].wings == sleeping[0], "removing a cocooned tree frees the lanternwings")
 	var dew: int = world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW)
 	world.get_node("Fairy").global_position = flower.global_position + Vector2(0, 50)
+	world._try_remove_plant(flower.global_position)
 	world._try_remove_plant(flower.global_position)
 	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == dew + 1, "dismantling an altar returns its waiting gift")
 	world.queue_free()

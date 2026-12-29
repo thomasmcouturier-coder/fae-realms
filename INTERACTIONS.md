@@ -27,7 +27,8 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | A storm, after the cocoon was spun | Cocoon | Lightning goes to it (after gifts) and a mothman hatches. |
 | End of a storm | Each triangle of different flowers | Gathers one dew, unless one already lies there. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
-| Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. |
+| Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. A grown tree or an altar flower needs a second click. |
+| Twelve seeds of one kind (stored and loose) | Plants of that kind | They rest and ripen no more. For walking-spell flowers only loose seeds count, so rings can still form. |
 | Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
 | Mature flower or tree | Matching seed or sapling | Produces ordinary drops every 30-60 seconds. A plant can have one uncollected ordinary drop; older saves retain any extras until collected. |
 | Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A separate woodland seed can coexist. |

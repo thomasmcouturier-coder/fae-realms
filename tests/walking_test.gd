@@ -121,6 +121,7 @@ func _test_rings() -> void:
 	flower = restored[0].flower
 	world.get_node("Fairy").global_position = flower.global_position
 	world._try_remove_plant(flower.global_position)
+	world._try_remove_plant(flower.global_position)
 	walking._physics_process(0.1)
 	_check(walking.rings().is_empty() and walking._walkers.size() == 4, "removing the flower ends the altar and keeps the seeds")
 	world.queue_free()
@@ -139,6 +140,7 @@ func _test_rings() -> void:
 		if walking.ring_of(pickup) == altar:
 			runner = pickup
 	world.get_node("Fairy").global_position = flower.global_position
+	world._try_remove_plant(flower.global_position)
 	world._try_remove_plant(flower.global_position)
 	var fled_from := runner.global_position
 	for index in range(5):
