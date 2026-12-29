@@ -9,6 +9,8 @@ signal storm_hatched
 const Lanternwing := preload("res://lanternwing.gd")
 const Cocoon := preload("res://cocoon.gd")
 const Drizzelknot := preload("res://drizzelknot.gd")
+const DrizzelknotController := preload("res://drizzelknot_controller.gd")
+const FlockRest := preload("res://flock_rest.gd")
 const FLY_SPEED: float = 55.0
 const SIP_TIME: float = 3.0
 const REST_TIME: float = 2.5
@@ -22,22 +24,14 @@ const COCOON_SIZE: int = 3
 ## Seconds that the moths circle together before they spin.
 const GATHER_TIME: float = 6.0
 const GATHER_REACH: float = 45.0
-## How far from the spot below it a Drizzelknot's little bolt can reach.
-const ZAP_REACH: float = 110.0
-## Only seeds this close to the bolt run off.
-const ZAP_STARTLE: float = 30.0
-## Seconds the flock is out and about, then seconds it rests together in a tree.
-const FLOCK_AWAKE: float = 50.0
-const FLOCK_REST: float = 25.0
-
 var clearing: Node2D
 var moths: Array = []
 var cocoons: Array = []
 var storms: Array = []
 var _gathering_tree: SanctuaryTree
 var _gathered: float = 0.0
-var _flock_clock: float = 0.0
-var _roost: SanctuaryTree
+var _flock := FlockRest.new(self)
+var _clouds := DrizzelknotController.new(self)
 
 
 func add_moth(spot: Vector2, home: Vector2, wings: Array, carrying: bool = false) -> Node2D:
@@ -178,64 +172,13 @@ func _physics_process(delta: float) -> void:
 	if tree != null:
 		_gather(tree, delta)
 	else:
-		_flock_clock = fposmod(_flock_clock + delta, FLOCK_AWAKE + FLOCK_REST)
-		if _flock_clock < FLOCK_AWAKE:
-			_roost = null
-		elif not is_instance_valid(_roost) or _roost.is_queued_for_deletion():
-			_roost = _choose_roost()
+		_flock.advance(delta)
 		for index in range(moths.size()):
 			var moth: Node2D = moths[index]
-			# A moth already carrying light, or off to sip some, finishes first.
-			if _roost != null and not moth.carrying and moth.errand == null and moth.pause <= 0.0:
-				_settle(moth, index, delta)
-			else:
+			if not _flock.settle(moth, index, delta):
 				moth.resting = false
 				_run_errand(moth, delta)
-	var forest := clearing.get_node_or_null("Pond/ForestLake")
-	var sun_spots: Array[Vector2] = []
-	if forest != null and not storms.is_empty():
-		sun_spots = forest.sunlit_pond_spots()
-	for storm in storms:
-		storm.sunlight = forest.sunlight_on(storm.cloud_spots()) if forest != null else 0.0
-		if storm.zap_ready():
-			_zap_seed(storm)
-		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta, sun_spots)
-
-
-## The grown tree nearest to the flock, where it rests together.
-func _choose_roost() -> SanctuaryTree:
-	if moths.is_empty():
-		return null
-	var middle := Vector2.ZERO
-	for moth in moths:
-		middle += moth.global_position / moths.size()
-	var nearest: SanctuaryTree = null
-	for node in get_tree().get_nodes_in_group("garden_trees"):
-		if not node is SanctuaryTree or not node.is_mature or node.is_queued_for_deletion() or not clearing.is_ancestor_of(node) or node.lake_framed():
-			continue
-		if nearest == null or node.global_position.distance_squared_to(middle) < nearest.global_position.distance_squared_to(middle):
-			nearest = node
-	return nearest
-
-
-## Flies to its own place among the flock in the roost's crown and sits there.
-func _settle(moth: Node2D, index: int, delta: float) -> void:
-	moth.perch = Vector2.INF
-	var row := index / 5
-	var slot := _roost.global_position + Cocoon.crown(_roost) + Vector2((index % 5 - 2) * 14.0 + row * 7.0, -6.0 + row * 10.0 + (index % 2) * 5.0)
-	moth.global_position = moth.global_position.move_toward(slot, FLY_SPEED * 0.6 * delta)
-	moth.resting = moth.global_position.distance_to(slot) <= 1.0
-
-
-## A Drizzelknot teases a walking seed below it with a little bolt; the seed runs off.
-func _zap_seed(storm: Node2D) -> void:
-	var seeds: Array = clearing._walking_seeds.free_walkers_near(storm.global_position, ZAP_REACH)
-	if seeds.is_empty():
-		storm.no_target()
-		return
-	var target: Vector2 = seeds.pick_random().global_position
-	storm.zap(target)
-	clearing._walking_seeds.startle(target, null, ZAP_STARTLE)
+	_clouds.advance(delta)
 
 
 ## The brightest tree without a cocoon calls, once there are enough moths for one.

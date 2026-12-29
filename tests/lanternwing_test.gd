@@ -84,13 +84,13 @@ func _run() -> void:
 	moths[0].errand = null
 	moths[0].carrying = false
 	moths[0].pause = 0.0
-	creatures._flock_clock = creatures.FLOCK_AWAKE
+	creatures._flock.clock = creatures._flock.FLOCK_AWAKE
 	_fly(world, 15.0)
-	var flock_tree: SanctuaryTree = creatures._roost
+	var flock_tree: SanctuaryTree = creatures._flock.roost
 	_check(flock_tree != null and moths[0].resting and moths[0].global_position.distance_to(flock_tree.global_position + creatures.Cocoon.crown(flock_tree)) < 40.0, "after a while out, the flock rests together in a tree")
-	creatures._flock_clock = 0.0
+	creatures._flock.clock = 0.0
 	_fly(world, 1.0)
-	_check(not moths[0].resting and creatures._roost == null, "then it flies out again")
+	_check(not moths[0].resting and creatures._flock.roost == null, "then it flies out again")
 	creatures.moths = moths
 
 	_check(creatures.cocoons.is_empty(), "no cocoon without a charged tree")
@@ -231,8 +231,8 @@ func _run() -> void:
 	_plant(world, Vector2(260, 160), ResourcePickup.ResourceType.FLOWER_SEED)
 	_plant(world, Vector2(220, 100), ResourcePickup.ResourceType.MOON_SEED)
 	world._pending_rewards.clear()
-	world._gather_dew()
-	world._gather_dew()
+	world._rewards.gather_dew()
+	world._rewards.gather_dew()
 	_check(world._pending_rewards.size() == 1 and world._pending_rewards[0][0] == ResourcePickup.ResourceType.TWILIGHT_DEW, "a mixed triangle gathers one dew after a storm, not a pile")
 	world.queue_free()
 	await process_frame

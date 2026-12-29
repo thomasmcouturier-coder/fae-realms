@@ -51,7 +51,7 @@ func _run() -> void:
 	_check(_gifts(world, PINE) == 1 and world._pending_rewards.size() == 1, "only the first strike queues a pine gift")
 	other.queue_free()
 	world._pending_rewards[0][1] = Vector2(-1000, -1000)
-	world._give_sigil_rewards()
+	world._rewards.give_sigil_rewards()
 	_check(world._pending_rewards.size() == 1, "blocked gift remains pending")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(saved), "pending pine gift has valid save data")
@@ -66,7 +66,7 @@ func _run() -> void:
 	world._on_lightning_struck(tree)
 	_check(_gifts(world, PINE) == 1, "reopened garden does not duplicate discovery")
 	world._pending_rewards[0][1] = Vector2(230, 120)
-	world._give_sigil_rewards()
+	world._rewards.give_sigil_rewards()
 	_check(_gifts(world, PINE) == 0, "gift appears when space is available")
 	var gift: ResourcePickup
 	for pickup in get_nodes_in_group("resource_pickups"):

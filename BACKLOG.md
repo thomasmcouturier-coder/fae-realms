@@ -119,9 +119,15 @@ Work in this order, revisiting it when playtesting changes what we know.
    headings and a few restrained living-circuit motifs: thresholded charge,
    faint corona at charged tips and temporary branching marks after lightning.
    Prototype one art slice first; do not animate font axes continuously or add
-   extra electrical puzzles before playtesting the sigils and altar.
+   extra electrical puzzles before playtesting the sigils and altar. Responsive
+   typography is also an inspiration for researching subtle, aesthetic changes
+   in objects' appearance and interactions in response to their neighbours.
+   Marion Bulot's fox and dragon art is a visual reference to research online,
+   not artwork to copy.
 6. **Continue code and architecture cleanup.** The first save-safety fixes
-   are built, and walking-seed routing is separate from the clearing. Refactor
+   are built; plant growth, rewards, the planting interface and walking-seed
+   routing are separate from the clearing. Flock resting and Drizzelknot
+   connections are separate from the lanternwing coordinator. Refactor
    incrementally with tests rather than designing a speculative framework.
 7. **Playtest walking seeds and charged flowers.** After the unlock, ripe seeds
    walk to a shared-inventory store. Charged flowers grow extra blossoms and
@@ -237,8 +243,7 @@ assessment in mixed gardens and tree shade.
   seeds feel stuck, and whether altars steal too much lightning from trees.
   Built for this: walker states are a small class in `walker.gd`, path finding
   is in `seed_paths.gd`, and saving and Observe texts have left `clearing.gd`.
-  Next refactor when growth or seed production changes: move the plant
-  lifecycle (growing, ripening, dropping) out of `clearing.gd`.
+  The plant lifecycle (growing, ripening, dropping) is in `plant_growth.gd`.
 - **Built, playtest (gifts to Drizzelknot):** a drop of dew on an altar is struck
   next; each answered gift raises one stone arch and hatches a lanternwing with
   a chaotic wing pattern. Three gifts close the circle. Three lanternwings spin
@@ -251,8 +256,8 @@ assessment in mixed gardens and tree shade.
   than dew. Storm seeds and their storm-flower lightning rod are on hold:
   nothing above depends on them.
   Sigil gatherings are a separate future experiment.
-- **Next refactor:** `clearing.gd` is large; move the plant lifecycle and the
-  dew and reward rules out before adding anything to it.
+- **Refactored:** plant lifecycle, dew and reward rules, and planting-bar
+  selection and display are separated from `clearing.gd`.
 - **Later ideas for rings (not built):** first strike turns the circling
   seeds into a rare "storm seed".
   Rings might eventually evolve into a building whose purpose is undecided.
@@ -292,8 +297,14 @@ assessment in mixed gardens and tree shade.
   pond sunbeams. Completed circles still hatch lanternwings from dew gifts.
   Only one Drizzelknot can hatch at a time; the Remove tool lets either kind of
   flying creature go, and the flock can replace the last cloud once it leaves.
-  Playtest: whether the bolt feels playful or mean, and whether resting moths
-  are noticed.
+  The player's quick check found the drifting, bolt and flock resting working;
+  whether the bolt feels playful and the resting is noticed still needs a
+  new-player playtest.
+- **Resource safety (open):** a walking seed delivered to a store already
+  holding twelve of its kind is currently discarded. This conflicts with the
+  rule that resources are never lost and needs a behaviour change. Unfinished
+  woodland seed growth is also lost on removal; whether progress counts as a
+  resource needs clarification.
 - **Too many sparks (problem).** Every strike leaves a spark and nothing caps
   them per tree, so an idle garden collects a mechanical glowing ring. Proposal:
   at most a few waiting sparks per tree (for example 3); further strikes still

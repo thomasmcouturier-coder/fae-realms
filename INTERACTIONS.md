@@ -16,7 +16,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
 | First flower ring around the pond | All flowers | Unlocks walking seeds for good: newly ripe ordinary and woodland seeds walk to the store. Existing loose drops stay on the ground. |
 | First tree woken | Fairy | Her planting reach widens for good; a short outward ripple marks the change. |
-| Walking seed | Store | On arrival, the seed joins ordinary inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
+| Walking seed | Store | On arrival, the seed joins ordinary inventory, except that it is currently discarded if its kind already has 12 in inventory (known resource-loss bug). It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
 | Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey. Two overlapping visits start a 12-second circling gathering that draws nearby walkers. Seeds resume delivery when it ends or charge fades; distant gatherings can coexist. Sigils do not attract gatherings yet. |
 | Third seed joining a gathering | The gathering | Becomes a seed ring (up to six seeds) that no longer needs charge. Three storm endings without a strike release the seeds. Walking over ring seeds collects them; removing the flower ends the ring. |
 | Lightning strike on a tree | Nearby walking seed | Briefly runs away along a clear route, leaving a gathering if necessary, then resumes delivery. Seeds in a ring ignore it. If no escape route is available, the seed remains collectible. |
@@ -118,6 +118,9 @@ New flower kinds opt in mutually; they need a suitable mask and an accent colour
   musical system bounded and pleasant even in a dense garden.
 
 Sources: [plant behaviour](plant.gd), [flower links and patterns](light_web.gd),
-[growth, collection and saving](clearing.gd), [trees](tree.gd),
+[garden coordination and collection](clearing.gd), [plant growth](plant_growth.gd),
+[dew and rewards](garden_rewards.gd), [planting interface](garden_interface.gd),
+[lanternwing flock resting](flock_rest.gd),
+[Drizzelknot connections](drizzelknot_controller.gd), [trees](tree.gd),
 [undergrowth](undergrowth.gd), [weather](weather.gd) and
 [pond reflection](pond_life.gd).

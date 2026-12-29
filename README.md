@@ -78,7 +78,9 @@ The little seed store is at the lower left. Once seeds are awake, new ordinary
 flower seeds ripen on the flower and walk to the store instead of falling nearby,
 and ripe woodland seeds do too. Seeds already lying on the ground stay where they
 are. Seeds reaching the store join the normal inventory; there is no separate
-store inventory. Walking seeds avoid water and tree trunks. A nearby charged flower
+store inventory. Currently, a walking seed arriving when its kind already has
+12 in inventory is discarded: this is a known resource-loss bug to fix.
+Walking seeds avoid water and tree trunks. A nearby charged flower
 can attract a seed for a short visit. When two visits overlap, the seeds circle
 the flower for 12 seconds, drawing other nearby walkers towards the gathering.
 Lightning makes walkers near it run away briefly before continuing their
@@ -260,6 +262,11 @@ When replacing flower art, also update its petal mask so colour sharing stays on
 the petals. A new flower opts into colour sharing by listing compatible seed
 types on both flowers and providing a petal mask; light links and other
 interactions do not depend on colour compatibility.
+
+For development, `clearing.gd` coordinates the garden; `plant_growth.gd`,
+`garden_rewards.gd` and `garden_interface.gd` handle growth, rewards and the
+planting bar. `lanternwings.gd` coordinates the creatures, with flock resting
+in `flock_rest.gd` and Drizzelknot connections in `drizzelknot_controller.gd`.
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.

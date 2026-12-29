@@ -388,7 +388,7 @@ func _run() -> void:
 	var teaser: Node2D = world._lanternwings.add_storm(walkers[1].global_position + Vector2(40, 0), [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]])
 	teaser._zap_wait = 0.0
 	_check(teaser.zap_ready(), "a Drizzelknot is ready for a little bolt now and then")
-	world._lanternwings._zap_seed(teaser)
+	world._lanternwings._clouds.zap_seed(teaser)
 	_check(teaser._bolt_left > 0.0 and walking._walkers[walkers[1]].state == Walker.State.FLEEING, "its bolt makes a walking seed below it run off")
 	_check(is_instance_valid(walkers[1]) and not walkers[1].is_queued_for_deletion() and not teaser.zap_ready(), "the seed is never lost, and the bolt waits before the next one")
 	world._lanternwings.storms.erase(teaser)
