@@ -9,6 +9,8 @@ const PlantGrowth := preload("res://plant_growth.gd")
 const Gardening := preload("res://gardening.gd")
 const GardenRewards := preload("res://garden_rewards.gd")
 const GardenInterface := preload("res://garden_interface.gd")
+const GardenPickups := preload("res://garden_pickups.gd")
+const GardenEvents := preload("res://garden_events.gd")
 const PICKUP_RADIUS: float = PlantGrowth.PICKUP_RADIUS
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const REMOVE_PLANT: int = -1
@@ -80,6 +82,8 @@ var _growth := PlantGrowth.new(self)
 var _gardening := Gardening.new(self)
 var _rewards := GardenRewards.new(self)
 var _interface := GardenInterface.new(self)
+var _pickups := GardenPickups.new(self)
+var _events := GardenEvents.new(self)
 var _lifecycles: Array[PlantGrowth.Lifecycle]:
 	get:
 		return _growth.lifecycles
@@ -114,34 +118,7 @@ func _ready() -> void:
 	book.custom_minimum_size = Vector2(90, 48)
 	book.pressed.connect(_ending.show_book)
 	$Interface/PlantingPanel/Margin/Contents/Actions.add_child(book)
-	_lanternwings.storm_hatched.connect(func() -> void: get_tree().create_timer(ENDING_DELAY).timeout.connect(_ending.show_moment))
-	_web.pond = pond
-	_web.fairy = fairy
-	_web.thread_formed.connect(_on_thread_formed)
-	_web.sigil_formed.connect(_rewards.sigil_formed)
-	_web.pond_encircled.connect(_on_pond_encircled)
-	_web.pond_ring_removed.connect(_pond_life.sleep)
-	_web.pond_light_changed.connect(_on_pond_light_changed)
-	_pond_life.web = _web
-	_pond_life.mirrored_area = planting_bounds
-	_walking_seeds.clearing = self
-	_walking_seeds.store = _seed_store
-	_walking_seeds.delivered.connect(_on_walking_seed_delivered)
-	_weather.storm_gathering.connect(func() -> void: _message.text = "The sky grows dark. A storm is gathering.")
-	_weather.storm_started.connect(_on_storm_started)
-	_weather.lightning_struck.connect(_on_lightning_struck)
-	_weather.storm_ended.connect(_walking_seeds.storm_passed)
-	_weather.ring_struck.connect(_rewards.ring_struck)
-	_lanternwings.clearing = self
-	_weather.lanternwings = _lanternwings
-	_weather.storm_started.connect(_lanternwings.storm_started)
-	_weather.storm_ended.connect(_rewards.gather_dew)
-	_weather.cocoon_struck.connect(_lanternwings.wake)
-	_lanternwings.cocoon_spun.connect(func() -> void: _message.text = "Three lanternwings wrap themselves in silk. Something peeps out. The next storm will wake it.")
-	_lanternwings.storm_hatched.connect(func() -> void: _message.text = "The storm wakes the cocoon, and a very small storm climbs out of it!")
-	_walking_seeds.ring_formed.connect(func(_ring: Node2D) -> void: _message.text = "Three seeds tread a ring around the flower. They seem to be waiting for the sky.")
-	_walking_seeds.gods_answered.connect(_rewards.ring_answered)
-	_walking_seeds.altar_spacing_blocked.connect(func(_flower: SacredPlant) -> void: _message.text = "This place is too close to another altar. The seeds continue to the store.")
+	_events.connect_signals()
 	for child in get_children():
 		if child is SanctuaryTree:
 			_register_plant(child, ResourcePickup.ResourceType.TREE_SAPLING, false)
@@ -304,83 +281,32 @@ func _on_walking_seed_delivered(pickup: ResourcePickup) -> void:
 
 
 func _create_pickup(resource_type: int) -> ResourcePickup:
-	var node := PICKUP_SCENE.instantiate()
-	var pickup := node as ResourcePickup
-	if pickup == null:
-		if node != null:
-			node.free()
-		_report_error("The seed pickup scene needs the ResourcePickup script.")
-		return null
-	pickup.resource_type = resource_type as ResourcePickup.ResourceType
-	for type in ResourcePickup.SPRITE_NAMES:
-		pickup.get_node(ResourcePickup.SPRITE_NAMES[type]).visible = type == resource_type
-	pickup.fairy_entered_pickup.connect(_on_seed_fairy_entered_pickup)
-	return pickup
+	return _pickups.create(resource_type)
 
 
 func _try_spawn_pickup(resource_type: int, center: Vector2, distance: float) -> ResourcePickup:
-	var start := _rng.randi_range(0, PICKUP_PLACEMENT_ATTEMPTS - 1)
-	for attempt in range(PICKUP_PLACEMENT_ATTEMPTS):
-		var angle := TAU * float((start + attempt) % PICKUP_PLACEMENT_ATTEMPTS) / float(PICKUP_PLACEMENT_ATTEMPTS)
-		var drop_position := center + Vector2.from_angle(angle) * distance
-		if not planting_bounds.grow(-PICKUP_RADIUS).has_point(drop_position):
-			continue
-		if not _is_clear(drop_position, PICKUP_RADIUS, true) or not _pickup_position_is_clear(drop_position, PICKUP_RADIUS):
-			continue
-
-		var pickup := _create_pickup(resource_type)
-		if pickup == null:
-			return null
-		add_child(pickup)
-		pickup.global_position = drop_position
-		return pickup
-	return null
+	return _pickups.spawn(resource_type, center, distance)
 
 
 func _on_thread_formed(flower: SacredPlant) -> void:
-	_message.text = "A thread of light links your flowers."
-	for other in _web.neighbours_of(flower):
-		if flower.shares_color_with(other):
-			_message.text = "Different flowers link, and begin to share their colours."
-			return
+	_events.thread_formed(flower)
 
 
 func _on_storm_started() -> void:
-	if get_tree().get_nodes_in_group("awake_trees").is_empty():
-		_message.text = "Rain falls, and young plants grow faster. The trees are still asleep."
-	else:
-		_message.text = "Rain falls, and young plants grow faster. The awake trees reach for the sky."
+	_events.storm_started()
 
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
-	_walking_seeds.startle(tree.global_position)
-	if not _pine_revealed:
-		_pine_revealed = true
-		_pending_rewards.append([ResourcePickup.ResourceType.PINE_SAPLING, tree.global_position])
-		_message.text = "Lightning stirs a pine sapling among the roots."
-		return
-	for node in get_children():
-		if node is SacredPlant and node.is_mature and node.global_position.distance_to(tree.global_position) <= tree.shade_radius and not _web._crosses_water(tree.global_position, node.global_position):
-			_message.text = "Lightning settles in the tree. Its charge flows to your flowers, and something stirs among the roots."
-			return
-	_message.text = "Lightning settles in the tree. Something stirs among the roots. Flowers in its shade could share the charge."
+	_events.lightning_struck(tree)
 
 
 func _on_pond_encircled(_flowers: Array[SacredPlant]) -> void:
-	_pond_life.wake(_web.pond_warmth())
-	_message.text = "The pond wakes, reflects %s and sends moisture along its flower links." % _pond_life.sky_name()
-	if not seeds_walk:
-		_wake_walking_seeds()
-		_message.text = "The pond wakes, and all around the garden your flower seeds grow little legs!"
+	_events.pond_encircled()
 
 
 ## The first ring of flowers around the pond teaches every flower seed to walk home.
 func _wake_walking_seeds() -> void:
-	seeds_walk = true
-	for lifecycle in _lifecycles:
-		for pickup: ResourcePickup in lifecycle.drops:
-			if lifecycle.plant is SacredPlant and is_instance_valid(pickup) and not pickup.is_queued_for_deletion() and not pickup.walking and pickup.get_parent() == self:
-				_walking_seeds.start(pickup)
+	_events.wake_walking_seeds()
 
 
 func widen_reach() -> void:
@@ -390,18 +316,11 @@ func widen_reach() -> void:
 
 
 func _on_pond_light_changed(warmth: float) -> void:
-	var before := _pond_life.sky_name()
-	_pond_life.warmth = warmth
-	if _pond_life.is_awake and _pond_life.sky_name() != before:
-		_message.text = "Your flowers change the sky in the pond. It turns into %s." % _pond_life.sky_name()
+	_events.pond_light_changed(warmth)
 
 
 func _pickup_position_is_clear(drop_position: Vector2, radius: float) -> bool:
-	for node in get_tree().get_nodes_in_group("resource_pickups"):
-		if node is ResourcePickup and not node.is_queued_for_deletion():
-			if node.global_position.distance_to(drop_position) < radius + PICKUP_RADIUS:
-				return false
-	return true
+	return _pickups.position_is_clear(drop_position, radius)
 
 
 func _is_clear(target_position: Vector2, radius: float, block_fairy: bool) -> bool:
@@ -437,40 +356,7 @@ func _is_clear(target_position: Vector2, radius: float, block_fairy: bool) -> bo
 
 
 func _on_seed_fairy_entered_pickup(pickup: ResourcePickup, quiet: bool = false) -> void:
-	if pickup.is_queued_for_deletion():
-		return
-	var explanation := ""
-	match pickup.resource_type:
-		ResourcePickup.ResourceType.FLOWER_SEED:
-			explanation = "Collected a flower seed."
-		ResourcePickup.ResourceType.TREE_SAPLING:
-			explanation = "Collected a tree sapling."
-		ResourcePickup.ResourceType.MOON_SEED:
-			explanation = "Collected a moonbell seed. Its light reaches far, perhaps even around the pond."
-		ResourcePickup.ResourceType.TWILIGHT_DEW:
-			explanation = "Collected twilight dew. A sleeping tree might like to drink it."
-		ResourcePickup.ResourceType.WOODLAND_SEED:
-			explanation = "Collected a woodland seed. Select it to grow a woodland flower."
-		ResourcePickup.ResourceType.PINE_SAPLING:
-			explanation = "Collected a pine sapling. Select Pine to plant it."
-		ResourcePickup.ResourceType.FULGURITE:
-			explanation = "Collected fulgurite, the first crystal the sky left in your garden."
-		_:
-			_report_error("Pickup has an unknown resource type.")
-			return
-	# Each kind is explained once; after that the counters say enough.
-	if not quiet and not _explained.has(pickup.resource_type):
-		_explained[pickup.resource_type] = true
-		_message.text = explanation
-	for lifecycle in _lifecycles:
-		if lifecycle.woodland_seed == pickup:
-			lifecycle.woodland_seed = null
-			lifecycle.woodland_progress = 0.0
-			lifecycle.plant.woodland_progress = 0.0
-			break
-	_add_to_inventory(pickup.resource_type)
-	pickup.queue_free()
-	_update_inventory_display()
+	_pickups.collect(pickup, quiet)
 
 
 func _add_to_inventory(resource_type: int) -> void:

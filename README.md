@@ -285,8 +285,10 @@ interactions do not depend on colour compatibility.
 
 For development, `clearing.gd` coordinates the garden; `plant_growth.gd`,
 `garden_rewards.gd` and `garden_interface.gd` handle growth, rewards and the
-planting bar. `lanternwings.gd` coordinates the creatures, with flock resting
-in `flock_rest.gd` and Drizzelknot connections in `drizzelknot_controller.gd`.
+planting bar. `garden_pickups.gd` handles loose resources, and
+`garden_events.gd` connects and handles garden events. `lanternwings.gd`
+coordinates the creatures, with flock resting in `flock_rest.gd` and
+Drizzelknot connections in `drizzelknot_controller.gd`.
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.

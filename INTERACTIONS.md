@@ -129,7 +129,8 @@ New flower kinds opt in mutually; they need a suitable mask and an accent colour
   are optional ideas, not approved mechanics.
 
 Sources: [plant behaviour](plant.gd), [flower links and patterns](light_web.gd),
-[garden coordination and collection](clearing.gd), [plant growth](plant_growth.gd),
+[garden coordination](clearing.gd), [plant growth](plant_growth.gd),
+[pickup handling](garden_pickups.gd), [garden events](garden_events.gd),
 [dew and rewards](garden_rewards.gd), [planting interface](garden_interface.gd),
 [lanternwing flock resting](flock_rest.gd),
 [Drizzelknot connections](drizzelknot_controller.gd), [trees](tree.gd),

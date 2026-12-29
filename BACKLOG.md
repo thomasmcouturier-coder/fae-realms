@@ -126,9 +126,10 @@ Work in this order, revisiting it when playtesting changes what we know.
    not artwork to copy.
 6. **Continue code and architecture cleanup.** The first save-safety fixes
    are built; plant growth, rewards, the planting interface and walking-seed
-   routing are separate from the clearing. Flock resting and Drizzelknot
-   connections are separate from the lanternwing coordinator. Refactor
-   incrementally with tests rather than designing a speculative framework.
+   routing, pickup handling and garden event wiring are separate from the
+   clearing. Flock resting and Drizzelknot connections are separate from the
+   lanternwing coordinator. Refactor incrementally with tests rather than
+   designing a speculative framework.
 7. **Playtest walking seeds and charged flowers.** After the unlock, ripe seeds
    walk to a shared-inventory store. Charged flowers unfurl into their
    carnivorous form and attract passing seeds. Blocked seeds remain collectible.
