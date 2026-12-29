@@ -229,6 +229,29 @@ assessment in mixed gardens and tree shade.
   response to nearby plants and their environment. The current lake art is
   still a simple placeholder.
 
+- **Adaptive forest direction (proposed; not built).** Let each tree respond
+  to mature neighbours and water, like letters adapting to their neighbours.
+  Keep individual variation deterministic and stable at a given position.
+  - An elder keeps a fuller crown while younger neighbours become narrower
+    and lean away, making space for interlocking silhouettes. Merging groves,
+    removing an elder and identifying elders in existing saves need decisions.
+  - Broadleaf groves could form leafy arches with hanging vines, while pine
+    groves become tall, narrow and shadowy. Their ground cover could merge
+    into a continuous carpet, retaining each tree's characteristic plants.
+  - Foreground shore trees should remain low so the pond stays visible;
+    root-arches, mossy bushes and windswept pines are visual directions.
+    Background trees may frame the water with taller foliage. The existing
+    low-root lake framing is already built.
+  - Near charged flowers, broadleaf trees could develop subtle cool tones and
+    lilies, while pines could show luminous mushrooms and resin. Blinking eyes,
+    small creatures and mist are possible ambient details, not yet designed.
+  - The suggested widths, tilt limits, density thresholds and interaction
+    distances need play-scale review and approval; this map has no tile grid.
+    Preserve tree selection, shade, pathfinding, saves and resources.
+  - A supplied pond illustration combines the little storm cloud, a rainbow,
+    mist, frogs and fish with this forest. It is visual direction, not a
+    decision to add those creatures or change the current rainbow behaviour.
+
 - **Woodland flower and the pond (visual direction, not built).** Let woodland
   flowers connected to the awake pond add dark mauve and a hint of muted
   northern-lights green to its reflection. Keep it an accent to the existing
