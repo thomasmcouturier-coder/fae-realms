@@ -124,7 +124,7 @@ static func valid(garden: Dictionary) -> bool:
 		var gift = ring.get("gift", false)
 		if not _integer(arches) or arches < 0 or arches > 3 or not gift is bool:
 			return false
-		if (arches > 0 or gift) and ring["strength"] < 1 or gift and arches >= 3:
+		if (arches > 0 or gift) and ring["strength"] < 1:
 			return false
 	if not _valid_creatures(garden, plants):
 		return false

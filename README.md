@@ -105,29 +105,33 @@ do not.
 2. The sky takes the gift: a stone arch rises and a **lanternwing** hatches. Its
    wing pattern is drawn by a small chaotic system from the flower's kind, the
    directions of its light threads, the number of ring seeds and which gift this
-   is. The third gift closes the stone circle; that altar takes no more.
+   is. The third gift closes the stone circle. Later gifts hatch more
+   lanternwings with varied wings, without adding arches.
 3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
    a dark flower for 40 seconds, even across the pond. The carried light flows on
-   along that flower's threads. While no tree holds lightning, they flit from
-   flower to flower and wait. After about 50 seconds out, the flock rests together
+   along that flower's threads. Between errands they flit among flowers and
+   awake trees. After about 50 seconds out, the flock rests together
    in the nearest grown tree for about 25 seconds; a lanternwing already carrying
    light finishes its trip first.
 4. Once there are three lanternwings and a charged tree, they fly to the
    brightest one and spin a cocoon in its crown (on the roots by the forest
-   lake). Something peeps out. Only one cocoon is spun at a time.
+   lake). The rest of the flock keeps flying. Only one cocoon is spun at a
+   time, and none while a Drizzelknot lives in the garden.
 5. A later storm wakes it: a **Drizzelknot**, a small floating rain cloud, climbs
    out, and the three lanternwings return. The cloud's puffs, colours and three
    wisps are shaped by its parents' wing patterns. It can pass behind plants
-   without being blocked. It drifts slowly with a lazy sway, dawdles after every
-   shower, then picks a dry flower on a whim (nearer and drier ones are more
-   tempting). If all are still wet from its last visit, it dawdles near the
-   fairy. In a sunray over the forest lake, a small rainbow shows in its rain.
+   without being blocked. It takes curved paths to dry flowers and dawdles
+   after showers. When the forest lake has sunrays, it sometimes detours to
+   the pond and lingers in a sunbeam long enough for a rainbow to form.
+   With no flower or sunbeam to visit, it dawdles near the fairy.
    Every 20 to 45 seconds a thin bolt teases a walking seed below it; the seed
    runs off but is never lost, and ring seeds are left alone. It stretches when
-   observed. There is one per garden.
+   observed. Only one can hatch at a time.
 
 Removing an altar's flower returns a waiting dew, but its arches are gone.
 Removing a cocooned tree sets the three lanternwings free. Creatures are saved.
+Use **Remove** to click a nearby lanternwing or the Drizzelknot's floating body
+and let it go. When the last Drizzelknot leaves, another cocoon can form.
 
 After every storm, each triangle of different flowers leaves one new drop of
 dew, unless one is still lying there.

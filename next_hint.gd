@@ -20,11 +20,11 @@ static func text(world: Node) -> String:
 			altar = ring
 		elif not ring.is_lasting():
 			waiting = ring
-	if altar != null and altar.arches < altar.MAX_ARCHES:
+	if altar != null:
 		if altar.gift:
 			return "Your gift waits on the altar for the next storm."
 		if world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) > 0:
-			return "The altar has room for another arch. Leave a drop of dew on it."
+			return "The altar has room for another arch. Leave a drop of dew on it." if altar.arches < altar.MAX_ARCHES else "Leave dew on the stone circle to call another lanternwing."
 		return "The altar likes dew. Different flowers in one triangle gather it after storms."
 	if waiting != null:
 		return "The seeds in their ring are waiting for the sky."

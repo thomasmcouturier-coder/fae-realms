@@ -17,6 +17,8 @@ const SPEED: float = 12.0
 const DAWDLE_TIME := Vector2(15.0, 35.0)
 ## How far from its dawdling place it drifts.
 const DAWDLE_REACH: float = 70.0
+const SUN_REST := Vector2(8.0, 14.0)
+const SUN_BREAK := Vector2(45.0, 75.0)
 ## Seconds between two small lightning bolts.
 const ZAP_TIME := Vector2(20.0, 45.0)
 const BOLT_TIME: float = 0.6
@@ -42,6 +44,10 @@ var _rainbow: float = 0.0
 var _stretch_left: float = 0.0
 var _drizzle_left: float = 0.0
 var _flower: SacredPlant
+var _flower_bend: float = 0.0
+var _sun_goal := Vector2.INF
+var _sun_rest: float = 0.0
+var _sun_wait: float = 0.0
 var _showers: int = 0
 var _dawdle_left: float = 0.0
 var _wander_to: Vector2
@@ -50,7 +56,6 @@ var _velocity := Vector2.ZERO
 var _zap_wait: float = 0.0
 var _bolt: PackedVector2Array = PackedVector2Array()
 var _bolt_left: float = 0.0
-## Each Drizzelknot has its own whims, decided by its parents.
 var _whim := RandomNumberGenerator.new()
 var _puffs: Array[Vector3] = []
 var _colors: Array[Color] = []
@@ -58,7 +63,6 @@ var _wings: Array[Texture2D] = []
 
 
 func _ready() -> void:
-	_whim.seed = hash(parents)
 	_zap_wait = _whim.randf_range(ZAP_TIME.x, ZAP_TIME.y)
 	if _soft == null:
 		_soft = _soft_texture()
@@ -102,9 +106,8 @@ func is_stretching() -> bool:
 	return age >= HATCH_TIME and _stretch_left > 0.0
 
 
-## Drifts to a flower, rains on it, dawdles, and every few flowers stretches.
-## `flowers` are the grown ones; with none due a visit it dawdles near `home`.
-func roam(flowers: Array, home: Vector2, delta: float) -> void:
+## Visits dry flowers and sunbeams; with neither due a visit it dawdles near `home`.
+func roam(flowers: Array, home: Vector2, delta: float, sun_spots: Array[Vector2] = []) -> void:
 	age += delta
 	queue_redraw()
 	var raining := age >= HATCH_TIME and _stretch_left <= 0.0
@@ -112,6 +115,7 @@ func roam(flowers: Array, home: Vector2, delta: float) -> void:
 	_bolt_left = maxf(0.0, _bolt_left - delta)
 	if raining:
 		_zap_wait -= delta
+		_sun_wait -= delta
 	if age < HATCH_TIME:
 		return
 	if _stretch_left > 0.0:
@@ -131,15 +135,41 @@ func roam(flowers: Array, home: Vector2, delta: float) -> void:
 		_wander(global_position, delta)
 		return
 	if not is_instance_valid(_flower) or _flower.is_queued_for_deletion() or _flower.drizzled_left > 0.0:
+		_flower = null
+		if _visit_sun(sun_spots, delta):
+			return
 		_flower = _choose_flower(flowers)
+		_flower_bend = _whim.randf_range(-1.0, 1.0)
 	if _flower == null:
 		_wander(home, delta)
 		return
 	var goal := _flower.global_position + Vector2(0, 1)
 	if global_position.distance_to(goal) > 6.0:
-		_drift(goal, delta)
+		var offset := goal - global_position
+		var bend := offset.normalized().orthogonal() * minf(offset.length() * 0.55, 75.0) * _flower_bend
+		_drift(goal + bend, delta)
 	else:
 		_drizzle(_flower)
+
+
+func _visit_sun(spots: Array[Vector2], delta: float) -> bool:
+	if spots.is_empty():
+		_sun_goal = Vector2.INF
+		_sun_rest = 0.0
+		return false
+	if _sun_wait > 0.0:
+		return false
+	if not _sun_goal in spots:
+		_sun_goal = spots[_whim.randi_range(0, spots.size() - 1)]
+		_sun_rest = _whim.randf_range(SUN_REST.x, SUN_REST.y)
+	var ground := _sun_goal + Vector2(0, FLOAT_HEIGHT)
+	_drift(ground, delta)
+	if global_position.distance_to(ground) <= 5.0 and sunlight > 0.0:
+		_sun_rest -= delta
+		if _sun_rest <= 0.0:
+			_sun_goal = Vector2.INF
+			_sun_wait = _whim.randf_range(SUN_BREAK.x, SUN_BREAK.y)
+	return true
 
 
 ## Ambles between slowly chosen spots near `center`.
@@ -209,9 +239,16 @@ func _drizzle(flower: SacredPlant) -> void:
 ## A few spots across the floating cloud, in global coordinates.
 func cloud_spots() -> Array[Vector2]:
 	var spots: Array[Vector2] = []
+	var center := body_position()
 	for x in [-24.0, -12.0, 0.0, 12.0, 24.0]:
-		spots.append(global_position + Vector2(x, -FLOAT_HEIGHT))
+		spots.append(center + Vector2(x, 0))
 	return spots
+
+
+func body_position() -> Vector2:
+	var emerging := clampf(age / HATCH_TIME, 0.0, 1.0)
+	var height := lerpf(fall_height, FLOAT_HEIGHT, smoothstep(0.3, 1.0, emerging)) + sin(age * 0.8) * 2.5
+	return to_global(Vector2(0, -height))
 
 
 func _draw() -> void:
@@ -227,8 +264,7 @@ func _draw() -> void:
 	var grown := smoothstep(0.0, 0.7, emerging)
 	var breath := 1.0 + 0.025 * sin(age * 1.3)
 	var size := Vector2(1.0 + 0.35 * stretched - 0.15 * arched, 1.0 - 0.2 * stretched + 0.1 * arched) * grown * breath
-	var height := lerpf(fall_height, FLOAT_HEIGHT, smoothstep(0.3, 1.0, emerging)) + sin(age * 0.8) * 2.5
-	var center := Vector2(0, -height)
+	var center := to_local(body_position())
 	var tint := Color((_colors[0] + _colors[1] + _colors[2]) / 3.0, 1.0)
 	var mist := Color(0.9, 0.93, 0.97).lerp(tint, 0.14)
 	var shade := Color(0.56, 0.64, 0.79).lerp(tint, 0.2)
@@ -352,11 +388,14 @@ func _draw_rain(center: Vector2, emerging: float) -> void:
 		drops = 14
 		# The shower starts and ends softly.
 		strength = 0.85 * clampf(minf(_drizzle_left, DRIZZLE_TIME - _drizzle_left), 0.0, 1.0)
+	elif _rainbow > 0.0:
+		drops = 9
 	var top := center.y + 12.0
 	for index in range(drops):
 		var fall := fposmod(age * 0.55 + index * 0.618, 1.0)
 		var x := -22.0 + fposmod(index * 17.3, 44.0)
 		var drop := Vector2(x, lerpf(top, -2.0, fall))
-		var color := Color(0.7, 0.86, 1.0, strength * sin(PI * fall))
+		var fade := _rainbow if index >= 3 and _drizzle_left <= 0.0 else 1.0
+		var color := Color(0.7, 0.86, 1.0, strength * fade * sin(PI * fall))
 		draw_line(drop, drop + Vector2(0, 5), color, 1.4, true)
 		draw_circle(drop + Vector2(0, 5), 1.2, color)

@@ -53,10 +53,10 @@ static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> Stri
 	if ring != null:
 		text += " It is an altar that the sky has answered." if ring.is_lasting() else " Walking seeds wait in a ring around it."
 		if ring.arches >= ring.MAX_ARCHES:
-			text += " Its stone circle is whole."
-		elif ring.gift:
+			text += " Its stone circle is whole. More dew can call more lanternwings."
+		if ring.gift:
 			text += " Your gift of dew waits for the next storm."
-		elif ring.is_lasting():
+		elif ring.is_lasting() and ring.arches < ring.MAX_ARCHES:
 			text += " %d of 3 stone arches stand. A gift of dew would please the sky." % ring.arches
 	if flower.is_mature and flower.seed_type != ResourcePickup.ResourceType.WOODLAND_SEED:
 		if state != null:

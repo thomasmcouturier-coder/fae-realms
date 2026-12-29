@@ -266,8 +266,6 @@ func _try_use_dew(target_position: Vector2) -> void:
 func _try_give_dew(ring: Node2D) -> void:
 	if not ring.is_lasting():
 		_message.text = "This ring still waits for the sky. Gifts are for altars that lightning has answered."
-	elif ring.arches >= ring.MAX_ARCHES:
-		_message.text = "The stone circle is whole. It asks for nothing more."
 	elif ring.gift:
 		_message.text = "A drop of dew already waits here for the next storm."
 	elif fairy.global_position.distance_to(ring.global_position) > planting_reach:
@@ -450,12 +448,15 @@ func _on_ring_struck(ring: Node2D) -> void:
 		return
 	ring.gift = false
 	var links: Array = _web.neighbours_of(ring.flower).map(func(other: SacredPlant) -> Vector2: return other.global_position - ring.flower.global_position)
-	var wings: Array = WingPattern.numbers(ring.flower.seed_type, links, seeds, ring.arches)
-	ring.arches += 1
+	var raises_arch: bool = ring.arches < ring.MAX_ARCHES
+	var gift_number: int = ring.arches if raises_arch else randi_range(ring.MAX_ARCHES, 1000000)
+	var wings: Array = WingPattern.numbers(ring.flower.seed_type, links, seeds, gift_number)
 	_lanternwings.add_moth(ring.global_position + Vector2(0, -20), ring.global_position, wings)
-	_message.text = "The sky takes your gift. A stone arch rises, and a lanternwing hatches!"
-	if ring.arches >= ring.MAX_ARCHES:
-		_message.text = "The third arch closes the stone circle, and a third lanternwing hatches!"
+	if raises_arch:
+		ring.arches += 1
+		_message.text = "The third arch closes the stone circle, and a lanternwing hatches!" if ring.arches == ring.MAX_ARCHES else "The sky takes your gift. A stone arch rises, and a lanternwing hatches!"
+	else:
+		_message.text = "The sky takes your gift, and another lanternwing hatches!"
 
 
 func _on_lightning_struck(tree: SanctuaryTree) -> void:
@@ -620,7 +621,7 @@ func _on_remove_button_pressed() -> void:
 	_selected_resource = REMOVE_PLANT
 	_gardening.remove_asked = null
 	$Interface/PlantingPanel/Margin/Contents/Actions/RemoveButton.set_pressed_no_signal(true)
-	_message.text = "Remove selected. Click a nearby plant to return its seed."
+	_message.text = "Remove selected. Click a nearby plant to return its seed, or a flying creature to let it go."
 	_update_inventory_display()
 
 

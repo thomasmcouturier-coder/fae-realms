@@ -99,9 +99,17 @@ static func make_young(young: Node) -> void:
 
 
 func remove(target_position: Vector2) -> void:
+	var creature: Node2D = world._lanternwings.removable_at(target_position)
+	if creature != null:
+		remove_asked = null
+		if world.fairy.global_position.distance_to(creature.global_position) > world.planting_reach:
+			world._message.text = "Move closer to let this creature go."
+		else:
+			world._message.text = world._lanternwings.release_creature(creature)
+		return
 	var chosen := plant_at(target_position)
 	if chosen == null:
-		world._message.text = "Select Remove, then click a flower or tree."
+		world._message.text = "Select Remove, then click a plant or flying creature."
 		return
 	var chosen_plant := chosen.plant
 	if world.fairy.global_position.distance_to(chosen_plant.global_position) > world.planting_reach:

@@ -123,6 +123,14 @@ func sunlight_on(spots: Array[Vector2]) -> float:
 	return 0.0
 
 
+## Points inside the rays near their ends over the water, not up in the canopy.
+func sunlit_pond_spots() -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for ray in _rays():
+		spots.append(to_global(ray[0].lerp((ray[2] + ray[3]) * 0.5, 0.9)))
+	return spots
+
+
 func _draw_overhang(tree: SanctuaryTree) -> void:
 	var root := to_local(tree.global_position)
 	var side := -1.0 if root.x < 0.0 else 1.0

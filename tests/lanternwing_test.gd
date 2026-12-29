@@ -61,8 +61,6 @@ func _run() -> void:
 		weather._strike()
 		_check(not ring.gift and ring.arches == gift + 1 and creatures.moths.size() == gift + 1, "gift %d is struck before any tree, raising an arch and a lanternwing" % (gift + 1))
 	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "each arch costs one dew")
-	world._try_use_dew(flower.global_position)
-	_check(not ring.gift, "a whole circle takes no more gifts")
 	_check(creatures.moths[0].wings != creatures.moths[1].wings, "siblings have different wings")
 	_check(WingPattern.numbers(flower.seed_type, [], 0, 0) == creatures.moths[0].wings, "the same circle gives the same wings")
 	_check(WingPattern.texture(creatures.moths[0].wings).get_image().get_data() == WingPattern.texture(creatures.moths[0].wings).get_image().get_data(), "the same numbers draw the same pattern")
@@ -113,8 +111,8 @@ func _run() -> void:
 	broken["cocoons"][0]["plant"] = 99
 	_check(not GardenSave.valid(broken), "a cocoon on a missing tree is rejected")
 	broken = spun.duplicate(true)
-	broken["rings"][0]["arches"] = 3
-	_check(not GardenSave.valid(broken), "a gift on a whole circle is rejected")
+	broken["rings"][0]["arches"] = 4
+	_check(not GardenSave.valid(broken), "an altar cannot have more than three arches")
 
 	# Removing the tree or the altar gives everything back.
 	var sleeping: Array = cocoon.wings
@@ -144,6 +142,7 @@ func _run() -> void:
 	weather._strike()
 	_check(creatures.cocoons.is_empty() and creatures.storms.size() == 1, "the next strike wakes a Drizzelknot")
 	var storm: Node2D = creatures.storms[0]
+	storm._whim.seed = 73
 	_check(storm.parents == spun["cocoons"][0]["wings"], "it takes after its three parents")
 	var fell_at: Vector2 = storm.global_position
 	_fly(world, 6.0)
@@ -185,6 +184,42 @@ func _run() -> void:
 	world._ending.show_book()
 	await world._ending.make_postcard()
 	_check(world._ending.is_open() and world.get_node("Interface").visible, "the book and postcard open and give the garden back")
+	creatures = world._lanternwings
+	weather = world.get_node("Weather")
+	tree = world.get_node("Tree")
+	ring = world._walking_seeds.rings()[0]
+	world.fairy.global_position = ring.global_position
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, 4)
+	world._try_use_dew(ring.global_position)
+	weather._strike()
+	for gift in range(2):
+		world._try_use_dew(ring.global_position)
+		world._try_use_dew(ring.global_position)
+		_check(GardenSave.valid(JSON.parse_string(JSON.stringify(world.capture_garden()))), "a waiting gift on a completed altar can be saved")
+		weather._strike()
+	_check(not ring.gift and ring.arches == 3 and creatures.moths.size() == 7, "three arches stay put while more gifts grow the flock to seven")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "one waiting gift spends just one dew")
+	tree.charge = 1.0
+	_fly(world, 40.0)
+	_check(creatures.storms.size() == 1 and creatures.cocoons.is_empty() and creatures.moths.size() == 7, "a living Drizzelknot leaves a large flock free to fly")
+
+	var released_moth: Node2D = creatures.moths[0]
+	world.fairy.global_position = released_moth.global_position
+	world._try_remove_plant(released_moth.global_position)
+	_check(released_moth.is_queued_for_deletion() and world.capture_garden()["lanternwings"].size() == 6, "Remove releases the clicked moth and leaves it out of the save")
+	storm = creatures.storms[0]
+	world.fairy.global_position = storm.global_position + Vector2(400, 0)
+	world._try_remove_plant(storm.body_position())
+	_check(creatures.storms.size() == 1, "Remove cannot release a cloud outside the fairy's reach")
+	world.fairy.global_position = storm.global_position
+	world._try_remove_plant(storm.body_position())
+	_check(storm.is_queued_for_deletion() and world.capture_garden()["storms"].is_empty(), "Remove hits the cloud body and leaves the cloud out of the save")
+	tree.charge = 1.0
+	_fly(world, 45.0)
+	_check(creatures.cocoons.size() == 1 and creatures.moths.size() == 3, "once the cloud leaves, only three of the six moths spin a new cocoon")
+	creatures.storm_started()
+	weather._strike()
+	_check(creatures.storms.size() == 1 and creatures.cocoons.is_empty() and creatures.moths.size() == 6, "a replacement hatches and its three parents return to the flock")
 	world.queue_free()
 	await process_frame
 

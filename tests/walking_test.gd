@@ -419,15 +419,25 @@ func _run() -> void:
 	_check(ray_source != null and not ray_source.lake_framed(), "one background or side tree is selected as the sunray source")
 	forest._process(0.6)
 	_check(forest._ray_tree == ray_source, "sunrays keep the same source while the forest is unchanged")
-	var ray: PackedVector2Array = forest._rays()[1]
-	var in_sun := forest.to_global((ray[0] + ray[2] + ray[3]) / 3.0)
-	var storm: Node2D = world._lanternwings.add_storm(in_sun + Vector2(0, 62), [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]])
-	storm.sunlight = forest.sunlight_on(storm.cloud_spots())
-	for step in range(8):
-		storm.roam([], storm.global_position, 1.0)
-	_check(storm.sunlight > 0.0 and storm._rainbow > 0.0, "the Drizzelknot's rain shows a rainbow inside a sunray")
-	storm.global_position = Vector2(100, 600)
-	_check(forest.sunlight_on(storm.cloud_spots()) == 0.0, "away from the sunrays its rain has no rainbow")
+	for spot: Vector2 in [Vector2(220, 200), Vector2(290, 200)]:
+		world.fairy.global_position = spot + Vector2(0, 60)
+		world.inventory.set_count(ResourcePickup.ResourceType.FLOWER_SEED, 1)
+		world._try_plant(spot, ResourcePickup.ResourceType.FLOWER_SEED)
+		world._advance_lifecycles(world.growth_duration)
+	var dry: Array[SacredPlant] = world._web.grown_flowers()
+	_check(dry.size() == 2, "the garden has two dry flower patches away from the pond")
+	var storm: Node2D = world._lanternwings.add_storm(Vector2(265, 190), [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]])
+	storm._whim.seed = 31
+	_check(forest.sunlight_on(storm.cloud_spots()) == 0.0, "the Drizzelknot begins outside the sunrays")
+	var rainbow_time := 0.0
+	var longest_rainbow := 0.0
+	for step in range(1800):
+		world._lanternwings._physics_process(0.1)
+		var above_water: bool = storm.body_position().distance_to(forest.global_position) < 110.0
+		rainbow_time = rainbow_time + 0.1 if above_water and storm.sunlight > 0.0 and storm._rainbow > 0.2 else 0.0
+		longest_rainbow = maxf(longest_rainbow, rainbow_time)
+	_check(longest_rainbow >= 7.0, "even with dry flowers nearby, the Drizzelknot visits the pond and lingers in a sunbeam long enough for a rainbow")
+	_check(dry.any(func(plant: SacredPlant) -> bool: return plant.drizzled_left > 0.0), "the Drizzelknot still visits a flower between pond detours")
 	storm.queue_free()
 	world._lanternwings.storms.clear()
 	trees[-1].position = Vector2(100, 500)

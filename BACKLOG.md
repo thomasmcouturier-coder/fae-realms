@@ -288,7 +288,10 @@ assessment in mixed gardens and tree shade.
   with a sway, dawdles after showers, chooses dry flowers on a whim, shows a
   rainbow in sunrays over the forest lake, and teases walking seeds with a small
   bolt (they run, never lost). Idle lanternwings rest together in a tree every
-  ~50 seconds. Only one cocoon at a time, so a garden gets one Drizzelknot.
+  ~50 seconds. The cloud now takes curved paths and detours to linger in
+  pond sunbeams. Completed circles still hatch lanternwings from dew gifts.
+  Only one Drizzelknot can hatch at a time; the Remove tool lets either kind of
+  flying creature go, and the flock can replace the last cloud once it leaves.
   Playtest: whether the bolt feels playful or mean, and whether resting moths
   are noticed.
 - **Too many sparks (problem).** Every strike leaves a spark and nothing caps

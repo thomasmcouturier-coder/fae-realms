@@ -82,6 +82,8 @@ func cocoon_on(tree: SanctuaryTree) -> Node2D:
 
 ## The cocoon that the next lightning goes to.
 func waking_cocoon() -> Node2D:
+	if not storms.is_empty():
+		return null
 	for cocoon in cocoons:
 		if cocoon.ripe and is_instance_valid(cocoon.tree):
 			return cocoon
@@ -95,6 +97,8 @@ func storm_started() -> void:
 
 
 func wake(cocoon: Node2D) -> void:
+	if not storms.is_empty() or not cocoons.has(cocoon):
+		return
 	var tree: SanctuaryTree = cocoon.tree
 	var storm := add_storm(tree.global_position + Vector2(0, 40), cocoon.wings)
 	storm.hatch(40.0 - Cocoon.crown(tree).y)
@@ -119,11 +123,34 @@ func release(tree: SanctuaryTree) -> bool:
 	return true
 
 
+func removable_at(spot: Vector2) -> Node2D:
+	var nearest: Node2D = null
+	var distance := INF
+	for creature in storms + moths:
+		var center: Vector2 = creature.body_position() if creature is Drizzelknot else creature.global_position
+		var offset := spot.distance_to(center)
+		if offset <= (38.0 if creature is Drizzelknot else 18.0) and offset < distance:
+			nearest = creature
+			distance = offset
+	return nearest
+
+
+func release_creature(creature: Node2D) -> String:
+	var cloud := creature is Drizzelknot
+	if cloud:
+		storms.erase(creature)
+	else:
+		moths.erase(creature)
+		_gathered = 0.0
+	creature.queue_free()
+	return "The Drizzelknot drifts away." if cloud else "The lanternwing flutters away."
+
+
 func describe_at(spot: Vector2) -> String:
 	for storm in storms:
-		if spot.distance_to(storm.global_position + Vector2(0, -Drizzelknot.FLOAT_HEIGHT)) <= 38.0:
+		if spot.distance_to(storm.body_position()) <= 38.0:
 			storm.stretch()
-			return "A Drizzelknot, a pocket storm with two round eyes and one sleepy third. It stretches for you, then goes looking for thirsty flowers."
+			return "A Drizzelknot, a pocket storm with two round eyes and one sleepy third. It stretches for you, then drifts off to visit flowers and sunbeams."
 	for cocoon in cocoons:
 		if spot.distance_to(cocoon.global_position) <= 30.0:
 			return "The cocoon twitches. The sky is about to wake it." if cocoon.ripe else "Something sleeps in the silk, and peeps out. The next storm will wake it."
@@ -131,6 +158,8 @@ func describe_at(spot: Vector2) -> String:
 		if spot.distance_to(moth.global_position) <= 18.0:
 			if moth.carrying:
 				return "A lanternwing, full of light, looking for a dark flower to leave it on."
+			if not storms.is_empty():
+				return "A lanternwing, flitting between flowers and trees, looking for light to share."
 			if _charged_trees().is_empty():
 				return "A lanternwing, flitting about. No tree holds lightning just now. Three of them would spin together in one that does."
 			return "A lanternwing. It sips light from flowers that a tree feeds. Three of them together love a charged tree."
@@ -163,12 +192,14 @@ func _physics_process(delta: float) -> void:
 				moth.resting = false
 				_run_errand(moth, delta)
 	var forest := clearing.get_node_or_null("Pond/ForestLake")
+	var sun_spots: Array[Vector2] = []
+	if forest != null and not storms.is_empty():
+		sun_spots = forest.sunlit_pond_spots()
 	for storm in storms:
-		if forest != null:
-			storm.sunlight = forest.sunlight_on(storm.cloud_spots())
+		storm.sunlight = forest.sunlight_on(storm.cloud_spots()) if forest != null else 0.0
 		if storm.zap_ready():
 			_zap_seed(storm)
-		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta)
+		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta, sun_spots)
 
 
 ## The grown tree nearest to the flock, where it rests together.
@@ -209,7 +240,7 @@ func _zap_seed(storm: Node2D) -> void:
 
 ## The brightest tree without a cocoon calls, once there are enough moths for one.
 func _choose_gathering_tree() -> SanctuaryTree:
-	# One little storm is enough for one garden, so a second cocoon waits too.
+	# Don't gather again until the last cloud has left.
 	if moths.size() < COCOON_SIZE or not storms.is_empty() or not cocoons.is_empty():
 		return null
 	if is_instance_valid(_gathering_tree) and not _gathering_tree.is_queued_for_deletion() and _gathering_tree.charge > 0.05 and cocoon_on(_gathering_tree) == null:
@@ -229,13 +260,17 @@ func _gather(tree: SanctuaryTree, delta: float) -> void:
 	var arrived := 0
 	for index in range(moths.size()):
 		var moth: Node2D = moths[index]
-		moth.errand = null
 		moth.resting = false
+		if not moth in chosen:
+			_run_errand(moth, delta)
+			continue
+		moth.errand = null
 		var around := Vector2.from_angle(moth.age * 1.6 + index * TAU / moths.size()) * Vector2(26, 14)
 		moth.global_position = moth.global_position.move_toward(center + around, FLY_SPEED * 1.4 * delta)
-		if moth in chosen and moth.global_position.distance_to(center) <= GATHER_REACH:
+		if moth.global_position.distance_to(center) <= GATHER_REACH:
 			arrived += 1
 	if arrived < COCOON_SIZE:
+		_gathered = 0.0
 		return
 	_gathered += delta
 	if _gathered < GATHER_TIME:
@@ -273,15 +308,7 @@ func _run_errand(moth: Node2D, delta: float) -> void:
 		moth.carrying = not moth.carrying
 		moth.errand = null
 		return
-	# Nothing to carry or nowhere to take it: circle the brightest tree, or wander.
-	var brightest: SanctuaryTree = null
-	for tree in _charged_trees():
-		if brightest == null or tree.charge > brightest.charge:
-			brightest = tree
-	if brightest == null:
-		_wander(moth, delta)
-		return
-	_circle(moth, brightest.global_position + Cocoon.crown(brightest), delta)
+	_wander(moth, delta)
 
 
 func _circle(moth: Node2D, center: Vector2, delta: float) -> void:
@@ -289,7 +316,7 @@ func _circle(moth: Node2D, center: Vector2, delta: float) -> void:
 	moth.global_position = moth.global_position.move_toward(center + around, FLY_SPEED * delta)
 
 
-## With no lightning light about, it flits between flowers and awake trees.
+## Between errands it flits between flowers and awake trees.
 func _wander(moth: Node2D, delta: float) -> void:
 	if moth.perch == Vector2.INF:
 		var spots: Array = clearing._web.grown_flowers().map(func(flower: SacredPlant) -> Vector2: return flower.global_position + Vector2(0, -34))

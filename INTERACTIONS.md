@@ -21,15 +21,16 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Third seed joining a gathering | The gathering | Becomes a seed ring (up to six seeds) that no longer needs charge. Three storm endings without a strike release the seeds. Walking over ring seeds collects them; removing the flower ends the ring. |
 | Lightning strike on a tree | Nearby walking seed | Briefly runs away along a clear route, leaving a gathering if necessary, then resumes delivery. Seeds in a ring ignore it. If no escape route is available, the seed remains collectible. |
 | Lightning strike on a seed ring | Its seeds and the ring | The seeds hide (in grown undergrowth if near), return, and the ring grows into a lasting altar, up to three stages. A ring with no seeds left answers at once. Other walkers nearby flee as usual. |
-| Twilight dew, used by the fairy | Altar | Consumes one dew; it waits as a gift. One gift at a time, at most three. Unanswered rings take none. |
-| Storm lightning with a gift waiting | Altar | Strikes the gift before anything else: the gift is used up, a stone arch rises and a lanternwing hatches. |
+| Twilight dew, used by the fairy | Altar | Consumes one dew; it waits as a gift. One gift at a time, even on a completed altar. Unanswered rings take none. |
+| Storm lightning with a gift waiting | Altar | Strikes the gift before anything else. Each gift hatches a lanternwing; only the first three also raise arches. |
 | Charged tree's flowers and a lanternwing | Dark flower | The lanternwing sips and carries light to it for 40 seconds. Only tree-fed light can be sipped. |
-| Three lanternwings and a charged tree | Tree | They gather and spin a cocoon (one per tree, and only while no other cocoon or Drizzelknot exists). |
+| Three lanternwings and a charged tree | Tree | They gather and spin a cocoon while the rest keep flying. No new cocoon forms while another cocoon or a Drizzelknot exists. |
 | Idle lanternwings, every ~50 seconds | Nearest grown tree | The flock rests together in its crown for ~25 seconds, wings slowly opening and closing. Moths carrying light finish their trip first. |
-| A storm, after the cocoon was spun | Cocoon | Lightning goes to it (after gifts) and a Drizzelknot hatches, shaped by the three wing patterns; the lanternwings return. One per garden. The ending moment follows. |
-| Drizzelknot | A dry flower, chosen on a whim (nearer and drier is likelier) | Drifts slowly past trees and flowers without being blocked, then dawdles after each shower. Its drizzle keeps a flower wet for 45 seconds, which counts for woodland growth. When no flower is due another visit, it dawdles near the fairy. |
-| Drizzelknot in a sunray | Its own rain | A small, soft rainbow shows inside the drizzle. Sunrays only exist over a forest lake. |
+| A storm, after the cocoon was spun | Cocoon | Lightning goes to it (after gifts) and a Drizzelknot hatches, shaped by the three wing patterns; the lanternwings return. The ending moment follows. |
+| Drizzelknot | A dry flower, chosen on a whim (nearer and drier is likelier) | Takes a curved path past trees and flowers without being blocked, then dawdles after each shower. Its drizzle keeps a flower wet for 45 seconds, which counts for woodland growth. With no flower or sunbeam to visit, it dawdles near the fairy. |
+| Drizzelknot | A sunray over the forest lake | Sometimes detours to the pond and lingers in a beam. A small, soft rainbow shows inside its drizzle. |
 | Drizzelknot's little bolt, every 20–45 seconds | A walking seed below it (not a ring seed) | The seed runs off and resumes its journey; it is never lost. |
+| Remove tool, within the fairy's reach | Lanternwing or Drizzelknot | Lets the clicked creature go. After the last cloud leaves, three moths can spin another cocoon. |
 | End of a storm | Each triangle of different flowers | Gathers one dew, unless one already lies there. |
 | Fairy selects a seed or sapling | Pointer | A translucent plant preview shows the likely planting footprint. Valid spots are outlined; too-far, blocked, or out-of-bounds spots are dimmed. |
 | Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid and keeps that kind selected. Clicking the selected option again switches back to Observe. The plant grows before becoming mature. |
