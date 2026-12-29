@@ -227,6 +227,11 @@ assessment in mixed gardens and tree shade.
   day/night blend, not a replacement sky. Check that the tint stays gentle
   even when woodland flowers dominate the network.
 
+- **Water's role (explore later).** Water currently enables woodland seeds in
+  shaded flowers and adds visual moisture, while rain also speeds young growth.
+  Explore a richer story for water without making it a chore; interactions and
+  outcomes are undecided.
+
 - **Waters, sacred islands and a sailboat (goal, not designed).** Players
   create different bodies of water with sacred islands or patches of land
   inside. The fairy can fly over water carrying small things such as seeds,
@@ -355,6 +360,10 @@ assessment in mixed gardens and tree shade.
     corner rather than the far side of the garden; pond water and sky colour
     keep 85%. Playtest
     whether the silhouettes, teeth and tongues read at normal scale.
+  - Built: a flower rests from lanternwing light for five minutes of play after
+    returning to normal. Moths avoid lighting it directly or via threads;
+    lightning still flows normally. Rest time survives saving. Playtest
+    whether connected resting flowers leave moths too few places to visit.
   - Built: new lasting altars need more than two altar widths of space.
   - Built: the Remove tool crumbles an altar and returns its ring seeds and
     waiting dew; removing only its flower keeps the altar standing.

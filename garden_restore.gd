@@ -44,6 +44,7 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		lifecycle.woodland_progress = entry.get("woodland_progress", 0.0)
 		if plant is SacredPlant:
 			plant.woodland_progress = lifecycle.woodland_progress
+			plant.moth_rest_left = entry.get("moth_rest_left", 0.0)
 		if not lifecycle.is_mature:
 			world._growth.update_visual(lifecycle)
 		if plant is SanctuaryTree and entry["is_awake"]:

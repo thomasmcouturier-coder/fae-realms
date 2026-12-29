@@ -39,7 +39,83 @@ func _fly(world: Node, seconds: float) -> void:
 		world._lanternwings._physics_process(0.1)
 
 
+func _test_moth_rest() -> void:
+	var world := _open_world()
+	await physics_frame
+	var creatures: Node2D = world._lanternwings
+	var flowers: Array[SacredPlant] = []
+	for index in range(6):
+		var flower := _plant(world, Vector2(150 + index * 100, 150), ResourcePickup.ResourceType.FLOWER_SEED)
+		flower.set_process(false)
+		flowers.append(flower)
+	var moth: Node2D = creatures.add_moth(Vector2(150, 100), Vector2(150, 100), WingPattern.numbers(0, [], 0, 0), true)
+	flowers[0].charge = 1.0
+	flowers[0]._process(1.0)
+	var charged_save: Dictionary = world.capture_garden()
+	_check(is_equal_approx(charged_save["plants"][1]["moth_rest_left"], 300.0), "saving an energised flower preserves a full rest if its light disappears on reopening")
+	flowers[0].charge = 0.0
+	_check(is_equal_approx(flowers[0].moth_rest_left, 300.0), "a flower rests for five minutes after its charge fades")
+	flowers[0]._process(0.5)
+	flowers[0]._process(0.5)
+	_check(is_equal_approx(flowers[0].moth_rest_left, 300.0), "the five-minute rest starts after the flower finishes returning to normal")
+	creatures._update_resting_light_reach()
+	_check(not creatures._wants(moth, flowers[0]) and not creatures._wants(moth, flowers[1]), "moths cannot light a resting flower directly or through a thread")
+	_check(not creatures._wants(moth, flowers[4]) and creatures._wants(moth, flowers[5]), "the rest protects only flowers within reach of moth light")
+	moth.errand = flowers[1]
+	creatures._physics_process(0.1)
+	_check(moth.errand != flowers[1] and flowers[1].carried_light == 0.0, "a moth abandons a delivery that would reach a resting flower")
+	var tree: SanctuaryTree = world.get_node("Tree")
+	tree.global_position = flowers[0].global_position + Vector2(0, 40)
+	tree.awaken()
+	tree.charge = 1.0
+	world._web.spread_charge()
+	_check(flowers[0].charge > 0.05 and flowers[1].charge > 0.05, "lightning still energises resting flowers and spreads through threads")
+	tree.charge = 0.0
+	world._web.spread_charge()
+	for index in range(1, flowers.size()):
+		flowers[index].moth_rest_left = 0.0
+	flowers[0]._process(120.0)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(saved) and is_equal_approx(saved["plants"][1]["moth_rest_left"], 180.0), "the remaining rest is saved")
+	var invalid := saved.duplicate(true)
+	invalid["plants"][1]["moth_rest_left"] = -1.0
+	_check(not GardenSave.valid(invalid), "a negative flower rest is rejected")
+	invalid["plants"][1]["moth_rest_left"] = 301.0
+	_check(not GardenSave.valid(invalid), "a flower rest longer than five minutes is rejected")
+	var old := saved.duplicate(true)
+	for entry in old["plants"]:
+		entry.erase("moth_rest_left")
+	_check(GardenSave.valid(old), "gardens saved before flower rests remain valid")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(saved), "a garden with a resting flower reopens")
+	var restored: SacredPlant = world._lifecycles[1].plant
+	restored.set_process(false)
+	_check(is_equal_approx(restored.moth_rest_left, 180.0), "the flower keeps its remaining rest after reopening")
+	restored.charge = 1.0
+	_check(restored.charge > 0.05, "lightning can energise a resting flower")
+	restored.charge = 0.0
+	_check(is_equal_approx(restored.moth_rest_left, 300.0), "a new charge starts a fresh rest when it fades")
+	restored._process(300.0)
+	creatures = world._lanternwings
+	moth = creatures.moths[0]
+	creatures._update_resting_light_reach()
+	_check(creatures._wants(moth, restored), "moths may return after the full rest")
+	world.queue_free()
+	await process_frame
+
+	world = _open_world()
+	await physics_frame
+	_check(world.restore_garden(old) and is_zero_approx(world._lifecycles[1].plant.moth_rest_left), "older gardens reopen without an invented rest")
+	world.queue_free()
+	await process_frame
+
+
 func _run() -> void:
+	await _test_moth_rest()
 	var world := _open_world()
 	await physics_frame
 	var flower := _plant(world, Vector2(200, 160), ResourcePickup.ResourceType.FLOWER_SEED)

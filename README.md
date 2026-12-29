@@ -124,6 +124,11 @@ saving and reopening; the short two-seed circles do not.
    awake trees. After about 50 seconds out, the flock rests together
    in the nearest grown tree for about 25 seconds; a lanternwing already carrying
    light finishes its trip first.
+   When a flower loses its charge and returns to normal, it rests from
+   lanternwing light for five minutes of play. A lanternwing also avoids
+   lighting another flower if that light would reach a resting flower through
+   threads. Lightning and its usual flow through the web still work. Remaining
+   rest time survives saving and reopening.
 4. Once there are three lanternwings and a charged tree, they fly to the
    brightest one and spin a cocoon in its crown (on the roots by the forest
    lake). The rest of the flock keeps flying. Only one cocoon is spun at a

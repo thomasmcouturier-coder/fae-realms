@@ -27,11 +27,17 @@ const PETAL_SHADER: Shader = preload("res://petal_blend.gdshader")
 const CHARGED_RED: Texture2D = preload("res://placeholder_art/charged_red.svg")
 const CHARGED_MOONBELL: Texture2D = preload("res://placeholder_art/charged_moonbell.svg")
 const CHARGED_WOODLAND: Texture2D = preload("res://placeholder_art/charged_woodland.svg")
+const MOTH_REST_TIME: float = 300.0
 
 var is_mature: bool = true
 var borrowed_amount: float = 0.0
+var moth_rest_left: float = 0.0
 ## Lightning that reaches this flower from an awake tree, from 0 to 1.
-var charge: float = 0.0
+var charge: float = 0.0:
+	set(value):
+		if charge > 0.05 and value <= 0.05:
+			moth_rest_left = MOTH_REST_TIME
+		charge = value
 ## Light that a lanternwing brought here, and the seconds it still lasts.
 var carried_light: float = 0.0
 var carried_left: float = 0.0
@@ -126,6 +132,8 @@ func is_shaded() -> bool:
 
 func _process(delta: float) -> void:
 	_sway_time += delta
+	if charge <= 0.05 and _form_progress <= 0.0:
+		moth_rest_left = maxf(0.0, moth_rest_left - delta)
 	_shown_amount = move_toward(_shown_amount, borrowed_amount, delta * 0.25)
 	_shown_borrowed_color = _shown_borrowed_color.lerp(_borrowed_color, minf(delta, 1.0))
 	_shown_scale = move_toward(_shown_scale, _company_scale, delta * 0.04)

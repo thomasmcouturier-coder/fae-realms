@@ -96,6 +96,8 @@ static func valid(garden: Dictionary) -> bool:
 				return false
 		if plant.has("woodland_progress") and (not _number(plant["woodland_progress"]) or plant["woodland_progress"] < 0.0 or plant["woodland_progress"] > 1.0):
 			return false
+		if plant.has("moth_rest_left") and (int(plant["type"]) in [1, 5] or not _number(plant["moth_rest_left"]) or plant["moth_rest_left"] < 0.0 or plant["moth_rest_left"] > SacredPlant.MOTH_REST_TIME):
+			return false
 		if plant.has("walking_charm") and (not plant["walking_charm"] is bool or int(plant["type"]) in [1, 5]):
 			return false
 		if plant.has("scene_name"):

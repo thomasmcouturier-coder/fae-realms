@@ -24,6 +24,9 @@ static func capture(world: GardenClearing) -> Dictionary:
 		}
 		if not plant in world._placements:
 			entry["scene_name"] = String(plant.name)
+		if plant is SacredPlant:
+			# Carried light is not saved; allow a full rest if it vanishes on reopening.
+			entry["moth_rest_left"] = maxf(plant.moth_rest_left, plant.MOTH_REST_TIME if plant.charge > 0.05 else 0.0)
 		if plant is SanctuaryTree:
 			entry["is_awake"] = plant.is_awake
 			entry["charge"] = plant.charge
