@@ -63,7 +63,9 @@ var inventory := GardenInventory.new()
 ## Once earned, ripe flower seeds get up and walk by themselves.
 var seeds_walk: bool = false
 var reach_widened: bool = false
-var _reach_circle := Node2D.new()
+const PlantingPreview := preload("res://planting_preview.gd")
+const ReachRipple := preload("res://reach_ripple.gd")
+var _preview := PlantingPreview.new()
 const WIDE_REACH_BONUS: float = 60.0
 var _pine_revealed: bool = false
 ## Kinds of pickup already explained in this session.
@@ -100,9 +102,8 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		return
 	_rng.randomize()
-	_reach_circle.z_index = -1
-	_reach_circle.draw.connect(_draw_reach)
-	add_child(_reach_circle)
+	_preview.clearing = self
+	add_child(_preview)
 	_ending.clearing = self
 	add_child(_ending)
 	var book := Button.new()
@@ -214,6 +215,8 @@ func restore_garden(garden: Dictionary) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _ending._picking != null:
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var world_position: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
@@ -233,11 +236,6 @@ func _process(delta: float) -> void:
 		_ending.record(_web.grown_flowers())
 		_hint.text = NextHint.text(self)
 		_hint.visible = not _hint.text.is_empty()
-	_reach_circle.visible = _selected_resource != OBSERVE
-	_reach_circle.position = fairy.position
-	if _reach_circle.get_meta("radius", 0.0) != planting_reach:
-		_reach_circle.set_meta("radius", planting_reach)
-		_reach_circle.queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -317,6 +315,10 @@ func _try_wake_tree(target_position: Vector2) -> void:
 		_message.text = "The tree drinks the dew and wakes. It is listening for a storm."
 		if not reach_widened:
 			widen_reach()
+			var ripple := ReachRipple.new()
+			ripple.fairy = fairy
+			ripple.reach = planting_reach
+			add_child(ripple)
 			_message.text = "The tree wakes and listens for a storm. Its roots carry your magic farther now."
 		_update_inventory_display()
 
@@ -493,10 +495,6 @@ func widen_reach() -> void:
 		planting_reach += WIDE_REACH_BONUS
 
 
-func _draw_reach() -> void:
-	_reach_circle.draw_arc(Vector2.ZERO, planting_reach, 0.0, TAU, 72, Color(0.85, 0.95, 1.0, 0.16), 1.5, true)
-
-
 func _on_pond_light_changed(warmth: float) -> void:
 	var before := _pond_life.sky_name()
 	_pond_life.warmth = warmth
@@ -586,50 +584,49 @@ func _add_to_inventory(resource_type: int) -> void:
 
 
 func _on_flower_button_pressed() -> void:
-	_selected_resource = ResourcePickup.ResourceType.FLOWER_SEED
-	_message.text = "Flower selected. Click the ground near the fairy."
-	_update_inventory_display()
+	_toggle_resource_selection(ResourcePickup.ResourceType.FLOWER_SEED, "Flower selected. Click the ground near the fairy.")
 
 
 func _on_tree_button_pressed() -> void:
-	_selected_resource = ResourcePickup.ResourceType.TREE_SAPLING
-	_message.text = "Tree selected. Click the ground near the fairy."
-	_update_inventory_display()
+	_toggle_resource_selection(ResourcePickup.ResourceType.TREE_SAPLING, "Tree selected. Click the ground near the fairy.")
 
 
 func _on_moonbell_button_pressed() -> void:
-	_selected_resource = ResourcePickup.ResourceType.MOON_SEED
-	_message.text = "Moonbell selected. Click the ground near the fairy."
-	_update_inventory_display()
+	_toggle_resource_selection(ResourcePickup.ResourceType.MOON_SEED, "Moonbell selected. Click the ground near the fairy.")
 
 
 func _on_dew_button_pressed() -> void:
-	_selected_resource = ResourcePickup.ResourceType.TWILIGHT_DEW
-	_message.text = "Twilight dew selected. Click a sleeping tree to wake it, or an altar to leave a gift."
-	_update_inventory_display()
+	_toggle_resource_selection(ResourcePickup.ResourceType.TWILIGHT_DEW, "Twilight dew selected. Click a sleeping tree to wake it, or an altar to leave a gift.")
 
 
 func _on_woodland_button_pressed() -> void:
-	_selected_resource = ResourcePickup.ResourceType.WOODLAND_SEED
-	_message.text = "Woodland seed selected. Click the ground near the fairy."
-	_update_inventory_display()
+	_toggle_resource_selection(ResourcePickup.ResourceType.WOODLAND_SEED, "Woodland seed selected. Click the ground near the fairy.")
 
 
 func _on_pine_button_pressed() -> void:
-	_selected_resource = ResourcePickup.ResourceType.PINE_SAPLING
-	_message.text = "Pine selected. Click the ground near the fairy."
+	_toggle_resource_selection(ResourcePickup.ResourceType.PINE_SAPLING, "Pine selected. Click the ground near the fairy.")
+
+
+func _toggle_resource_selection(resource_type: int, message: String) -> void:
+	if _selected_resource == resource_type:
+		_on_observe_button_pressed()
+		return
+	_selected_resource = resource_type
+	_message.text = message
 	_update_inventory_display()
 
 
 func _on_remove_button_pressed() -> void:
 	_selected_resource = REMOVE_PLANT
 	_gardening.remove_asked = null
+	$Interface/PlantingPanel/Margin/Contents/Actions/RemoveButton.set_pressed_no_signal(true)
 	_message.text = "Remove selected. Click a nearby plant to return its seed."
 	_update_inventory_display()
 
 
 func _on_observe_button_pressed() -> void:
 	_selected_resource = OBSERVE
+	$Interface/PlantingPanel/Margin/Contents/Actions/ObserveButton.set_pressed_no_signal(true)
 	_message.text = "Observe selected. Click a flower, tree or pond to see what it is doing."
 	_update_inventory_display()
 

@@ -110,15 +110,9 @@ func _run() -> void:
 	await physics_frame
 	world._advance_lifecycles(world.growth_duration)
 	_check(flower.is_mature, "flower matures")
-	_check(not tree.is_mature, "tree waits if the fairy occupies its trunk")
-	_check((tree.get_node("TreeBody/CollisionShape2D") as CollisionShape2D).disabled, "growing tree cannot trap the fairy")
-
+	_check(tree.is_mature and tree.is_in_group("shade_trees"), "tree matures and casts shade even with the fairy at its trunk")
+	_check(not fairy.test_move(fairy.global_transform, Vector2(70, 0)), "the fairy flies through trunks")
 	fairy.global_position = Vector2(208, 284)
-	await physics_frame
-	await physics_frame
-	world._advance_lifecycles(0.1)
-	_check(tree.is_mature and tree.is_in_group("shade_trees"), "tree matures and casts shade after the space clears")
-	_check(not (tree.get_node("TreeBody/CollisionShape2D") as CollisionShape2D).disabled, "mature tree has trunk collision")
 
 	for count in range(2):
 		flower_state.drop_timer = 0.01

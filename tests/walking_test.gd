@@ -385,6 +385,14 @@ func _run() -> void:
 		if walking._walkers[walkers[0]].state != Walker.State.FLEEING:
 			break
 	_check(walking._walkers[walkers[0]].state != Walker.State.FLEEING and walkers[0].global_position.distance_to(escape_start) > 20.0, "a startled seed runs away and resumes its journey")
+	var teaser: Node2D = world._lanternwings.add_storm(walkers[1].global_position + Vector2(40, 0), [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]])
+	teaser._zap_wait = 0.0
+	_check(teaser.zap_ready(), "a Drizzelknot is ready for a little bolt now and then")
+	world._lanternwings._zap_seed(teaser)
+	_check(teaser._bolt_left > 0.0 and walking._walkers[walkers[1]].state == Walker.State.FLEEING, "its bolt makes a walking seed below it run off")
+	_check(is_instance_valid(walkers[1]) and not walkers[1].is_queued_for_deletion() and not teaser.zap_ready(), "the seed is never lost, and the bolt waits before the next one")
+	world._lanternwings.storms.erase(teaser)
+	teaser.queue_free()
 	world._on_seed_fairy_entered_pickup(walkers[0])
 	_check(walkers[0].is_queued_for_deletion(), "a startled seed remains collectible")
 	world.queue_free()
@@ -411,6 +419,17 @@ func _run() -> void:
 	_check(ray_source != null and not ray_source.lake_framed(), "one background or side tree is selected as the sunray source")
 	forest._process(0.6)
 	_check(forest._ray_tree == ray_source, "sunrays keep the same source while the forest is unchanged")
+	var ray: PackedVector2Array = forest._rays()[1]
+	var in_sun := forest.to_global((ray[0] + ray[2] + ray[3]) / 3.0)
+	var storm: Node2D = world._lanternwings.add_storm(in_sun + Vector2(0, 62), [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]])
+	storm.sunlight = forest.sunlight_on(storm.cloud_spots())
+	for step in range(8):
+		storm.roam([], storm.global_position, 1.0)
+	_check(storm.sunlight > 0.0 and storm._rainbow > 0.0, "the Drizzelknot's rain shows a rainbow inside a sunray")
+	storm.global_position = Vector2(100, 600)
+	_check(forest.sunlight_on(storm.cloud_spots()) == 0.0, "away from the sunrays its rain has no rainbow")
+	storm.queue_free()
+	world._lanternwings.storms.clear()
 	trees[-1].position = Vector2(100, 500)
 	forest._process(0.6)
 	_check(not trees[-1].lake_framed() and pine_sprite.visible and pine_sprite.texture == pine_texture, "moving a pine away restores its original appearance")

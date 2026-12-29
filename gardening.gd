@@ -16,26 +16,17 @@ func plant(target_position: Vector2, resource_type: int) -> void:
 	if not _pond_is_set_up():
 		return
 
-	var scene: PackedScene
-	var radius := world.plant_radius
 	var missing: String
 	match resource_type:
 		ResourcePickup.ResourceType.FLOWER_SEED:
-			scene = world.plant_scene
 			missing = "Collect a flower seed before planting a flower."
 		ResourcePickup.ResourceType.TREE_SAPLING:
-			scene = world.tree_scene
-			radius = world.tree_radius
 			missing = "Collect a sapling before planting a tree."
 		ResourcePickup.ResourceType.PINE_SAPLING:
-			scene = world.pine_scene
-			radius = world.tree_radius
 			missing = "A charged tree may reveal a pine sapling."
 		ResourcePickup.ResourceType.MOON_SEED:
-			scene = world.moonbell_scene
 			missing = "Collect a moonbell seed before planting a moonbell."
 		ResourcePickup.ResourceType.WOODLAND_SEED:
-			scene = world.woodland_scene
 			missing = "Collect a woodland seed before planting it."
 		_:
 			world._report_error("Unknown planting resource.")
@@ -44,22 +35,18 @@ func plant(target_position: Vector2, resource_type: int) -> void:
 		world._message.text = missing
 		return
 
+	var is_tree := _is_tree(resource_type)
+	var radius := world.tree_radius if is_tree else world.plant_radius
 	var bounds := world.planting_bounds
 	if radius <= 0.0 or bounds.size.x <= 2.0 * radius or bounds.size.y <= 2.0 * radius:
 		world._report_error("Planting radius and bounds must define a valid area.")
 		return
-	if world.fairy.global_position.distance_to(target_position) > world.planting_reach:
-		world._message.text = "That spot is too far away. Move closer to plant."
-		return
-	if not bounds.grow(-radius).has_point(target_position):
-		world._message.text = "That spot is outside the planting area."
-		return
-	var is_tree := resource_type in [ResourcePickup.ResourceType.TREE_SAPLING, ResourcePickup.ResourceType.PINE_SAPLING]
-	if not world._is_clear(target_position, radius, is_tree) or not world._pickup_position_is_clear(target_position, radius):
-		world._message.text = "There isn't enough space to plant there."
+	var why := refusal(target_position, resource_type)
+	if not why.is_empty():
+		world._message.text = why
 		return
 
-	var node := _instantiate_plant(scene, resource_type, is_tree)
+	var node := _instantiate_plant(scene_for(resource_type), resource_type, is_tree)
 	if node == null:
 		return
 	make_young(node)
@@ -74,6 +61,37 @@ func plant(target_position: Vector2, resource_type: int) -> void:
 	world._update_inventory_display()
 
 
+func scene_for(resource_type: int) -> PackedScene:
+	match resource_type:
+		ResourcePickup.ResourceType.FLOWER_SEED:
+			return world.plant_scene
+		ResourcePickup.ResourceType.TREE_SAPLING:
+			return world.tree_scene
+		ResourcePickup.ResourceType.PINE_SAPLING:
+			return world.pine_scene
+		ResourcePickup.ResourceType.MOON_SEED:
+			return world.moonbell_scene
+		ResourcePickup.ResourceType.WOODLAND_SEED:
+			return world.woodland_scene
+	return null
+
+
+## Why a seed cannot go on this spot, or nothing when it can.
+func refusal(target_position: Vector2, resource_type: int) -> String:
+	var radius := world.tree_radius if _is_tree(resource_type) else world.plant_radius
+	if world.fairy.global_position.distance_to(target_position) > world.planting_reach:
+		return "That spot is too far away. Move closer to plant."
+	if not world.planting_bounds.grow(-radius).has_point(target_position):
+		return "That spot is outside the planting area."
+	if not world._is_clear(target_position, radius, false) or not world._pickup_position_is_clear(target_position, radius):
+		return "There isn't enough space to plant there."
+	return ""
+
+
+func _is_tree(resource_type: int) -> bool:
+	return resource_type in [ResourcePickup.ResourceType.TREE_SAPLING, ResourcePickup.ResourceType.PINE_SAPLING]
+
+
 static func make_young(young: Node) -> void:
 	young.is_mature = false
 	if young is SanctuaryTree:
@@ -81,7 +99,7 @@ static func make_young(young: Node) -> void:
 
 
 func remove(target_position: Vector2) -> void:
-	var chosen := _plant_at(target_position)
+	var chosen := plant_at(target_position)
 	if chosen == null:
 		world._message.text = "Select Remove, then click a flower or tree."
 		return
@@ -171,7 +189,7 @@ func _planted_message(resource_type: int) -> String:
 
 
 ## Flowers win over the trees behind them; otherwise the one drawn in front.
-func _plant_at(target_position: Vector2) -> PlantGrowth.Lifecycle:
+func plant_at(target_position: Vector2) -> PlantGrowth.Lifecycle:
 	var chosen: PlantGrowth.Lifecycle
 	for lifecycle in world._lifecycles:
 		var candidate: Node2D = lifecycle.plant

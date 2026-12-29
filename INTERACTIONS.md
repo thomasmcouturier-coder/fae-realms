@@ -15,7 +15,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 |---|---|---|
 | Fairy collects a pickup | Seed, sapling or twilight dew | Adds it to inventory; the matching button appears when discovered. |
 | First flower ring around the pond | All flowers | Unlocks walking seeds for good: newly ripe ordinary and woodland seeds walk to the store. Existing loose drops stay on the ground. |
-| First tree woken | Fairy | Her reach (the faint circle) widens for good. |
+| First tree woken | Fairy | Her planting reach widens for good; a short outward ripple marks the change. |
 | Walking seed | Store | On arrival, the seed joins ordinary inventory. It avoids water and tree trunks; if blocked, it waits and remains manually collectible. |
 | Charged flower | Nearby walking seed | Attracts it for a brief visit, at most once per flower per journey. Two overlapping visits start a 12-second circling gathering that draws nearby walkers. Seeds resume delivery when it ends or charge fades; distant gatherings can coexist. Sigils do not attract gatherings yet. |
 | Third seed joining a gathering | The gathering | Becomes a seed ring (up to six seeds) that no longer needs charge. Three storm endings without a strike release the seeds. Walking over ring seeds collects them; removing the flower ends the ring. |
@@ -24,17 +24,21 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Twilight dew, used by the fairy | Altar | Consumes one dew; it waits as a gift. One gift at a time, at most three. Unanswered rings take none. |
 | Storm lightning with a gift waiting | Altar | Strikes the gift before anything else: the gift is used up, a stone arch rises and a lanternwing hatches. |
 | Charged tree's flowers and a lanternwing | Dark flower | The lanternwing sips and carries light to it for 40 seconds. Only tree-fed light can be sipped. |
-| Three lanternwings and a charged tree | Tree | They gather and spin a cocoon (one per tree). |
+| Three lanternwings and a charged tree | Tree | They gather and spin a cocoon (one per tree, and only while no other cocoon or Drizzelknot exists). |
+| Idle lanternwings, every ~50 seconds | Nearest grown tree | The flock rests together in its crown for ~25 seconds, wings slowly opening and closing. Moths carrying light finish their trip first. |
 | A storm, after the cocoon was spun | Cocoon | Lightning goes to it (after gifts) and a Drizzelknot hatches, shaped by the three wing patterns; the lanternwings return. One per garden. The ending moment follows. |
-| Drizzelknot | Driest flower | Drizzles on it; it stays wet for 45 seconds, which counts for woodland growth. |
+| Drizzelknot | A dry flower, chosen on a whim (nearer and drier is likelier) | Drifts slowly past trees and flowers without being blocked, then dawdles after each shower. Its drizzle keeps a flower wet for 45 seconds, which counts for woodland growth. When no flower is due another visit, it dawdles near the fairy. |
+| Drizzelknot in a sunray | Its own rain | A small, soft rainbow shows inside the drizzle. Sunrays only exist over a forest lake. |
+| Drizzelknot's little bolt, every 20–45 seconds | A walking seed below it (not a ring seed) | The seed runs off and resumes its journey; it is never lost. |
 | End of a storm | Each triangle of different flowers | Gathers one dew, unless one already lies there. |
-| Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid. The plant grows before becoming mature. |
+| Fairy selects a seed or sapling | Pointer | A translucent plant preview shows the likely planting footprint. Valid spots are outlined; too-far, blocked, or out-of-bounds spots are dimmed. |
+| Fairy plants a seed or sapling | Flower or tree | Consumes one resource if the spot is valid and keeps that kind selected. Clicking the selected option again switches back to Observe. The plant grows before becoming mature. |
 | Fairy removes a plant | Plant and its pickups | Removal is free; the plant's seed or sapling and ripe attached seeds return to inventory. Loose drops stay. Unfinished woodland seed progress is lost. A grown tree or an altar flower needs a second click. |
 | Twelve seeds of one kind (stored and loose) | Plants of that kind | They rest and ripen no more. Once seeds walk, only loose seeds count, so rings can still form. |
 | Rain | Growing flower or tree | Speeds growth, up to twice the normal rate. |
 | Mature flower or tree | Matching seed or sapling | Produces ordinary drops every 30-60 seconds. A plant can have one uncollected ordinary drop; older saves retain any extras until collected. |
 | Completed sigil or pond ring | Member flowers | They settle: existing loose drops go to the fairy, and each flower holds one ordinary ripe seed at a time instead of scattering. A separate woodland seed can coexist. |
-| Mature tree | Nearby flower | Casts shade, giving it a cooler tint. A tree does not need to be awake to cast shade. |
+| Mature tree | Nearby flower | Casts shade, giving it a cooler tint. A tree does not need to be awake to cast shade. The fairy flies through trunks; trunks still constrain planting and seed paths. |
 | Eligible mature flowers within reach | Each other | Create threads of light, subject to distance and obstacles. Linked flowers lean and become slightly taller; compatible kinds share petal accents. |
 | Water and tree shade together | Mature red flower or moonbell | A woodland seed gradually develops. Losing either condition pauses its progress. Only one such seed can be ripe on a flower at a time. |
 | Tree energy, with water and shade | Mature red flower or moonbell | Speeds woodland seed development, up to three times the uncharged rate. Ordinary seed timing does not change. |

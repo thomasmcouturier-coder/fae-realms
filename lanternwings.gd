@@ -22,6 +22,13 @@ const COCOON_SIZE: int = 3
 ## Seconds that the moths circle together before they spin.
 const GATHER_TIME: float = 6.0
 const GATHER_REACH: float = 45.0
+## How far from the spot below it a Drizzelknot's little bolt can reach.
+const ZAP_REACH: float = 110.0
+## Only seeds this close to the bolt run off.
+const ZAP_STARTLE: float = 30.0
+## Seconds the flock is out and about, then seconds it rests together in a tree.
+const FLOCK_AWAKE: float = 50.0
+const FLOCK_REST: float = 25.0
 
 var clearing: Node2D
 var moths: Array = []
@@ -29,6 +36,8 @@ var cocoons: Array = []
 var storms: Array = []
 var _gathering_tree: SanctuaryTree
 var _gathered: float = 0.0
+var _flock_clock: float = 0.0
+var _roost: SanctuaryTree
 
 
 func add_moth(spot: Vector2, home: Vector2, wings: Array, carrying: bool = false) -> Node2D:
@@ -53,7 +62,7 @@ func add_cocoon(tree: SanctuaryTree, wings: Array, ripe: bool = false) -> Node2D
 	return cocoon
 
 
-## A Drizzelknot walks on the ground, so it sorts with the fairy and the plants.
+## Depth sorting uses the spot beneath the floating Drizzelknot.
 ## `parents` holds the wing numbers of the three lanternwings it came from.
 func add_storm(spot: Vector2, parents: Array) -> Node2D:
 	var storm := Drizzelknot.new()
@@ -112,9 +121,9 @@ func release(tree: SanctuaryTree) -> bool:
 
 func describe_at(spot: Vector2) -> String:
 	for storm in storms:
-		if spot.distance_to(storm.global_position + Vector2(0, -20)) <= 30.0:
+		if spot.distance_to(storm.global_position + Vector2(0, -Drizzelknot.FLOAT_HEIGHT)) <= 38.0:
 			storm.stretch()
-			return "A Drizzelknot, a pocket storm with six eyes. It stretches for you, then goes looking for thirsty flowers."
+			return "A Drizzelknot, a pocket storm with two round eyes and one sleepy third. It stretches for you, then goes looking for thirsty flowers."
 	for cocoon in cocoons:
 		if spot.distance_to(cocoon.global_position) <= 30.0:
 			return "The cocoon twitches. The sky is about to wake it." if cocoon.ripe else "Something sleeps in the silk, and peeps out. The next storm will wake it."
@@ -140,16 +149,68 @@ func _physics_process(delta: float) -> void:
 	if tree != null:
 		_gather(tree, delta)
 	else:
-		for moth in moths:
-			_run_errand(moth, delta)
+		_flock_clock = fposmod(_flock_clock + delta, FLOCK_AWAKE + FLOCK_REST)
+		if _flock_clock < FLOCK_AWAKE:
+			_roost = null
+		elif not is_instance_valid(_roost) or _roost.is_queued_for_deletion():
+			_roost = _choose_roost()
+		for index in range(moths.size()):
+			var moth: Node2D = moths[index]
+			# A moth already carrying light, or off to sip some, finishes first.
+			if _roost != null and not moth.carrying and moth.errand == null and moth.pause <= 0.0:
+				_settle(moth, index, delta)
+			else:
+				moth.resting = false
+				_run_errand(moth, delta)
+	var forest := clearing.get_node_or_null("Pond/ForestLake")
 	for storm in storms:
-		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta, clearing._web._is_water)
+		if forest != null:
+			storm.sunlight = forest.sunlight_on(storm.cloud_spots())
+		if storm.zap_ready():
+			_zap_seed(storm)
+		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta)
+
+
+## The grown tree nearest to the flock, where it rests together.
+func _choose_roost() -> SanctuaryTree:
+	if moths.is_empty():
+		return null
+	var middle := Vector2.ZERO
+	for moth in moths:
+		middle += moth.global_position / moths.size()
+	var nearest: SanctuaryTree = null
+	for node in get_tree().get_nodes_in_group("garden_trees"):
+		if not node is SanctuaryTree or not node.is_mature or node.is_queued_for_deletion() or not clearing.is_ancestor_of(node) or node.lake_framed():
+			continue
+		if nearest == null or node.global_position.distance_squared_to(middle) < nearest.global_position.distance_squared_to(middle):
+			nearest = node
+	return nearest
+
+
+## Flies to its own place among the flock in the roost's crown and sits there.
+func _settle(moth: Node2D, index: int, delta: float) -> void:
+	moth.perch = Vector2.INF
+	var row := index / 5
+	var slot := _roost.global_position + Cocoon.crown(_roost) + Vector2((index % 5 - 2) * 14.0 + row * 7.0, -6.0 + row * 10.0 + (index % 2) * 5.0)
+	moth.global_position = moth.global_position.move_toward(slot, FLY_SPEED * 0.6 * delta)
+	moth.resting = moth.global_position.distance_to(slot) <= 1.0
+
+
+## A Drizzelknot teases a walking seed below it with a little bolt; the seed runs off.
+func _zap_seed(storm: Node2D) -> void:
+	var seeds: Array = clearing._walking_seeds.free_walkers_near(storm.global_position, ZAP_REACH)
+	if seeds.is_empty():
+		storm.no_target()
+		return
+	var target: Vector2 = seeds.pick_random().global_position
+	storm.zap(target)
+	clearing._walking_seeds.startle(target, null, ZAP_STARTLE)
 
 
 ## The brightest tree without a cocoon calls, once there are enough moths for one.
 func _choose_gathering_tree() -> SanctuaryTree:
-	# One little storm is enough for one garden.
-	if moths.size() < COCOON_SIZE or not storms.is_empty():
+	# One little storm is enough for one garden, so a second cocoon waits too.
+	if moths.size() < COCOON_SIZE or not storms.is_empty() or not cocoons.is_empty():
 		return null
 	if is_instance_valid(_gathering_tree) and not _gathering_tree.is_queued_for_deletion() and _gathering_tree.charge > 0.05 and cocoon_on(_gathering_tree) == null:
 		return _gathering_tree
@@ -169,6 +230,7 @@ func _gather(tree: SanctuaryTree, delta: float) -> void:
 	for index in range(moths.size()):
 		var moth: Node2D = moths[index]
 		moth.errand = null
+		moth.resting = false
 		var around := Vector2.from_angle(moth.age * 1.6 + index * TAU / moths.size()) * Vector2(26, 14)
 		moth.global_position = moth.global_position.move_toward(center + around, FLY_SPEED * 1.4 * delta)
 		if moth in chosen and moth.global_position.distance_to(center) <= GATHER_REACH:

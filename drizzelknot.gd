@@ -1,104 +1,95 @@
 extends Node2D
-## A pocket storm: a lopsided bag of mist, tied with three silk tails, with six eyes
-## floating inside and droplets for toes. It squeezes out of the cocoon, stretches
-## like a cat, and then pads around the garden drizzling on flowers.
+## A very small rain cloud that hatched from a cocoon. It floats from flower to
+## flower, rains on them, and now and then stretches like a cat.
 ## It takes after the three lanternwings that spun the cocoon: their wing patterns
-## shape its lumps and speckle its mist, and each gives it a tail and a pair of eyes.
+## shape its puffs, their colours tint it, and each leaves it one trailing wisp.
+## Its position is the spot on the ground below it.
 
 const WingPattern := preload("res://wing_pattern.gd")
 ## Seconds spent squeezing out and floating down.
 const HATCH_TIME: float = 5.0
-const STRETCH_TIME: float = 4.0
-const DRIZZLE_TIME: float = 4.0
+const STRETCH_TIME: float = 5.0
+const DRIZZLE_TIME: float = 7.0
 ## Seconds that a drizzled flower stays wet.
 const WET_TIME: float = 45.0
-const SPEED: float = 24.0
-const OUTLINE_STEPS: int = 40
-const SPECKLES: int = 260
-## Where each parent's speckles gather: the rump, the middle and the head.
-const PATCHES: Array[Vector2] = [Vector2(-13, -4), Vector2(-1, 0), Vector2(11, -1)]
-## Where the eyes float inside the mist, and how large each one is.
-const EYES: Array[Vector3] = [
-	Vector3(13, -4, 4.6), Vector3(3, -7, 3.6), Vector3(17, 4, 2.6),
-	Vector3(-6, -1, 2.4), Vector3(7, 3, 2.0), Vector3(-14, -6, 1.7),
+const SPEED: float = 12.0
+## Seconds it dawdles after a shower before it looks for another flower.
+const DAWDLE_TIME := Vector2(15.0, 35.0)
+## How far from its dawdling place it drifts.
+const DAWDLE_REACH: float = 70.0
+## Seconds between two small lightning bolts.
+const ZAP_TIME := Vector2(20.0, 45.0)
+const BOLT_TIME: float = 0.6
+## How high above the ground it floats.
+const FLOAT_HEIGHT: float = 62.0
+## Where the puffs sit and how large they are before the parents change them.
+const PUFFS: Array[Vector3] = [
+	Vector3(-24, 2, 10), Vector3(-13, -7, 13), Vector3(3, -12, 16),
+	Vector3(18, -5, 13), Vector3(27, 3, 9), Vector3(-9, 3, 12), Vector3(10, 4, 13),
 ]
+
+static var _soft: GradientTexture2D
 
 ## The wing numbers of the three lanternwings it came from.
 var parents: Array = []
 var age: float = 100.0
 ## How high above the ground it hatched.
 var fall_height: float = 0.0
-var facing: float = 1.0
-var _walking: bool = false
+## How much sun falls on the cloud, set by whoever knows where the sunrays are.
+var sunlight: float = 0.0
+## How visible its rainbow is; it follows `sunlight` slowly.
+var _rainbow: float = 0.0
 var _stretch_left: float = 0.0
 var _drizzle_left: float = 0.0
-var _rest_left: float = 0.0
 var _flower: SacredPlant
-var _visited: Array = []
+var _showers: int = 0
+var _dawdle_left: float = 0.0
+var _wander_to: Vector2
+var _wander_left: float = 0.0
+var _velocity := Vector2.ZERO
+var _zap_wait: float = 0.0
+var _bolt: PackedVector2Array = PackedVector2Array()
+var _bolt_left: float = 0.0
+## Each Drizzelknot has its own whims, decided by its parents.
+var _whim := RandomNumberGenerator.new()
+var _puffs: Array[Vector3] = []
 var _colors: Array[Color] = []
 var _wings: Array[Texture2D] = []
-var _dots: Array[PackedVector2Array] = []
-## How far out the outline sits at each step around the body.
-var _lumps := PackedFloat32Array()
-var _eyes: Array[Vector3] = []
-var _build := Vector2.ONE
-var _legs: float = 1.0
 
 
 func _ready() -> void:
-	var profiles: Array[PackedFloat32Array] = []
+	_whim.seed = hash(parents)
+	_zap_wait = _whim.randf_range(ZAP_TIME.x, ZAP_TIME.y)
+	if _soft == null:
+		_soft = _soft_texture()
 	for wings: Array in parents:
 		_colors.append(WingPattern.color(wings))
 		_wings.append(WingPattern.texture(wings))
-		var dots := WingPattern.points(wings, SPECKLES)
-		_dots.append(dots)
-		profiles.append(_profile(dots))
-	_lumps.resize(OUTLINE_STEPS)
-	for step in range(OUTLINE_STEPS):
-		var angle := TAU * step / OUTLINE_STEPS
-		var total := 0.0
-		var sum := 0.0
-		for index in range(3):
-			# The first parent shapes the rump, the second the head, the third the belly.
-			var weight := 0.02 + pow(maxf(0.0, cos(angle - [PI * 1.2, PI * 1.85, PI * 0.5][index])), 4.0)
-			sum += profiles[index][step] * weight
-			total += weight
-		_lumps[step] = 0.66 + 0.66 * sum / total
-	# Long or round, tall or squat, leggy or low: chaos in small differences.
-	_build = Vector2(1.0 + 0.24 * sin(parents[0][0] * 11.0 + parents[1][3] * 5.0), 1.0 + 0.28 * sin(parents[1][2] * 9.0 + parents[2][1] * 7.0))
-	_legs = 1.0 + 0.6 * sin(parents[2][3] * 8.0 + parents[0][1] * 6.0)
-	for index in range(EYES.size()):
-		var gene: Vector2 = _dots[index % 3][7 + index * 11]
-		var eye := EYES[index]
-		_eyes.append(Vector3(eye.x + gene.x * 4.0, eye.y + gene.y * 3.0, eye.z * (1.0 + 0.3 * gene.x * gene.y)))
+	for index in range(PUFFS.size()):
+		var puff := PUFFS[index]
+		var wing: Array = parents[index % 3]
+		var swell := 1.0 + 0.22 * sin(wing[index % 4] * 7.0 + index)
+		_puffs.append(Vector3(puff.x + 3.0 * sin(wing[(index + 1) % 4] * 5.0), puff.y, puff.z * swell))
 
 
-## How far a wing reaches in each direction, from 0 for its nearest edge to 1 for its farthest.
-func _profile(dots: PackedVector2Array) -> PackedFloat32Array:
-	var reach := PackedFloat32Array()
-	reach.resize(OUTLINE_STEPS)
-	for dot in dots:
-		var step := int(fposmod(dot.angle(), TAU) / TAU * OUTLINE_STEPS) % OUTLINE_STEPS
-		reach[step] = maxf(reach[step], dot.length())
-	var smooth := PackedFloat32Array()
-	var low := INF
-	var high := -INF
-	for step in range(OUTLINE_STEPS):
-		var sum := 0.0
-		for offset in range(-1, 2):
-			sum += reach[posmod(step + offset, OUTLINE_STEPS)]
-		smooth.append(sum / 3.0)
-		low = minf(low, smooth[step])
-		high = maxf(high, smooth[step])
-	for step in range(OUTLINE_STEPS):
-		smooth[step] = inverse_lerp(low, high, smooth[step]) if high > low else 0.5
-	return smooth
+static func _soft_texture() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.65), Color(1, 1, 1, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = fade
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+	return texture
 
 
 func hatch(height: float) -> void:
 	age = 0.0
 	fall_height = height
-	# It stretches as soon as it lands.
+	# It stretches as soon as it has floated down.
 	_stretch_left = STRETCH_TIME
 
 
@@ -111,12 +102,16 @@ func is_stretching() -> bool:
 	return age >= HATCH_TIME and _stretch_left > 0.0
 
 
-## Pads to a flower, rains on it, and every few flowers stretches. `flowers` are the
-## grown ones; with none to visit it keeps near `home`.
-func roam(flowers: Array, home: Vector2, delta: float, is_water: Callable) -> void:
+## Drifts to a flower, rains on it, dawdles, and every few flowers stretches.
+## `flowers` are the grown ones; with none due a visit it dawdles near `home`.
+func roam(flowers: Array, home: Vector2, delta: float) -> void:
 	age += delta
-	_walking = false
 	queue_redraw()
+	var raining := age >= HATCH_TIME and _stretch_left <= 0.0
+	_rainbow = move_toward(_rainbow, sunlight if raining else 0.0, delta * 0.5)
+	_bolt_left = maxf(0.0, _bolt_left - delta)
+	if raining:
+		_zap_wait -= delta
 	if age < HATCH_TIME:
 		return
 	if _stretch_left > 0.0:
@@ -124,175 +119,244 @@ func roam(flowers: Array, home: Vector2, delta: float, is_water: Callable) -> vo
 		return
 	if _drizzle_left > 0.0:
 		_drizzle_left -= delta
+		_drift(global_position, delta)
 		if _drizzle_left <= 0.0:
-			_rest_left = 2.0
-			if _visited.size() % 3 == 0:
+			_dawdle_left = _whim.randf_range(DAWDLE_TIME.x, DAWDLE_TIME.y)
+			_wander_left = 0.0
+			if _showers % 3 == 0:
 				stretch()
 		return
-	if _rest_left > 0.0:
-		_rest_left -= delta
+	if _dawdle_left > 0.0:
+		_dawdle_left -= delta
+		_wander(global_position, delta)
 		return
-	if not is_instance_valid(_flower) or _flower.is_queued_for_deletion():
-		_flower = _driest(flowers)
-	var goal := home if _flower == null else _flower.global_position + Vector2(-26.0 * facing, 6)
-	if global_position.distance_to(goal) <= 3.0:
-		if _flower != null:
-			_drizzle(_flower)
+	if not is_instance_valid(_flower) or _flower.is_queued_for_deletion() or _flower.drizzled_left > 0.0:
+		_flower = _choose_flower(flowers)
+	if _flower == null:
+		_wander(home, delta)
 		return
-	var next := global_position.move_toward(goal, SPEED * delta)
-	if is_water.call(next):
-		_visited.append(_flower)
-		_flower = null
-		_rest_left = 1.0
-		return
-	if absf(goal.x - global_position.x) > 4.0:
-		facing = signf(goal.x - global_position.x)
-	global_position = next
-	_walking = true
+	var goal := _flower.global_position + Vector2(0, 1)
+	if global_position.distance_to(goal) > 6.0:
+		_drift(goal, delta)
+	else:
+		_drizzle(_flower)
+
+
+## Ambles between slowly chosen spots near `center`.
+func _wander(center: Vector2, delta: float) -> void:
+	_wander_left -= delta
+	if _wander_left <= 0.0 or _wander_to.distance_to(center) > DAWDLE_REACH * 1.5:
+		_wander_left = _whim.randf_range(6.0, 12.0)
+		_wander_to = center + Vector2.from_angle(_whim.randf() * TAU) * _whim.randf_range(0.0, DAWDLE_REACH) * Vector2(1.0, 0.6)
+	_drift(_wander_to, delta, 0.5)
+
+
+## Eases towards `goal` with a lazy sideways sway, slowing as it arrives.
+func _drift(goal: Vector2, delta: float, laziness: float = 1.0) -> void:
+	var to_goal := goal - global_position
+	var desired := Vector2.ZERO
+	if to_goal.length() > 2.0:
+		var pace := SPEED * laziness * clampf(to_goal.length() / 40.0, 0.15, 1.0)
+		var sway := to_goal.normalized().orthogonal() * sin(age * 0.45 + hash(parents) % 7) * 0.4
+		desired = (to_goal.normalized() + sway) * pace
+	_velocity = _velocity.lerp(desired, 1.0 - exp(-delta * 0.8))
+	global_position += _velocity * delta
+
+
+## Picks a dry flower on a whim; nearer ones are more tempting.
+func _choose_flower(flowers: Array) -> SacredPlant:
+	var dry: Array[SacredPlant] = []
+	var weights := PackedFloat32Array()
+	for flower: SacredPlant in flowers:
+		if flower.is_queued_for_deletion() or flower.drizzled_left > 0.0:
+			continue
+		dry.append(flower)
+		weights.append(1.0 / (1.0 + global_position.distance_to(flower.global_position) / 100.0) * (1.5 - flower.moisture()))
+	if dry.is_empty():
+		return null
+	return dry[_whim.rand_weighted(weights)]
+
+
+func zap_ready() -> bool:
+	return age >= HATCH_TIME and _stretch_left <= 0.0 and _zap_wait <= 0.0
+
+
+## Sends a thin bolt down to a global spot.
+func zap(spot: Vector2) -> void:
+	_zap_wait = _whim.randf_range(ZAP_TIME.x, ZAP_TIME.y)
+	_bolt_left = BOLT_TIME
+	var from := Vector2(0, -FLOAT_HEIGHT + 12.0)
+	var to := to_local(spot)
+	_bolt = PackedVector2Array([from])
+	for step in range(1, 6):
+		var along := step / 6.0
+		_bolt.append(from.lerp(to, along) + (to - from).normalized().orthogonal() * _whim.randf_range(-6.0, 6.0))
+	_bolt.append(to)
+
+
+## Nothing to strike right now; it tries again a little later.
+func no_target() -> void:
+	_zap_wait = 4.0
 
 
 func _drizzle(flower: SacredPlant) -> void:
-	_visited.append(flower)
+	_showers += 1
 	flower.drizzled_left = WET_TIME
 	_drizzle_left = DRIZZLE_TIME
 	_flower = null
 
 
-func _driest(flowers: Array) -> SacredPlant:
-	var candidates := flowers.filter(func(flower: SacredPlant) -> bool: return not flower in _visited)
-	if candidates.is_empty():
-		_visited.clear()
-		candidates = flowers.duplicate()
-	var best: SacredPlant = null
-	for flower: SacredPlant in candidates:
-		if best == null or flower.moisture() < best.moisture() or (flower.moisture() == best.moisture() and global_position.distance_squared_to(flower.global_position) < global_position.distance_squared_to(best.global_position)):
-			best = flower
-	return best
+## A few spots across the floating cloud, in global coordinates.
+func cloud_spots() -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for x in [-24.0, -12.0, 0.0, 12.0, 24.0]:
+		spots.append(global_position + Vector2(x, -FLOAT_HEIGHT))
+	return spots
 
 
 func _draw() -> void:
+	_draw_bolt()
 	var emerging := clampf(age / HATCH_TIME, 0.0, 1.0)
-	var bow := 0.0
-	var arch := 0.0
+	var stretched := 0.0
+	var arched := 0.0
 	if is_stretching():
-		# First the long front stretch with the rump in the air, then the high arched back.
+		# First a long slow stretch, then a high arched back.
 		var done := 1.0 - _stretch_left / STRETCH_TIME
-		bow = smoothstep(0.05, 0.25, done) * (1.0 - smoothstep(0.5, 0.62, done))
-		arch = smoothstep(0.6, 0.72, done) * (1.0 - smoothstep(0.86, 0.98, done))
-	# While squeezing out it is thin and long, then it puffs back into shape.
-	var squeeze := 1.0 - smoothstep(0.55, 0.9, emerging)
-	var size := Vector2(1.0 - 0.65 * squeeze, 1.0 + 1.1 * squeeze) * smoothstep(0.0, 0.35, emerging)
-	if age >= HATCH_TIME:
-		size *= Vector2(1.0 + 0.03 * sin(age * 2.0), 1.0 - 0.03 * sin(age * 2.0))
-	var lift := fall_height * (1.0 - smoothstep(0.3, 1.0, emerging))
-	var blend := (_colors[0] + _colors[1] + _colors[2]) / 3.0
-	var tint := Color(blend, 1.0).lerp(Color(0.74, 0.8, 0.95), 0.5)
+		stretched = smoothstep(0.05, 0.3, done) * (1.0 - smoothstep(0.45, 0.6, done))
+		arched = smoothstep(0.55, 0.72, done) * (1.0 - smoothstep(0.82, 1.0, done))
+	var grown := smoothstep(0.0, 0.7, emerging)
+	var breath := 1.0 + 0.025 * sin(age * 1.3)
+	var size := Vector2(1.0 + 0.35 * stretched - 0.15 * arched, 1.0 - 0.2 * stretched + 0.1 * arched) * grown * breath
+	var height := lerpf(fall_height, FLOAT_HEIGHT, smoothstep(0.3, 1.0, emerging)) + sin(age * 0.8) * 2.5
+	var center := Vector2(0, -height)
+	var tint := Color((_colors[0] + _colors[1] + _colors[2]) / 3.0, 1.0)
+	var mist := Color(0.9, 0.93, 0.97).lerp(tint, 0.14)
+	var shade := Color(0.56, 0.64, 0.79).lerp(tint, 0.2)
 
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
-	draw_circle(Vector2.ZERO, 26.0 * (1.0 + 0.3 * bow - 0.2 * arch), Color(0.05, 0.1, 0.12, 0.25 * emerging))
-	draw_set_transform(Vector2(0, -lift), 0.0, Vector2(facing, 1.0))
-
-	_draw_tails(tint, bow, arch, size)
-	_draw_paws(tint, bow, arch, emerging)
-
-	var outline := PackedVector2Array()
-	for step in range(OUTLINE_STEPS):
-		var angle := TAU * step / OUTLINE_STEPS
-		var raw := Vector2(cos(angle) * 26.0, sin(angle) * (17.0 if sin(angle) < 0.0 else 12.0)) * _lumps[step]
-		if _walking:
-			raw.y += sin(age * 8.0 + angle * 2.0)
-		outline.append(_shape(raw, bow, arch, size))
-	draw_colored_polygon(outline, Color(tint, 0.62))
-	_draw_speckles(bow, arch, size, emerging)
-	outline.append(outline[0])
-	draw_polyline(outline, Color(tint.lightened(0.45), 0.85), 1.5, true)
-
-	_draw_face(bow, arch, size, emerging)
-	if _drizzle_left > 0.0:
-		for index in range(9):
-			var fall := fposmod(age * 1.3 + index * 0.37, 1.0)
-			var drop := Vector2(14.0 + (index % 5) * 6.0, -14.0 + fall * 22.0)
-			draw_line(drop, drop + Vector2(0, 4), Color(0.75, 0.9, 1.0, 1.0 - fall * 0.7), 1.6, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.3))
+	_blob(Vector2.ZERO, 34.0 * size.x, Color(0.03, 0.08, 0.1, 0.4 * emerging))
 	draw_set_transform(Vector2.ZERO)
 
+	_draw_rainbow(center)
+	_draw_wisps(center, size, emerging)
+	for index in range(_puffs.size()):
+		_blob(_puff_spot(index, center, size, arched), _puffs[index].z * 1.75 * size.x, Color(mist, 0.45 * emerging))
+	for index in range(_puffs.size()):
+		draw_circle(_puff_spot(index, center, size, arched) + Vector2(0, 2), _puffs[index].z * grown, shade)
+	for index in range(_puffs.size()):
+		draw_circle(_puff_spot(index, center, size, arched), _puffs[index].z * grown * 0.92, shade.lerp(mist, 0.6))
+	for index in range(_puffs.size()):
+		var radius := _puffs[index].z * grown
+		_blob(_puff_spot(index, center, size, arched) + Vector2(-radius * 0.2, -radius * 0.35), radius * 0.95, Color(1, 1, 1, 0.75))
 
-## Each parent's wing dots drift in its own patch of the mist.
-func _draw_speckles(bow: float, arch: float, size: Vector2, emerging: float) -> void:
+	_draw_face(center, size, arched, emerging)
+	_draw_rain(center, emerging)
+
+
+func _puff_spot(index: int, center: Vector2, size: Vector2, arched: float) -> Vector2:
+	var puff := _puffs[index]
+	var spot := Vector2(puff.x, puff.y) * size
+	spot.y -= arched * 14.0 * (1.0 - pow(puff.x / 30.0, 2.0))
+	spot.y += sin(age * 0.9 + index * 1.7) * 0.8
+	return center + spot
+
+
+func _blob(spot: Vector2, radius: float, color: Color) -> void:
+	draw_texture_rect(_soft, Rect2(spot - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
+
+
+## One slow thread of mist for each parent, ending in a faint echo of its wings.
+func _draw_wisps(center: Vector2, size: Vector2, emerging: float) -> void:
 	for index in range(3):
-		var color := Color(_colors[index].lightened(0.15), 0.8 * emerging)
-		var drift := Vector2(sin(age * 0.5 + index * 2.0), cos(age * 0.4 + index)) * 1.5
-		for dot in _dots[index]:
-			var spot := _shape(PATCHES[index] + dot * Vector2(14, 11) + drift, bow, arch, size)
-			draw_rect(Rect2(spot - Vector2(0.6, 0.6), Vector2(1.2, 1.2)), color)
+		var points := PackedVector2Array()
+		var from := center + Vector2(-22 + index * 4, -2 + index * 4) * size
+		for part in range(7):
+			var far := part / 6.0
+			var sway := sin(age * 0.7 + index * 2.0 - far * 2.5) * 4.0 * far
+			points.append(from + Vector2(-26.0 - index * 4.0, -12.0 + index * 12.0) * far * size.x + Vector2(0, sway))
+		draw_polyline(points, Color(0.95, 0.96, 1.0, 0.45 * emerging), 1.5, true)
+		var spread := 11.0 + 1.0 * sin(age * 1.5 + index)
+		for side in [-1.0, 1.0]:
+			draw_texture_rect(_wings[index], Rect2(points[-1] - Vector2(0, 8), Vector2(side * spread, 15.0)), false, Color(1, 1, 1, 0.55 * emerging))
 
 
-## Bends a point of the resting body into the stretch poses. x points forward.
-func _shape(raw: Vector2, bow: float, arch: float, size: Vector2) -> Vector2:
-	var along := raw.x / 26.0
-	var spot := Vector2(raw.x * (1.0 + 0.3 * bow - 0.28 * arch), raw.y) * _build
-	spot.y += bow * (14.0 * along - 2.0)
-	spot.y -= arch * 20.0 * (1.0 - along * along)
-	return Vector2(0, -8.0 - 12.0 * _legs) + spot * size
-
-
-func _draw_paws(tint: Color, bow: float, arch: float, emerging: float) -> void:
+## Two calm eyes, and a small third one that opens only while it stretches.
+func _draw_face(center: Vector2, size: Vector2, arched: float, emerging: float) -> void:
 	if emerging < 0.6:
 		return
-	var paw := Color(tint.lightened(0.2), 0.95)
-	for index in range(4):
-		var front := index >= 2
-		var x := (9.0 + (index - 2) * 8.0) if front else (-15.0 + index * 8.0)
-		var step := maxf(0.0, sin(age * 8.0 + index * 1.7)) * 3.0 if _walking else 0.0
-		var reach := 17.0 * bow if front else 0.0
-		var foot := Vector2(x * _build.x + reach - (6.0 * arch if front else -6.0 * arch), -2.0 - step)
-		var hip := _shape(Vector2(x, 6), bow, arch, Vector2.ONE)
-		draw_line(hip, foot, Color(tint, 0.7), 3.5, true)
-		draw_circle(foot, 3.4, paw)
-		for toe in [-2.2, 0.0, 2.2]:
-			draw_circle(foot + Vector2(toe + 1.0, 2.0), 1.1, paw)
-
-
-## Three silk threads tie the knot on top. They swish like a cat's tail.
-func _draw_tails(tint: Color, bow: float, arch: float, size: Vector2) -> void:
-	var knot := _shape(Vector2(-17, -12), bow, arch, size)
-	for index in range(3):
-		var points := PackedVector2Array([knot])
-		var swish := sin(age * (1.4 + index * 0.3) + index * 2.0) * 5.0
-		for part in range(1, 7):
-			var far := part / 6.0
-			points.append(knot + Vector2(-14.0 * far - index * 13.0 * far + swish * far * far, -24.0 * far - 6.0 * bow * far + 12.0 * far * far * index) * size.x)
-		draw_polyline(points, Color(0.93, 0.92, 1.0, 0.9), 1.6, true)
-		# A small pair of that parent's wings, still fluttering.
-		var spread := (15.0 + 5.0 * sin(age * 6.0 + index * 2.0)) * size.x
-		for side in [-1.0, 1.0]:
-			draw_texture_rect(_wings[index], Rect2(points[-1] - Vector2(0, 12) * size.x, Vector2(side * spread, 22.0 * size.x)), false)
-		draw_circle(points[-1], 1.6, Color(tint.lightened(0.5), 0.9))
-	draw_circle(knot, 3.4, Color(0.93, 0.92, 1.0))
-
-
-func _draw_face(bow: float, arch: float, size: Vector2, emerging: float) -> void:
-	var content := is_stretching() and (bow > 0.5 or arch > 0.5)
-	for index in range(_eyes.size()):
-		var eye := _eyes[index]
-		# Eyes peep out one after another while it is still coming out.
-		if emerging < 0.08 + index * 0.09:
-			continue
-		var bob := Vector2(0, sin(age * (1.1 + index * 0.2) + index * 2.0) * 1.2)
-		var spot := _shape(Vector2(eye.x, eye.y), bow, arch, size) + bob
-		var radius := eye.z
-		var depth := 1.0 - index * 0.07
-		var blinking := fposmod(age + index * 0.83, 3.1 + index * 0.4) < 0.16
+	var face := center + Vector2(10, -1 - 9.0 * arched) * size
+	var ink := Color(0.2, 0.22, 0.36)
+	var content := is_stretching()
+	var blinking := fposmod(age, 5.5) < 0.18
+	var apart := 7.0 + 1.5 * sin(parents[0][0] * 3.0)
+	for side in [-1.0, 1.0]:
+		var eye := face + Vector2(side * apart, 0)
 		if content or blinking:
-			draw_arc(spot, radius * 0.9, 0.2, PI - 0.2, 8, Color(0.12, 0.1, 0.2, depth), 1.4, true)
-			continue
-		draw_circle(spot, radius, Color(Color(1.0, 0.92, 0.66).lerp(_colors[index % 3], 0.3), depth))
-		draw_circle(spot + Vector2(radius * 0.2, radius * 0.1), radius * 0.62, Color(0.1, 0.08, 0.18, depth))
-		draw_circle(spot + Vector2(-radius * 0.05, -radius * 0.3), radius * 0.22, Color(1, 1, 1, depth))
-	# A tiny mouth, which opens wide for the yawn at the start of a stretch.
-	var mouth := _shape(Vector2(20, 9), bow, arch, size)
-	if bow > 0.6:
-		draw_circle(mouth, 4.0 * bow, Color(0.2, 0.12, 0.24))
-		draw_circle(mouth + Vector2(0, 1.8), 2.0 * bow, Color(0.95, 0.6, 0.66))
-	elif emerging > 0.5:
-		draw_arc(mouth + Vector2(-2, -1), 2.0, 0.1, PI - 0.1, 6, Color(0.2, 0.12, 0.24), 1.2, true)
-		draw_arc(mouth + Vector2(2, -1), 2.0, 0.1, PI - 0.1, 6, Color(0.2, 0.12, 0.24), 1.2, true)
+			draw_arc(eye, 2.6, 0.25, PI - 0.25, 8, ink, 1.4, true)
+		else:
+			draw_circle(eye, 2.6, ink)
+			draw_circle(eye + Vector2(-0.8, -0.9), 0.8, Color.WHITE)
+		_blob(eye + Vector2(side * 3.0, 4.5), 4.0, Color(0.95, 0.6, 0.68, 0.45))
+	var third := face + Vector2(0, -9)
+	if content:
+		draw_circle(third, 2.0, ink)
+		draw_circle(third + Vector2(-0.6, -0.7), 0.6, Color.WHITE)
+	else:
+		draw_arc(third, 1.8, 0.3, PI - 0.3, 6, Color(ink, 0.7), 1.0, true)
+	if is_stretching() and arched < 0.1 and 1.0 - _stretch_left / STRETCH_TIME < 0.5:
+		draw_circle(face + Vector2(0, 5), 2.6, ink)
+	else:
+		draw_arc(face + Vector2(0, 3.5), 2.2, 0.35, PI - 0.35, 6, ink, 1.1, true)
+
+
+## A thin pale bolt that fades out quickly, with a soft glow where it lands.
+func _draw_bolt() -> void:
+	if _bolt_left <= 0.0 or _bolt.size() < 2:
+		return
+	var fade := pow(_bolt_left / BOLT_TIME, 2.0)
+	draw_polyline(_bolt, Color(0.75, 0.78, 1.0, 0.25 * fade), 4.0, true)
+	draw_polyline(_bolt, Color(0.97, 0.96, 1.0, 0.8 * fade), 1.4, true)
+	_blob(_bolt[-1], 12.0, Color(0.85, 0.85, 1.0, 0.35 * fade))
+
+
+## When sun shines through its rain, a small soft rainbow arches inside the drizzle.
+func _draw_rainbow(center: Vector2) -> void:
+	if _rainbow <= 0.01:
+		return
+	var strength := _rainbow * (0.55 if _drizzle_left > 0.0 else 0.35)
+	var bands: Array[Color] = [
+		Color(1.0, 0.62, 0.62), Color(1.0, 0.8, 0.55), Color(1.0, 0.95, 0.6),
+		Color(0.65, 0.92, 0.65), Color(0.6, 0.8, 1.0), Color(0.78, 0.66, 1.0),
+	]
+	var foot := Vector2(0, -2)
+	var outer := minf(36.0, foot.y - center.y - 14.0)
+	for band in range(bands.size()):
+		var radius := outer - band * 1.6
+		var points := PackedVector2Array()
+		var colors := PackedColorArray()
+		for step in range(25):
+			var along := step / 24.0
+			points.append(foot + Vector2.from_angle(PI + PI * along) * radius)
+			# The ends melt into the rain instead of touching the ground.
+			colors.append(Color(bands[band], strength * pow(sin(PI * along), 0.7)))
+		draw_polyline_colors(points, colors, 1.8, true)
+
+
+## A few slow drops always, and a proper little shower over a flower.
+func _draw_rain(center: Vector2, emerging: float) -> void:
+	if emerging < 1.0 or is_stretching():
+		return
+	var drops := 3
+	var strength := 0.45
+	if _drizzle_left > 0.0:
+		drops = 14
+		# The shower starts and ends softly.
+		strength = 0.85 * clampf(minf(_drizzle_left, DRIZZLE_TIME - _drizzle_left), 0.0, 1.0)
+	var top := center.y + 12.0
+	for index in range(drops):
+		var fall := fposmod(age * 0.55 + index * 0.618, 1.0)
+		var x := -22.0 + fposmod(index * 17.3, 44.0)
+		var drop := Vector2(x, lerpf(top, -2.0, fall))
+		var color := Color(0.7, 0.86, 1.0, strength * sin(PI * fall))
+		draw_line(drop, drop + Vector2(0, 5), color, 1.4, true)
+		draw_circle(drop + Vector2(0, 5), 1.2, color)

@@ -43,7 +43,7 @@ func start(pickup: ResourcePickup) -> void:
 
 
 ## Seeds in a ring are devoted: they only run when their own ring is struck.
-func startle(strike: Vector2, struck_ring: SeedRing = null) -> void:
+func startle(strike: Vector2, struck_ring: SeedRing = null, radius: float = STARTLE_RADIUS) -> void:
 	for pickup in _walkers:
 		if not is_instance_valid(pickup) or pickup.is_queued_for_deletion():
 			continue
@@ -52,7 +52,7 @@ func startle(strike: Vector2, struck_ring: SeedRing = null) -> void:
 		if in_ring:
 			if walker.ring != struck_ring:
 				continue
-		elif pickup.global_position.distance_to(strike) > STARTLE_RADIUS:
+		elif pickup.global_position.distance_to(strike) > radius:
 			continue
 		var direction: Vector2 = pickup.global_position - strike
 		if direction.is_zero_approx():
@@ -73,6 +73,12 @@ func startle(strike: Vector2, struck_ring: SeedRing = null) -> void:
 			# A ring seed with nowhere to run cowers where it is.
 			walker.target = null
 			walker.rest(HIDE_TIME)
+
+
+## Walking seeds near a spot that do not belong to a ring.
+func free_walkers_near(spot: Vector2, radius: float) -> Array:
+	return _walkers.keys().filter(func(pickup: Variant) -> bool:
+		return is_instance_valid(pickup) and not pickup.is_queued_for_deletion() and _walkers[pickup].ring == null and pickup.global_position.distance_to(spot) <= radius)
 
 
 func strike_ring(ring: SeedRing) -> void:

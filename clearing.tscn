@@ -43,6 +43,7 @@ radius = 8.0
 shader = ExtResource("12_hint")
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_planting"]
+allow_unpress = true
 
 [node name="Clearing" type="Node2D" unique_id=484963734 node_paths=PackedStringArray("fairy", "pond")]
 y_sort_enabled = true
@@ -87,6 +88,7 @@ material = SubResource("ShaderMaterial_hint")
 
 [node name="Fairy" type="CharacterBody2D" parent="." unique_id=937237875]
 position = Vector2(208, 284)
+collision_mask = 0
 script = ExtResource("2_af17t")
 
 [node name="FairySprite" type="Sprite2D" parent="Fairy" unique_id=1941903438]

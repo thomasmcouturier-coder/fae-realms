@@ -54,6 +54,7 @@ func _run() -> void:
 	var fairy := world.get_node("Fairy") as CharacterBody2D
 	var flower_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Buttons/FlowerButton") as Button
 	var tree_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Buttons/TreeButton") as Button
+	var observe_button := world.get_node("Interface/PlantingPanel/Margin/Contents/Actions/ObserveButton") as Button
 	var flower_seed := world.get_node("FlowerSeed") as ResourcePickup
 	var sapling := world.get_node("Sapling") as ResourcePickup
 
@@ -86,21 +87,22 @@ func _run() -> void:
 	_check(world._pending_clicks.is_empty(), "clicking the interface does not queue planting")
 
 	await physics_frame
-	world._try_plant(fairy.global_position, ResourcePickup.ResourceType.TREE_SAPLING)
-	_check(world.inventory.count(ResourcePickup.ResourceType.TREE_SAPLING) == 1 and world._placements.is_empty(), "tree cannot be planted over the fairy")
 	_click_at(Vector2(310, 284))
-	_click(flower_button)
 	_check(world._pending_clicks.size() == 1, "clicking the world queues one planting action")
 	await physics_frame
 	await physics_frame
 	_check(world.inventory.count(ResourcePickup.ResourceType.TREE_SAPLING) == 0 and world._placements.size() == 1, "valid tree planting spends one sapling")
 	var growing_tree := world._placements[0] as SanctuaryTree
+	_check(world._selected_resource == ResourcePickup.ResourceType.TREE_SAPLING and tree_button.button_pressed, "planting keeps the selected seed active")
+	_click(tree_button)
+	_check(world._selected_resource == world.OBSERVE and observe_button.button_pressed and not tree_button.button_pressed, "clicking the selected seed again switches to Observe")
+	_click(flower_button)
 	_check(not growing_tree.is_mature, "new tree starts growing")
 	world._advance_lifecycles(world.growth_duration)
 	await physics_frame
 	await physics_frame
 	_check(growing_tree.is_mature, "tree finishes growing")
-	_check(fairy.test_move(fairy.global_transform, Vector2(70, 0)), "planted tree blocks the fairy")
+	_check(not fairy.test_move(fairy.global_transform, Vector2(70, 0)), "a planted tree never blocks the fairy")
 	_check(world._is_clear(Vector2(355, 284), world.plant_radius, false), "flowers can grow under a tree crown")
 	_check(not world._is_clear(Vector2(340, 284), world.plant_radius, false), "flowers cannot cover the trunk")
 	_check(not world._is_clear(Vector2(355, 284), world.tree_radius, true), "trees still need room between trunks")

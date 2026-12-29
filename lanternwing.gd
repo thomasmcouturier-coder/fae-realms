@@ -16,6 +16,8 @@ var pause: float = 0.0
 var perch := Vector2.INF
 var visits: int = 0
 var age: float = 0.0
+## Sitting with the flock in a tree, wings slowly opening and closing.
+var resting: bool = false
 var _wing: ImageTexture
 var _glow: GradientTexture2D
 
@@ -34,8 +36,12 @@ func _draw() -> void:
 	var tint := WingPattern.color(wings)
 	var bob := Vector2(0, sin(age * 3.1) * 2.0)
 	var shine := 1.0 if carrying else 0.45
-	draw_texture_rect(_glow, Rect2(bob + Vector2(-16, -12), Vector2(32, 32)), false, Color(1.0, 0.85, 0.5, 0.55 * shine))
 	var spread := 0.35 + 0.65 * absf(sin(age * 9.0))
+	if resting:
+		bob = Vector2(0, sin(age * 0.8) * 0.6)
+		shine = 0.3
+		spread = 0.5 + 0.5 * (0.5 + 0.5 * sin(age * 1.1 + wings[0] * 6.0))
+	draw_texture_rect(_glow, Rect2(bob + Vector2(-16, -12), Vector2(32, 32)), false, Color(1.0, 0.85, 0.5, 0.55 * shine))
 	for side in [-1.0, 1.0]:
 		draw_set_transform(bob, side * -0.15, Vector2(side * spread, 1.0))
 		draw_texture_rect(_wing, Rect2(1, -13, 20, 20), false)

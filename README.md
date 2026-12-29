@@ -17,7 +17,8 @@ trees produce their own seeds or saplings at random intervals of 30-60 seconds.
 Each plant can have one uncollected ordinary drop; walk over it to collect it.
 Existing extra drops in older gardens remain available until collected.
 These prototype timings can be adjusted on the Clearing node in the Inspector.
-A tree waits to finish growing if the fairy is standing inside its trunk area.
+The fairy flies through trees, and a tree finishes growing even if she is near
+its trunk. Trunks still matter for planting space and seed paths.
 Flowers can grow close to the trunk and underneath the crown; trees still need
 space between their trunks. Several trees near the pond gradually give it a
 woodland shoreline with drifting mist, light and occasional wildlife.
@@ -60,11 +61,16 @@ lightning. The plants are decorative, not harvestable.
 
 ### Unlocks, hints and the ending
 
-A faint circle shows how far the fairy reaches. Waking the first tree widens it.
+When a seed is selected, its see-through plant preview follows the pointer;
+valid spots are softly outlined, while distant or blocked spots are greyed out.
+Planting spends one seed and keeps that kind selected; click the selected option
+again to switch back to Observe. Waking the first tree sends a brief ripple to
+show the longer reach.
 Closing the first flower ring around the pond wakes the seeds: from then on they
 walk. One line above the messages hints at the next step. When the cocoon hatches,
 a short ending moment plays and the **Book** of pressed flowers can save a
-postcard of the garden into the user data folder. Gardening goes on afterwards.
+postcard of the whole forest, the pond, or a chosen plant into the user data
+folder. Gardening goes on afterwards.
 
 ### Walking seeds
 
@@ -103,15 +109,22 @@ do not.
 3. Lanternwings sip light from flowers that a charged tree feeds and leave it on
    a dark flower for 40 seconds, even across the pond. The carried light flows on
    along that flower's threads. While no tree holds lightning, they flit from
-   flower to flower and wait.
+   flower to flower and wait. After about 50 seconds out, the flock rests together
+   in the nearest grown tree for about 25 seconds; a lanternwing already carrying
+   light finishes its trip first.
 4. Once there are three lanternwings and a charged tree, they fly to the
    brightest one and spin a cocoon in its crown (on the roots by the forest
-   lake). Something peeps out.
-5. A later storm wakes it: a **Drizzelknot**, a catlike pocket storm, climbs out,
-   and the three lanternwings return. Its outline, speckles, tails, eyes and
-   proportions come from its parents' wing patterns. It drizzles on the driest
-   flowers (which counts as water) and stretches when observed. There is one per
-   garden.
+   lake). Something peeps out. Only one cocoon is spun at a time.
+5. A later storm wakes it: a **Drizzelknot**, a small floating rain cloud, climbs
+   out, and the three lanternwings return. The cloud's puffs, colours and three
+   wisps are shaped by its parents' wing patterns. It can pass behind plants
+   without being blocked. It drifts slowly with a lazy sway, dawdles after every
+   shower, then picks a dry flower on a whim (nearer and drier ones are more
+   tempting). If all are still wet from its last visit, it dawdles near the
+   fairy. In a sunray over the forest lake, a small rainbow shows in its rain.
+   Every 20 to 45 seconds a thin bolt teases a walking seed below it; the seed
+   runs off but is never lost, and ring seeds are left alone. It stretches when
+   observed. There is one per garden.
 
 Removing an altar's flower returns a waiting dew, but its arches are gone.
 Removing a cocooned tree sets the three lanternwings free. Creatures are saved.

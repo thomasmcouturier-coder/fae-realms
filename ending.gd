@@ -9,6 +9,15 @@ const PAGES := [
 	[ResourcePickup.ResourceType.WOODLAND_SEED, "Woodland flower", "Born of water and the shade of trees.", preload("res://placeholder_art/woodland_flower.svg")],
 ]
 
+const PLANT_NAMES := {
+	ResourcePickup.ResourceType.FLOWER_SEED: "A red flower",
+	ResourcePickup.ResourceType.MOON_SEED: "A moonbell",
+	ResourcePickup.ResourceType.WOODLAND_SEED: "A woodland flower",
+	ResourcePickup.ResourceType.TREE_SAPLING: "An old tree",
+	ResourcePickup.ResourceType.PINE_SAPLING: "A pine",
+}
+
+var _picking: Label
 var clearing: Node2D
 ## The kinds of flower that have ever grown here.
 var found: Array = []
@@ -45,7 +54,7 @@ func show_moment() -> void:
 	box.add_child(words)
 	var buttons := _row(box)
 	_button(buttons, "Open the book", show_book)
-	_button(buttons, "Make a postcard", make_postcard)
+	_button(buttons, "Make a postcard", choose_postcard)
 	_button(buttons, "Keep gardening", close)
 	_sheet.modulate = Color(1.6, 1.45, 1.0, 0.0)
 	create_tween().tween_property(_sheet, "modulate", Color.WHITE, 2.0)
@@ -74,22 +83,94 @@ func show_book() -> void:
 	if not storms.is_empty():
 		_storm_art = Drizzelknot.new()
 		_storm_art.parents = storms[0].parents
-		_storm_art.position = Vector2(92, 120)
-		_storm_art.scale = Vector2.ONE * 1.25
+		_storm_art.position = Vector2(92, 160)
+		_storm_art.scale = Vector2.ONE * 1.2
 		frame.add_child(_storm_art)
 	last.add_child(_label("Drizzelknot" if not storms.is_empty() else "?", 17))
 	last.add_child(_label("A pocket storm, child of three lanternwings." if not storms.is_empty() else "The last page is still empty.", 12))
 	var buttons := _row(box)
-	_button(buttons, "Make a postcard", make_postcard)
+	_button(buttons, "Make a postcard", choose_postcard)
 	_button(buttons, "Close", close)
 
 
-## Saves a picture of the garden. It is only ever written to this computer.
-func make_postcard() -> void:
+func choose_postcard() -> void:
+	var box := _open_sheet("What should your postcard show?")
+	var buttons := _row(box)
+	_button(buttons, "The whole forest", make_postcard)
+	_button(buttons, "The pond", func() -> void: make_postcard(_pond_area(), "By the pond"))
+	_button(buttons, "One plant", _start_picking)
+	_button(_row(box), "Not now", close)
+
+
+func _start_picking() -> void:
 	close()
+	_picking = Label.new()
+	_picking.text = "Click a plant for your postcard. Right-click to cancel."
+	_picking.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picking.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_picking.offset_top = 16.0
+	_picking.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_picking)
+
+
+func _stop_picking() -> void:
+	if _picking != null:
+		_picking.queue_free()
+		_picking = null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _picking == null or not event is InputEventMouseButton or not event.pressed:
+		return
+	get_viewport().set_input_as_handled()
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		_stop_picking()
+	elif event.button_index == MOUSE_BUTTON_LEFT:
+		var spot: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
+		var chosen = clearing._gardening.plant_at(spot)
+		if chosen != null:
+			_stop_picking()
+			make_postcard(_plant_area(chosen.sprite), PLANT_NAMES.get(chosen.resource_type, "From my garden"))
+
+
+func _pond_area() -> Rect2:
+	var shape: CollisionPolygon2D = clearing.pond.get_node("WaterShape")
+	var area := Rect2(shape.to_global(shape.polygon[0]), Vector2.ZERO)
+	for point in shape.polygon:
+		area = area.expand(shape.to_global(point))
+	return area.grow(60.0)
+
+
+func _plant_area(sprite: Sprite2D) -> Rect2:
+	var area: Rect2 = sprite.global_transform * sprite.get_rect()
+	return area.grow(area.size.y * 0.25)
+
+
+## Widens `area` to the shape of the screen, no closer than 4x and inside the garden.
+func framed(area: Rect2) -> Rect2:
+	var view := get_viewport().get_visible_rect().size
+	var width := clampf(maxf(area.size.x, area.size.y * view.x / view.y), view.x / 4.0, view.x)
+	var size := Vector2(width, width * view.y / view.x)
+	var corner := (area.get_center() - size * 0.5).clamp(Vector2.ZERO, view - size)
+	return Rect2(corner, size)
+
+
+## Saves a picture of the garden, or of the given part of it. It is only ever
+## written to this computer.
+func make_postcard(area: Rect2 = Rect2(), words: String = "") -> void:
+	close()
+	_stop_picking()
+	if words.is_empty():
+		words = "From my garden" if clearing._lanternwings.storms.is_empty() else "The garden answered"
 	var interface: CanvasLayer = clearing.get_node("Interface")
 	interface.hide()
-	clearing._reach_circle.modulate.a = 0.0
+	clearing._preview.hide()
+	var viewport := get_viewport()
+	var usual := viewport.canvas_transform
+	if area.has_area():
+		var part := framed(area)
+		var zoom := viewport.get_visible_rect().size.x / part.size.x
+		viewport.canvas_transform = Transform2D(0.0, Vector2(zoom, zoom), 0.0, -part.position * zoom)
 	var border := Control.new()
 	border.set_anchors_preset(Control.PRESET_FULL_RECT)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -97,7 +178,7 @@ func make_postcard() -> void:
 		border.draw_rect(Rect2(Vector2.ZERO, border.size), Color(0.95, 0.91, 0.82), false, 36.0)
 		border.draw_rect(Rect2(Vector2(360, border.size.y - 58), Vector2(border.size.x - 720, 58)), Color(0.95, 0.91, 0.82)))
 	add_child(border)
-	var title := _label("The garden answered", 26)
+	var title := _label(words, 26)
 	title.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	title.offset_top = -48.0
 	border.add_child(title)
@@ -108,8 +189,9 @@ func make_postcard() -> void:
 		image = get_viewport().get_texture().get_image()
 	remove_child(border)
 	border.queue_free()
+	viewport.canvas_transform = usual
 	interface.show()
-	clearing._reach_circle.modulate.a = 1.0
+	clearing._preview.show()
 	var path := "user://postcard_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
 	var saved := image != null and image.save_png(path) == OK
 	var box := _open_sheet("Your postcard is ready" if saved else "The postcard could not be made")

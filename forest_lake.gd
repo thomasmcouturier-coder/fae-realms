@@ -92,17 +92,35 @@ func _draw() -> void:
 		if is_instance_valid(tree) and not tree.is_queued_for_deletion() and not tree.lake_framed():
 			_draw_overhang(tree)
 	var ray_light := 0.12 * _amount * (0.9 + 0.1 * sin(_time * 0.25))
-	if is_instance_valid(_ray_tree) and not _ray_tree.is_queued_for_deletion():
-		var start := to_local(_ray_tree.global_position) + Vector2(12, -155)
-		var glow := Color(1.0, 0.94, 0.7, ray_light)
-		var clear := Color(1.0, 0.94, 0.7, 0.0)
-		for index in range(4):
-			var end := Vector2(-85.0 + index * 48.0, 12.0 + index * 5.0)
-			draw_polygon(PackedVector2Array([start, start + Vector2(5, 0), end + Vector2(12, 0), end - Vector2(12, 0)]), PackedColorArray([glow, glow, clear, clear]))
+	var glow := Color(1.0, 0.94, 0.7, ray_light)
+	var clear := Color(1.0, 0.94, 0.7, 0.0)
+	for ray in _rays():
+		draw_polygon(ray, PackedColorArray([glow, glow, clear, clear]))
 	for index in range(3):
 		var center := Vector2(-80 + index * 75 + 22 * sin(_time * 0.12 + index * 1.4), -2 + index * 9)
 		var size := Vector2(130 + index * 18, 30)
 		draw_texture_rect(_mote, Rect2(center - size * 0.5, size), false, Color(0.78, 0.9, 0.89, 0.18 * _amount))
+
+
+## The sunrays falling through the forest onto the pond, in local coordinates.
+func _rays() -> Array[PackedVector2Array]:
+	var rays: Array[PackedVector2Array] = []
+	if _amount <= 0.01 or not is_instance_valid(_ray_tree) or _ray_tree.is_queued_for_deletion():
+		return rays
+	var start := to_local(_ray_tree.global_position) + Vector2(12, -155)
+	for index in range(4):
+		var end := Vector2(-85.0 + index * 48.0, 12.0 + index * 5.0)
+		rays.append(PackedVector2Array([start, start + Vector2(5, 0), end + Vector2(12, 0), end - Vector2(12, 0)]))
+	return rays
+
+
+## How much sun falls on any of these global spots: 0 is none, 1 is a full ray.
+func sunlight_on(spots: Array[Vector2]) -> float:
+	for ray in _rays():
+		for spot in spots:
+			if Geometry2D.is_point_in_polygon(to_local(spot), ray):
+				return _amount
+	return 0.0
 
 
 func _draw_overhang(tree: SanctuaryTree) -> void:

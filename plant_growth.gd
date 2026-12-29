@@ -15,7 +15,6 @@ class Lifecycle:
 	var is_mature: bool = false
 	var drop_timer: float = 0.0
 	var drops: Array[ResourcePickup] = []
-	var waiting_for_space: bool = false
 	var is_settled: bool = false
 	var woodland_progress: float = 0.0
 	var woodland_seed: ResourcePickup
@@ -143,11 +142,6 @@ func _grow(lifecycle: Lifecycle, delta: float) -> void:
 	if lifecycle.growth_elapsed < world.growth_duration:
 		return
 	if lifecycle.plant is SanctuaryTree:
-		if not _tree_has_space_to_mature(lifecycle.plant):
-			if not lifecycle.waiting_for_space:
-				world._message.text = "The growing tree needs room to finish."
-				lifecycle.waiting_for_space = true
-			return
 		var tree := lifecycle.plant as SanctuaryTree
 		var tree_shape := tree.get_node("TreeBody/CollisionShape2D") as CollisionShape2D
 		tree_shape.disabled = false
@@ -177,19 +171,6 @@ func _has_plenty(lifecycle: Lifecycle) -> bool:
 		if pickup.resource_type == lifecycle.resource_type and not pickup.is_queued_for_deletion() and world.is_ancestor_of(pickup):
 			count += 1
 	return count >= SEED_PLENTY
-
-
-func _tree_has_space_to_mature(tree: SanctuaryTree) -> bool:
-	var body := tree.get_node("TreeBody") as StaticBody2D
-	var collision := body.get_node("CollisionShape2D") as CollisionShape2D
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = collision.shape
-	query.transform = collision.global_transform
-	query.collision_mask = 1
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	query.exclude = [body.get_rid()]
-	return world.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _try_drop_seed(lifecycle: Lifecycle) -> bool:

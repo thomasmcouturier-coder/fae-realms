@@ -82,6 +82,17 @@ func _run() -> void:
 	world._web.spread_charge()
 	_check(dark.carried_light > 0.0 and dark.charge >= creatures.CARRIED_LIGHT, "a lanternwing lights a dark flower")
 	_fly(world, creatures.CARRIED_TIME)
+	flower.charge = 0.0
+	moths[0].errand = null
+	moths[0].carrying = false
+	moths[0].pause = 0.0
+	creatures._flock_clock = creatures.FLOCK_AWAKE
+	_fly(world, 15.0)
+	var flock_tree: SanctuaryTree = creatures._roost
+	_check(flock_tree != null and moths[0].resting and moths[0].global_position.distance_to(flock_tree.global_position + creatures.Cocoon.crown(flock_tree)) < 40.0, "after a while out, the flock rests together in a tree")
+	creatures._flock_clock = 0.0
+	_fly(world, 1.0)
+	_check(not moths[0].resting and creatures._roost == null, "then it flies out again")
 	creatures.moths = moths
 
 	_check(creatures.cocoons.is_empty(), "no cocoon without a charged tree")
@@ -136,12 +147,29 @@ func _run() -> void:
 	_check(storm.parents == spun["cocoons"][0]["wings"], "it takes after its three parents")
 	var fell_at: Vector2 = storm.global_position
 	_fly(world, 6.0)
-	_check(storm.global_position == fell_at and storm.is_stretching(), "it climbs out and stretches before walking")
+	_check(storm.global_position == fell_at and storm.is_stretching(), "it climbs out and stretches before roaming")
 	var drizzled := false
-	for second in range(60):
+	for second in range(90):
 		_fly(world, 1.0)
 		drizzled = drizzled or world._web.grown_flowers().any(func(plant: SacredPlant) -> bool: return plant.drizzled_left > 0.0)
-	_check(drizzled, "then it pads to a flower and drizzles on it")
+	_check(drizzled, "then it floats to a flower and drizzles on it")
+	var flowers: Array[SacredPlant] = world._web.grown_flowers()
+	for plant in flowers:
+		plant.drizzled_left = 20.0
+	var roost := Vector2(260, 100)
+	world.get_node("Fairy").global_position = roost - Vector2(-60, 10)
+	storm._dawdle_left = 0.0
+	var fastest := 0.0
+	for step in range(600):
+		var before: Vector2 = storm.global_position
+		_fly(world, 0.1)
+		fastest = maxf(fastest, before.distance_to(storm.global_position) / 0.1)
+	_check(storm.global_position.distance_to(roost) <= 90.0, "with every flower recently watered, the Drizzelknot dawdles near the fairy instead of shuttling between them")
+	_check(fastest <= storm.SPEED * 1.1, "it drifts calmly, never faster than its gentle pace")
+	_check(flowers.all(func(plant: SacredPlant) -> bool: return plant.drizzled_left == 20.0), "the Drizzelknot does not restart rain on flowers it just watered")
+	flowers[0].drizzled_left = 0.0
+	_fly(world, 40.0)
+	_check(flowers[0].drizzled_left > 0.0 and flowers[1].drizzled_left == 20.0, "the Drizzelknot returns once a flower dries")
 	var old: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	old["mothmen"] = [{"spot": old["storms"][0]["spot"], "wings": old["storms"][0]["parents"][0]}]
 	old.erase("storms")

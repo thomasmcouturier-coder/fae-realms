@@ -83,10 +83,14 @@ you can reach, after which gardening goes on.
    woken tree, charged flowers attract more strongly. Afterglow and the seed
    spell are removed. Still unproven: whether altars form reliably in real play.
 3. Built: ending moment, book of pressed flowers, postcard.
-4. Open: a "twilight picture-book clearing": backdrop and framing (the
-   background is flat grey today), a smaller toolbar, a quieter reach circle,
-   ground shadows, then quiet atmosphere and sound.
-5. Open: one new person plays it without help before any new content is added.
+4. Built: the static reach circle is replaced by a planting preview and a brief
+   reach-growth ripple; the fairy now passes through trees; the selected seed
+   option toggles off when clicked again; postcards can frame the whole forest,
+   pond or an individual plant.
+   The Drizzelknot is a calmer, readable rain cloud. Open: redesign the artwork
+   as a whole, including backdrop, smaller toolbar, soft shadows and atmosphere.
+5. Open: add quiet sound, then have a new player try the game without help before
+   adding more content.
 
 Built from the playtest review: the light threads no longer slow a crowded
 garden (50 ms to 6 ms per frame with 177 plants), removal of grown trees and
@@ -111,13 +115,18 @@ Work in this order, revisiting it when playtesting changes what we know.
 4. **Refresh placeholder artwork (built; playtest).** The fairy, red flower,
    tree and sapling use matching temporary artwork. Their earlier assets remain
    available. Check their appearance and interactions in the player's garden.
-5. **Continue code and architecture cleanup.** The first save-safety fixes
+5. **Shape the visual language.** Research points to a soft variable serif for
+   headings and a few restrained living-circuit motifs: thresholded charge,
+   faint corona at charged tips and temporary branching marks after lightning.
+   Prototype one art slice first; do not animate font axes continuously or add
+   extra electrical puzzles before playtesting the sigils and altar.
+6. **Continue code and architecture cleanup.** The first save-safety fixes
    are built, and walking-seed routing is separate from the clearing. Refactor
    incrementally with tests rather than designing a speculative framework.
-6. **Playtest walking seeds and charged flowers.** After the unlock, ripe seeds
+7. **Playtest walking seeds and charged flowers.** After the unlock, ripe seeds
    walk to a shared-inventory store. Charged flowers grow extra blossoms and
    attract passing seeds. Blocked seeds remain collectible.
-7. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
+8. **Playtest the forest lake and pines.** Nearby trees gradually add a woodland
    floor, shore, mist, overhanging branches, light from one selected canopy and
    occasional wildlife. Foreground trees that would cover the water become
    low mossy roots and return to normal when they no longer overlap.
@@ -257,6 +266,31 @@ assessment in mixed gardens and tree shade.
 - **Mushroom fairy rings (idea, not built).** Mushrooms from pine ground cover
   could form circles that later let fairies appear. Possibly a second, quieter
   kind of gathering place beside seed rings. Undecided.
+- **Decluttering (agreed, not built yet).** Principle: things look busy only
+  where something is still happening; finished things go quiet.
+  - No global seed cap: each flower holds one seed and settled flowers already
+    stop dropping, so a cap would only hurt the early garden where altars form.
+  - Quiet finished things: threads and charge glows of completed loops fade
+    while the fairy is far, and wake when she comes near.
+  - The glowing extra stalks of an energised flower: keep the idea, but gentler,
+    more imaginative and less busy.
+  - Altar spacing: no new seed ring well around an existing altar (larger than
+    two altar widths), so altars spread out as sacred places need room.
+  - Remove tool on an altar: the stones crumble, the ring's seeds return to the
+    inventory; creatures stay. Removing the altar's flower keeps the altar
+    standing on its own.
+  - Altar evolution (aesthetic only, a hint of future development): lightning
+    keeps answering a closed circle; it grows somewhat (not huge), takes in its
+    centre flower, keeps its original formation, and gains a small, lovely
+    design from a mythological, folk or spiritual reference, possibly depending
+    on where it stands.
+- **Built (Drizzelknot and flock, playtest):** the Drizzelknot drifts slowly
+  with a sway, dawdles after showers, chooses dry flowers on a whim, shows a
+  rainbow in sunrays over the forest lake, and teases walking seeds with a small
+  bolt (they run, never lost). Idle lanternwings rest together in a tree every
+  ~50 seconds. Only one cocoon at a time, so a garden gets one Drizzelknot.
+  Playtest: whether the bolt feels playful or mean, and whether resting moths
+  are noticed.
 - **Too many sparks (problem).** Every strike leaves a spark and nothing caps
   them per tree, so an idle garden collects a mechanical glowing ring. Proposal:
   at most a few waiting sparks per tree (for example 3); further strikes still
