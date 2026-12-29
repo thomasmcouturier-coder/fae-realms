@@ -161,7 +161,7 @@ assessment in mixed gardens and tree shade.
   pool reference; the cocoon should feel like a silk-wrapped cradle suspended
   from a branch.
 - The cocoon hatchling's visual target is the **Dew-Maw Sovereign**: a plump,
-  stubby moth-grub with three glowing eyes, a tiny fanged grin and tongue, four
+  stubby moth-grub with five glowing eyes, a tiny fanged grin and tongue, four
   chaotic patterned wings, dew drops and a floating miniature stone-arch halo.
 - **Moth deity and its breath (agreed, build after the Phase 1 refactor):**
   the cocoon hatches the moth deity (Dew-Maw Sovereign) instead of the
@@ -169,8 +169,9 @@ assessment in mixed gardens and tree shade.
   Inspired by Vorja Sánchez's misty mountain creatures, not copied.
   - The deity roams calmly, visits the lake's sunbeams and the nexus, and
     visits other things on a whim. A lamp design is not needed yet.
-  - At calm, random intervals it exhales a tiny, low-lying cloud spirit, one at
-    a time. That cloud is today's Drizzelknot with the same behaviour (calm
+  - At calm, random intervals, potentially several minutes apart, it exhales a
+    tiny, low-lying cloud spirit, one at a time. That cloud is today's
+    Drizzelknot with the same behaviour (calm
     drift, watering dry plants, rainbows at the pond's sunbeams and little
     bolts). It lasts long enough for its antics before dissipating. Dew already
     dropped stays; collectible blue dew is not part of today's Drizzelknot.
@@ -223,7 +224,10 @@ assessment in mixed gardens and tree shade.
   blue-green shadow, pockets of warm light, misty woodland depth and botanical
   or architectural framing. The supplied images are mood references, not
   assets to copy; find an original, consistent style that remains readable
-  during play. The current lake art is still a simple placeholder.
+  during play. Redesign the whole game as a coherent world, preserving and
+  improving emergent interactions; explore trees taking different shapes in
+  response to nearby plants and their environment. The current lake art is
+  still a simple placeholder.
 
 - **Woodland flower and the pond (visual direction, not built).** Let woodland
   flowers connected to the awake pond add dark mauve and a hint of muted
@@ -362,8 +366,8 @@ assessment in mixed gardens and tree shade.
     form withers and the ordinary flower grows back. Each thread link now
     passes on 30% of lightning charge (previously 60%), so a strike lights its own
     corner rather than the far side of the garden; pond water and sky colour
-    keep 85%. Playtest
-    whether the silhouettes, teeth and tongues read at normal scale.
+    keep 85%. The current charged sprites are liked for now; playtest whether
+    their silhouettes, teeth and tongues read at normal scale.
   - Built: moth-carried light stays on one flower rather than passing through
     threads. A flower rests from lanternwing light for five minutes of play
     after returning to normal; lightning still flows normally. Rest time
