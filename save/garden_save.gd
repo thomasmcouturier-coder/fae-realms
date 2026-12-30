@@ -13,7 +13,9 @@ static func write(path: String, garden: Dictionary) -> bool:
 		return false
 	var stored := file.store_string(JSON.stringify(garden, "\t", false, true))
 	file.close()
-	if not stored:
+	# Check the actual bytes with the load path before rotating either good file.
+	if not stored or _read_candidate(path + ".new").is_empty():
+		DirAccess.remove_absolute(path + ".new")
 		return false
 	# Never replace a usable backup with a damaged primary after recovery.
 	if FileAccess.file_exists(path) and _read_candidate(path).is_empty() and not _read_candidate(path + ".backup").is_empty():
@@ -161,7 +163,8 @@ static func valid(garden: Dictionary) -> bool:
 		var gift = ring.get("gift", false)
 		if not _integer(arches) or arches < 0 or arches > 3 or not gift is bool or (nexus_open and gift):
 			return false
-		if (arches > 0 or gift) and ring["strength"] < 1:
+		# The first strike makes an altar immediately. Its strength rises on return.
+		if (arches > 0 or gift) and ring["strength"] < 1 and not pending:
 			return false
 	if not _valid_creatures(garden, plants):
 		return false
@@ -239,7 +242,8 @@ static func _valid_web(web: Dictionary, plants: Array) -> bool:
 	if not web.get("threads") is Array or not web.get("loops") is Array:
 		return false
 	var echoes = web.get("echoes", [])
-	if not echoes is Array or echoes.size() > 128:
+	# Older gardens could accumulate more echoes than we display today.
+	if not echoes is Array:
 		return false
 	for echo in echoes:
 		if not echo is Dictionary or not echo.get("closed") is bool:

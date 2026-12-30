@@ -49,6 +49,7 @@ class LightLoop:
 ## How many flowers in its shade a charged tree feeds directly.
 @export var leads_per_tree: int = 3
 
+const MAX_FORMATION_ECHOES := 128
 const CHARGE_UPDATE_TIME: float = 0.25
 ## Gardens with more pixels of thread than this get sparser motes, to stay smooth.
 const FULL_DETAIL_LENGTH: float = 6000.0
@@ -151,6 +152,8 @@ func preserve_flower_formation(flower: SacredPlant) -> void:
 		if loop.is_sigil:
 			_add_sigil_echo(echo, loop.flowers)
 		_formation_echoes.append(echo)
+	while _formation_echoes.size() > MAX_FORMATION_ECHOES:
+		_formation_echoes.pop_front()
 	queue_redraw()
 
 

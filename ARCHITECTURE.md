@@ -180,6 +180,10 @@ other clearings' nodes. Route new reads through WorldQuery.
 | `rings`; `lanternwings`, `cocoons`, `storms` | WalkingSeeds; CreatureRoster arrays | optional |
 | `mothmen` | legacy, read only, loads as a Drizzelknot | optional |
 
+GardenSave reads the staged file through the usual validator before rotating saves.
+A first strike can hold a gift while its answer is pending at strength zero.
+LightWeb keeps the latest 128 formation echoes. Older, longer histories load with that limit.
+
 Plants are referenced by index into `plants`. Per-plant optional extras include
 `woodland_progress`, `moth_rest_left`, `walking_charm`, `scene_name`, `undergrowth`, `pine_ground`.
 Rule for new keys: write in GardenCapture, read with a default in GardenRestore, validate with

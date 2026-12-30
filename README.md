@@ -168,6 +168,7 @@ saving and reopening; the short two-seed circles do not.
 
 When a nexus opens, the whole altar becomes a compact stone-framed space with a
 circular portal, warm corona, branching light and a glimpse of another world.
+The garden keeps the latest 128 visual echoes of former flower connections.
 The former flower network remains as a quiet echo; its absorbed flower leaves a
 tiny stone mark, with other glyphs varied by the lanternwing chaos formula.
 Possible portal-comedy effects are optional ideas, not built; see
@@ -225,6 +226,7 @@ Weather is not saved: every visit starts calm. Woodland seed progress, ripe
 woodland seeds and discoveries are saved. New garden is cancelled if the
 current garden cannot be saved.
 
+The game checks that each new save can be read before replacing the current file.
 The file is `garden.json` in the project's user data folder (in Godot: Project >
 Open User Data Folder). `garden.json.backup` is the save before it, and
 `garden_previous.json` is the garden from before New garden. A file that cannot be

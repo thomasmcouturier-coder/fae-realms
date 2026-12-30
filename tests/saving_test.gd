@@ -148,6 +148,12 @@ func _run() -> void:
 
 	var malformed := GardenSave.read(PATH).duplicate(true)
 	malformed["pickups"][0]["plant"] = 99999
+	var primary_before := FileAccess.get_file_as_bytes(PATH)
+	var backup_before := FileAccess.get_file_as_bytes(PATH + ".backup")
+	_check(not GardenSave.write(PATH, malformed), "a save the reader would reject is refused")
+	_check(FileAccess.get_file_as_bytes(PATH) == primary_before, "a rejected write leaves the primary intact")
+	_check(FileAccess.get_file_as_bytes(PATH + ".backup") == backup_before, "a rejected write leaves the backup intact")
+	_check(not FileAccess.file_exists(PATH + ".new"), "a rejected candidate is discarded")
 	var invalid_file := FileAccess.open(PATH, FileAccess.WRITE)
 	invalid_file.store_string(JSON.stringify(malformed))
 	invalid_file.close()

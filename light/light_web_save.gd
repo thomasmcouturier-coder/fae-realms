@@ -55,13 +55,14 @@ func _capture_loop(loop: LightWeb.LightLoop, plants: Array[Node2D]) -> Dictionar
 
 func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
 	web._formation_echoes.clear()
-	for entry in saved.get("echoes", []):
+	var echoes: Array = saved.get("echoes", [])
+	for entry in echoes.slice(-LightWeb.MAX_FORMATION_ECHOES):
 		var echo := {
 			"path": _from_pairs(entry["path"]),
 			"closed": entry["closed"],
 			"color": Color(entry["color"][0], entry["color"][1], entry["color"][2], entry["color"][3]),
-			"star": _from_pairs(entry["star"]),
-			"pentagram": _from_pairs(entry["pentagram"]),
+			"star": _from_pairs(entry.get("star", [])),
+			"pentagram": _from_pairs(entry.get("pentagram", [])),
 		}
 		web._formation_echoes.append(echo)
 	for plant in plants:

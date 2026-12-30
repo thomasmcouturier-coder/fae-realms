@@ -44,7 +44,7 @@ Compare other games and watch people play before claiming novelty.
 
 ### Agreed work order (December 2026)
 
-1. **Architecture round (in progress, structure approved).** No behaviour
+1. **Architecture round (complete).** No behaviour
    change. Approved steps, one commit each: GardenMessages (single writer of
    the status line), PlayerFocus (single reader of the fairy), WorldQuery
    (water, shade, groves, clear ground), split light_web.gd into helpers,
@@ -65,6 +65,9 @@ Compare other games and watch people play before claiming novelty.
    - Looks keep using emergent and chaotic functions, but computed
      efficiently: no work spent where a cached or simpler result serves.
 2. **Quick fixes.**
+   - Built first for save safety: verify a staged save before replacing the
+     current file. Keep pending altar gifts and the latest 128 formation
+     echoes, including when opening older gardens.
    - Quieter messages: stop announcing every ripe seed that starts walking.
    - An opening nexus must keep the pond ring: it takes the place of the
      flower it absorbs instead of breaking the ring.
@@ -587,6 +590,9 @@ Fantasy inspiration need not behave like real electrical circuits.
 - [ ] Are resources recoverable, and can a player experiment without losing
       progress or being forced into repetitive maintenance?
 - [ ] Do state changes survive saving, loading and removal where appropriate?
+- [ ] Deferred after review: dismantling an altar returns a walking woodland
+      seed but leaves its source flower at full progress. It ripens another
+      seed immediately. Cover this when unifying pickup collection.
 - [ ] Do tests cover changed behaviour and important edge cases?
 - [ ] Does the interaction catalogue distinguish implemented behaviour from
       proposals and intentional non-interactions?

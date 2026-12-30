@@ -120,6 +120,13 @@ func _test_rings() -> void:
 	_check(members.all(func(member: ResourcePickup) -> bool: return walking._walkers[member].state == Walker.State.FLEEING) and ring.strength == 0, "a struck ring scatters its seeds")
 	var struck_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(struck_save) and struck_save["rings"][0]["answer_pending"], "a strike stays pending in the save until its seeds come back")
+	world.inventory.set_count(ResourcePickup.ResourceType.TWILIGHT_DEW, 1)
+	world._try_use_dew(flower.global_position)
+	struck_save = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(ring.gift and GardenSave.valid(struck_save), "a gift left before the seeds return can be saved")
+	var unstruck := struck_save.duplicate(true)
+	unstruck["rings"][0]["answer_pending"] = false
+	_check(not GardenSave.valid(unstruck), "an unstruck ring cannot hold dew")
 	var answers: Array = []
 	walking.gods_answered.connect(func(_target: Node2D) -> void: answers.append(true))
 	var farthest := 0.0
@@ -155,6 +162,7 @@ func _test_rings() -> void:
 	walking = world._walking_seeds
 	var restored: Array = walking.rings()
 	_check(restored.size() == 1 and restored[0].answer_pending and walking._ring_members(restored[0]) == 3, "the altar and its seeds survive reopening")
+	_check(restored[0].gift and world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 0, "the pending gift is still on the altar after reopening")
 	flower = restored[0].flower
 	var flower_seeds_before: int = world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED)
 	world.get_node("Fairy").global_position = flower.global_position
@@ -164,6 +172,7 @@ func _test_rings() -> void:
 	var detached_ring: SeedRing = walking.rings()[0]
 	_check(detached_ring.anchor_detached and detached_ring.flower == null and walking._ring_members(detached_ring) == 3, "removing the altar flower leaves the altar and ring seeds")
 	_check(world.inventory.count(ResourcePickup.ResourceType.FLOWER_SEED) == flower_seeds_before + 1, "removing the altar flower returns its seed exactly once")
+	_check(world.inventory.count(ResourcePickup.ResourceType.TWILIGHT_DEW) == 1, "removing the flower returns the pending gift once")
 	var detached_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(detached_save) and detached_save["rings"][0]["plant"] == -1, "a flowerless altar can be saved")
 	world.queue_free()
@@ -356,7 +365,15 @@ func _test_nexus() -> void:
 
 	world = _open_world()
 	await physics_frame
+	# Old gardens can exceed the visual history limit. The latest trace survives.
+	var echoes: Array = opened_save["web"]["echoes"]
+	var old_echo: Dictionary = echoes.front().duplicate(true)
+	old_echo["path"] = [[1, 1], [2, 2]]
+	while echoes.size() <= LightWeb.MAX_FORMATION_ECHOES:
+		echoes.push_front(old_echo)
 	_check(world.restore_garden(opened_save), "an open gateway reopens")
+	var kept: Array = world._web._formation_echoes
+	_check(kept.size() == LightWeb.MAX_FORMATION_ECHOES and kept.back()["path"][0] != Vector2.ONE, "reopening retains the newest 128 echoes")
 	_check(not world._web._formation_echoes.is_empty(), "the absorbed flower's network echo survives reopening")
 	walking = world._walking_seeds
 	ring = null
