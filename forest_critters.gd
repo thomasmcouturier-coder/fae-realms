@@ -58,11 +58,16 @@ func _draw() -> void:
 	if not _was_active:
 		return
 	var fish_spot := Vector2(sin(_time * 0.32) * 70.0, sin(_time * 0.5) * 12.0)
+	# The artwork faces right; mirror it while the idle path heads left.
+	var fish_facing := 1.0 if cos(_time * 0.32) >= 0.0 else -1.0
 	if _antic == Antic.FISH:
 		var phase := clampf(_antic_time / ANTIC_DURATION, 0.0, 1.0)
 		fish_spot = Vector2(lerpf(-30.0, 30.0, phase), -18.0 * sin(PI * phase))
+		fish_facing = 1.0
 	draw_texture_rect(_mote, Rect2(fish_spot - Vector2(25, 16), Vector2(50, 32)), false, Color(0.55, 0.95, 1.0, 0.3))
-	draw_texture_rect(FISH, Rect2(fish_spot - Vector2(16, 10), Vector2(32, 20)), false)
+	draw_set_transform(fish_spot, 0.0, Vector2(fish_facing, 1.0))
+	draw_texture_rect(FISH, Rect2(Vector2(-16, -10), Vector2(32, 20)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _frog_present or _antic == Antic.FROG:
 		var frog_spot := Vector2(-145, 42)
 		var alpha := 1.0
