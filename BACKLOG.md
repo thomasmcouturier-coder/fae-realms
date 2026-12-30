@@ -44,12 +44,26 @@ Compare other games and watch people play before claiming novelty.
 
 ### Agreed work order (December 2026)
 
-1. **Architecture round (next).** Write a short module map (ARCHITECTURE.md)
-   with each module's job and public contract, so a new chat reads the map
-   instead of the whole code. Introduce shared abstractions where they remove
-   duplication (for example one creature base for moths, the Drizzelknot, the
-   bat, the frog, the fox and later the deity), and split crowded files.
-   No behaviour change; propose the structure before changing anything.
+1. **Architecture round (in progress, structure approved).** No behaviour
+   change. Approved steps, one commit each: GardenMessages (single writer of
+   the status line), PlayerFocus (single reader of the fairy), WorldQuery
+   (water, shade, groves, clear ground), split light_web.gd into helpers,
+   name lanternwings.gd CreatureRoster, an optional-save-key helper, move
+   scripts into folders, then ARCHITECTURE.md (module map and contracts).
+   Decided: no shared Creature base class now; a small steering helper
+   (Drift) is extracted when the deity arrives, as the second user.
+   Decided by the user alongside this round:
+   - The moth deity replaces the Drizzelknot. The cocoon hatches the deity;
+     the cloud only exists as its temporary breath; a Drizzelknot in an old
+     save becomes a deity, so nothing is lost.
+   - The nexus keeps the pond ring through a small "ring member" contract
+     (position, colour, charge) that flowers and the nexus both fulfil.
+   - Creatures (the Drizzelknot and later designs) should use sprite artwork
+     instead of shapes calculated in code.
+   - Groves should become their own class; consider inheritance (for example
+     broadleaf and pine groves; mixed groves exist, so this needs care).
+   - Looks keep using emergent and chaotic functions, but computed
+     efficiently: no work spent where a cached or simpler result serves.
 2. **Quick fixes.**
    - Quieter messages: stop announcing every ripe seed that starts walking.
    - An opening nexus must keep the pond ring: it takes the place of the
