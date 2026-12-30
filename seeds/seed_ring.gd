@@ -1,4 +1,4 @@
-extends Node2D
+extends LightMember
 ## A ring that walking seeds tread around one flower. Lightning turns it into an altar.
 ## WalkingSeeds decides who belongs to it; this node only remembers and draws.
 

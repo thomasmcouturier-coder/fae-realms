@@ -49,7 +49,7 @@ func draw_charge() -> void:
 		if passing > 0.02 and not thread.in_loop:
 			_draw_breeze(thread.path, _charge_colors, false, passing, 1.0, canvas)
 	for loop in web.loops:
-		var passing := _average_charge(loop.flowers)
+		var passing := _average_charge(loop.members)
 		if passing > 0.02:
 			_draw_breeze(loop.path, _charge_colors, true, passing, resting_level(loop), canvas)
 
@@ -66,7 +66,7 @@ func glow_at(spot: Vector2, resting: float) -> float:
 	return lerpf(resting, 1.0, nearness)
 
 
-func _average_charge(flowers: Array[SacredPlant]) -> float:
+func _average_charge(flowers: Array[LightMember]) -> float:
 	var sum := 0.0
 	for flower in flowers:
 		sum += flower.charge
@@ -145,10 +145,10 @@ func _end_fade(travelled: float, length: float, closed: bool) -> float:
 ## The formation star fades to a quiet five-point mark and tiny resting lights.
 func _draw_sigil(loop: LightWeb.LightLoop) -> void:
 	var time := web._time
-	var a := loop.flowers[0].global_position
-	var b := loop.flowers[1].global_position
-	var c := loop.flowers[2].global_position
-	var color := ((loop.flowers[0].light_color + loop.flowers[1].light_color + loop.flowers[2].light_color) / 3.0).lightened(0.4)
+	var a := loop.members[0].global_position
+	var b := loop.members[1].global_position
+	var c := loop.members[2].global_position
+	var color := ((loop.members[0].light_color + loop.members[1].light_color + loop.members[2].light_color) / 3.0).lightened(0.4)
 	# The largest circle inside the triangle, flattened to lie on the ground. It keeps
 	# the star's shape even when the triangle itself is long and narrow.
 	var sides := Vector3(b.distance_to(c), c.distance_to(a), a.distance_to(b))

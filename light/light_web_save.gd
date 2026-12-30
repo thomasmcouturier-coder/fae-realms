@@ -44,12 +44,12 @@ func _point_pairs(points: PackedVector2Array) -> Array:
 
 func _capture_loop(loop: LightWeb.LightLoop, plants: Array[Node2D]) -> Dictionary:
 	var saved := {
-		"flowers": loop.flowers.map(func(flower: SacredPlant) -> int: return plants.find(flower)),
+		"flowers": loop.members.map(func(flower: LightMember) -> int: return plants.find(flower)),
 		"is_sigil": loop.is_sigil,
 	}
 	if loop.grove_history.size() > 1:
 		saved["grove_history"] = loop.grove_history.map(func(stage: Array) -> Array:
-			return stage.map(func(flower: SacredPlant) -> int: return plants.find(flower)))
+			return stage.map(func(flower: LightMember) -> int: return plants.find(flower)))
 	return saved
 
 
@@ -75,7 +75,7 @@ func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
 	for pair in saved["threads"]:
 		web._add_thread(plants[int(pair[0])], plants[int(pair[1])])
 	for entry in saved["loops"]:
-		var flowers: Array[SacredPlant] = []
+		var flowers: Array[LightMember] = []
 		for index in entry["flowers"]:
 			flowers.append(plants[int(index)])
 		if entry.has("grove_history") and (entry["is_sigil"] or not valid_grove_history(entry["grove_history"], flowers, plants)):
@@ -98,19 +98,19 @@ func _from_pairs(pairs: Array) -> PackedVector2Array:
 	return points
 
 
-func valid_grove_history(history: Variant, final_flowers: Array[SacredPlant], plants: Array[Node2D]) -> bool:
+func valid_grove_history(history: Variant, final_flowers: Array[LightMember], plants: Array[Node2D]) -> bool:
 	if not history is Array or history.size() < 2:
 		return false
-	var previous: Array[SacredPlant] = []
+	var previous: Array[LightMember] = []
 	for stage in history:
 		if not stage is Array or stage.size() < 3:
 			return false
-		var flowers: Array[SacredPlant] = []
+		var flowers: Array[LightMember] = []
 		for value in stage:
 			if not (value is int or value is float) or value != int(value):
 				return false
 			var index := int(value)
-			if index < 0 or index >= plants.size() or not plants[index] is SacredPlant or plants[index] in flowers:
+			if index < 0 or index >= plants.size() or not plants[index] is LightMember or plants[index] in flowers:
 				return false
 			flowers.append(plants[index])
 		if not previous.is_empty():
@@ -132,15 +132,15 @@ func valid_grove_history(history: Variant, final_flowers: Array[SacredPlant], pl
 func _restore_grove_history(loop: LightWeb.LightLoop, history: Array, plants: Array[Node2D]) -> void:
 	loop.grove_history.clear()
 	for indexes in history:
-		var flowers: Array[SacredPlant] = []
+		var flowers: Array[LightMember] = []
 		for index in indexes:
 			flowers.append(plants[int(index)])
 		var previous_path := loop.path
-		loop.flowers = flowers
+		loop.members = flowers
 		loop.path = web._closed_path(flowers)
 		loop.grove_history.append(flowers.duplicate())
 		if loop.grove_history.size() == 1:
 			web._ground.add_grove(loop, WorldQuery.of(web))
 		else:
 			web._ground.reshape_grove(loop, previous_path, WorldQuery.of(web))
-	loop.colors = web._blend_along(loop.path, loop.flowers, true)
+	loop.colors = web._blend_along(loop.path, loop.members, true)

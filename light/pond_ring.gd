@@ -6,12 +6,10 @@
 ##   the ring when there is one, otherwise it looks for a ring through that flower.
 ## - after_removal(had_ring) runs once a removed flower's threads and loops are gone. It
 ##   looks for a new ring among the remaining flowers and emits `pond_ring_removed` if none.
-## - A ring is found by walking the web's threads (neighbours_of) while adding up the turn
+## - A ring is found by walking the web's threads (linked_members) while adding up the turn
 ##   around the pond; growth happens through the web's _add_loop, _mark_loop_threads and
 ##   grove ground, so groves and signals behave as they always have.
-## - Ring members are read only through _spot() and the web's neighbours_of(). A later
-##   "ring member" contract (global_position, light_color, charge, pond_warmth; see F5)
-##   widens the member type here and in LightLoop.flowers without touching the walk itself.
+## - The walk follows existing links through flowers and the open nexus.
 class_name PondRing
 extends RefCounted
 
@@ -25,7 +23,7 @@ func _init(light_web: LightWeb) -> void:
 	web = light_web
 
 
-func take_in(flower: SacredPlant) -> void:
+func take_in(flower: LightMember) -> void:
 	if web.pond_is_encircled:
 		_include_in_pond_ring(flower)
 	else:
@@ -43,7 +41,7 @@ func after_removal(had_ring: bool) -> void:
 		web.pond_ring_removed.emit()
 
 
-func look_for_ring(flower: SacredPlant) -> void:
+func look_for_ring(flower: LightMember) -> void:
 	if web.pond_is_encircled or not is_instance_valid(web.pond):
 		return
 	# Walk the threads while adding up the turn around the pond. Reaching one flower
@@ -51,10 +49,10 @@ func look_for_ring(flower: SacredPlant) -> void:
 	var center := web.pond.global_position
 	var turn := {flower: 0.0}
 	var parent := {flower: null}
-	var queue: Array[SacredPlant] = [flower]
+	var queue: Array[LightMember] = [flower]
 	while not queue.is_empty():
-		var current: SacredPlant = queue.pop_front()
-		for next in web.neighbours_of(current):
+		var current: LightMember = queue.pop_front()
+		for next in web.linked_members(current):
 			var step := (_spot(current) - center).angle_to(_spot(next) - center)
 			var total: float = turn[current] + step
 			if not turn.has(next):
@@ -69,25 +67,25 @@ func look_for_ring(flower: SacredPlant) -> void:
 				return
 
 
-func _include_in_pond_ring(flower: SacredPlant) -> void:
-	var neighbours := web.neighbours_of(flower)
+func _include_in_pond_ring(flower: LightMember) -> void:
+	var neighbours := web.linked_members(flower)
 	for loop in web.loops:
-		if loop.is_sigil or flower in loop.flowers:
+		if loop.is_sigil or flower in loop.members:
 			continue
 		var best_index := -1
 		var best_distance := TAKE_IN_DISTANCE
-		for index in range(loop.flowers.size()):
-			var a := loop.flowers[index]
-			var b := loop.flowers[(index + 1) % loop.flowers.size()]
+		for index in range(loop.members.size()):
+			var a := loop.members[index]
+			var b := loop.members[(index + 1) % loop.members.size()]
 			if not a in neighbours or not b in neighbours:
 				continue
 			var nearest := Geometry2D.get_closest_point_to_segment(_spot(flower), _spot(a), _spot(b))
 			var distance := nearest.distance_to(_spot(flower))
 			if distance > best_distance:
 				continue
-			var proposed := loop.flowers.duplicate()
+			var proposed := loop.members.duplicate()
 			proposed.insert(index + 1, flower)
-			var points := PackedVector2Array(proposed.map(func(member: SacredPlant) -> Vector2: return _spot(member)))
+			var points := PackedVector2Array(proposed.map(func(member: LightMember) -> Vector2: return _spot(member)))
 			if not Geometry2D.is_point_in_polygon(web.pond.global_position, points):
 				continue
 			best_index = index
@@ -95,10 +93,10 @@ func _include_in_pond_ring(flower: SacredPlant) -> void:
 		if best_index < 0:
 			continue
 		var previous_path := loop.path
-		loop.flowers.insert(best_index + 1, flower)
-		loop.grove_history.append(loop.flowers.duplicate())
-		loop.path = web._closed_path(loop.flowers)
-		loop.colors = web._blend_along(loop.path, loop.flowers, true)
+		loop.members.insert(best_index + 1, flower)
+		loop.grove_history.append(loop.members.duplicate())
+		loop.path = web._closed_path(loop.members)
+		loop.colors = web._blend_along(loop.path, loop.members, true)
 		for thread in web.threads:
 			thread.in_loop = false
 		for existing in web.loops:
@@ -109,14 +107,14 @@ func _include_in_pond_ring(flower: SacredPlant) -> void:
 
 ## Far-reaching threads can skip flowers that visibly belong to the ring. Take them in,
 ## so that every flower counts and light passes through all of them.
-func _include_nearby(ring: Array[SacredPlant]) -> Array[SacredPlant]:
+func _include_nearby(ring: Array[LightMember]) -> Array[LightMember]:
 	var index := 0
 	while index < ring.size():
 		var a := ring[index]
 		var b := ring[(index + 1) % ring.size()]
-		var others := web.neighbours_of(b)
-		var found: SacredPlant = null
-		for flower in web.neighbours_of(a):
+		var others := web.linked_members(b)
+		var found: LightMember = null
+		for flower in web.linked_members(a):
 			if flower in others and not flower in ring:
 				var nearest := Geometry2D.get_closest_point_to_segment(_spot(flower), _spot(a), _spot(b))
 				if nearest.distance_to(_spot(flower)) <= TAKE_IN_DISTANCE:
@@ -129,7 +127,7 @@ func _include_nearby(ring: Array[SacredPlant]) -> Array[SacredPlant]:
 	return ring
 
 
-func _ring_between(first: SacredPlant, second: SacredPlant, parent: Dictionary) -> Array[SacredPlant]:
+func _ring_between(first: LightMember, second: LightMember, parent: Dictionary) -> Array[LightMember]:
 	var first_path := _path_to_root(first, parent)
 	var second_path := _path_to_root(second, parent)
 	while first_path.size() > 1 and second_path.size() > 1 and first_path[-2] == second_path[-2]:
@@ -141,8 +139,8 @@ func _ring_between(first: SacredPlant, second: SacredPlant, parent: Dictionary) 
 	return first_path
 
 
-func _path_to_root(flower: SacredPlant, parent: Dictionary) -> Array[SacredPlant]:
-	var path: Array[SacredPlant] = []
+func _path_to_root(flower: LightMember, parent: Dictionary) -> Array[LightMember]:
+	var path: Array[LightMember] = []
 	while flower != null:
 		path.append(flower)
 		flower = parent[flower]
@@ -150,5 +148,5 @@ func _path_to_root(flower: SacredPlant, parent: Dictionary) -> Array[SacredPlant
 
 
 ## The one place that reads where a ring member stands.
-func _spot(member: SacredPlant) -> Vector2:
+func _spot(member: LightMember) -> Vector2:
 	return member.global_position

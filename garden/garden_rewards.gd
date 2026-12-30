@@ -41,11 +41,11 @@ func _give_dew(ring: SeedRing) -> void:
 
 func gather_dew() -> void:
 	for loop in world._web.loops:
-		if not loop.is_sigil or loop.flowers.all(func(flower: SacredPlant) -> bool: return flower.seed_type == loop.flowers[0].seed_type):
+		if not loop.is_sigil or loop.members.all(func(flower: SacredPlant) -> bool: return flower.seed_type == loop.members[0].seed_type):
 			continue
 		var center := Vector2.ZERO
-		for flower in loop.flowers:
-			center += flower.global_position / loop.flowers.size()
+		for flower in loop.members:
+			center += flower.global_position / loop.members.size()
 		if world._pending_rewards.any(func(gift: Array) -> bool: return gift[0] == ResourceType.TWILIGHT_DEW and gift[1].distance_to(center) < 90.0):
 			continue
 		if world.get_tree().get_nodes_in_group("resource_pickups").any(func(pickup: ResourcePickup) -> bool: return world.is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and pickup.resource_type == ResourceType.TWILIGHT_DEW and pickup.global_position.distance_to(center) < 90.0):

@@ -314,7 +314,7 @@ func _on_lightning_struck(tree: SanctuaryTree) -> void:
 	_events.lightning_struck(tree)
 
 
-func _on_pond_encircled(_flowers: Array[SacredPlant]) -> void:
+func _on_pond_encircled(_members: Array[LightMember]) -> void:
 	_events.pond_encircled()
 
 

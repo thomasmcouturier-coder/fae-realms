@@ -1,10 +1,9 @@
 class_name SacredPlant
-extends Node2D
+extends LightMember
 
 @export var seed_type: ResourcePickup.ResourceType = ResourcePickup.ResourceType.FLOWER_SEED
 ## How far this kind of flower can send a thread of light to its own kind.
 @export var connection_reach: float = 140.0
-@export var light_color: Color = Color(1.0, 0.82, 0.4)
 @export var light_texture: Texture2D
 ## A triangle of these flowers gives a moonbell seed, and the ground hints at the third spot.
 @export var gives_moon_seed: bool = false
@@ -15,8 +14,6 @@ extends Node2D
 ## Colour sharing is mutual and separate from light-thread compatibility.
 @export var color_partners: Array[ResourcePickup.ResourceType] = []
 @export var petal_mask: Texture2D
-## The mood this flower brings to a ring around the pond: 0 is moonlit, 1 is sunlit.
-@export_range(0.0, 1.0, 0.05) var pond_warmth: float = 1.0
 
 @onready var _stem: Node2D = $Plant
 @onready var _flower: Sprite2D = $Plant/PlantSprite
@@ -32,12 +29,6 @@ const MOTH_REST_TIME: float = 300.0
 var is_mature: bool = true
 var borrowed_amount: float = 0.0
 var moth_rest_left: float = 0.0
-## Lightning that reaches this flower from an awake tree, from 0 to 1.
-var charge: float = 0.0:
-	set(value):
-		if charge > 0.05 and value <= 0.05:
-			moth_rest_left = MOTH_REST_TIME
-		charge = value
 ## Light that a lanternwing brought here, and the seconds it still lasts.
 var carried_light: float = 0.0
 var carried_left: float = 0.0
@@ -63,6 +54,11 @@ var _orbit: Node2D
 ## What the effects were last drawn from, so that they are only rebuilt on a change.
 var _drawn_effects := Vector4.ZERO
 var _full_sprite_scale: Vector2
+
+
+func _charge_changed(before: float, after: float) -> void:
+	if before > 0.05 and after <= 0.05:
+		moth_rest_left = MOTH_REST_TIME
 
 
 func _ready() -> void:

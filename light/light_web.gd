@@ -8,20 +8,20 @@ extends Node2D
 
 signal thread_formed(flower: SacredPlant)
 signal sigil_formed(flowers: Array[SacredPlant], center: Vector2)
-signal pond_encircled(flowers: Array[SacredPlant])
+signal pond_encircled(members: Array[LightMember])
 signal pond_ring_removed
 ## Emitted when flowers change while a ring surrounds the pond.
 signal pond_light_changed(warmth: float)
 
 class LightThread:
-	var a: SacredPlant
-	var b: SacredPlant
+	var a: LightMember
+	var b: LightMember
 	var in_loop: bool = false
 	var path: Curve2D
 	var colors: Gradient
 
 class LightLoop:
-	var flowers: Array[SacredPlant] = []
+	var members: Array[LightMember] = []
 	var is_sigil: bool = false
 	var age: float = 0.0
 	var path: Curve2D
@@ -124,9 +124,9 @@ func remove_flower(flower: SacredPlant) -> void:
 	threads = threads.filter(func(thread: LightThread) -> bool: return thread.a != flower and thread.b != flower)
 	_neighbours.clear()
 	for loop in loops:
-		if flower in loop.flowers:
+		if flower in loop.members:
 			_ground.remove_grove(loop)
-	loops = loops.filter(func(loop: LightLoop) -> bool: return not flower in loop.flowers)
+	loops = loops.filter(func(loop: LightLoop) -> bool: return not flower in loop.members)
 	for thread in threads:
 		thread.in_loop = false
 	for loop in loops:
@@ -143,21 +143,21 @@ func preserve_flower_formation(flower: SacredPlant) -> void:
 	for thread in threads:
 		if thread.in_loop or (thread.a != flower and thread.b != flower):
 			continue
-		var linked_flowers: Array[SacredPlant] = [thread.a, thread.b]
+		var linked_flowers: Array[LightMember] = [thread.a, thread.b]
 		_formation_echoes.append(_make_formation_echo(thread.path, false, linked_flowers))
 	for loop in loops:
-		if flower not in loop.flowers:
+		if flower not in loop.members:
 			continue
-		var echo := _make_formation_echo(loop.path, true, loop.flowers)
+		var echo := _make_formation_echo(loop.path, true, loop.members)
 		if loop.is_sigil:
-			_add_sigil_echo(echo, loop.flowers)
+			_add_sigil_echo(echo, loop.members)
 		_formation_echoes.append(echo)
 	while _formation_echoes.size() > MAX_FORMATION_ECHOES:
 		_formation_echoes.pop_front()
 	queue_redraw()
 
 
-func _make_formation_echo(path: Curve2D, closed: bool, flowers: Array[SacredPlant]) -> Dictionary:
+func _make_formation_echo(path: Curve2D, closed: bool, flowers: Array[LightMember]) -> Dictionary:
 	var color := Color(0.0, 0.0, 0.0, 0.0)
 	for flower in flowers:
 		color += flower.light_color / flowers.size()
@@ -170,7 +170,7 @@ func _make_formation_echo(path: Curve2D, closed: bool, flowers: Array[SacredPlan
 	}
 
 
-func _add_sigil_echo(echo: Dictionary, flowers: Array[SacredPlant]) -> void:
+func _add_sigil_echo(echo: Dictionary, flowers: Array[LightMember]) -> void:
 	var a := flowers[0].global_position
 	var b := flowers[1].global_position
 	var c := flowers[2].global_position
@@ -208,11 +208,11 @@ func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
 	return _save.restore(plants, saved)
 
 
-func _valid_grove_history(history: Variant, final_flowers: Array[SacredPlant], plants: Array[Node2D]) -> bool:
+func _valid_grove_history(history: Variant, final_flowers: Array[LightMember], plants: Array[Node2D]) -> bool:
 	return _save.valid_grove_history(history, final_flowers, plants)
 
 
-func _add_thread(a: SacredPlant, b: SacredPlant) -> void:
+func _add_thread(a: LightMember, b: LightMember) -> void:
 	var thread := LightThread.new()
 	thread.a = a
 	thread.b = b
@@ -231,7 +231,7 @@ func completes_triangle(a: Vector2, b: Vector2, c: Vector2, reach: float) -> boo
 
 func is_in_sigil(flower: SacredPlant) -> bool:
 	for loop in loops:
-		if loop.is_sigil and flower in loop.flowers:
+		if loop.is_sigil and flower in loop.members:
 			return true
 	return false
 
@@ -239,7 +239,7 @@ func is_in_sigil(flower: SacredPlant) -> bool:
 ## Flowers in any completed pattern are settled: they stop scattering seeds.
 func is_settled(flower: SacredPlant) -> bool:
 	for loop in loops:
-		if flower in loop.flowers:
+		if flower in loop.members:
 			return true
 	return false
 
@@ -289,16 +289,25 @@ func _triangle_height(a: Vector2, b: Vector2, c: Vector2) -> float:
 	return absf((b - a).cross(c - a)) / longest if longest > 0.0 else 0.0
 
 
+## Flower-only view for petal sharing, sigils and altar gifts.
 func neighbours_of(flower: SacredPlant) -> Array[SacredPlant]:
+	var flowers: Array[SacredPlant] = []
+	for member in linked_members(flower):
+		if member is SacredPlant:
+			flowers.append(member)
+	return flowers
+
+
+func linked_members(member: LightMember) -> Array[LightMember]:
 	if _neighbours.is_empty():
 		for thread in threads:
 			for pair in [[thread.a, thread.b], [thread.b, thread.a]]:
 				if not _neighbours.has(pair[0]):
-					var linked: Array[SacredPlant] = []
+					var linked: Array[LightMember] = []
 					_neighbours[pair[0]] = linked
 				_neighbours[pair[0]].append(pair[1])
-	var none: Array[SacredPlant] = []
-	return _neighbours.get(flower, none)
+	var none: Array[LightMember] = []
+	return _neighbours.get(member, none)
 
 
 func _update_company() -> void:
@@ -332,13 +341,15 @@ func _look_for_sigil(flower: SacredPlant, linked: Array[SacredPlant]) -> void:
 
 
 func _complete_sigil(flowers: Array[SacredPlant]) -> void:
-	_add_loop(flowers, true)
+	var members: Array[LightMember] = []
+	members.assign(flowers)
+	_add_loop(members, true)
 	sigil_formed.emit(flowers, (flowers[0].global_position + flowers[1].global_position + flowers[2].global_position) / 3.0)
 
 
-func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
+func _add_loop(flowers: Array[LightMember], is_sigil: bool) -> void:
 	var loop := LightLoop.new()
-	loop.flowers = flowers
+	loop.members = flowers
 	loop.is_sigil = is_sigil
 	if not is_sigil:
 		loop.grove_history.append(flowers.duplicate())
@@ -350,9 +361,9 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 
 
 func _mark_loop_threads(loop: LightLoop) -> void:
-	for index in range(loop.flowers.size()):
-		var a := loop.flowers[index]
-		var b := loop.flowers[(index + 1) % loop.flowers.size()]
+	for index in range(loop.members.size()):
+		var a := loop.members[index]
+		var b := loop.members[(index + 1) % loop.members.size()]
 		for thread in threads:
 			if (thread.a == a and thread.b == b) or (thread.a == b and thread.b == a):
 				thread.in_loop = true
@@ -362,6 +373,8 @@ func _update_hint() -> void:
 	_hint_thread = null
 	for index in range(threads.size() - 1, -1, -1):
 		var thread := threads[index]
+		if not thread.a is SacredPlant or not thread.b is SacredPlant:
+			continue
 		if not thread.a.gives_moon_seed or not thread.b.gives_moon_seed or is_in_sigil(thread.a) or is_in_sigil(thread.b):
 			continue
 		if _growing_flower_completes(thread):
@@ -373,7 +386,7 @@ func _update_hint() -> void:
 
 	var a := _hint_thread.a.global_position
 	var b := _hint_thread.b.global_position
-	var reach := _hint_thread.a.connection_reach
+	var reach: float = _hint_thread.a.connection_reach
 	var area := Rect2(a, Vector2.ZERO).expand(b).grow(reach)
 	_hint.polygon = PackedVector2Array([
 		area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y),
@@ -456,7 +469,7 @@ func _open_path(from: Vector2, to: Vector2) -> Curve2D:
 	return path
 
 
-func _closed_path(flowers: Array[SacredPlant]) -> Curve2D:
+func _closed_path(flowers: Array[LightMember]) -> Curve2D:
 	var path := Curve2D.new()
 	var count := flowers.size()
 	for index in range(count + 1):
@@ -469,7 +482,7 @@ func _closed_path(flowers: Array[SacredPlant]) -> Curve2D:
 
 
 ## Light takes on the colour of each flower that it passes.
-func _blend_along(path: Curve2D, flowers: Array[SacredPlant], closed: bool = false) -> Gradient:
+func _blend_along(path: Curve2D, flowers: Array[LightMember], closed: bool = false) -> Gradient:
 	var stops: Array[Array] = []
 	for index in range(flowers.size()):
 		var place := path.get_closest_offset(flowers[index].global_position) / path.get_baked_length()

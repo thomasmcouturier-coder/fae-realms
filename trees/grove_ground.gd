@@ -34,7 +34,7 @@ var _tufts: Dictionary = {}
 
 func add_grove(loop: LightWeb.LightLoop, world: WorldQuery) -> void:
 	var points := PackedVector2Array()
-	for flower in loop.flowers:
+	for flower in loop.members:
 		points.append(flower.global_position)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(points)
@@ -66,8 +66,8 @@ func add_grove(loop: LightWeb.LightLoop, world: WorldQuery) -> void:
 		tuft.growth = _choose_growth(spot, rng.randf(), world)
 		tuft.color = Color.WHITE.darkened(rng.randf() * 0.12)
 		tuft.delay = INF
-		var nearest: SacredPlant
-		for flower in loop.flowers:
+		var nearest: LightMember
+		for flower in loop.members:
 			var distance := spot.distance_to(flower.global_position)
 			if distance < tuft.delay:
 				tuft.delay = distance

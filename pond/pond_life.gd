@@ -206,11 +206,11 @@ func _draw_constellations() -> void:
 	if web == null or light <= 0.01:
 		return
 	for loop in web.loops:
-		var count := loop.flowers.size()
+		var count := loop.members.size()
 		var drawn := smoothstep(2.0, 6.0, loop.age)
 		for index in range(count):
-			var from := mirror(loop.flowers[index].global_position)
-			var to := mirror(loop.flowers[(index + 1) % count].global_position)
+			var from := mirror(loop.members[index].global_position)
+			var to := mirror(loop.members[(index + 1) % count].global_position)
 			draw_line(from, from.lerp(to, drawn), Color(0.82, 0.88, 1.0, 0.38 * light), 1.0, true)
 	var flowers := web.grown_flowers()
 	for index in range(flowers.size()):

@@ -60,7 +60,7 @@ func pond_influence() -> Dictionary:
 	var level: Dictionary = {}
 	for loop in web.loops:
 		if not loop.is_sigil:
-			for flower in loop.flowers:
+			for flower in loop.members:
 				level[flower] = 1.0
 	_spread(level, web.pond_carried)
 	return level
@@ -84,11 +84,11 @@ func announce_pond_light() -> void:
 func _spread(level: Dictionary, carried: float) -> void:
 	var queue := level.keys()
 	while not queue.is_empty():
-		var current: SacredPlant = queue.pop_front()
+		var current: LightMember = queue.pop_front()
 		var passed_on: float = level[current] * carried
 		if passed_on < 0.02:
 			continue
-		for next in web.neighbours_of(current):
+		for next in web.linked_members(current):
 			if passed_on > level.get(next, 0.0) + 0.001:
 				level[next] = passed_on
 				queue.append(next)

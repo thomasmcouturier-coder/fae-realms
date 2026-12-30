@@ -65,7 +65,7 @@ Drizzelknots, PlantingPreview, Ending, ReachRipple; a "Book" button in Actions.
 |---|---|
 | core | `clearing.gd` (GardenClearing): builds and owns everything, input queue, save timer. `garden_events.gd`: wires all signals once. `garden_messages.gd` (GardenMessages): only status-line writer. `player_focus.gd` (PlayerFocus, abstract) and `fairy_focus.gd` (FairyFocus): "where is the player". `world_query.gd` (WorldQuery): water, free ground, shade, awake trees, groves |
 | garden | `plant_growth.gd`: `Lifecycle` records, growing, ripening, seed drops. `gardening.gd`: plant and remove. `garden_rewards.gd`: dew, waking trees, sigil gifts, altar answers. `garden_pickups.gd`: create, place, collect pickups. `garden_inventory.gd` (GardenInventory): counts, inventory save keys. `plant.gd` (SacredPlant): one flower. `seed.gd` (ResourcePickup): one pickup, `ResourceType` enum. `planting_preview.gd`: ghost under the mouse |
-| light | `light_web.gd` (LightWeb): thread graph, sigils, signals, public API. Helpers get the web passed in: `pond_ring.gd` (PondRing): ring search and growth; `light_flow.gd` (LightFlow): charge, water, warmth; `light_web_art.gd` (LightWebArt): all drawing; `light_web_save.gd` (LightWebSave): capture, restore, grove-history check |
+| light | `light_member.gd` (LightMember): position, light colour, sky warmth and charge shared by SacredPlant and SeedRing. `light_web.gd` (LightWeb): thread graph, sigils, signals, public API. Helpers get the web passed in: `pond_ring.gd` (PondRing): ring search and growth; `light_flow.gd` (LightFlow): charge, water, warmth; `light_web_art.gd` (LightWebArt): all drawing; `light_web_save.gd` (LightWebSave): capture, restore, grove-history check |
 | trees | `tree.gd` (SanctuaryTree): one tree or pine. `tree_shape.gd`: artwork from grove facts, shadows, eyes, bat. `tree_groves.gd` (TreeGroves): cached grove membership. `undergrowth.gd` (Undergrowth): ferns, lilies, vines. `pine_ground.gd`: berries, mushrooms. `grove_ground.gd` (GroveGround): moss inside light patterns |
 | pond | `pond_life.gd` (PondLife). `forest_lake.gd`: woodland shore. `forest_lake_frame.gd`: low shore form of a tree. `forest_critters.gd`: frog and fish antics |
 | creatures | `lanternwings.gd` (CreatureRoster): roster and moth movement. `lanternwing.gd`, `cocoon.gd`: data and drawing. `drizzelknot.gd`: storm creature, roams itself. `drizzelknot_controller.gd`, `flock_rest.gd`: helpers of the roster. `wing_pattern.gd`: wing art (Clifford attractor) |
@@ -115,12 +115,12 @@ Rules:
   `storm_started()`, `wake(cocoon)`, `release(tree)`, `removable_at(spot)`,
   `release_creature(c) -> String`, `describe_at(spot)`.
 - **LightWeb**: signals `thread_formed(flower)`, `sigil_formed(flowers, center)`,
-  `pond_encircled(flowers)`, `pond_ring_removed`, `pond_light_changed(warmth)`. State `pond`, `focus`,
+  `pond_encircled(members)`, `pond_ring_removed`, `pond_light_changed(warmth)`. State `pond`, `focus`,
   `threads`, `loops`, `pond_is_encircled`, `rain`. Methods `expect_flower`, `add_flower`,
   `remove_flower` (auto on `tree_exiting`), `preserve_flower_formation`, `grown_flowers()`,
-  `neighbours_of`, `is_in_sigil`, `is_settled`, `completes_triangle`, `hint_is_active`,
+  `neighbours_of` (flowers), `linked_members` (all endpoints), `is_in_sigil`, `is_settled`, `completes_triangle`, `hint_is_active`,
   `spread_charge`, `spread_water`, `pond_warmth`, `capture(plants)`, `restore(plants, saved)`,
-  `static make_mote_texture()`. Inner classes `LightThread`, `LightLoop` (`flowers`, `is_sigil`, `path`...).
+  `static make_mote_texture()`. Inner classes `LightThread`, `LightLoop` (`members`, `is_sigil`, `path`...).
 - **WalkingSeeds**: signals `delivered(pickup)`, `ring_formed(ring)`, `gods_answered(ring)`,
   `altar_spacing_blocked(flower)`. Main methods `start(pickup)`, `startle(strike, ring, radius)`,
   `free_walkers_near`, `storm_passed`, `rings()`, `altar_at`, `ring_of`, `add_ring`, `dismantle`.
