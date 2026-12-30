@@ -51,7 +51,7 @@ const SAVE_INTERVAL: float = 5.0
 @onready var _new_garden_button: Button = $Interface/NewGardenButton
 @onready var _new_garden_dialog: ConfirmationDialog = $Interface/NewGardenDialog
 @onready var _walking_seeds: WalkingSeeds = $WalkingSeeds
-@onready var _lanternwings: Node2D = $Lanternwings
+@onready var _lanternwings: CreatureRoster = $Lanternwings
 @onready var _seed_store: Node2D = $SeedStore
 @onready var _hint: Label = $Interface/PlantingPanel/Margin/Contents/Hint
 

@@ -1,4 +1,11 @@
+class_name CreatureRoster
 extends Node2D
+## The creature roster: every other module reaches moths, cocoons and storms through it.
+## Public contract: moths, cocoons, storms, the signals cocoon_spun and storm_hatched,
+## add_moth, add_cocoon, add_storm, cocoon_on, waking_cocoon, storm_started, wake,
+## release, removable_at, release_creature and describe_at. Saving reads the three
+## arrays (garden_capture.gd, garden_restore.gd). New creatures (the moth deity, its
+## breath cloud) are added here so callers never learn a new module.
 ## Looks after the creatures that start at an altar. A lanternwing follows light and
 ## carries a little of it to dark flowers. Three of them drawn to the same charged
 ## tree spin a cocoon, and lightning later wakes a Drizzelknot, a little storm, out of it.
@@ -24,7 +31,7 @@ const COCOON_SIZE: int = 3
 ## Seconds that the moths circle together before they spin.
 const GATHER_TIME: float = 6.0
 const GATHER_REACH: float = 45.0
-var clearing: Node2D
+var clearing: GardenClearing
 var moths: Array = []
 var cocoons: Array = []
 var storms: Array = []
