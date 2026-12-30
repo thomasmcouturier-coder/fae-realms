@@ -67,16 +67,14 @@ static func valid(garden: Dictionary) -> bool:
 	for key in ["flower_seeds", "tree_saplings", "moonbell_seeds", "twilight_dew"]:
 		if not _integer(garden.get(key)) or garden[key] < 0:
 			return false
-	for key in ["woodland_seeds", "pine_saplings"]:
-		if garden.has(key) and (not _integer(garden[key]) or garden[key] < 0):
+	for key in ["woodland_seeds", "pine_saplings", "fulgurites"]:
+		if not _optional(garden, key, func(value: Variant) -> bool: return _integer(value) and value >= 0):
 			return false
-	if garden.has("fulgurites") and (not _integer(garden["fulgurites"]) or garden["fulgurites"] < 0):
-		return false
 	for key in ["knows_moonbells", "knows_dew"]:
 		if not garden.get(key) is bool:
 			return false
 	for key in ["knows_woodland", "knows_pine", "pine_revealed", "seeds_walk", "wide_reach"]:
-		if garden.has(key) and not garden[key] is bool:
+		if not _optional(garden, key, func(value: Variant) -> bool: return value is bool):
 			return false
 	if not garden.get("book", []) is Array or not garden.get("book", []).all(func(type: Variant) -> bool: return _integer(type)):
 		return false
@@ -317,6 +315,12 @@ static func _flower_indexes(indexes: Variant, plants: Array, minimum: int) -> bo
 			return false
 		seen[int(value)] = true
 	return true
+
+
+## A key that new versions added: a missing key is valid (the feature starts fresh);
+## a present key must pass the check. Use this for every new save key.
+static func _optional(data: Dictionary, key: String, check: Callable) -> bool:
+	return not data.has(key) or check.call(data[key])
 
 
 static func _point(value: Variant) -> bool:
