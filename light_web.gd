@@ -2,6 +2,9 @@ class_name LightWeb
 extends Node2D
 ## Links mature flowers with threads of light and recognises closed loops.
 ## This node must stay at the origin of the clearing: it draws in ground coordinates.
+## It keeps the thread graph, sigils, signals and public API; helpers it owns do the rest:
+## PondRing (_ring) finds and grows the pond ring, LightFlow (_flow) spreads charge, water
+## and warmth, LightWebArt (_art) draws, and LightWebSave (_save) captures and restores.
 
 signal thread_formed(flower: SacredPlant)
 signal sigil_formed(flowers: Array[SacredPlant], center: Vector2)
@@ -63,27 +66,23 @@ var _flowers: Array[SacredPlant] = []
 var _growing: Array[SacredPlant] = []
 var _time: float = 0.0
 var _hint_thread: LightThread
-var _mote_texture: GradientTexture2D
-var _charge_colors: Gradient
 var _charge_layer: Node2D
 var _charge_update_left: float = 0.0
 var _neighbours: Dictionary = {}
-var _detail: float = 1.0
-## Each entry holds a path from a tree to a flower and the tree itself.
-var _charge_leads: Array[Array] = []
 var _formation_echoes: Array[Dictionary] = []
+var _art := LightWebArt.new(self)
+var _save := LightWebSave.new(self)
+var _ring := PondRing.new(self)
+var _flow := LightFlow.new(self)
 
 
 func _ready() -> void:
 	_hint.modulate.a = 0.0
-	_mote_texture = make_mote_texture()
 	# Above the storm's darkness, so that charge glows in the dark.
 	_charge_layer = Node2D.new()
 	_charge_layer.z_index = 6
-	_charge_layer.draw.connect(_draw_charge)
+	_charge_layer.draw.connect(_art.draw_charge)
 	add_child(_charge_layer)
-	_charge_colors = Gradient.new()
-	_charge_colors.colors = PackedColorArray([SanctuaryTree.CHARGE_COLOR, SanctuaryTree.CHARGE_COLOR])
 
 
 func expect_flower(flower: SacredPlant) -> void:
@@ -112,12 +111,9 @@ func add_flower(flower: SacredPlant) -> void:
 	if not candidates.is_empty():
 		thread_formed.emit(flower)
 	_look_for_sigil(flower, candidates)
-	if pond_is_encircled:
-		_include_in_pond_ring(flower)
-	else:
-		_look_for_pond_ring(flower)
+	_ring.take_in(flower)
 	_update_hint()
-	_announce_pond_light()
+	_flow.announce_pond_light()
 
 
 func remove_flower(flower: SacredPlant) -> void:
@@ -135,16 +131,10 @@ func remove_flower(flower: SacredPlant) -> void:
 	for loop in loops:
 		_mark_loop_threads(loop)
 	pond_is_encircled = loops.any(func(loop: LightLoop) -> bool: return not loop.is_sigil)
-	if had_pond_ring and not pond_is_encircled:
-		for remaining in _flowers:
-			_look_for_pond_ring(remaining)
-			if pond_is_encircled:
-				break
-		if not pond_is_encircled:
-			pond_ring_removed.emit()
+	_ring.after_removal(had_pond_ring)
 	_update_company()
 	_update_hint()
-	_announce_pond_light()
+	_flow.announce_pond_light()
 
 
 ## Keeps a quiet visual trace when a nexus absorbs a flower from a pattern.
@@ -207,133 +197,16 @@ func grown_flowers() -> Array[SacredPlant]:
 
 ## Threads and patterns depend on the order of planting, so they are saved as they are.
 func capture(plants: Array[Node2D]) -> Dictionary:
-	return {
-		"threads": threads.map(func(thread: LightThread) -> Array: return [plants.find(thread.a), plants.find(thread.b)]),
-		"loops": loops.map(func(loop: LightLoop) -> Dictionary: return _capture_loop(loop, plants)),
-		"echoes": _formation_echoes.map(_capture_formation_echo),
-	}
-
-
-func _capture_formation_echo(echo: Dictionary) -> Dictionary:
-	var color: Color = echo["color"]
-	return {
-		"path": _point_pairs(echo["path"]),
-		"closed": echo["closed"],
-		"color": [color.r, color.g, color.b, color.a],
-		"star": _point_pairs(echo["star"]),
-		"pentagram": _point_pairs(echo["pentagram"]),
-	}
-
-
-func _point_pairs(points: PackedVector2Array) -> Array:
-	var pairs := []
-	for point in points:
-		pairs.append([point.x, point.y])
-	return pairs
-
-
-func _capture_loop(loop: LightLoop, plants: Array[Node2D]) -> Dictionary:
-	var saved := {
-		"flowers": loop.flowers.map(func(flower: SacredPlant) -> int: return plants.find(flower)),
-		"is_sigil": loop.is_sigil,
-	}
-	if loop.grove_history.size() > 1:
-		saved["grove_history"] = loop.grove_history.map(func(stage: Array) -> Array:
-			return stage.map(func(flower: SacredPlant) -> int: return plants.find(flower)))
-	return saved
+	return _save.capture(plants)
 
 
 ## Brings back saved links without celebrating them or giving their gifts again.
 func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
-	_formation_echoes.clear()
-	for entry in saved.get("echoes", []):
-		var echo := {
-			"path": _from_pairs(entry["path"]),
-			"closed": entry["closed"],
-			"color": Color(entry["color"][0], entry["color"][1], entry["color"][2], entry["color"][3]),
-			"star": _from_pairs(entry["star"]),
-			"pentagram": _from_pairs(entry["pentagram"]),
-		}
-		_formation_echoes.append(echo)
-	for plant in plants:
-		if plant is SacredPlant:
-			_watch_removal(plant)
-			if plant.is_mature:
-				_flowers.append(plant)
-			else:
-				_growing.append(plant)
-	for pair in saved["threads"]:
-		_add_thread(plants[int(pair[0])], plants[int(pair[1])])
-	for entry in saved["loops"]:
-		var flowers: Array[SacredPlant] = []
-		for index in entry["flowers"]:
-			flowers.append(plants[int(index)])
-		if entry.has("grove_history") and (entry["is_sigil"] or not _valid_grove_history(entry["grove_history"], flowers, plants)):
-			push_error("The saved pond ring has an invalid growth history.")
-			return false
-		_add_loop(flowers, entry["is_sigil"])
-		if entry.has("grove_history"):
-			_restore_grove_history(loops[-1], entry["grove_history"], plants)
-		loops[-1].age = 1000.0
-		pond_is_encircled = pond_is_encircled or not entry["is_sigil"]
-	_update_company()
-	_update_hint()
-	return true
-
-
-func _from_pairs(pairs: Array) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for pair in pairs:
-		points.append(Vector2(float(pair[0]), float(pair[1])))
-	return points
+	return _save.restore(plants, saved)
 
 
 func _valid_grove_history(history: Variant, final_flowers: Array[SacredPlant], plants: Array[Node2D]) -> bool:
-	if not history is Array or history.size() < 2:
-		return false
-	var previous: Array[SacredPlant] = []
-	for stage in history:
-		if not stage is Array or stage.size() < 3:
-			return false
-		var flowers: Array[SacredPlant] = []
-		for value in stage:
-			if not (value is int or value is float) or value != int(value):
-				return false
-			var index := int(value)
-			if index < 0 or index >= plants.size() or not plants[index] is SacredPlant or plants[index] in flowers:
-				return false
-			flowers.append(plants[index])
-		if not previous.is_empty():
-			if flowers.size() != previous.size() + 1:
-				return false
-			var follows_previous := false
-			for index in range(flowers.size()):
-				var without_new := flowers.duplicate()
-				without_new.remove_at(index)
-				if without_new == previous:
-					follows_previous = true
-					break
-			if not follows_previous:
-				return false
-		previous = flowers
-	return previous == final_flowers
-
-
-func _restore_grove_history(loop: LightLoop, history: Array, plants: Array[Node2D]) -> void:
-	loop.grove_history.clear()
-	for indexes in history:
-		var flowers: Array[SacredPlant] = []
-		for index in indexes:
-			flowers.append(plants[int(index)])
-		var previous_path := loop.path
-		loop.flowers = flowers
-		loop.path = _closed_path(flowers)
-		loop.grove_history.append(flowers.duplicate())
-		if loop.grove_history.size() == 1:
-			_ground.add_grove(loop, WorldQuery.of(self))
-		else:
-			_ground.reshape_grove(loop, previous_path, WorldQuery.of(self))
-	loop.colors = _blend_along(loop.path, loop.flowers, true)
+	return _save.valid_grove_history(history, final_flowers, plants)
 
 
 func _add_thread(a: SacredPlant, b: SacredPlant) -> void:
@@ -460,112 +333,6 @@ func _complete_sigil(flowers: Array[SacredPlant]) -> void:
 	sigil_formed.emit(flowers, (flowers[0].global_position + flowers[1].global_position + flowers[2].global_position) / 3.0)
 
 
-func _look_for_pond_ring(flower: SacredPlant) -> void:
-	if pond_is_encircled or not is_instance_valid(pond):
-		return
-	# Walk the threads while adding up the turn around the pond. Reaching one flower
-	# with two different totals means that the walk has gone all the way round.
-	var center := pond.global_position
-	var turn := {flower: 0.0}
-	var parent := {flower: null}
-	var queue: Array[SacredPlant] = [flower]
-	while not queue.is_empty():
-		var current: SacredPlant = queue.pop_front()
-		for next in neighbours_of(current):
-			var step := (current.global_position - center).angle_to(next.global_position - center)
-			var total: float = turn[current] + step
-			if not turn.has(next):
-				turn[next] = total
-				parent[next] = current
-				queue.append(next)
-			elif absf(turn[next] - total) > PI:
-				var ring := _include_nearby(_ring_between(current, next, parent))
-				_add_loop(ring, false)
-				pond_is_encircled = true
-				pond_encircled.emit(ring)
-				return
-
-
-func _include_in_pond_ring(flower: SacredPlant) -> void:
-	var neighbours := neighbours_of(flower)
-	for loop in loops:
-		if loop.is_sigil or flower in loop.flowers:
-			continue
-		var best_index := -1
-		var best_distance := 70.0
-		for index in range(loop.flowers.size()):
-			var a := loop.flowers[index]
-			var b := loop.flowers[(index + 1) % loop.flowers.size()]
-			if not a in neighbours or not b in neighbours:
-				continue
-			var nearest := Geometry2D.get_closest_point_to_segment(flower.global_position, a.global_position, b.global_position)
-			var distance := nearest.distance_to(flower.global_position)
-			if distance > best_distance:
-				continue
-			var proposed := loop.flowers.duplicate()
-			proposed.insert(index + 1, flower)
-			var points := PackedVector2Array(proposed.map(func(member: SacredPlant) -> Vector2: return member.global_position))
-			if not Geometry2D.is_point_in_polygon(pond.global_position, points):
-				continue
-			best_index = index
-			best_distance = distance
-		if best_index < 0:
-			continue
-		var previous_path := loop.path
-		loop.flowers.insert(best_index + 1, flower)
-		loop.grove_history.append(loop.flowers.duplicate())
-		loop.path = _closed_path(loop.flowers)
-		loop.colors = _blend_along(loop.path, loop.flowers, true)
-		for thread in threads:
-			thread.in_loop = false
-		for existing in loops:
-			_mark_loop_threads(existing)
-		_ground.reshape_grove(loop, previous_path, WorldQuery.of(self))
-		return
-
-
-## Far-reaching threads can skip flowers that visibly belong to the ring. Take them in,
-## so that every flower counts and light passes through all of them.
-func _include_nearby(ring: Array[SacredPlant]) -> Array[SacredPlant]:
-	var index := 0
-	while index < ring.size():
-		var a := ring[index]
-		var b := ring[(index + 1) % ring.size()]
-		var others := neighbours_of(b)
-		var found: SacredPlant = null
-		for flower in neighbours_of(a):
-			if flower in others and not flower in ring:
-				var nearest := Geometry2D.get_closest_point_to_segment(flower.global_position, a.global_position, b.global_position)
-				if nearest.distance_to(flower.global_position) <= 70.0:
-					found = flower
-					break
-		if found != null:
-			ring.insert(index + 1, found)
-		else:
-			index += 1
-	return ring
-
-
-func _ring_between(first: SacredPlant, second: SacredPlant, parent: Dictionary) -> Array[SacredPlant]:
-	var first_path := _path_to_root(first, parent)
-	var second_path := _path_to_root(second, parent)
-	while first_path.size() > 1 and second_path.size() > 1 and first_path[-2] == second_path[-2]:
-		first_path.pop_back()
-		second_path.pop_back()
-	second_path.pop_back()
-	second_path.reverse()
-	first_path.append_array(second_path)
-	return first_path
-
-
-func _path_to_root(flower: SacredPlant, parent: Dictionary) -> Array[SacredPlant]:
-	var path: Array[SacredPlant] = []
-	while flower != null:
-		path.append(flower)
-		flower = parent[flower]
-	return path
-
-
 func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	var loop := LightLoop.new()
 	loop.flowers = flowers
@@ -626,82 +393,22 @@ func _growing_flower_completes(thread: LightThread) -> bool:
 
 ## Charge enters at the closest flowers in a tree's shade and flows on along the threads.
 func spread_charge() -> void:
-	_charge_leads.clear()
-	var level: Dictionary = {}
-	var world := WorldQuery.of(self)
-	for tree in world.awake_trees_anywhere():
-		var roots: Vector2 = tree.global_position
-		var shaded: Array[SacredPlant] = _flowers.filter(func(flower: SacredPlant) -> bool:
-			return world.tree_reaches(tree, flower.global_position))
-		shaded.sort_custom(func(x: SacredPlant, y: SacredPlant) -> bool:
-			return roots.distance_squared_to(x.global_position) < roots.distance_squared_to(y.global_position))
-		var fed := shaded.slice(0, leads_per_tree)
-		tree.undergrowth.sense(shaded, fed, world.is_water)
-		if tree.charge <= 0.0:
-			continue
-		for flower in fed:
-			_charge_leads.append([_open_path(roots, flower.global_position), tree])
-			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
-	_spread(level, charge_carried)
-	for flower in _flowers:
-		flower.charge = maxf(level.get(flower, 0.0), flower.carried_light)
+	_flow.spread_charge()
 
 
 ## Every flower connected to the ring colours the sky: 0 is night, 1 is day.
-## Flowers in the ring count fully, and others less with every step away from it.
 func pond_warmth() -> float:
-	var level := _pond_influence()
-	var sum := 0.0
-	var total := 0.0
-	for flower in level:
-		sum += flower.pond_warmth * level[flower]
-		total += level[flower]
-	return sum / total if total > 0.0 else 0.0
+	return _flow.pond_warmth()
 
 
+## Forwarder kept for WorldQuery.pond_influence.
 func _pond_influence() -> Dictionary:
-	var level: Dictionary = {}
-	for loop in loops:
-		if not loop.is_sigil:
-			for flower in loop.flowers:
-				level[flower] = 1.0
-	_spread(level, pond_carried)
-	return level
+	return _flow.pond_influence()
 
 
 ## Pond water follows connected grown flowers; rain also reaches young and isolated ones.
 func spread_water() -> void:
-	var level := _pond_influence()
-	for flower in _flowers:
-		flower.water = maxf(rain, level.get(flower, 0.0))
-	for flower in _growing:
-		flower.water = rain
-
-
-func _announce_pond_light() -> void:
-	if loops.any(func(loop: LightLoop) -> bool: return not loop.is_sigil):
-		pond_light_changed.emit(pond_warmth())
-
-
-## Lets any influence flow from its sources along the threads, weakening at every flower.
-func _spread(level: Dictionary, carried: float) -> void:
-	var queue := level.keys()
-	while not queue.is_empty():
-		var current: SacredPlant = queue.pop_front()
-		var passed_on: float = level[current] * carried
-		if passed_on < 0.02:
-			continue
-		for next in neighbours_of(current):
-			if passed_on > level.get(next, 0.0) + 0.001:
-				level[next] = passed_on
-				queue.append(next)
-
-
-func _average_charge(flowers: Array[SacredPlant]) -> float:
-	var sum := 0.0
-	for flower in flowers:
-		sum += flower.charge
-	return sum / flowers.size()
+	_flow.spread_water()
 
 
 func _process(delta: float) -> void:
@@ -721,65 +428,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	for echo in _formation_echoes:
-		_draw_formation_echo(echo)
-	var total := 0.0
-	for thread in threads:
-		total += thread.path.get_baked_length()
-	_detail = minf(1.0, FULL_DETAIL_LENGTH / maxf(total, 1.0))
-	for loop in loops:
-		if loop.is_sigil:
-			_draw_sigil(loop)
-	for thread in threads:
-		if not thread.in_loop:
-			_draw_breeze(thread.path, thread.colors, false, 0.75, 1.0)
-	for loop in loops:
-		_draw_breeze(loop.path, loop.colors, true, smoothstep(0.0, 2.0, loop.age), _resting_level(loop))
-
-
-func _draw_formation_echo(echo: Dictionary) -> void:
-	var points: PackedVector2Array = echo["path"]
-	if points.size() < 2:
-		return
-	var center := Vector2.ZERO
-	for point in points:
-		center += point
-	center /= points.size()
-	var glow := _glow_at(center, resting_glow)
-	var color: Color = echo["color"]
-	draw_polyline(points, Color(color, 0.34 * glow), 1.4, echo["closed"])
-	var star: PackedVector2Array = echo["star"]
-	if not star.is_empty():
-		draw_polyline(star, Color(color, 0.18 * glow), 1.2, true)
-	var pentagram: PackedVector2Array = echo["pentagram"]
-	if not pentagram.is_empty():
-		draw_polyline(pentagram, Color(color, 0.16 * glow), 1.0, true)
-
-
-func _draw_charge() -> void:
-	for lead in _charge_leads:
-		if is_instance_valid(lead[1]):
-			_draw_breeze(lead[0], _charge_colors, false, lead[1].charge, 1.0, _charge_layer)
-	for thread in threads:
-		var passing := minf(thread.a.charge, thread.b.charge)
-		if passing > 0.02 and not thread.in_loop:
-			_draw_breeze(thread.path, _charge_colors, false, passing, 1.0, _charge_layer)
-	for loop in loops:
-		var passing := _average_charge(loop.flowers)
-		if passing > 0.02:
-			_draw_breeze(loop.path, _charge_colors, true, passing, _resting_level(loop), _charge_layer)
-
-
-## A new pattern shines fully for a moment before it settles.
-func _resting_level(loop: LightLoop) -> float:
-	return lerpf(1.0, resting_glow, smoothstep(6.0, 12.0, loop.age))
-
-
-func _glow_at(spot: Vector2, resting: float) -> float:
-	if focus == null or not focus.is_valid():
-		return 1.0
-	var nearness := 1.0 - smoothstep(waking_distance * 0.4, waking_distance, spot.distance_to(focus.position()))
-	return lerpf(resting, 1.0, nearness)
+	_art.draw()
 
 
 static func make_mote_texture() -> GradientTexture2D:
@@ -831,90 +480,3 @@ func _blend_along(path: Curve2D, flowers: Array[SacredPlant], closed: bool = fal
 	gradient.offsets = PackedFloat32Array(stops.map(func(stop: Array) -> float: return stop[0]))
 	gradient.colors = PackedColorArray(stops.map(func(stop: Array) -> Color: return stop[1]))
 	return gradient
-
-
-## Motes spiral around a slowly meandering path, with a few short wisps of wind among them.
-func _draw_breeze(path: Curve2D, blend: Gradient, closed: bool, strength: float, resting: float, canvas: CanvasItem = self) -> void:
-	var length := path.get_baked_length()
-
-	# A very full garden drops the wisps and keeps a few motes on every thread.
-	var wisps := maxi(1, roundi(length / 110.0)) if _detail > 0.5 else 0
-	for index in range(wisps):
-		var head := length * index / maxi(1, roundi(length / 110.0)) + _time * light_speed * 1.3
-		var side := 4.0 * sin(_time * 0.6 + index * 2.4)
-		var points := PackedVector2Array()
-		var colors := PackedColorArray()
-		for step in range(25):
-			var travelled := head - step * 4.0
-			# Do not join the end of an open path to its beginning.
-			if not closed and floorf(travelled / length) != floorf(head / length):
-				break
-			var along := step / 24.0
-			points.append(_breeze_point(path, travelled, length, closed, Vector2(0.0, side)))
-			colors.append(Color(blend.sample(fposmod(travelled, length) / length), 0.2 * strength * _glow_at(points[-1], resting) * sin(PI * along) * _end_fade(travelled, length, closed)))
-		if points.size() > 1:
-			canvas.draw_polyline_colors(points, colors, 1.5, true)
-
-	for index in range(maxi(maxi(2, roundi(6.0 * _detail)), int(length * _detail / 10.0))):
-		var chance := fposmod(index * 0.618034, 1.0)
-		var other_chance := fposmod(index * 0.754878, 1.0)
-		var travelled := chance * length + _time * light_speed * (0.7 + 0.6 * other_chance)
-		var angle := _time * (0.8 + 0.7 * chance) + other_chance * TAU
-		var radius := spiral_radius * (0.35 + 0.65 * other_chance)
-		var spot := _breeze_point(path, travelled, length, closed, Vector2(sin(angle), cos(angle)) * radius)
-		# The far side of the spiral is smaller and dimmer, and gusts pass along the path.
-		var depth := 0.5 + 0.5 * sin(angle)
-		var gust := 0.6 + 0.4 * sin(TAU * 2.0 * travelled / length - _time * 0.9)
-		var alpha := strength * _glow_at(spot, resting) * gust * (0.4 + 0.6 * depth) * _end_fade(travelled, length, closed)
-		var size := (6.0 + 6.0 * other_chance) * (0.7 + 0.3 * depth)
-		canvas.draw_texture_rect(_mote_texture, Rect2(spot - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(blend.sample(fposmod(travelled, length) / length), alpha))
-
-
-func _breeze_point(path: Curve2D, travelled: float, length: float, closed: bool, offset: Vector2) -> Vector2:
-	var place := path.sample_baked_with_rotation(fposmod(travelled, length))
-	# Whole waves keep the meander seamless where a closed path meets itself.
-	var waves := maxf(1.0, roundf(length / 120.0))
-	var meander := 4.0 * sin(TAU * waves * travelled / length - _time * 0.5)
-	return place * ((offset + Vector2(0.0, meander)) * _end_fade(travelled, length, closed))
-
-
-func _end_fade(travelled: float, length: float, closed: bool) -> float:
-	return 1.0 if closed else sqrt(sin(PI * fposmod(travelled, length) / length))
-
-
-## The formation star fades to a quiet five-point mark and tiny resting lights.
-func _draw_sigil(loop: LightLoop) -> void:
-	var a := loop.flowers[0].global_position
-	var b := loop.flowers[1].global_position
-	var c := loop.flowers[2].global_position
-	var color := ((loop.flowers[0].light_color + loop.flowers[1].light_color + loop.flowers[2].light_color) / 3.0).lightened(0.4)
-	# The largest circle inside the triangle, flattened to lie on the ground. It keeps
-	# the star's shape even when the triangle itself is long and narrow.
-	var sides := Vector3(b.distance_to(c), c.distance_to(a), a.distance_to(b))
-	var perimeter := sides.x + sides.y + sides.z
-	var center := (a * sides.x + b * sides.y + c * sides.z) / perimeter
-	var radius := absf((b - a).cross(c - a)) / perimeter
-	var axes := Vector2(radius, radius * 0.6) * smoothstep(0.0, 1.5, loop.age)
-
-	var star := PackedVector2Array()
-	for index in range(13):
-		var angle := TAU * index / 12.0 + _time * 0.04
-		star.append(center + Vector2.from_angle(angle) * axes * (0.95 if index % 2 == 0 else 0.45))
-	var line_strength := 1.0 - smoothstep(4.0, 9.0, loop.age)
-	if line_strength > 0.0:
-		draw_polyline(star, Color(color, 0.3 * line_strength), 1.5, true)
-
-	var glow := _glow_at(center, _resting_level(loop))
-	var points := PackedVector2Array()
-	for index in range(5):
-		var angle := TAU * index / 5.0 - PI * 0.5 + _time * 0.04
-		points.append(center + Vector2.from_angle(angle) * axes * 0.62)
-	var pentagram := PackedVector2Array()
-	for index in [0, 2, 4, 1, 3, 0]:
-		pentagram.append(points[index])
-	draw_polyline(pentagram, Color(color, 0.2 * glow), 1.1, true)
-
-	for index in range(0, 12, 2):
-		var twinkle := 0.5 + 0.5 * sin(_time * (0.7 + 0.13 * index) + index * 2.4)
-		var size := 9.0 + 4.0 * twinkle
-		draw_texture_rect(_mote_texture, Rect2(star[index] - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(color, glow * (0.3 + 0.5 * twinkle)))

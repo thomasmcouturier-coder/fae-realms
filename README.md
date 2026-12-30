@@ -322,6 +322,9 @@ the shared grove map that `tree_shape.gd` reads to adapt each tree.
 `fairy_focus.gd` implements it for the fairy, so removing her later swaps one class.
 `world_query.gd` answers world facts (water, free ground, shade, awake trees,
 groves); it is the only water geometry, so pond changes plug in there.
+`light_web.gd` keeps the thread graph and sigils; its helpers are
+`light_web_art.gd` (drawing), `light_web_save.gd` (saving), `pond_ring.gd`
+(the pond ring) and `light_flow.gd` (charge, water and warmth flow).
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.
