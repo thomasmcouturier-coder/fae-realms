@@ -73,7 +73,7 @@ func collect(pickup: ResourcePickup, quiet: bool = false) -> void:
 			return
 	if not quiet and not world._explained.has(pickup.resource_type):
 		world._explained[pickup.resource_type] = true
-		world._message.text = explanation
+		world.messages.say(explanation)
 	for lifecycle in world._lifecycles:
 		if lifecycle.woodland_seed == pickup:
 			lifecycle.woodland_seed = null

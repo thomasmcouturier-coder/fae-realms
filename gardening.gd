@@ -33,7 +33,7 @@ func plant(target_position: Vector2, resource_type: int) -> void:
 			world._report_error("Unknown planting resource.")
 			return
 	if world.inventory.count(resource_type) < 1:
-		world._message.text = missing
+		world.messages.say(missing)
 		return
 
 	var is_tree := _is_tree(resource_type)
@@ -44,7 +44,7 @@ func plant(target_position: Vector2, resource_type: int) -> void:
 		return
 	var why := refusal(target_position, resource_type)
 	if not why.is_empty():
-		world._message.text = why
+		world.messages.say(why)
 		return
 
 	var node := _instantiate_plant(scene_for(resource_type), resource_type, is_tree)
@@ -56,7 +56,7 @@ func plant(target_position: Vector2, resource_type: int) -> void:
 	world.inventory.set_count(resource_type, world.inventory.count(resource_type) - 1)
 	if node is SacredPlant:
 		world._web.expect_flower(node)
-	world._message.text = _planted_message(resource_type)
+	world.messages.say(_planted_message(resource_type))
 	world._placements.append(node)
 	world._register_plant(node, resource_type, true)
 	world._update_inventory_display()
@@ -104,14 +104,14 @@ func remove(target_position: Vector2) -> void:
 	if creature != null:
 		if world.fairy.global_position.distance_to(creature.global_position) > world.planting_reach:
 			remove_asked = null
-			world._message.text = "Move closer to let this creature go."
+			world.messages.say("Move closer to let this creature go.")
 		elif creature in world._lanternwings.storms and remove_asked != creature:
 			# A new cloud needs a whole cocoon, so one stray click keeps it.
 			remove_asked = creature
-			world._message.text = "The Drizzelknot would drift away for good. Click it again to let it go."
+			world.messages.say("The Drizzelknot would drift away for good. Click it again to let it go.")
 		else:
 			remove_asked = null
-			world._message.text = world._lanternwings.release_creature(creature)
+			world.messages.say(world._lanternwings.release_creature(creature))
 		return
 	var chosen := plant_at(target_position)
 	var altar := world._walking_seeds.altar_at(target_position)
@@ -119,22 +119,22 @@ func remove(target_position: Vector2) -> void:
 		_remove_altar(altar, target_position)
 		return
 	if chosen == null:
-		world._message.text = "Select Remove, then click a plant or flying creature."
+		world.messages.say("Select Remove, then click a plant or flying creature.")
 		return
 	var chosen_plant := chosen.plant
 	if world.fairy.global_position.distance_to(chosen_plant.global_position) > world.planting_reach:
-		world._message.text = "Move closer to the plant's roots to remove it."
+		world.messages.say("Move closer to the plant's roots to remove it.")
 		return
 	var ring := world._walking_seeds.ring_at(chosen_plant)
 	var is_altar := ring != null and ring.is_lasting()
 	# A centre-flower click removes only the flower; the stones remain.
 	if is_altar and remove_asked != chosen_plant:
 		remove_asked = chosen_plant
-		world._message.text = "The flower's seed returns, and the altar remains. Click the flower again to remove it."
+		world.messages.say("The flower's seed returns, and the altar remains. Click the flower again to remove it.")
 		return
 	if chosen_plant is SanctuaryTree and chosen_plant.is_mature and remove_asked != chosen_plant:
 		remove_asked = chosen_plant
-		world._message.text = "This tree took a long time to grow. Click it again to remove it."
+		world.messages.say("This tree took a long time to grow. Click it again to remove it.")
 		return
 	remove_asked = null
 	_keep_ripe_seeds(chosen)
@@ -151,11 +151,11 @@ func remove(target_position: Vector2) -> void:
 	# Removing it from the tree updates the light web before a save can run.
 	world.remove_child(chosen_plant)
 	chosen_plant.queue_free()
-	world._message.text = "The plant is removed and its seed is returned."
+	world.messages.say("The plant is removed and its seed is returned.")
 	if freed:
-		world._message.text = "The sapling returns to you, and the three lanternwings flutter free."
+		world.messages.say("The sapling returns to you, and the three lanternwings flutter free.")
 	if pond_was_awake and not world._pond_life.is_awake:
-		world._message.text = "The seed returns to you. The pond rests as its ring opens."
+		world.messages.say("The seed returns to you. The pond rests as its ring opens.")
 	world._update_inventory_display()
 
 
@@ -180,11 +180,11 @@ func absorb_altar_flower(ring: SeedRing) -> void:
 func _remove_altar(ring: SeedRing, target_position: Vector2) -> void:
 	if world.fairy.global_position.distance_to(ring.global_position) > world.planting_reach:
 		remove_asked = null
-		world._message.text = "Move closer to the altar to dismantle it."
+		world.messages.say("Move closer to the altar to dismantle it.")
 		return
 	if remove_asked != ring:
 		remove_asked = ring
-		world._message.text = "The altar would crumble. Its seeds and any waiting dew return; click its stones again to confirm."
+		world.messages.say("The altar would crumble. Its seeds and any waiting dew return; click its stones again to confirm.")
 		return
 
 	remove_asked = null
@@ -214,7 +214,7 @@ func _remove_altar(ring: SeedRing, target_position: Vector2) -> void:
 		world._add_to_inventory(ResourcePickup.ResourceType.FULGURITE)
 	world._walking_seeds.dismantle(ring)
 	world._update_inventory_display()
-	world._message.text = (
+	world.messages.say(
 		"The gateway crumbles. Its ring seeds, waiting dew and one Fulgurite return to you."
 		if was_nexus else
 		"The altar crumbles. Its flower, ring seeds and any waiting dew return to you."

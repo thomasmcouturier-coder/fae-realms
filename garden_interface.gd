@@ -12,7 +12,7 @@ func toggle_resource(resource_type: int, message: String) -> void:
 		select_observe()
 		return
 	world._selected_resource = resource_type
-	world._message.text = message
+	world.messages.say(message)
 	update_inventory()
 
 
@@ -20,14 +20,14 @@ func select_remove() -> void:
 	world._selected_resource = world.REMOVE_PLANT
 	world._gardening.remove_asked = null
 	world.get_node("Interface/PlantingPanel/Margin/Contents/Actions/RemoveButton").set_pressed_no_signal(true)
-	world._message.text = "Remove selected. Click a plant, altar stones or flying creature."
+	world.messages.say("Remove selected. Click a plant, altar stones or flying creature.")
 	update_inventory()
 
 
 func select_observe() -> void:
 	world._selected_resource = world.OBSERVE
 	world.get_node("Interface/PlantingPanel/Margin/Contents/Actions/ObserveButton").set_pressed_no_signal(true)
-	world._message.text = "Observe selected. Click a flower, tree or pond to see what it is doing."
+	world.messages.say("Observe selected. Click a flower, tree or pond to see what it is doing.")
 	update_inventory()
 
 

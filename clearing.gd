@@ -18,7 +18,6 @@ const OBSERVE: int = -2
 const SAVE_PATH: String = "user://garden.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
 const SAVE_INTERVAL: float = 5.0
-const MESSAGE_TIME: float = 8.0
 
 
 @export var fairy: CharacterBody2D
@@ -73,11 +72,10 @@ const WIDE_REACH_BONUS: float = 60.0
 var _pine_revealed: bool = false
 ## Kinds of pickup already explained in this session.
 var _explained: Dictionary = {}
-var _shown_message: String = ""
-var _message_left: float = 0.0
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
+var messages := GardenMessages.new(self)
 var _growth := PlantGrowth.new(self)
 var _gardening := Gardening.new(self)
 var _rewards := GardenRewards.new(self)
@@ -143,12 +141,12 @@ func _open_garden() -> void:
 			if not GardenSave.set_aside(_save_path, "unreadable"):
 				_report_error("Your saved garden could not be opened. It stays untouched, and this session is not saved.")
 				return
-			_message.text = "Your saved garden could not be read, so a fresh one begins. The old file is kept."
+			messages.say("Your saved garden could not be read, so a fresh one begins. The old file is kept.")
 		elif restore_garden(garden):
 			if GardenSave.primary_is_valid(_save_path):
-				_message.text = "Welcome back. Your garden waited for you."
+				messages.say("Welcome back. Your garden waited for you.")
 			else:
-				_message.text = "Your garden opened from its backup. Recent changes may be missing; the old file is kept."
+				messages.say("Your garden opened from its backup. Recent changes may be missing; the old file is kept.")
 		else:
 			_report_error("Your garden could not be fully opened. Its file stays untouched, and this session is not saved.")
 			return
@@ -201,16 +199,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var world_position: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
-			_message_left = MESSAGE_TIME
+			messages.keep_visible()
 			_pending_clicks.append([world_position, _selected_resource])
 
 
 func _process(delta: float) -> void:
-	if _message.text != _shown_message:
-		_shown_message = _message.text
-		_message_left = MESSAGE_TIME
-	_message_left -= delta
-	_message.modulate.a = clampf(_message_left, 0.0, 1.0)
+	messages.advance(delta)
 	_hint_left -= delta
 	if _hint_left <= 0.0:
 		_hint_left = 0.5
@@ -253,7 +247,7 @@ func _try_plant(target_position: Vector2, resource_type: int) -> void:
 
 
 func _observe(target_position: Vector2) -> void:
-	_message.text = GardenObserver.describe(self, target_position)
+	messages.say(GardenObserver.describe(self, target_position))
 
 
 func _try_remove_plant(target_position: Vector2) -> void:
@@ -405,4 +399,4 @@ func _update_inventory_display() -> void:
 
 func _report_error(message: String) -> void:
 	push_error(message)
-	_message.text = message
+	messages.say(message)
