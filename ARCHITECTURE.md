@@ -1,0 +1,244 @@
+# Fae Realms: architecture map
+
+Read this instead of the whole code. It describes the code as it is (Godot 4.8, GDScript).
+"Planned" marks things that are **not built**. Grep a name before you rely on it.
+
+## 1. Purpose and tests
+
+One scene, `clearing.tscn`, is the whole game: a garden where flowers link with light, trees
+wake, storms pass, seeds walk and creatures hatch. Scripts live in folders, scenes (`*.tscn`)
+in the project root, tests in `tests/`. `playtest/` is local bot tooling (not in git).
+
+Run one suite (exit code 0 = pass): `godot --headless --path . -s res://tests/<name>_test.gd`
+
+| Suite | Covers | Suite | Covers |
+|---|---|---|---|
+| `planting` | planting, removal, pickups, tree art | `woodland` | woodland seeds |
+| `propagation` | growth, seed drops, shade | `walking` | walking seeds, charged-flower attraction, forest lake |
+| `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
+| `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
+
+- Isolate `user://`: point `APPDATA` to a scratch folder for the test process, so the real
+  `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
+- `saving` prints `ERROR` lines on purpose (broken saves). Judge by exit code and `FAIL:` lines.
+- After adding a `class_name` or new art, run `godot --headless --path . --import` once.
+
+## 2. Godot in Java terms
+
+| Godot | Java idea |
+|---|---|
+| `class_name Foo` | public class. Without it: `const Foo := preload("res://x.gd")` (import by path) |
+| `extends RefCounted` | plain object (POJO), freed by reference count; no tree, no tick |
+| `extends Node` / `Node2D` | component in the scene tree; `_ready()` ≈ `@PostConstruct`; `_process(delta)`, `_physics_process(delta)` = per-frame tick |
+| `.tscn` scene | serialized object graph; `[connection]` lines wire signals by method name |
+| `@export var` / `@onready var x = $Path` | field set from the scene file / field looked up by child path when ready |
+| `signal`, `connect`, `emit` | listener interface, addListener, fire |
+| group (`add_to_group`, `get_nodes_in_group`) | global registry keyed by string, one per SceneTree |
+| `_name` | "private" by convention only; nothing enforces it |
+| `Callable`, `Variant`, `obj.get("x")` | method reference, `Object`, reflection |
+| `res://`, `user://`, `queue_free()` | classpath root, per-user data folder, deferred dispose |
+| autoload | app-wide singleton. **Not used** (decision F7: no event bus) |
+
+## 3. Scene tree of `clearing.tscn` (main nodes)
+
+```
+Clearing          Node2D, core/clearing.gd (GardenClearing): composition root
+├ WalkingSeeds    seeds/walking_seeds.gd (WalkingSeeds): walking seeds, rings, altars
+├ Lanternwings    creatures/lanternwings.gd (CreatureRoster): moths, cocoons, Drizzelknots
+├ SeedStore       where delivered seeds walk to
+├ LightWeb        light/light_web.gd (LightWeb); children GroveGround (moss), Hint (sigil_hint.gdshader)
+├ Fairy           CharacterBody2D, player/fairy.gd (Fairy): the player avatar
+├ Tree            instance of tree.tscn; FlowerSeed, Sapling: starting pickups (garden/seed.gd)
+├ Pond            Area2D; WaterShape (CollisionPolygon2D) is the only water
+│ ├ ForestLake    pond/forest_lake.gd: woodland shore, light rays, deer, bird
+│ └ PondLife      pond/pond_life.gd (PondLife): awake pond, sky mirror, fish, lilies
+├ Weather         sky/weather.gd (Weather): storms, rain, lightning
+└ Interface       CanvasLayer: PlantingPanel (Buttons, Actions, Hint, Message), NewGarden*
+```
+Added at runtime as children of Clearing: plants (`plant.tscn`, `moonbell.tscn`,
+`woodland_flower.tscn`), trees (`tree.tscn`, `pine.tscn`), pickups (`pickup.tscn`), seed rings,
+Drizzelknots, PlantingPreview, Ending, ReachRipple; a "Book" button in Actions.
+
+## 4. Module map
+
+| Folder | Script (`class_name`): job |
+|---|---|
+| core | `clearing.gd` (GardenClearing): builds and owns everything, input queue, save timer. `garden_events.gd`: wires all signals once. `garden_messages.gd` (GardenMessages): only status-line writer. `player_focus.gd` (PlayerFocus, abstract) and `fairy_focus.gd` (FairyFocus): "where is the player". `world_query.gd` (WorldQuery): water, free ground, shade, awake trees, groves |
+| garden | `plant_growth.gd`: `Lifecycle` records, growing, ripening, seed drops. `gardening.gd`: plant and remove. `garden_rewards.gd`: dew, waking trees, sigil gifts, altar answers. `garden_pickups.gd`: create, place, collect pickups. `garden_inventory.gd` (GardenInventory): counts, inventory save keys. `plant.gd` (SacredPlant): one flower. `seed.gd` (ResourcePickup): one pickup, `ResourceType` enum. `planting_preview.gd`: ghost under the mouse |
+| light | `light_web.gd` (LightWeb): thread graph, sigils, signals, public API. Helpers get the web passed in: `pond_ring.gd` (PondRing): ring search and growth; `light_flow.gd` (LightFlow): charge, water, warmth; `light_web_art.gd` (LightWebArt): all drawing; `light_web_save.gd` (LightWebSave): capture, restore, grove-history check |
+| trees | `tree.gd` (SanctuaryTree): one tree or pine. `tree_shape.gd`: artwork from grove facts, shadows, eyes, bat. `tree_groves.gd` (TreeGroves): cached grove membership. `undergrowth.gd` (Undergrowth): ferns, lilies, vines. `pine_ground.gd`: berries, mushrooms. `grove_ground.gd` (GroveGround): moss inside light patterns |
+| pond | `pond_life.gd` (PondLife). `forest_lake.gd`: woodland shore. `forest_lake_frame.gd`: low shore form of a tree. `forest_critters.gd`: frog and fish antics |
+| creatures | `lanternwings.gd` (CreatureRoster): roster and moth movement. `lanternwing.gd`, `cocoon.gd`: data and drawing. `drizzelknot.gd`: storm creature, roams itself. `drizzelknot_controller.gd`, `flock_rest.gd`: helpers of the roster. `wing_pattern.gd`: wing art (Clifford attractor) |
+| seeds | `walking_seeds.gd` (WalkingSeeds): coordinator. `walker.gd`: one walker's states. `seed_paths.gd`: A* grid. `seed_ring.gd`: ring / altar / nexus node |
+| sky, ui | `weather.gd` (Weather). `garden_interface.gd`: buttons, counts. `garden_observer.gd`: Observe text. `next_hint.gd`: hint text. `ending.gd`: book, postcard. `reach_ripple.gd` |
+| save, player | `garden_save.gd` (GardenSave): validate, file IO. `garden_capture.gd`: write. `garden_restore.gd` (GardenRestore): read. `fairy.gd` (Fairy): arrow-key movement |
+
+Two meanings of "grove": a **tree grove** (TreeGroves: mature trees in each other's shade) and
+a **light pattern** (`LightWeb.LightLoop`: a sigil or the pond ring, mossed by GroveGround).
+
+## 5. Composition root (GardenClearing)
+
+| Field | Meaning |
+|---|---|
+| `messages`, `focus` (FairyFocus as PlayerFocus), `query` (WorldQuery) | services, built in field initialisers |
+| `inventory`, `seeds_walk`, `reach_widened`, `planting_reach` | public state |
+| `_growth`, `_gardening`, `_rewards`, `_interface`, `_pickups`, `_events` | RefCounted helpers holding `world` (the clearing) |
+| `_web`, `_lanternwings`, `_walking_seeds`, `_weather`, `_pond_life`, `_seed_store`, `_message` | scene nodes (`@onready`) |
+| `_lifecycles`, `_placements`, `_pending_rewards`, `_pending_clicks`, `_rng`; `_preview`, `_ending` | shared state; child nodes added in `_ready` |
+
+Public methods: `capture_garden()`, `restore_garden(garden)`, `widen_reach()`. Clicks are queued in
+`_unhandled_input` and handled in `_physics_process` (`_try_plant`). Saving runs every
+`SAVE_INTERVAL` (5 s) and on window close, only when the clearing is the current scene.
+`focus` is injected into each SanctuaryTree child (`child_entered_tree`), LightWeb and ReachRipple.
+
+Rules:
+- Helpers use services (`world.messages`, `world.focus`, `world.query`), not raw nodes.
+- Leaf nodes get services injected, or call `WorldQuery.of(self)`. It works for direct
+  children of a clearing; other nodes get a detached query (no water, no groves).
+- No `get_parent().get(...)` reflection. Nothing but PlayerFocus reads the fairy. Nothing but
+  GardenMessages writes the status line. WorldQuery is the only water geometry.
+- Exceptions still in the code: section 12.
+
+## 6. Contracts
+
+- **PlayerFocus**: `is_valid()`, `position()`, `reaches(spot)`, `reach()`,
+  `excluded_bodies() -> Array[RID]`, `is_collector(body)`, `save_point() -> Variant`,
+  `restore_save_point(point)`. Callers keep their offsets (`(0,-40)` gathering, `(-60,10)` dawdle).
+- **WorldQuery**: `var pond`; `static of(node)`; `is_water(spot)`, `crosses_water(a, b)`,
+  `is_clear(spot, radius, block_player)` (physics only; plant spacing is `GardenClearing._is_clear`);
+  `shade_trees()`, `shading_trees(spot)`, `is_shaded(spot)`, `tree_reaches(tree, spot)`;
+  `awake_trees()` (this clearing), `awake_trees_anywhere()`; `groves() -> TreeGroves`; `pond_influence()`.
+- **GardenMessages**: `say(text)`, `keep_visible()`, `advance(delta)`; `SHOW_TIME` 8 s.
+- **CreatureRoster**: signals `cocoon_spun`, `storm_hatched`. `clearing`; untyped arrays `moths`,
+  `cocoons`, `storms`. `add_moth(spot, home, wings, carrying)`, `add_cocoon(tree, wings, ripe)`,
+  `add_storm(spot, parents)` (child of the clearing), `cocoon_on(tree)`, `waking_cocoon()`,
+  `storm_started()`, `wake(cocoon)`, `release(tree)`, `removable_at(spot)`,
+  `release_creature(c) -> String`, `describe_at(spot)`.
+- **LightWeb**: signals `thread_formed(flower)`, `sigil_formed(flowers, center)`,
+  `pond_encircled(flowers)`, `pond_ring_removed`, `pond_light_changed(warmth)`. State `pond`, `focus`,
+  `threads`, `loops`, `pond_is_encircled`, `rain`. Methods `expect_flower`, `add_flower`,
+  `remove_flower` (auto on `tree_exiting`), `preserve_flower_formation`, `grown_flowers()`,
+  `neighbours_of`, `is_in_sigil`, `is_settled`, `completes_triangle`, `hint_is_active`,
+  `spread_charge`, `spread_water`, `pond_warmth`, `capture(plants)`, `restore(plants, saved)`,
+  `static make_mote_texture()`. Inner classes `LightThread`, `LightLoop` (`flowers`, `is_sigil`, `path`...).
+- **WalkingSeeds**: signals `delivered(pickup)`, `ring_formed(ring)`, `gods_answered(ring)`,
+  `altar_spacing_blocked(flower)`. Main methods `start(pickup)`, `startle(strike, ring, radius)`,
+  `free_walkers_near`, `storm_passed`, `rings()`, `altar_at`, `ring_of`, `add_ring`, `dismantle`.
+- **TreeGroves**: `static of(clearing)` (cached as meta `tree_groves`), `static depth_for(size)`,
+  `info(tree)` → `grove_size, rank, neighbours, push, elder, older_pines, openness, shelter`.
+  Rebuilds only when the signature of mature trees (id, position, shade radius) changes.
+- **Weather** signals: `storm_gathering`, `storm_started`, `storm_ended`, `lightning_struck(tree)`,
+  `ring_struck(ring)`, `cocoon_struck(cocoon)`.
+
+## 7. Events (`core/garden_events.gd`, `connect_signals`)
+
+| Signal | Handler |
+|---|---|
+| `LightWeb.thread_formed` | message |
+| `LightWeb.sigil_formed` | `GardenRewards.sigil_formed` |
+| `LightWeb.pond_encircled` / `pond_ring_removed` | wake PondLife and walking seeds / `PondLife.sleep` |
+| `LightWeb.pond_light_changed` | PondLife warmth, message |
+| `WalkingSeeds.delivered` | `_on_walking_seed_delivered` → quiet collect |
+| `WalkingSeeds.ring_formed`, `altar_spacing_blocked` | message |
+| `WalkingSeeds.gods_answered` | `GardenRewards.ring_answered` |
+| `Weather.storm_gathering` | message |
+| `Weather.storm_started` | message; `CreatureRoster.storm_started` |
+| `Weather.lightning_struck` | `_on_lightning_struck`: startle seeds, pine reveal, message |
+| `Weather.storm_ended` | `WalkingSeeds.storm_passed`; `GardenRewards.gather_dew` |
+| `Weather.ring_struck` / `cocoon_struck` | `GardenRewards.ring_struck` / `CreatureRoster.wake` |
+| `CreatureRoster.cocoon_spun` | message |
+| `CreatureRoster.storm_hatched` | message; after `ENDING_DELAY` (11 s) `Ending.show_moment` |
+
+Also set there: `web.pond`, `query.pond`, `web.focus`, `pond_life.web`, `walking_seeds.clearing/store`,
+`lanternwings.clearing`, `weather.lanternwings`. In `clearing.tscn`: buttons → `_on_*_pressed`,
+pickups' `fairy_entered_pickup` → `_on_seed_fairy_entered_pickup` (GardenPickups connects new ones).
+Polled each physics frame, not signalled: `weather.cloud_cover()` and `weather.rain`.
+
+## 8. Groups
+
+| Group | Added by | Read by (F = filtered to this clearing) |
+|---|---|---|
+| `garden_trees` | `SanctuaryTree._ready` | `forest_lake.gd` (F), `flock_rest.gd` (F, mature only) |
+| `shade_trees` | mature tree `_ready`; PlantGrowth on maturity | WorldQuery shade methods (not F) |
+| `awake_trees` | `SanctuaryTree.awaken` | `WorldQuery.awake_trees` (F); `awake_trees_anywhere` in LightFlow and `storm_started` (not F); `weather.gd` (not F) |
+| `seed_rings` | `seed_ring.gd` `_ready` | `WalkingSeeds.rings` (F); `weather.gd` (not F) |
+| `resource_pickups` | `seed.gd` `_ready` | capture, rewards, `PlantGrowth._has_plenty` (F); `GardenPickups.position_is_clear` (not F) |
+
+Groups are per SceneTree. Tests put several clearings in one tree, so "not F" readers see the
+other clearings' nodes. Route new reads through WorldQuery.
+
+## 9. Save format (`user://garden.json` + `.backup`, `GardenSave.VERSION` = 1)
+
+| Key | Owner | Required |
+|---|---|---|
+| `version`; `plants`, `pickups`, `pending_gifts` | GardenSave; GardenCapture (`_lifecycles`, pickups, `_pending_rewards`) | yes |
+| `fairy` | `focus.save_point()` / `restore_save_point` | **yes** (today) |
+| `flower_seeds`, `tree_saplings`, `moonbell_seeds`, `twilight_dew` / `woodland_seeds`, `pine_saplings`, `fulgurites` | GardenInventory | yes / optional |
+| `knows_moonbells`, `knows_dew` / `knows_woodland`, `knows_pine` | button visibility | yes / optional |
+| `pine_revealed`, `seeds_walk`, `wide_reach`, `book`, `moon_phase` | clearing, Ending, PondLife | optional |
+| `web` (`threads`, `loops`, `echoes`) | LightWeb via LightWebSave | yes (`echoes` optional) |
+| `rings`; `lanternwings`, `cocoons`, `storms` | WalkingSeeds; CreatureRoster arrays | optional |
+| `mothmen` | legacy, read only, loads as a Drizzelknot | optional |
+
+Plants are referenced by index into `plants`. Per-plant optional extras include
+`woodland_progress`, `moth_rest_left`, `walking_charm`, `scene_name`, `undergrowth`, `pine_ground`.
+Rule for new keys: write in GardenCapture, read with a default in GardenRestore, validate with
+`GardenSave._optional(garden, key, check)`. Missing key = fresh state. Version stays 1 (F8).
+`fairy` future: with a PointerFocus `save_point()` returns null; then capture omits the key
+(today it always writes it), validation uses `_optional`, restore skips it.
+
+## 10. Test-visible internals (frozen: rename only together with the tests)
+
+| Owner | Names |
+|---|---|
+| Clearing | `_try_plant`, `_try_remove_plant`, `_try_use_dew`, `_observe`, `_advance_lifecycles`, `_advance_woodland_seed`, `_register_plant`, `_ripen_seed`, `_create_pickup`, `_try_spawn_pickup`, `_is_clear`, `_is_saving`, `_save_path`, `_open_garden`, `_lifecycles`, `_placements`, `_pending_rewards`, `_pending_clicks`, `_selected_resource`, `_pine_revealed`, `_message`, `_ending`, `_web`, `_lanternwings`, `_walking_seeds`, `_pond_life`, `_weather`, `_rewards`, `_gardening`, `_seed_store`, `_fulgurite_count`, `_dew_button`, `_moonbell_button`, `_pine_button`, `_woodland_button`, `_on_seed_fairy_entered_pickup`, `_on_lightning_struck`, `_on_walking_seed_delivered`, `_on_new_garden_confirmed`, `_on_observe_button_pressed`, `_on_remove_button_pressed`, `_on_woodland_button_pressed` |
+| LightWeb | `_crosses_water`, `_formation_echoes`, `_valid_grove_history`, `_update_company`, `_ground`, `_time` |
+| Creatures | roster `_flock` (`_halo`), `_clouds`, `_wants`; Drizzelknot `_whim`, `_dawdle_left`, `_zap_wait`, `_rainbow`, `_bolt`, `_bolt_left` |
+| WalkingSeeds | `_walkers`, `_gatherings`, `_paths`, `_hideouts`, `_ring_members`, `_arrive_at_flower` |
+| Pond | ForestLake `_near_trees`, `_ray_tree`, `_floor`, `_critters`, `_amount`, `_overlaps_water`, `_deer_visibility`, `_bird_visibility`, `_wildlife_strength`, `_time`; critters `_antic`, `_frog_present`, `_wait`, `_was_active`; frame `_art_placement`; PondLife `_lilies`, `_lily_scales` |
+| Weather | `_strike`, `_start_phase`, `_phase_left`, `_strike_left`, `_bolt` |
+| Plant, trees | `_stem`, `_flower`, `_charged_form`, `_company_scale`, `_borrowed_color`, `_shown_charge`; tree `_shape`, `_is_filling`, `_lake_frame`; TreeShape `_depth`, `_grove_size`, `_neighbour_count`, `_next_texture`, `_eyes`, `_bat`, `_ground`; GroveGround `_tufts`; PineGround `_sprouts`, `_connected`, `_web`, `_amount`; pickup `_on_body_entered` |
+| Paths | `res://clearing.tscn`, `plant.tscn`, `tree.tscn`, `pine.tscn`, `seeds/seed_ring.gd`, `seeds/walker.gd`, `creatures/wing_pattern.gd`, `trees/tree_shape.gd`; node `Fairy` / `world.fairy` |
+
+## 11. Where new things go (planned, not built)
+
+| Feature | Home and hooks |
+|---|---|
+| Moth deity (F4) | `creatures/moth_deity.gd`, owned by CreatureRoster. `wake(cocoon)` creates it instead of `add_storm`; `storm_hatched` stays. Old saves' `storms`/`mothmen` load as a deity; new optional save key. `ending.gd` reads `storms[0].parents`: update it |
+| Drift steering (F6) | `creatures/drift.gd`, extracted from `drizzelknot.gd` `_drift`/`_wander` when the deity arrives. Used by composition; no Creature base class |
+| Breath cloud | `creatures/breath_cloud.gd`: the Drizzelknot's drizzle and look with a lifetime; reuse, do not copy. `DrizzelknotController.advance` already serves every entry in `storms` |
+| Cult procession | `seeds/procession.gd` owned by WalkingSeeds; leads Walkers along SeedPaths. Add `start_procession(ring)` and signal `procession_ended(ring)`, wired in GardenEvents; rewards via `GardenRewards.ring_answered` |
+| Pond coves | `pond/pond_shape.gd` (PondShape) owns water polygons; WorldQuery delegates. Update the CollisionPolygon2D so SeedPaths and `LightWeb._can_link` follow. ForestLake moves to `WorldQuery.groves()` (behaviour change: saplings are framed today) |
+| Fox and critters | `pond/critters/*.gd`, one script per critter; `forest_critters.gd` becomes a scheduler. Fox uses Drift and `WorldQuery.groves()`. The bat stays in TreeShape |
+| Fairy removal | `PointerFocus extends PlayerFocus`; one line in `clearing.gd`. Collect by click or `focus.is_collector`. Delete the Fairy node, `player/fairy.gd`, maybe `reach_ripple.gd`; `fairy` key optional (section 9); update ~80 test lines and `playtest/` |
+| Nexus keeps the ring (F5) | ring-member contract (`global_position`, `light_color`, `charge`, `pond_warmth`) for SacredPlant and the nexus. `PondRing._spot` is the one read point; widen `LightLoop.flowers`; save the nexus by ring index |
+
+**Planned direction (not built):**
+- Creatures use sprite artwork instead of shapes drawn in `_draw` code (today lanternwing,
+  cocoon, Drizzelknot, seed ring and critters are drawn in code; plants and trees use textures).
+- Groves become their own class. Inheritance (broadleaf, pine) is to be considered; mixed groves
+  exist, so species may have to be a property rather than a subclass.
+- Emergent, chaotic looks, computed efficiently: cache and rebuild only on change (TreeGroves'
+  signature is the model), seed randomness from positions, never recompute per frame what is stable.
+
+## 12. Do not refactor; known debts
+
+Do not refactor: GardenSave strict validation (only add `_optional` keys); `garden_inventory`,
+`walker`, `seed`, `wing_pattern`, `cocoon`, `weather`, `pond_life`, `tree_groves`, `ending`,
+`planting_preview`, `reach_ripple` (until the fairy goes); any `_draw*` code; GardenEvents as the
+single wiring place; moth movement inside `lanternwings.gd`; Drizzelknots stay children of the
+clearing (draw order). Do not split `walking_seeds`, `drizzelknot`, `seed_ring`, `gardening`.
+
+Known debts (verified in code):
+- Unfiltered group reads: `weather.gd` (`awake_trees`, `seed_rings`), `GardenPickups.position_is_clear`,
+  WorldQuery shade methods; LightFlow and `storm_started` use `awake_trees_anywhere()` on purpose.
+- `flock_rest.gd` (own `_in_grove`) and `forest_lake.gd` scan `garden_trees` instead of TreeGroves.
+- `seed.gd` still checks `body is Fairy`; `PlayerFocus.is_collector` has no caller yet.
+- Reflection and path lookups: `pine_ground.gd` finds `LightWeb` by name and reads `_flowers`;
+  `tree_groves.gd` reads `clearing.get("_lifecycles")`; `drizzelknot_controller.gd` gets
+  `Pond/ForestLake`; `forest_critters.gd` reads `forest._near_trees`; `garden_restore.gd` writes
+  `PineGround._amount`; `walking_seeds.gd` scans `clearing.get_children()` for hideouts.
+- Helpers and `ending.gd` reach clearing privates (`_web`, `_lanternwings`, `_gardening`...).
+- `seed_ring.gd` has no `class_name` (preloaded as `SeedRing`); CreatureRoster arrays are untyped.
+- `forest_lake_tree.gdshader` (root) is unreferenced: no path or uid reference anywhere.
+- Button texts still say "near the fairy".

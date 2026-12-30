@@ -1,0 +1,17 @@
+services:
+  codex:
+    build: .
+    container_name: codex-dev
+    stdin_open: true
+    tty: true
+    working_dir: /home/node/workspace
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      # Mount your specific project repo (adjust the left path to your repo)
+      - ..:/home/node/workspace
+      # Persistent volume for Codex settings and session history
+      - codex_config:/home/node/.codex
+
+volumes:
+  codex_config:
