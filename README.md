@@ -30,10 +30,19 @@ Nearby trees add overhanging branches. The original tree artwork returns when
 it no longer overlaps the water. These changes are visual, do not move the
 tree or alter its gameplay, and remain early placeholder art.
 
-As an initial grove experiment, a mature broadleaf tree near an older
-broadleaf gradually becomes narrower and leans away. Removing the older tree
-lets it return upright. Plant order supplies the best available age order in
-older saves; shade, planting space, selection and pond framing are unchanged.
+As a provisional grove experiment, a mature tree near an earlier mature tree
+gradually changes to a different broadleaf or pine silhouette. Its artwork
+depends on the number of nearby mature trees, their positions and its own
+position; it returns to its ordinary form when no earlier neighbour remains.
+Dense pine patches mix full canopies, slender pines and open boughs, so adding
+trees no longer makes every younger pine sparse.
+Younger grove artwork is about 80% of the elder's height. Plant order supplies
+the best available age approximation in older saves.
+Grove trees can add connecting ground cover, blinking eyes and a small bat.
+At an awake pond with at least two nearby mature trees, a frog and glowing
+fish appear and take turns performing occasional decorative antics. Shade,
+planting space, selection and pond framing are unchanged. The artwork and
+antics need review at play scale.
 
 Trees tint nearby flowers blue to demonstrate shade.
 

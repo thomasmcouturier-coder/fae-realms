@@ -81,10 +81,11 @@ func _check_adaptive_trees() -> void:
 	var selectable_before := younger.is_drawn_at(younger.global_position + Vector2(120, -150))
 	elder._shape.advance(2.5)
 	younger._shape.advance(1.25)
-	_check(is_equal_approx(younger._shape._width, 0.875), "the younger crown narrows gradually")
+	_check(is_equal_approx(younger._shape._amount, 0.5), "the younger crown changes gradually")
 	younger._shape.advance(1.25)
-	_check(is_equal_approx(sprite.scale.x, 0.45) and is_equal_approx(sprite.rotation, deg_to_rad(6.0)), "the younger broadleaf becomes narrower and leans away")
-	_check(is_equal_approx(elder.get_node("TreeSprite").scale.x, 0.6), "the elder retains its full width")
+	_check(is_equal_approx(younger._shape._amount, 1.0) and is_equal_approx(sprite.scale.x, 0.6) and is_zero_approx(sprite.rotation), "the younger broadleaf gains its own silhouette without distorting the sprite")
+	_check(elder._shape._next_texture != younger._shape._next_texture, "the elder and younger tree have different artwork")
+	_check(elder._shape._eyes.visible, "an elder in a grove has peeking eyes")
 	_check(forest._overlaps_water(younger), "adaptive shape does not change pond framing")
 	_check(younger.is_drawn_at(younger.global_position + Vector2(120, -150)) == selectable_before, "adaptive shape does not change tree selection")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(garden.capture_garden()))
@@ -100,18 +101,88 @@ func _check_adaptive_trees() -> void:
 	elder.set_process(false)
 	younger.set_process(false)
 	younger._shape.advance(2.5)
-	_check(is_equal_approx(younger._shape._width, 0.75) and younger._shape._lean > 0.0, "saved plant order restores the same elder")
+	_check(is_equal_approx(younger._shape._amount, 1.0), "saved plant order restores the same elder")
 	elder.queue_free()
 	younger._shape.advance(1.25)
-	_check(is_equal_approx(younger._shape._width, 0.875), "the remaining tree gradually resumes its full shape")
+	_check(is_equal_approx(younger._shape._amount, 0.5), "the remaining tree gradually resumes its full shape")
 	younger._shape.advance(1.25)
-	_check(is_equal_approx(younger._shape._width, 1.0) and is_zero_approx(younger._shape._lean), "an isolated tree returns upright")
+	_check(is_equal_approx(younger._shape._amount, 1.0) and younger._shape._next_texture == younger._shape.BROADLEAF_FULL, "an isolated tree returns to its full silhouette")
+	garden.queue_free()
+	await process_frame
+
+
+func _check_mixed_grove() -> void:
+	var garden = load("res://clearing.tscn").instantiate()
+	root.add_child(garden)
+	var broadleaf: SanctuaryTree = garden.get_node("Tree")
+	broadleaf.global_position = Vector2(200, 200)
+	broadleaf.set_process(false)
+	var pines: Array[SanctuaryTree] = []
+	for spot in [Vector2(300, 200), Vector2(400, 200)]:
+		var pine: SanctuaryTree = garden.pine_scene.instantiate()
+		garden.add_child(pine)
+		pine.global_position = spot
+		garden._register_plant(pine, ResourcePickup.ResourceType.PINE_SAPLING, false)
+		pine.set_process(false)
+		pines.append(pine)
+	for tree in [broadleaf, pines[0], pines[1]]:
+		tree._shape.advance(2.5)
+	_check(broadleaf._shape._eyes.visible and is_equal_approx(pines[0]._shape._amount, 1.0), "a pine and broadleaf can form a mixed grove")
+	_check(pines[0]._shape._bat.visible and not pines[1]._shape._bat.visible, "nearby pines share one bat")
+	var extra: SanctuaryTree = garden.tree_scene.instantiate()
+	garden.add_child(extra)
+	extra.global_position = Vector2(300, 250)
+	garden._register_plant(extra, ResourcePickup.ResourceType.TREE_SAPLING, false)
+	pines[0]._shape.advance(2.5)
+	_check(pines[0]._shape._neighbour_count == 3 and pines[0]._shape._next_texture == pines[0]._shape.PINE_GROVE, "a dense mixed grove gives the pine a distinct forest form")
+	extra.queue_free()
+	pines[0].queue_free()
+	broadleaf._shape.advance(0.5)
+	pines[1]._shape.advance(0.5)
+	_check(not broadleaf._shape._eyes.visible and not pines[1]._shape._bat.visible, "eyes and bats disappear when their grove separates")
+	garden.queue_free()
+	await process_frame
+
+
+func _check_tree_art_proportions() -> void:
+	var shape: GDScript = load("res://tree_shape.gd")
+	for family in [
+		[shape.BROADLEAF_FULL, shape.BROADLEAF_YOUNG, shape.BROADLEAF_OPEN, shape.BROADLEAF_GROVE],
+		[shape.PINE_FULL, shape.PINE_YOUNG, shape.PINE_WIND, shape.PINE_GROVE, shape.PINE_FULL_YOUNG]
+	]:
+		var elder_height: float = family[0].get_image().get_used_rect().size.y
+		for art in family.slice(1):
+			var bounds: Rect2i = art.get_image().get_used_rect()
+			_check(absf(bounds.size.y / elder_height - 0.8) < 0.01 and bounds.end.y >= 395, "younger artwork is about 80 percent of its elder and stays anchored at the roots")
+
+
+func _check_dense_pines() -> void:
+	var garden = load("res://clearing.tscn").instantiate()
+	root.add_child(garden)
+	var pines: Array[SanctuaryTree] = []
+	for spot in [Vector2(200, 200), Vector2(280, 200), Vector2(200, 280), Vector2(280, 280)]:
+		var pine: SanctuaryTree = garden.pine_scene.instantiate()
+		pine.position = spot
+		garden.add_child(pine)
+		garden._register_plant(pine, ResourcePickup.ResourceType.PINE_SAPLING, false)
+		pine.set_process(false)
+		pines.append(pine)
+	var forms := {}
+	for index in range(pines.size() - 1, 0, -1):
+		var shape = pines[index]._shape
+		shape.advance(2.5)
+		_check(shape._neighbour_count == 3, "the younger pine is in a dense grove")
+		forms[shape._next_texture] = true
+	_check(forms.size() == 3 and forms.has(pines[0]._shape.PINE_FULL_YOUNG), "a dense pine patch has three younger silhouettes, including a full canopy")
 	garden.queue_free()
 	await process_frame
 
 
 func _run() -> void:
+	_check_tree_art_proportions()
 	await _check_adaptive_trees()
+	await _check_mixed_grove()
+	await _check_dense_pines()
 	var world = load("res://clearing.tscn").instantiate()
 	if world.get_script() == null:
 		push_error("Clearing script did not load.")

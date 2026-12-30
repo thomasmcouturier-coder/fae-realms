@@ -59,6 +59,7 @@ func set_lake_framing(enabled: bool, pond_center: Vector2) -> void:
 	_lake_frame.pond_center = pond_center
 	_lake_frame.visible = enabled
 	_sprite.visible = not enabled
+	_shape.set_lake_framed(enabled)
 	_forest_detail.visible = not enabled
 	if _glow != null:
 		_glow.visible = not enabled
@@ -99,10 +100,7 @@ func is_drawn_at(spot: Vector2) -> bool:
 
 
 func _process(delta: float) -> void:
-	var before_shape := _sprite.transform
 	_shape.advance(delta)
-	if _forest_amount > 0.0 and _sprite.transform != before_shape:
-		_forest_detail.queue_redraw()
 	if lake_framed():
 		_lake_frame.queue_redraw()
 	_part_for_fairy(delta)
@@ -154,14 +152,6 @@ func _draw_forest_detail() -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(global_position)
-	var side := -1.0 if rng.randf() < 0.5 else 1.0
-	var moss := Color(0.49, 0.66, 0.4, _forest_amount)
-	_forest_detail.draw_set_transform(Vector2.ZERO, _sprite.rotation, Vector2(_shape._width, 1.0))
-	_forest_detail.draw_line(Vector2(side * 13, -12), Vector2(side * 12, -90), moss, 8.0, true)
-	for index in range(5):
-		var up := -20.0 - index * 14.0
-		_forest_detail.draw_circle(Vector2(side * (12.0 + index % 2 * 3.0), up), 5.0, moss)
-	_forest_detail.draw_set_transform(Vector2.ZERO)
 	if is_pine:
 		return
 	var web := get_parent().get_node_or_null("LightWeb") as LightWeb

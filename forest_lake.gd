@@ -8,6 +8,7 @@ const DEER: Texture2D = preload("res://placeholder_art/forest_deer.svg")
 const BIRD: Texture2D = preload("res://placeholder_art/forest_bird.svg")
 const FERN: Texture2D = preload("res://placeholder_art/curly_fern.svg")
 const GROVE_FLOOR: Texture2D = preload("res://placeholder_art/forest_grove_floor.svg")
+const CRITTERS: GDScript = preload("res://forest_critters.gd")
 
 var _amount: float = 0.0
 var _check_left: float = 0.0
@@ -18,6 +19,7 @@ var _near_trees: Array[SanctuaryTree] = []
 var _ray_tree: SanctuaryTree
 var _wildlife_layer: Node2D
 var _floor: Sprite2D
+var _critters: Node2D
 
 
 func _ready() -> void:
@@ -31,6 +33,10 @@ func _ready() -> void:
 	_wildlife_layer.z_index = 1
 	_wildlife_layer.draw.connect(_draw_wildlife)
 	add_child(_wildlife_layer)
+	_critters = CRITTERS.new()
+	_critters.forest = self
+	_critters.z_index = 2
+	add_child(_critters)
 
 
 func _process(delta: float) -> void:
@@ -90,8 +96,11 @@ func _draw() -> void:
 	if _amount <= 0.01:
 		return
 	for tree in _near_trees:
-		if is_instance_valid(tree) and not tree.is_queued_for_deletion() and not tree.lake_framed():
-			_draw_overhang(tree)
+		if not is_instance_valid(tree) or tree.is_queued_for_deletion() or tree.is_pine or tree.lake_framed():
+			continue
+		var elder: SanctuaryTree = tree._shape._elder
+		if is_instance_valid(elder) and elder in _near_trees and not elder.is_pine and not elder.lake_framed():
+			_draw_grove_link(tree, elder)
 	var ray_light := 0.12 * _amount * (0.9 + 0.1 * sin(_time * 0.25))
 	var glow := Color(1.0, 0.94, 0.7, ray_light)
 	var clear := Color(1.0, 0.94, 0.7, 0.0)
@@ -132,34 +141,22 @@ func sunlit_pond_spots() -> Array[Vector2]:
 	return spots
 
 
-func _draw_overhang(tree: SanctuaryTree) -> void:
-	var root := to_local(tree.global_position)
-	var side := -1.0 if root.x < 0.0 else 1.0
-	var start := root + Vector2(-side * 30.0, -135.0)
-	start.y = minf(start.y, -85.0)
-	var end := start + Vector2(-side * 105.0, 34.0)
-	end.y = minf(end.y, -75.0)
-	var control := start.lerp(end, 0.5) + Vector2(0, -18.0)
+func _draw_grove_link(tree: SanctuaryTree, elder: SanctuaryTree) -> void:
+	var start := to_local(tree.global_position) + Vector2(0, -160)
+	var end := to_local(elder.global_position) + Vector2(0, -160)
+	var control := start.lerp(end, 0.5) + Vector2(0, -18)
 	var previous := start
 	var bark := Color(0.31, 0.30, 0.23, _amount)
 	var moss := Color(0.48, 0.61, 0.38, _amount)
 	for index in range(1, 13):
 		var t := index / 12.0
 		var point := start.lerp(control, t).lerp(control.lerp(end, t), t)
-		draw_line(previous, point, bark, 7.0 * (1.0 - 0.7 * t), true)
+		draw_line(previous, point, bark, 5.0, true)
 		draw_line(previous + Vector2(0, -2), point + Vector2(0, -2), moss, 2.0, true)
-		if index % 2 == 0:
-			var length := minf(24.0 + index % 3 * 4.0, -64.0 - point.y)
-			if length > 0.0:
-				var twig_end := point + Vector2(-side * 8.0, length)
-				draw_line(point, twig_end, Color(0.26, 0.42, 0.31, _amount), 6.0, true)
-				for needle in range(5):
-					var leaf := point.lerp(twig_end, (needle + 1.0) / 6.0)
-					var spread := 5.0 + 2.0 * sin((needle + index) * 1.3)
-					for leaf_side in [-1.0, 1.0]:
-						var tip := leaf + Vector2(leaf_side * spread, 5.0 + needle * 0.7)
-						var shape := PackedVector2Array([leaf + Vector2(0, -2), tip, leaf + Vector2(0, 3)])
-						draw_colored_polygon(shape, Color(0.36, 0.52, 0.35, _amount))
+		if index in [4, 8]:
+			var tip := point + Vector2(0, 20)
+			draw_line(point, tip, Color(0.36, 0.52, 0.35, _amount), 2.0, true)
+			draw_circle(tip, 2.0, Color(0.85, 0.85, 0.55, _amount))
 		previous = point
 
 

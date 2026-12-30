@@ -25,6 +25,42 @@ func _open_world() -> Node:
 	return world
 
 
+func _test_forest_critters() -> void:
+	var world := _open_world()
+	var forest: Node2D = world.get_node("Pond/ForestLake")
+	var critters: Node2D = forest._critters
+	var pond: PondLife = world.get_node("Pond/PondLife")
+	forest.set_process(false)
+	critters.set_process(false)
+	for spot in [Vector2(350, 350), Vector2(866, 350)]:
+		var tree: SanctuaryTree = world.tree_scene.instantiate()
+		tree.position = spot
+		world.add_child(tree)
+	forest._process(3.0)
+	critters._process(0.1)
+	_check(not critters._was_active, "pond creatures stay hidden while the pond sleeps")
+	pond.wake(0.0, true)
+	critters._process(0.1)
+	_check(critters._was_active and critters._wait >= 19.9 and critters._wait <= 40.0, "an awake pond and two nearby trees invite creatures after a 20-40 second wait")
+	critters._wait = 0.0
+	critters._process(0.1)
+	_check(critters._antic == critters.Antic.FROG, "the frog begins one antic")
+	critters._process(critters.ANTIC_DURATION)
+	_check(critters._antic == critters.Antic.NONE and not critters._frog_present and critters._wait >= 20.0 and critters._wait <= 40.0, "the frog leaves and the next antic waits")
+	critters._wait = 0.0
+	critters._process(0.1)
+	_check(critters._antic == critters.Antic.FISH, "the fish takes the next turn")
+	pond.sleep()
+	critters._process(0.1)
+	_check(not critters._was_active and critters._antic == critters.Antic.NONE and critters._frog_present, "sleeping stops an antic and resets the frog")
+	pond.wake(0.0, true)
+	forest._near_trees.pop_back()
+	critters._process(0.1)
+	_check(not critters._was_active, "one nearby tree is not enough for pond creatures")
+	world.queue_free()
+	await process_frame
+
+
 func _add_walker(world: Node, spot: Vector2) -> ResourcePickup:
 	var walker: ResourcePickup = world._create_pickup(ResourcePickup.ResourceType.FLOWER_SEED)
 	world.add_child(walker)
@@ -390,6 +426,7 @@ func _check_lake_ring() -> void:
 
 
 func _run() -> void:
+	await _test_forest_critters()
 	var world := _open_world()
 	await physics_frame
 	var fairy: Node2D = world.get_node("Fairy")
@@ -658,6 +695,12 @@ func _run() -> void:
 	trees[-1].position = Vector2(608, 500)
 	forest._process(0.6)
 	_check(trees[-1].lake_framed() and trees[-1].is_drawn_at(trees[-1].global_position), "the transformed pine remains selectable at its roots")
+	trees[-1].position = Vector2(608, 425)
+	forest._process(0.6)
+	var frame_rect: Rect2 = trees[-1]._lake_frame._art_placement()
+	_check(trees[-1].lake_framed() and frame_rect.size.y > 0.0 and is_zero_approx(frame_rect.end.y), "shoreline artwork remains visible and anchored at the trunk beside the water")
+	trees[-1].position = Vector2(608, 500)
+	forest._process(0.6)
 	var sapling: SanctuaryTree = load("res://tree.tscn").instantiate()
 	sapling.is_mature = false
 	sapling.position = Vector2(515, 500)

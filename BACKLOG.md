@@ -232,11 +232,21 @@ assessment in mixed gardens and tree shade.
 - **Adaptive forest direction (partly built).** Let each tree respond
   to mature neighbours and water, like letters adapting to their neighbours.
   Keep individual variation deterministic and stable at a given position.
-  - First broadleaf experiment built: a mature tree near an earlier mature
-    broadleaf gradually narrows to 75% width and leans away by up to 6 degrees.
-    It returns upright when no older broadleaf remains nearby. Saved plant order
-    is the best available age approximation for existing gardens. Review the
-    look at play scale; full cluster-wide elder selection is not built.
+  - Provisional slice: mature broadleaf trees and pines near an earlier mature
+    tree gradually change to distinct silhouettes chosen from tree count,
+    positions and species, and add connecting ground cover. Shoreline broadleaf
+    and pine artwork are separate. Saved plant order is the best available age
+    approximation for existing gardens; full cluster-wide elder selection is
+    not built. Younger forms are about 80% of their species' elder height.
+    Tree parts are not yet assembled independently in the game.
+  - Dense pines now alternate younger canopy forms by local planting order
+    rather than all using open boughs. Review it in clustered and mixed groves.
+  - Next pond art pass: let water grow toward nearby roots, with shaped banks
+    and coves that give the frog, fish and a drinking fox somewhere to be.
+    Decide how active planting, seed paths and established light threads are
+    protected before changing the gameplay water boundary.
+    Review the artwork at play scale; the previous narrowing and leaning
+    experiment was rejected.
   - Broadleaf groves could form leafy arches with hanging vines, while pine
     groves become tall, narrow and shadowy. Their ground cover could merge
     into a continuous carpet, retaining each tree's characteristic plants.
@@ -245,14 +255,15 @@ assessment in mixed gardens and tree shade.
     Background trees may frame the water with taller foliage. The existing
     low-root lake framing is already built.
   - Near charged flowers, broadleaf trees could develop subtle cool tones and
-    lilies, while pines could show luminous mushrooms and resin. Blinking eyes,
-    small creatures and mist are possible ambient details, not yet designed.
+    lilies, while pines could show luminous mushrooms and resin. Blinking eyes
+    and a hanging bat are provisional grove details. An awake pond with two
+    nearby mature trees also has a frog and glowing fish with occasional antics.
   - Further widths, tilt limits, density thresholds and interaction distances
     need play-scale review and approval; this map has no tile grid.
     Preserve tree selection, shade, pathfinding, saves and resources.
   - A supplied pond illustration combines the little storm cloud, a rainbow,
-    mist, frogs and fish with this forest. It is visual direction, not a
-    decision to add those creatures or change the current rainbow behaviour.
+    mist, frogs and fish with this forest. It remains visual direction; the
+    current slice does not change the cloud's rainbow behaviour.
 
 - **Woodland flower and the pond (visual direction, not built).** Let woodland
   flowers connected to the awake pond add dark mauve and a hint of muted
@@ -549,6 +560,13 @@ Fantasy inspiration need not behave like real electrical circuits.
 - [ ] Measure larger gardens before optimising. The light web repeatedly
       traverses links, and adapted rings save and replay their moss-shape
       history. These are potential scaling concerns, not measured slowdowns.
+- [ ] **Refactor: make the grove its own object.** Today every adaptive tree
+      scans all plants for neighbours, elder and push direction, and the
+      forest lake rescans for links and framing. Cost grows with the square
+      of the tree count. A grove object should own membership, elder and
+      member order, and recompute only when a tree is added, removed or
+      matures. Trees would read their form from it. Do this before the pond
+      expansion and grove wildlife add more per-tree scans.
 - [x] Add regression cases for structurally damaged saves and a failed save
       before New Garden. Continue checking compatibility as formats evolve.
 
