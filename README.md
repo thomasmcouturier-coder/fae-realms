@@ -102,7 +102,7 @@ folder. Gardening goes on afterwards.
 
 The little seed store is at the lower left. Once seeds are awake, new ordinary
 flower seeds ripen on the flower and walk to the store instead of falling nearby,
-and ripe woodland seeds do too. Seeds already lying on the ground stay where they
+and ripe woodland seeds do too. They set off quietly. Seeds already lying on the ground stay where they
 are. Seeds reaching the store join the normal inventory; there is no separate
 store inventory. A walking seed is kept even when its kind already has
 12 in inventory.

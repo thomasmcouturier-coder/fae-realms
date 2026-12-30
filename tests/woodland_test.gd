@@ -69,6 +69,7 @@ func _run() -> void:
 		world._ripen_seed(state)
 	world._advance_lifecycles(2.0)
 	_check(state.drops.size() == world.max_drops_per_plant and is_instance_valid(state.woodland_seed), "woodland seed ripens even when ordinary drops are capped")
+	_check("Walk up to collect it" in world._message.text, "a seed waiting on the flower still prompts collection")
 	var special = state.woodland_seed
 	world._advance_woodland_seed(state, 100.0)
 	_check(state.woodland_seed == special, "only one special seed ripens at a time")
@@ -124,6 +125,12 @@ func _run() -> void:
 	world = load("res://clearing.tscn").instantiate()
 	root.add_child(world)
 	_check(world.restore_garden(older) and world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 0, "older saves without woodland fields open")
+	world.seeds_walk = true
+	state = _state_for(world, world._placements[0])
+	state.woodland_progress = 1.0
+	world.messages.say("A storm is gathering.")
+	world._advance_lifecycles(0.01)
+	_check(state.woodland_seed.walking and world._message.text == "A storm is gathering.", "a walking woodland seed leaves the current message alone")
 	world.queue_free()
 	if failures.is_empty():
 		print("Woodland tests passed.")

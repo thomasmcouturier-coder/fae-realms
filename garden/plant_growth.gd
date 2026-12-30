@@ -106,7 +106,8 @@ func advance_woodland_seed(lifecycle: Lifecycle, delta: float) -> void:
 	flower.woodland_progress = lifecycle.woodland_progress
 	if lifecycle.woodland_progress >= 1.0:
 		ripen(lifecycle, true)
-		world.messages.say("A woodland seed has ripened and is walking to the store." if world.seeds_walk else "A woodland seed has ripened in the damp shade. Walk up to collect it.")
+		if not world.seeds_walk:
+			world.messages.say("A woodland seed has ripened in the damp shade. Walk up to collect it.")
 
 
 ## The seed hangs on the swaying stem, but is collected by walking up to the plant.

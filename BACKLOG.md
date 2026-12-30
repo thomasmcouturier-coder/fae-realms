@@ -68,7 +68,7 @@ Compare other games and watch people play before claiming novelty.
    - Built first for save safety: verify a staged save before replacing the
      current file. Keep pending altar gifts and the latest 128 formation
      echoes, including when opening older gardens.
-   - Quieter messages: stop announcing every ripe seed that starts walking.
+   - Built: woodland seeds set off quietly. The manual collection hint stays.
    - An opening nexus must keep the pond ring: it takes the place of the
      flower it absorbs instead of breaking the ring.
 3. **Interface.** The toolbar covers too much of the garden.
