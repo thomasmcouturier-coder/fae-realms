@@ -38,6 +38,9 @@ Compare other games and watch people play before claiming novelty.
 - Living-world experiments should start with visible, gradual, recoverable
   change and no surprise offline losses. These are provisional guardrails,
   not final decisions on whether the world changes while nobody plays.
+- Use science as inspiration without presenting fantasy as scientific fact.
+  Generative AI is optional, not a requirement for variation or emergence.
+- Keep the code understandable and enjoyable for people learning Godot.
 
 ### Agreed work order (December 2026)
 
@@ -51,11 +54,13 @@ Compare other games and watch people play before claiming novelty.
    - Quieter messages: stop announcing every ripe seed that starts walking.
    - An opening nexus must keep the pond ring: it takes the place of the
      flower it absorbs instead of breaking the ring.
-3. **Interface.** The toolbar covers too much of the garden. Agreed: remove
-   the fairy and plant by clicking anywhere, with no range limit. Still open:
-   what replaces the fairy's other jobs (collecting by walking up, settled
-   threads that fade while she is far away, the Drizzelknot dawdling near her,
-   the ending), how the toolbar shrinks, and how old saves drop her position.
+3. **Interface.** The toolbar covers too much of the garden.
+   Decided: the fairy is removed, planting works by clicking anywhere, and
+   there is no range limit. Implementation details to settle when building
+   this step (not a re-decision): what takes over her other jobs (collecting
+   by walking up, settled threads that fade while she is far away, the
+   Drizzelknot dawdling near her, the ending), how the toolbar shrinks, and
+   how old saves drop her stored position without losing anything.
 4. **Pond.** Water expands toward grove roots and forms coves; trees may grow
    at the lakeside with their own lakeside forms; a fox drinks at a sheltered
    bank (frequency still open).
@@ -65,9 +70,6 @@ Compare other games and watch people play before claiming novelty.
 
 Note: the Drizzelknot has no sprite file. `drizzelknot.gd` draws it in code
 (puffs, face, rain, rainbow), with wing textures from `wing_pattern.gd`.
-- Use science as inspiration without presenting fantasy as scientific fact.
-  Generative AI is optional, not a requirement for variation or emergence.
-- Keep the code understandable and enjoyable for people learning Godot.
 
 ## Current prototype
 
