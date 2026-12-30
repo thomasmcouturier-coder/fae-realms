@@ -193,7 +193,7 @@ func _gather_loose_seeds(lifecycle: Lifecycle) -> void:
 		var start := pickup.global_position
 		var tween := pickup.create_tween()
 		tween.tween_method(func(progress: float) -> void:
-			var target := world.fairy.global_position + Vector2(0, -40) if is_instance_valid(world.fairy) else start
+			var target := world.focus.position() + Vector2(0, -40) if world.focus.is_valid() else start
 			pickup.global_position = start.lerp(target, progress) + Vector2(0, -30.0 * sin(PI * progress))
 			pickup.modulate.a = 1.0 - smoothstep(0.8, 1.0, progress)
 		, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

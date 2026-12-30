@@ -127,7 +127,7 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 	for gift in garden["pending_gifts"]:
 		if int(gift["type"]) != ResourcePickup.ResourceType.RETIRED_AFTERGLOW:
 			world._pending_rewards.append([int(gift["type"]), _from_pair(gift["spot"])])
-	world.fairy.global_position = _from_pair(garden["fairy"])
+	world.focus.restore_save_point(_from_pair(garden["fairy"]))
 	world.inventory.restore(garden)
 	world._pine_revealed = garden.get("pine_revealed", false)
 	# Gardens where the old seed spell was in use already know walking seeds.

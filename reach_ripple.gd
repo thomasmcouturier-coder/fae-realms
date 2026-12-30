@@ -4,7 +4,7 @@ extends Node2D
 
 const DURATION: float = 4.0
 
-var fairy: Node2D
+var focus: PlayerFocus
 var reach: float = 210.0
 var _age: float = 0.0
 
@@ -18,7 +18,7 @@ func _process(delta: float) -> void:
 	if _age >= DURATION:
 		queue_free()
 		return
-	position = fairy.position
+	global_position = focus.position()
 	queue_redraw()
 
 

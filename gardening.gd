@@ -80,7 +80,7 @@ func scene_for(resource_type: int) -> PackedScene:
 ## Why a seed cannot go on this spot, or nothing when it can.
 func refusal(target_position: Vector2, resource_type: int) -> String:
 	var radius := world.tree_radius if _is_tree(resource_type) else world.plant_radius
-	if world.fairy.global_position.distance_to(target_position) > world.planting_reach:
+	if not world.focus.reaches(target_position):
 		return "That spot is too far away. Move closer to plant."
 	if not world.planting_bounds.grow(-radius).has_point(target_position):
 		return "That spot is outside the planting area."
@@ -102,7 +102,7 @@ static func make_young(young: Node) -> void:
 func remove(target_position: Vector2) -> void:
 	var creature: Node2D = world._lanternwings.removable_at(target_position)
 	if creature != null:
-		if world.fairy.global_position.distance_to(creature.global_position) > world.planting_reach:
+		if not world.focus.reaches(creature.global_position):
 			remove_asked = null
 			world.messages.say("Move closer to let this creature go.")
 		elif creature in world._lanternwings.storms and remove_asked != creature:
@@ -122,7 +122,7 @@ func remove(target_position: Vector2) -> void:
 		world.messages.say("Select Remove, then click a plant or flying creature.")
 		return
 	var chosen_plant := chosen.plant
-	if world.fairy.global_position.distance_to(chosen_plant.global_position) > world.planting_reach:
+	if not world.focus.reaches(chosen_plant.global_position):
 		world.messages.say("Move closer to the plant's roots to remove it.")
 		return
 	var ring := world._walking_seeds.ring_at(chosen_plant)
@@ -178,7 +178,7 @@ func absorb_altar_flower(ring: SeedRing) -> void:
 
 
 func _remove_altar(ring: SeedRing, target_position: Vector2) -> void:
-	if world.fairy.global_position.distance_to(ring.global_position) > world.planting_reach:
+	if not world.focus.reaches(ring.global_position):
 		remove_asked = null
 		world.messages.say("Move closer to the altar to dismantle it.")
 		return

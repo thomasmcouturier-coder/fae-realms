@@ -54,7 +54,7 @@ const FULL_DETAIL_LENGTH: float = 6000.0
 @onready var _ground: GroveGround = $GroveGround
 
 var pond: Area2D
-var fairy: Node2D
+var focus: PlayerFocus
 var threads: Array[LightThread] = []
 var loops: Array[LightLoop] = []
 var pond_is_encircled: bool = false
@@ -786,9 +786,9 @@ func _resting_level(loop: LightLoop) -> float:
 
 
 func _glow_at(spot: Vector2, resting: float) -> float:
-	if not is_instance_valid(fairy):
+	if focus == null or not focus.is_valid():
 		return 1.0
-	var nearness := 1.0 - smoothstep(waking_distance * 0.4, waking_distance, spot.distance_to(fairy.global_position))
+	var nearness := 1.0 - smoothstep(waking_distance * 0.4, waking_distance, spot.distance_to(focus.position()))
 	return lerpf(resting, 1.0, nearness)
 
 

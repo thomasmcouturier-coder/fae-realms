@@ -36,7 +36,7 @@ func is_clear(spot: Vector2) -> bool:
 	query.collision_mask = 1
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
-	query.exclude = [clearing.fairy.get_rid()]
+	query.exclude = clearing.focus.excluded_bodies()
 	var space := clearing.get_world_2d().direct_space_state
 	if not space.intersect_shape(query, 1).is_empty():
 		return false

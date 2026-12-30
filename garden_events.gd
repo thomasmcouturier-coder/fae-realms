@@ -10,7 +10,7 @@ func _init(clearing: GardenClearing) -> void:
 func connect_signals() -> void:
 	world._lanternwings.storm_hatched.connect(func() -> void: world.get_tree().create_timer(world.ENDING_DELAY).timeout.connect(world._ending.show_moment))
 	world._web.pond = world.pond
-	world._web.fairy = world.fairy
+	world._web.focus = world.focus
 	world._web.thread_formed.connect(world._on_thread_formed)
 	world._web.sigil_formed.connect(world._rewards.sigil_formed)
 	world._web.pond_encircled.connect(world._on_pond_encircled)

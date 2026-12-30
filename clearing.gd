@@ -76,6 +76,8 @@ var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
 var messages := GardenMessages.new(self)
+## The only way the rest of the garden learns where the player is.
+var focus: PlayerFocus = FairyFocus.new(self)
 var _growth := PlantGrowth.new(self)
 var _gardening := Gardening.new(self)
 var _rewards := GardenRewards.new(self)
@@ -91,6 +93,22 @@ var _rng := RandomNumberGenerator.new()
 var _is_saving: bool = false
 var _save_left: float = SAVE_INTERVAL
 var _save_path: String = SAVE_PATH
+
+
+func _init() -> void:
+	child_entered_tree.connect(_on_child_entered_tree)
+	child_exiting_tree.connect(_on_child_exiting_tree)
+
+
+## Trees are told about the player while they are children of this clearing.
+func _on_child_entered_tree(node: Node) -> void:
+	if node is SanctuaryTree:
+		node.focus = focus
+
+
+func _on_child_exiting_tree(node: Node) -> void:
+	if node is SanctuaryTree:
+		node.focus = null
 
 
 func _ready() -> void:
@@ -232,7 +250,7 @@ func _try_use_dew(target_position: Vector2) -> void:
 
 
 func _try_plant(target_position: Vector2, resource_type: int) -> void:
-	if not is_instance_valid(fairy) or not is_instance_valid(pond):
+	if not focus.is_valid() or not is_instance_valid(pond):
 		_report_error("Assign the Fairy and Pond in the Clearing Inspector.")
 		return
 	match resource_type:
@@ -317,7 +335,7 @@ func _pickup_position_is_clear(drop_position: Vector2, radius: float) -> bool:
 	return _pickups.position_is_clear(drop_position, radius)
 
 
-func _is_clear(target_position: Vector2, radius: float, block_fairy: bool) -> bool:
+func _is_clear(target_position: Vector2, radius: float, block_player: bool) -> bool:
 	for planted in _placements:
 		if is_instance_valid(planted):
 			var other_radius := tree_radius if planted is SanctuaryTree else plant_radius
@@ -330,8 +348,8 @@ func _is_clear(target_position: Vector2, radius: float, block_fairy: bool) -> bo
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = circle
 	query.transform = Transform2D(0.0, target_position)
-	if not block_fairy:
-		query.exclude = [fairy.get_rid()]
+	if not block_player:
+		query.exclude = focus.excluded_bodies()
 
 	# Trees must not be planted over the fairy; flowers can share its space.
 	query.collision_mask = 1

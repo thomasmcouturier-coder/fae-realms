@@ -30,7 +30,7 @@ func _give_dew(ring: SeedRing) -> void:
 		world.messages.say("This ring still waits for the sky. Gifts are for altars that lightning has answered.")
 	elif ring.gift:
 		world.messages.say("A drop of dew already waits here for the next storm.")
-	elif world.fairy.global_position.distance_to(ring.global_position) > world.planting_reach:
+	elif not world.focus.reaches(ring.global_position):
 		world.messages.say("Move closer to the altar to leave your gift.")
 	else:
 		world.inventory.set_count(ResourceType.TWILIGHT_DEW, world.inventory.count(ResourceType.TWILIGHT_DEW) - 1)
@@ -65,7 +65,7 @@ func _wake_tree(target_position: Vector2) -> void:
 		world.messages.say("Twilight dew is for trees. Click a grown tree to wake it.")
 	elif tree.is_awake:
 		world.messages.say("This tree is already awake. Another one may still be sleeping.")
-	elif world.fairy.global_position.distance_to(tree.global_position) > world.planting_reach:
+	elif not world.focus.reaches(tree.global_position):
 		world.messages.say("Move closer to the tree's roots to give it the dew.")
 	else:
 		world.inventory.set_count(ResourceType.TWILIGHT_DEW, dew - 1)
@@ -74,8 +74,8 @@ func _wake_tree(target_position: Vector2) -> void:
 		if not world.reach_widened:
 			world.widen_reach()
 			var ripple := ReachRipple.new()
-			ripple.fairy = world.fairy
-			ripple.reach = world.planting_reach
+			ripple.focus = world.focus
+			ripple.reach = world.focus.reach()
 			world.add_child(ripple)
 			world.messages.say("The tree wakes and listens for a storm. Its roots carry your magic farther now.")
 		world._update_inventory_display()

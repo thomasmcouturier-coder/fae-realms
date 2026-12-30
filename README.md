@@ -318,6 +318,8 @@ coordinates the creatures, with flock resting in `flock_rest.gd` and
 Drizzelknot connections in `drizzelknot_controller.gd`. `tree_groves.gd` keeps
 the shared grove map that `tree_shape.gd` reads to adapt each tree.
 `garden_messages.gd` is the only code that writes the status line.
+`player_focus.gd` is the only way the garden learns where the player is;
+`fairy_focus.gd` implements it for the fairy, so removing her later swaps one class.
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.

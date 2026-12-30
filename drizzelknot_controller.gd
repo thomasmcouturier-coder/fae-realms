@@ -20,7 +20,7 @@ func advance(delta: float) -> void:
 		storm.sunlight = forest.sunlight_on(storm.cloud_spots()) if forest != null else 0.0
 		if storm.zap_ready():
 			zap_seed(storm)
-		storm.roam(clearing._web.grown_flowers(), clearing.fairy.global_position + Vector2(-60, 10), delta, sun_spots)
+		storm.roam(clearing._web.grown_flowers(), clearing.focus.position() + Vector2(-60, 10), delta, sun_spots)
 
 
 func zap_seed(storm: Node2D) -> void:

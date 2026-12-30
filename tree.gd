@@ -24,6 +24,8 @@ const TREE_SHAPE: GDScript = preload("res://tree_shape.gd")
 
 var is_mature: bool = true
 var is_awake: bool = false
+## Set by the clearing while the tree is its child; null elsewhere, as in tests.
+var focus: PlayerFocus
 ## Stored lightning, from 0 to 1.
 var charge: float = 0.0
 var _is_filling: bool = false
@@ -103,7 +105,7 @@ func _process(delta: float) -> void:
 	_shape.advance(delta)
 	if lake_framed():
 		_lake_frame.queue_redraw()
-	_part_for_fairy(delta)
+	_part_for_focus(delta)
 	var before := _forest_amount
 	_forest_amount = move_toward(_forest_amount, _forest_target, delta * 0.4)
 	if _forest_amount != before:
@@ -122,9 +124,8 @@ func _process(delta: float) -> void:
 
 
 ## The fairy flies through trees, so the leaves turn faint while she is behind them.
-func _part_for_fairy(delta: float) -> void:
-	var fairy: Node2D = get_parent().get("fairy")
-	var hides := fairy != null and fairy.global_position.y < global_position.y and _sprite.get_rect().has_point(_sprite.to_local(fairy.global_position + Vector2(0, -50)))
+func _part_for_focus(delta: float) -> void:
+	var hides := focus != null and focus.is_valid() and focus.position().y < global_position.y and _sprite.get_rect().has_point(_sprite.to_local(focus.position() + Vector2(0, -50)))
 	_sprite.self_modulate.a = move_toward(_sprite.self_modulate.a, 0.4 if hides else 1.0, delta * 2.0)
 
 

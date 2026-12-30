@@ -95,7 +95,7 @@ static func capture(world: GardenClearing) -> Dictionary:
 		"lanternwings": creatures.moths.map(func(moth: Node2D) -> Dictionary: return {"spot": _to_pair(moth.global_position), "home": _to_pair(moth.home), "wings": moth.wings, "carrying": moth.carrying}),
 		"cocoons": cocoons,
 		"storms": creatures.storms.map(func(storm: Node2D) -> Dictionary: return {"spot": _to_pair(storm.global_position), "parents": storm.parents}),
-		"fairy": _to_pair(world.fairy.global_position),
+		"fairy": _to_pair(world.focus.save_point()),
 		"pine_revealed": world._pine_revealed,
 		"seeds_walk": world.seeds_walk,
 		"wide_reach": world.reach_widened,
