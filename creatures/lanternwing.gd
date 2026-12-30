@@ -2,7 +2,7 @@ extends Node2D
 ## One lanternwing, part moth and part firefly. Lanternwings decides where it flies;
 ## this node only remembers and draws.
 
-const WingPattern := preload("res://wing_pattern.gd")
+const WingPattern := preload("res://creatures/wing_pattern.gd")
 
 ## The starting numbers of its wing pattern.
 var wings: Array = []

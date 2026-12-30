@@ -16,8 +16,8 @@ const CHARGE_COLOR := Color(0.86, 0.8, 1.0)
 const FOREST_FERN: Texture2D = preload("res://placeholder_art/fern.svg")
 const FOREST_BERRIES: Texture2D = preload("res://placeholder_art/forest_berries.svg")
 const FOREST_MUSHROOMS: Texture2D = preload("res://placeholder_art/forest_mushrooms.svg")
-const LAKE_FRAME: GDScript = preload("res://forest_lake_frame.gd")
-const TREE_SHAPE: GDScript = preload("res://tree_shape.gd")
+const LAKE_FRAME: GDScript = preload("res://pond/forest_lake_frame.gd")
+const TREE_SHAPE: GDScript = preload("res://trees/tree_shape.gd")
 
 @onready var _sprite: Sprite2D = $TreeSprite
 @onready var undergrowth: Undergrowth = $Undergrowth

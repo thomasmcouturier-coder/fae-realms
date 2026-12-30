@@ -8,7 +8,7 @@ const DEER: Texture2D = preload("res://placeholder_art/forest_deer.svg")
 const BIRD: Texture2D = preload("res://placeholder_art/forest_bird.svg")
 const FERN: Texture2D = preload("res://placeholder_art/curly_fern.svg")
 const GROVE_FLOOR: Texture2D = preload("res://placeholder_art/forest_grove_floor.svg")
-const CRITTERS: GDScript = preload("res://forest_critters.gd")
+const CRITTERS: GDScript = preload("res://pond/forest_critters.gd")
 
 var _amount: float = 0.0
 var _check_left: float = 0.0

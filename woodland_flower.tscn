@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://plant.gd" id="1_plant"]
+[ext_resource type="Script" path="res://garden/plant.gd" id="1_plant"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_flower.svg" id="2_flower"]
 [ext_resource type="Texture2D" path="res://placeholder_art/woodland_petal_mask.svg" id="3_mask"]
 

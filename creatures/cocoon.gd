@@ -1,7 +1,7 @@
 extends Node2D
 ## Three lanternwings wrapped up in the crown of a tree. Something is looking out.
 
-const WingPattern := preload("res://wing_pattern.gd")
+const WingPattern := preload("res://creatures/wing_pattern.gd")
 
 var tree: SanctuaryTree
 ## The wing numbers of the three lanternwings inside.

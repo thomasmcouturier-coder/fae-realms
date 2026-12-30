@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://tree.tscn" id="1_tree"]
 [ext_resource type="Texture2D" path="res://placeholder_art/pine.svg" id="2_pine"]
-[ext_resource type="Script" path="res://pine_ground.gd" id="3_ground"]
+[ext_resource type="Script" path="res://trees/pine_ground.gd" id="3_ground"]
 [ext_resource type="Texture2D" path="res://placeholder_art/forest_berries.svg" id="4_berries"]
 [ext_resource type="Texture2D" path="res://placeholder_art/forest_mushrooms.svg" id="5_mushrooms"]
 [ext_resource type="Texture2D" path="res://placeholder_art/curly_fern.svg" id="6_fern"]

@@ -1,8 +1,8 @@
 ## The fairy's two hands-on actions: planting a seed and removing a plant.
 extends RefCounted
 
-const PlantGrowth := preload("res://plant_growth.gd")
-const SeedRing := preload("res://seed_ring.gd")
+const PlantGrowth := preload("res://garden/plant_growth.gd")
+const SeedRing := preload("res://seeds/seed_ring.gd")
 
 var world: GardenClearing
 ## The grown tree or altar that was clicked once and awaits a second click.

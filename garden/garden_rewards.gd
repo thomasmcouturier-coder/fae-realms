@@ -1,9 +1,9 @@
 extends RefCounted
 
 const ResourceType = ResourcePickup.ResourceType
-const ReachRipple := preload("res://reach_ripple.gd")
-const WingPattern := preload("res://wing_pattern.gd")
-const SeedRing := preload("res://seed_ring.gd")
+const ReachRipple := preload("res://ui/reach_ripple.gd")
+const WingPattern := preload("res://creatures/wing_pattern.gd")
+const SeedRing := preload("res://seeds/seed_ring.gd")
 
 var world: GardenClearing
 

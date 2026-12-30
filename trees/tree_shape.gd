@@ -1,6 +1,6 @@
 extends RefCounted
 
-const GROVE_SHADER: Shader = preload("res://tree_grove.gdshader")
+const GROVE_SHADER: Shader = preload("res://trees/tree_grove.gdshader")
 const BROADLEAF_FULL: Texture2D = preload("res://placeholder_art/tree_art/broadleaf_west.png")
 const BROADLEAF_YOUNG: Texture2D = preload("res://placeholder_art/tree_art/broadleaf_young.png")
 const BROADLEAF_GROVE: Texture2D = preload("res://placeholder_art/tree_art/broadleaf_elder.png")

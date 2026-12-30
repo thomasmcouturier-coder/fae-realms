@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://seed.gd" id="1_pickup"]
+[ext_resource type="Script" path="res://garden/seed.gd" id="1_pickup"]
 [ext_resource type="Texture2D" path="res://my_assets/seed.png" id="2_seed"]
 [ext_resource type="Texture2D" path="res://placeholder_art/sanctuary_tree.svg" id="3_tree"]
 [ext_resource type="Texture2D" path="res://placeholder_art/moonbell_seed.svg" id="4_moon"]

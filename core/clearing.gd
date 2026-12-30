@@ -3,14 +3,14 @@ extends Node2D
 
 const ResourceType = ResourcePickup.ResourceType
 const PICKUP_SCENE: PackedScene = preload("res://pickup.tscn")
-const GardenCapture := preload("res://garden_capture.gd")
-const GardenObserver := preload("res://garden_observer.gd")
-const PlantGrowth := preload("res://plant_growth.gd")
-const Gardening := preload("res://gardening.gd")
-const GardenRewards := preload("res://garden_rewards.gd")
-const GardenInterface := preload("res://garden_interface.gd")
-const GardenPickups := preload("res://garden_pickups.gd")
-const GardenEvents := preload("res://garden_events.gd")
+const GardenCapture := preload("res://save/garden_capture.gd")
+const GardenObserver := preload("res://ui/garden_observer.gd")
+const PlantGrowth := preload("res://garden/plant_growth.gd")
+const Gardening := preload("res://garden/gardening.gd")
+const GardenRewards := preload("res://garden/garden_rewards.gd")
+const GardenInterface := preload("res://ui/garden_interface.gd")
+const GardenPickups := preload("res://garden/garden_pickups.gd")
+const GardenEvents := preload("res://core/garden_events.gd")
 const PICKUP_RADIUS: float = PlantGrowth.PICKUP_RADIUS
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const REMOVE_PLANT: int = -1
@@ -55,8 +55,8 @@ const SAVE_INTERVAL: float = 5.0
 @onready var _seed_store: Node2D = $SeedStore
 @onready var _hint: Label = $Interface/PlantingPanel/Margin/Contents/Hint
 
-const NextHint := preload("res://next_hint.gd")
-const Ending := preload("res://ending.gd")
+const NextHint := preload("res://ui/next_hint.gd")
+const Ending := preload("res://ui/ending.gd")
 ## Seconds between the hatching and the closing moment, so that it can be watched.
 const ENDING_DELAY: float = 11.0
 var _ending := Ending.new()
@@ -66,7 +66,7 @@ var inventory := GardenInventory.new()
 ## Once earned, ripe flower seeds get up and walk by themselves.
 var seeds_walk: bool = false
 var reach_widened: bool = false
-const PlantingPreview := preload("res://planting_preview.gd")
+const PlantingPreview := preload("res://garden/planting_preview.gd")
 var _preview := PlantingPreview.new()
 const WIDE_REACH_BONUS: float = 60.0
 var _pine_revealed: bool = false

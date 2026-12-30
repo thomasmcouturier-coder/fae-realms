@@ -23,7 +23,7 @@ extends Node2D
 @onready var _normal_color: Color = _flower.modulate
 @onready var _sway_time: float = randf() * TAU
 
-const PETAL_SHADER: Shader = preload("res://petal_blend.gdshader")
+const PETAL_SHADER: Shader = preload("res://garden/petal_blend.gdshader")
 const CHARGED_RED: Texture2D = preload("res://placeholder_art/charged_red.svg")
 const CHARGED_MOONBELL: Texture2D = preload("res://placeholder_art/charged_moonbell.svg")
 const CHARGED_WOODLAND: Texture2D = preload("res://placeholder_art/charged_woodland.svg")

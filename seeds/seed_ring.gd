@@ -2,7 +2,7 @@ extends Node2D
 ## A ring that walking seeds tread around one flower. Lightning turns it into an altar.
 ## WalkingSeeds decides who belongs to it; this node only remembers and draws.
 
-const WingPattern := preload("res://wing_pattern.gd")
+const WingPattern := preload("res://creatures/wing_pattern.gd")
 const STORMS_TO_WAIT: int = 3
 const MAX_STRENGTH: int = 3
 ## Three gifts close the stone circle.

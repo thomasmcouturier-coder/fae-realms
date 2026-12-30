@@ -1,8 +1,8 @@
 class_name GardenRestore
 extends RefCounted
 
-const Gardening := preload("res://gardening.gd")
-const SeedRing := preload("res://seed_ring.gd")
+const Gardening := preload("res://garden/gardening.gd")
+const SeedRing := preload("res://seeds/seed_ring.gd")
 
 
 static func apply(world: GardenClearing, garden: Dictionary) -> bool:

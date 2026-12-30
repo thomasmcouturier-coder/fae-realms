@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The garden's closing moment, the pressed-flower book and the postcard.
 
-const Drizzelknot := preload("res://drizzelknot.gd")
+const Drizzelknot := preload("res://creatures/drizzelknot.gd")
 const INK := Color(0.24, 0.2, 0.18)
 const PAGES := [
 	[ResourcePickup.ResourceType.FLOWER_SEED, "Red flower", "Likes company. Three make a circle.", preload("res://placeholder_art/red_flower.svg")],

@@ -1,7 +1,7 @@
 extends Node2D
 ## Shows the selected plant under the mouse before it is planted.
 
-const SHADER := preload("res://ghost.gdshader")
+const SHADER := preload("res://garden/ghost.gdshader")
 
 var clearing: GardenClearing
 var _ghosts: Dictionary = {}

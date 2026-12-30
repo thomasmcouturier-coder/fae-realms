@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Walker := preload("res://walker.gd")
-const SeedRing := preload("res://seed_ring.gd")
+const Walker := preload("res://seeds/walker.gd")
+const SeedRing := preload("res://seeds/seed_ring.gd")
 
 var failures: Array[String] = []
 

@@ -13,11 +13,11 @@ extends Node2D
 signal cocoon_spun
 signal storm_hatched
 
-const Lanternwing := preload("res://lanternwing.gd")
-const Cocoon := preload("res://cocoon.gd")
-const Drizzelknot := preload("res://drizzelknot.gd")
-const DrizzelknotController := preload("res://drizzelknot_controller.gd")
-const FlockRest := preload("res://flock_rest.gd")
+const Lanternwing := preload("res://creatures/lanternwing.gd")
+const Cocoon := preload("res://creatures/cocoon.gd")
+const Drizzelknot := preload("res://creatures/drizzelknot.gd")
+const DrizzelknotController := preload("res://creatures/drizzelknot_controller.gd")
+const FlockRest := preload("res://creatures/flock_rest.gd")
 const FLY_SPEED: float = 55.0
 const SIP_TIME: float = 3.0
 const REST_TIME: float = 2.5

@@ -5,7 +5,7 @@ extends Node2D
 ## shape its puffs, their colours tint it, and each leaves it one trailing wisp.
 ## Its position is the spot on the ground below it.
 
-const WingPattern := preload("res://wing_pattern.gd")
+const WingPattern := preload("res://creatures/wing_pattern.gd")
 ## Seconds spent squeezing out and floating down.
 const HATCH_TIME: float = 5.0
 const STRETCH_TIME: float = 5.0

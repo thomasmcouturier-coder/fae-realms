@@ -1,6 +1,6 @@
 extends SceneTree
 
-const WingPattern := preload("res://wing_pattern.gd")
+const WingPattern := preload("res://creatures/wing_pattern.gd")
 
 var failures: Array[String] = []
 

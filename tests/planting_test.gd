@@ -145,7 +145,7 @@ func _check_mixed_grove() -> void:
 
 
 func _check_tree_art_proportions() -> void:
-	var shape: GDScript = load("res://tree_shape.gd")
+	var shape: GDScript = load("res://trees/tree_shape.gd")
 	for family in [
 		[shape.BROADLEAF_FULL, shape.BROADLEAF_YOUNG, shape.BROADLEAF_OPEN, shape.BROADLEAF_GROVE],
 		[shape.PINE_FULL, shape.PINE_YOUNG, shape.PINE_WIND, shape.PINE_GROVE, shape.PINE_FULL_YOUNG]

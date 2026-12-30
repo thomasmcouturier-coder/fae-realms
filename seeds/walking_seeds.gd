@@ -7,9 +7,9 @@ signal ring_formed(ring: SeedRing)
 signal gods_answered(ring: SeedRing)
 signal altar_spacing_blocked(flower: SacredPlant)
 
-const SeedRing := preload("res://seed_ring.gd")
-const Walker := preload("res://walker.gd")
-const SeedPaths := preload("res://seed_paths.gd")
+const SeedRing := preload("res://seeds/seed_ring.gd")
+const Walker := preload("res://seeds/walker.gd")
+const SeedPaths := preload("res://seeds/seed_paths.gd")
 const SPEED: float = 35.0
 const RETRY_DELAY: float = 4.0
 const ATTRACTION_DISTANCE: float = 110.0
