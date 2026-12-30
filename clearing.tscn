@@ -1,39 +1,45 @@
 [gd_scene format=3 uid="uid://boh3x7wc4erjm"]
 
 [ext_resource type="Script" uid="uid://b43xhfmb1rk4b" path="res://clearing.gd" id="1_13fuj"]
-[ext_resource type="Texture2D" path="res://placeholder_art/fairy.svg" id="1_sal3j"]
+[ext_resource type="Texture2D" uid="uid://c5sdpvbk4lf15" path="res://placeholder_art/fairy.svg" id="1_sal3j"]
 [ext_resource type="Script" uid="uid://b4bsopgfdyr5j" path="res://sprite_2d.gd" id="2_af17t"]
 [ext_resource type="PackedScene" uid="uid://0g5mpmkecfxf" path="res://plant.tscn" id="2_kqdn3"]
-[ext_resource type="Texture2D" path="res://placeholder_art/sanctuary_tree.svg" id="3_s1ben"]
+[ext_resource type="Texture2D" uid="uid://ta524hx8vx5m" path="res://placeholder_art/sanctuary_tree.svg" id="3_s1ben"]
 [ext_resource type="Script" uid="uid://b2mksbn7hpjws" path="res://seed.gd" id="4_bt6l1"]
 [ext_resource type="Texture2D" uid="uid://o7dhq80m6csf" path="res://my_assets/seed.png" id="6_pcaps"]
 [ext_resource type="Texture2D" uid="uid://8m43m3jrbtj5" path="res://my_assets/pond.png" id="7_w85ei"]
 [ext_resource type="PackedScene" path="res://tree.tscn" id="8_tree"]
-[ext_resource type="Texture2D" path="res://placeholder_art/moonbell_seed.svg" id="9_moonseed"]
+[ext_resource type="Texture2D" uid="uid://bgocmj2xmtv7w" path="res://placeholder_art/moonbell_seed.svg" id="9_moonseed"]
 [ext_resource type="PackedScene" path="res://moonbell.tscn" id="10_moonbell"]
-[ext_resource type="Script" path="res://light_web.gd" id="11_web"]
-[ext_resource type="Shader" path="res://sigil_hint.gdshader" id="12_hint"]
-[ext_resource type="Script" path="res://pond_life.gd" id="13_life"]
-[ext_resource type="Texture2D" path="res://placeholder_art/water_lily.svg" id="14_lily"]
-[ext_resource type="Texture2D" path="res://placeholder_art/goldfish.svg" id="15_fish"]
-[ext_resource type="Script" path="res://grove_ground.gd" id="16_ground"]
-[ext_resource type="Texture2D" path="res://placeholder_art/moss.svg" id="17_moss"]
-[ext_resource type="Texture2D" path="res://placeholder_art/tiny_bloom.svg" id="18_bloom"]
-[ext_resource type="Texture2D" path="res://placeholder_art/ivy.svg" id="19_ivy"]
-[ext_resource type="Texture2D" path="res://placeholder_art/reed.svg" id="20_reed"]
-[ext_resource type="Script" path="res://weather.gd" id="21_weather"]
-[ext_resource type="Texture2D" path="res://placeholder_art/twilight_dew.svg" id="22_dew"]
+[ext_resource type="Script" uid="uid://b7xm7jxum754i" path="res://light_web.gd" id="11_web"]
+[ext_resource type="Shader" uid="uid://cvbs2l540thef" path="res://sigil_hint.gdshader" id="12_hint"]
+[ext_resource type="Script" uid="uid://dliqshnpjrx4x" path="res://pond_life.gd" id="13_life"]
+[ext_resource type="Texture2D" uid="uid://cyp3srd663hol" path="res://placeholder_art/water_lily.svg" id="14_lily"]
+[ext_resource type="Texture2D" uid="uid://dfyayqcwau37h" path="res://placeholder_art/goldfish.svg" id="15_fish"]
+[ext_resource type="Script" uid="uid://ckka6kp46234q" path="res://grove_ground.gd" id="16_ground"]
+[ext_resource type="Texture2D" uid="uid://bu154kgxgviuy" path="res://placeholder_art/moss.svg" id="17_moss"]
+[ext_resource type="Texture2D" uid="uid://caa78cmg67t1w" path="res://placeholder_art/tiny_bloom.svg" id="18_bloom"]
+[ext_resource type="Texture2D" uid="uid://y2avqrk073sr" path="res://placeholder_art/ivy.svg" id="19_ivy"]
+[ext_resource type="Texture2D" uid="uid://7k04uh2ok6th" path="res://placeholder_art/reed.svg" id="20_reed"]
+[ext_resource type="Script" uid="uid://lgskixmgw2c2" path="res://weather.gd" id="21_weather"]
+[ext_resource type="Texture2D" uid="uid://p4dwmea4wg75" path="res://placeholder_art/twilight_dew.svg" id="22_dew"]
 [ext_resource type="PackedScene" path="res://woodland_flower.tscn" id="23_woodland"]
-[ext_resource type="Texture2D" path="res://placeholder_art/woodland_seed.svg" id="24_woodland_seed"]
+[ext_resource type="Texture2D" uid="uid://dbkq6s2xlwdn2" path="res://placeholder_art/woodland_seed.svg" id="24_woodland_seed"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hint"]
+shader = ExtResource("12_hint")
+shader_parameter/first_flower = Vector2(0, 0)
+shader_parameter/second_flower = Vector2(0, 0)
+shader_parameter/min_distance = 0.0
+shader_parameter/max_distance = 0.0
+shader_parameter/min_height = 0.0
+shader_parameter/glow = Color(1, 0.85, 0.45, 1)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_krxr3"]
 radius = 18.110771
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_13fuj"]
 radius = 8.0
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_hint"]
-shader = ExtResource("12_hint")
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_planting"]
 
@@ -47,10 +53,10 @@ tree_scene = ExtResource("8_tree")
 moonbell_scene = ExtResource("10_moonbell")
 woodland_scene = ExtResource("23_woodland")
 
-[node name="LightWeb" type="Node2D" parent="."]
+[node name="LightWeb" type="Node2D" parent="." unique_id=755460571]
 script = ExtResource("11_web")
 
-[node name="GroveGround" type="Node2D" parent="LightWeb"]
+[node name="GroveGround" type="Node2D" parent="LightWeb" unique_id=1628576883]
 z_index = -2
 script = ExtResource("16_ground")
 moss_texture = ExtResource("17_moss")
@@ -58,7 +64,7 @@ bloom_texture = ExtResource("18_bloom")
 ivy_texture = ExtResource("19_ivy")
 reed_texture = ExtResource("20_reed")
 
-[node name="Hint" type="Polygon2D" parent="LightWeb"]
+[node name="Hint" type="Polygon2D" parent="LightWeb" unique_id=25001784]
 z_index = -2
 material = SubResource("ShaderMaterial_hint")
 
@@ -75,30 +81,30 @@ texture = ExtResource("1_sal3j")
 position = Vector2(0, 1)
 shape = SubResource("CircleShape2D_krxr3")
 
-[node name="Tree" parent="." instance=ExtResource("8_tree")]
+[node name="Tree" parent="." unique_id=1346076909 instance=ExtResource("8_tree")]
 position = Vector2(966, 287.5)
 
-[node name="FlowerSeed" type="Area2D" parent="."]
+[node name="FlowerSeed" type="Area2D" parent="." unique_id=82143819]
 position = Vector2(300, 235)
 script = ExtResource("4_bt6l1")
 
-[node name="SeedSprite" type="Sprite2D" parent="FlowerSeed"]
+[node name="SeedSprite" type="Sprite2D" parent="FlowerSeed" unique_id=583957624]
 scale = Vector2(0.041101553, 0.041101556)
 texture = ExtResource("6_pcaps")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FlowerSeed"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FlowerSeed" unique_id=1559411941]
 shape = SubResource("CircleShape2D_13fuj")
 
-[node name="Sapling" type="Area2D" parent="."]
+[node name="Sapling" type="Area2D" parent="." unique_id=299997943]
 position = Vector2(350, 300)
 script = ExtResource("4_bt6l1")
 resource_type = 1
 
-[node name="SaplingSprite" type="Sprite2D" parent="Sapling"]
+[node name="SaplingSprite" type="Sprite2D" parent="Sapling" unique_id=1694377706]
 scale = Vector2(0.075, 0.06)
 texture = ExtResource("3_s1ben")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Sapling"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Sapling" unique_id=2116686506]
 shape = SubResource("CircleShape2D_13fuj")
 
 [node name="Pond" type="Area2D" parent="." unique_id=1363289799]
@@ -106,62 +112,63 @@ position = Vector2(608, 362)
 collision_layer = 2
 
 [node name="WaterShape" type="CollisionPolygon2D" parent="Pond" unique_id=1528587863]
-polygon = PackedVector2Array(-196.1, 1.3, -162.7, -19.7, -129.4, -24.6, -102.0, -37.9, -102.0, -43.8, -62.7, -56.6, 7.8, -59.5, 37.3, -55.6, 47.1, -50.1, 105.9, -34.4, 139.2, -27.2, 127.4, -18.7, 172.5, -12.4, 196.1, -1.7, 186.3, 7.2, 170.6, 16.0, 162.7, 24.8, 137.2, 29.7, 102.0, 48.9, 9.8, 59.3, -3.9, 59.3, -54.9, 41.7, -98.0, 40.9, -104.3, 34.6, -92.1, 28.7, -131.4, 20.5, -156.8, 12.3, -184.3, 8.1)
+polygon = PackedVector2Array(-196.1, 1.3, -162.7, -19.7, -129.4, -24.6, -102, -37.9, -102, -43.8, -62.7, -56.6, 7.8, -59.5, 37.3, -55.6, 47.1, -50.1, 105.9, -34.4, 139.2, -27.2, 127.4, -18.7, 172.5, -12.4, 196.1, -1.7, 186.3, 7.2, 170.6, 16, 162.7, 24.8, 137.2, 29.7, 102, 48.9, 9.8, 59.3, -3.9, 59.3, -54.9, 41.7, -98, 40.9, -104.3, 34.6, -92.1, 28.7, -131.4, 20.5, -156.8, 12.3, -184.3, 8.1)
 
 [node name="PondSprite" type="Sprite2D" parent="Pond" unique_id=1912562238]
 z_index = -1
 scale = Vector2(0.15535246, 0.15535247)
 texture = ExtResource("7_w85ei")
 
-[node name="PondLife" type="Node2D" parent="Pond" node_paths=PackedStringArray("pond_sprite")]
+[node name="PondLife" type="Node2D" parent="Pond" unique_id=401088908 node_paths=PackedStringArray("pond_sprite")]
 z_index = -1
 script = ExtResource("13_life")
 pond_sprite = NodePath("../PondSprite")
 
-[node name="Fish" type="Node2D" parent="Pond/PondLife"]
+[node name="Fish" type="Node2D" parent="Pond/PondLife" unique_id=428761507]
 
-[node name="Fish1" type="Sprite2D" parent="Pond/PondLife/Fish"]
+[node name="Fish1" type="Sprite2D" parent="Pond/PondLife/Fish" unique_id=1490186014]
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("15_fish")
 
-[node name="Fish2" type="Sprite2D" parent="Pond/PondLife/Fish"]
+[node name="Fish2" type="Sprite2D" parent="Pond/PondLife/Fish" unique_id=1920296875]
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("15_fish")
 
-[node name="Fish3" type="Sprite2D" parent="Pond/PondLife/Fish"]
+[node name="Fish3" type="Sprite2D" parent="Pond/PondLife/Fish" unique_id=1615753159]
 scale = Vector2(0.22, 0.22)
 texture = ExtResource("15_fish")
 
-[node name="Lilies" type="Node2D" parent="Pond/PondLife"]
+[node name="Lilies" type="Node2D" parent="Pond/PondLife" unique_id=1011149584]
 
-[node name="Lily1" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+[node name="Lily1" type="Sprite2D" parent="Pond/PondLife/Lilies" unique_id=155021558]
 position = Vector2(-112, -8)
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("14_lily")
 
-[node name="Lily2" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+[node name="Lily2" type="Sprite2D" parent="Pond/PondLife/Lilies" unique_id=1025287026]
 position = Vector2(-62, 24)
 scale = Vector2(0.22, 0.22)
 texture = ExtResource("14_lily")
 
-[node name="Lily3" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+[node name="Lily3" type="Sprite2D" parent="Pond/PondLife/Lilies" unique_id=1396366368]
 position = Vector2(42, -26)
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("14_lily")
 
-[node name="Lily4" type="Sprite2D" parent="Pond/PondLife/Lilies"]
+[node name="Lily4" type="Sprite2D" parent="Pond/PondLife/Lilies" unique_id=1398076291]
 position = Vector2(118, 10)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("14_lily")
 
-[node name="Weather" type="Node2D" parent="." node_paths=PackedStringArray("pond")]
+[node name="Weather" type="Node2D" parent="." unique_id=994784754 node_paths=PackedStringArray("pond")]
 z_index = 5
 script = ExtResource("21_weather")
 pond = NodePath("../Pond")
 
-[node name="Interface" type="CanvasLayer" parent="."]
+[node name="Interface" type="CanvasLayer" parent="." unique_id=1736033459]
 
-[node name="PlantingPanel" type="PanelContainer" parent="Interface"]
+[node name="PlantingPanel" type="PanelContainer" parent="Interface" unique_id=1704404826]
+anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
@@ -170,94 +177,95 @@ offset_right = 430.0
 offset_bottom = -16.0
 grow_vertical = 0
 
-[node name="Margin" type="MarginContainer" parent="Interface/PlantingPanel"]
+[node name="Margin" type="MarginContainer" parent="Interface/PlantingPanel" unique_id=579891108]
 layout_mode = 2
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="Contents" type="VBoxContainer" parent="Interface/PlantingPanel/Margin"]
+[node name="Contents" type="VBoxContainer" parent="Interface/PlantingPanel/Margin" unique_id=446327695]
 layout_mode = 2
 
-[node name="Buttons" type="HBoxContainer" parent="Interface/PlantingPanel/Margin/Contents"]
+[node name="Buttons" type="HBoxContainer" parent="Interface/PlantingPanel/Margin/Contents" unique_id=277921792]
 layout_mode = 2
 
-[node name="FlowerButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="FlowerButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=577166611]
 custom_minimum_size = Vector2(150, 48)
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Flower: 0"
 icon = ExtResource("6_pcaps")
 expand_icon = true
-theme_override_constants/icon_max_width = 32
 
-[node name="TreeButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="TreeButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=894479581]
 custom_minimum_size = Vector2(150, 48)
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Tree: 0"
 icon = ExtResource("3_s1ben")
 expand_icon = true
-theme_override_constants/icon_max_width = 32
 
-[node name="MoonbellButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="MoonbellButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=1787616873]
 visible = false
 custom_minimum_size = Vector2(150, 48)
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Moonbell: 0"
 icon = ExtResource("9_moonseed")
 expand_icon = true
-theme_override_constants/icon_max_width = 32
 
-[node name="DewButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="DewButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=1879976450]
 visible = false
 custom_minimum_size = Vector2(150, 48)
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Dew: 0"
 icon = ExtResource("22_dew")
 expand_icon = true
-theme_override_constants/icon_max_width = 32
 
-[node name="WoodlandButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="WoodlandButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=978246257]
 visible = false
 custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
+theme_override_constants/icon_max_width = 32
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Woodland: 0"
 icon = ExtResource("24_woodland_seed")
 expand_icon = true
-theme_override_constants/icon_max_width = 32
 
-[node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="RemoveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=409620106]
 custom_minimum_size = Vector2(130, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Remove"
 
-[node name="ObserveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons"]
+[node name="ObserveButton" type="Button" parent="Interface/PlantingPanel/Margin/Contents/Buttons" unique_id=658822774]
 custom_minimum_size = Vector2(110, 48)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_planting")
 text = "Observe"
 
-[node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents"]
+[node name="Message" type="Label" parent="Interface/PlantingPanel/Margin/Contents" unique_id=218503556]
 layout_mode = 2
 text = "Select a plant, then click nearby. Walk over seeds to collect."
 autowrap_mode = 2
 
-[node name="NewGardenButton" type="Button" parent="Interface"]
+[node name="NewGardenButton" type="Button" parent="Interface" unique_id=1425606648]
 visible = false
 modulate = Color(1, 1, 1, 0.7)
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -126.0
@@ -268,16 +276,14 @@ grow_horizontal = 0
 focus_mode = 0
 text = "New garden"
 
-[node name="NewGardenDialog" type="ConfirmationDialog" parent="Interface"]
+[node name="NewGardenDialog" type="ConfirmationDialog" parent="Interface" unique_id=1677314681]
 title = "Start a new garden?"
 size = Vector2i(420, 140)
 ok_button_text = "Start new garden"
-cancel_button_text = "Keep this one"
 dialog_text = "This garden will be put aside. Its file is kept as garden_previous.json until you start another new garden."
 dialog_autowrap = true
+cancel_button_text = "Keep this one"
 
-[connection signal="pressed" from="Interface/NewGardenButton" to="." method="_on_new_garden_button_pressed"]
-[connection signal="confirmed" from="Interface/NewGardenDialog" to="." method="_on_new_garden_confirmed"]
 [connection signal="body_entered" from="FlowerSeed" to="FlowerSeed" method="_on_body_entered"]
 [connection signal="fairy_entered_pickup" from="FlowerSeed" to="." method="_on_seed_fairy_entered_pickup"]
 [connection signal="body_entered" from="Sapling" to="Sapling" method="_on_body_entered"]
@@ -289,3 +295,5 @@ dialog_autowrap = true
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/WoodlandButton" to="." method="_on_woodland_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/RemoveButton" to="." method="_on_remove_button_pressed"]
 [connection signal="pressed" from="Interface/PlantingPanel/Margin/Contents/Buttons/ObserveButton" to="." method="_on_observe_button_pressed"]
+[connection signal="pressed" from="Interface/NewGardenButton" to="." method="_on_new_garden_button_pressed"]
+[connection signal="confirmed" from="Interface/NewGardenDialog" to="." method="_on_new_garden_confirmed"]

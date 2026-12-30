@@ -60,8 +60,10 @@ var moonbell_seed_count: int = 0
 var twilight_dew_count: int = 0
 var woodland_seed_count: int = 0
 var _selected_resource: int = ResourcePickup.ResourceType.FLOWER_SEED
+var _tree_preview: SanctuaryTree
 var _pending_clicks: Array[Array] = []
 var _placements: Array[Node2D] = []
+
 var _lifecycles: Array[PlantLifecycle] = []
 ## Each entry holds the kind of gift and where it should appear.
 var _pending_rewards: Array[Array] = []
@@ -308,10 +310,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var world_position: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
-			_pending_clicks.append([world_position, _selected_resource])
+
+			# Special validation for tree planting.
+			if _selected_resource == ResourcePickup.ResourceType.TREE_SAPLING:
+				if not is_instance_valid(_tree_preview):
+					return
+
+				# Only plant if the preview is green.
+				if _tree_preview.modulate.r < 0.5:
+					_pending_clicks.append([world_position, _selected_resource])
+
+			else:
+				# Keep the existing behaviour for other plants.
+				_pending_clicks.append([world_position, _selected_resource])
 
 
 func _physics_process(delta: float) -> void:
+	_update_tree_preview()
 	_advance_lifecycles(delta)
 	_give_sigil_rewards()
 	_pond_life.cloud_cover = _weather.cloud_cover()
@@ -345,6 +360,74 @@ func _try_wake_tree(target_position: Vector2) -> void:
 		tree.awaken()
 		_message.text = "The tree drinks the dew and wakes. It is listening for a storm."
 		_update_inventory_display()
+
+func _start_tree_preview() -> void:
+	if is_instance_valid(_tree_preview):
+		_tree_preview.queue_free()
+
+	_tree_preview = tree_scene.instantiate() as SanctuaryTree
+
+	if _tree_preview == null:
+		return
+
+	# Prevent the preview from behaving like a real tree.
+	_tree_preview.is_mature = false
+	_tree_preview.process_mode = Node.PROCESS_MODE_DISABLED
+
+	add_child(_tree_preview)
+
+	# Disable its physical collision.
+	var collision := _tree_preview.get_node_or_null(
+        "TreeBody/CollisionShape2D"
+	) as CollisionShape2D
+
+	if collision:
+		collision.disabled = true
+
+	# Make the preview slightly transparent.
+	_tree_preview.modulate = Color(1, 1, 1, 0.55)
+
+	# Keep it visible above other objects.
+	_tree_preview.z_index = 100
+
+
+func _update_tree_preview() -> void:
+	if not is_instance_valid(_tree_preview):
+		return
+
+	var target_position := get_global_mouse_position()
+	_tree_preview.global_position = target_position
+
+	var valid_position := true
+
+	# Check distance from the fairy.
+	if not is_instance_valid(fairy):
+		valid_position = false
+	elif fairy.global_position.distance_to(target_position) > planting_reach:
+		valid_position = false
+
+	# Check whether the tree fits inside the planting area.
+	if not planting_bounds.grow(-tree_radius).has_point(target_position):
+		valid_position = false
+
+	# Check whether there is enough space for the tree.
+	if not _is_clear(target_position, tree_radius, true):
+		valid_position = false
+
+	if not _pickup_position_is_clear(target_position, tree_radius):
+		valid_position = false
+
+	# Change the preview colour.
+	if valid_position:
+		_tree_preview.modulate = Color(0.3, 1.0, 0.3, 0.55)
+	else:
+		_tree_preview.modulate = Color(1.0, 0.2, 0.2, 0.55)
+		
+		
+func _stop_tree_preview() -> void:
+	if is_instance_valid(_tree_preview):
+		_tree_preview.queue_free()
+		_tree_preview = null
 
 
 func _try_plant(target_position: Vector2, resource_type: int) -> void:
@@ -913,6 +996,7 @@ func _add_to_inventory(resource_type: int) -> void:
 
 
 func _on_flower_button_pressed() -> void:
+	_stop_tree_preview()
 	_selected_resource = ResourcePickup.ResourceType.FLOWER_SEED
 	_message.text = "Flower selected. Click the ground near the fairy."
 	_update_inventory_display()
@@ -921,34 +1005,40 @@ func _on_flower_button_pressed() -> void:
 func _on_tree_button_pressed() -> void:
 	_selected_resource = ResourcePickup.ResourceType.TREE_SAPLING
 	_message.text = "Tree selected. Click the ground near the fairy."
+	_start_tree_preview()
 	_update_inventory_display()
 
 
 func _on_moonbell_button_pressed() -> void:
+	_stop_tree_preview()
 	_selected_resource = ResourcePickup.ResourceType.MOON_SEED
 	_message.text = "Moonbell selected. Click the ground near the fairy."
 	_update_inventory_display()
 
 
 func _on_dew_button_pressed() -> void:
+	_stop_tree_preview()
 	_selected_resource = ResourcePickup.ResourceType.TWILIGHT_DEW
 	_message.text = "Twilight dew selected. Click a grown tree near the fairy to wake it."
 	_update_inventory_display()
 
 
 func _on_woodland_button_pressed() -> void:
+	_stop_tree_preview()
 	_selected_resource = ResourcePickup.ResourceType.WOODLAND_SEED
 	_message.text = "Woodland seed selected. Click the ground near the fairy."
 	_update_inventory_display()
 
 
 func _on_remove_button_pressed() -> void:
+	_stop_tree_preview()
 	_selected_resource = REMOVE_PLANT
 	_message.text = "Remove selected. Click a nearby plant to return its seed."
 	_update_inventory_display()
 
 
 func _on_observe_button_pressed() -> void:
+	_stop_tree_preview()
 	_selected_resource = OBSERVE
 	_message.text = "Observe selected. Click a flower, tree or pond to see what it is doing."
 	_update_inventory_display()
