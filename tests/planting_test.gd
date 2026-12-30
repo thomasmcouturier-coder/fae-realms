@@ -178,11 +178,76 @@ func _check_dense_pines() -> void:
 	await process_frame
 
 
+func _check_grove_size() -> void:
+	_check(TreeGroves.depth_for(2) == 0.0 and is_equal_approx(TreeGroves.depth_for(3), 0.2) and TreeGroves.depth_for(7) == 1.0 and TreeGroves.depth_for(9) == 1.0, "groves deepen evenly from three to seven trees")
+	var garden = load("res://clearing.tscn").instantiate()
+	root.add_child(garden)
+	var trees: Array[SanctuaryTree] = [garden.get_node("Tree")]
+	trees[0].global_position = Vector2(100, 150)
+	for spot in [Vector2(240, 150), Vector2(380, 150), Vector2(520, 150), Vector2(660, 150), Vector2(800, 150)]:
+		var tree: SanctuaryTree = garden.tree_scene.instantiate()
+		garden.add_child(tree)
+		tree.global_position = spot
+		garden._register_plant(tree, ResourcePickup.ResourceType.TREE_SAPLING, false)
+		trees.append(tree)
+	for tree in trees:
+		tree.set_process(false)
+		tree._shape.advance(5.0)
+	var watched = trees[1]._shape
+	var builds: int = TreeGroves.of(garden).builds
+	for tree in trees:
+		tree._shape.advance(0.5)
+	_check(TreeGroves.of(garden).builds == builds, "an unchanged garden reuses its grove map")
+	_check(watched._grove_size == 6 and watched._neighbour_count == 2, "a chain of linked trees is one grove")
+	_check(trees[5]._shape._next_texture == trees[5]._shape.BROADLEAF_OPEN and not trees[5]._shape.sprite.flip_h, "the grove's open end reaches into the gap")
+	_check(trees[0]._shape.grove_stretch().y > watched.grove_stretch().y, "the elder stays tallest")
+	var texture: Texture2D = watched._next_texture
+	var stretch: Vector2 = watched.grove_stretch()
+	var shade: float = watched.deep_shade()
+	var shadow: float = watched.shadow_strength()
+	var far: SanctuaryTree = garden.tree_scene.instantiate()
+	garden.add_child(far)
+	far.global_position = Vector2(940, 150)
+	garden._register_plant(far, ResourcePickup.ResourceType.TREE_SAPLING, false)
+	far.set_process(false)
+	watched.advance(0.5)
+	_check(watched._depth > 0.8 and watched._depth < 1.0, "a distant tree deepens the grove gradually")
+	watched.advance(5.0)
+	_check(watched._grove_size == 7 and watched._neighbour_count == 2 and watched._next_texture == texture, "a tree keeps its local form when a distant tree joins")
+	_check(watched.grove_stretch().x > stretch.x and watched.grove_stretch().y > stretch.y and watched.deep_shade() > shade and watched.shadow_strength() > shadow, "a tree still evolves as its whole grove grows")
+
+	var patches: Array[SanctuaryTree] = []
+	for spot in [Vector2(100, 700), Vector2(240, 700), Vector2(520, 700), Vector2(660, 700)]:
+		var tree: SanctuaryTree = garden.tree_scene.instantiate()
+		garden.add_child(tree)
+		tree.global_position = spot
+		garden._register_plant(tree, ResourcePickup.ResourceType.TREE_SAPLING, false)
+		tree.set_process(false)
+		patches.append(tree)
+	patches[0]._shape.advance(5.0)
+	_check(patches[0]._shape._grove_size == 2 and patches[0]._shape.shadow_strength() == 0.0, "a pair casts no grove shade")
+	var link: SanctuaryTree = garden.tree_scene.instantiate()
+	garden.add_child(link)
+	link.global_position = Vector2(380, 700)
+	garden._register_plant(link, ResourcePickup.ResourceType.TREE_SAPLING, false)
+	link.set_process(false)
+	patches[0]._shape.advance(5.0)
+	patches[3]._shape.advance(5.0)
+	_check(patches[0]._shape._grove_size == 5 and patches[3]._shape._grove_size == 5, "one linking tree joins two patches into a grove")
+	_check(patches[0]._shape.shadow_strength() > 0.0, "a grove pools shade under its trees")
+	link.queue_free()
+	patches[0]._shape.advance(0.5)
+	_check(patches[0]._shape._grove_size == 2, "removing the link splits the grove again")
+	garden.queue_free()
+	await process_frame
+
+
 func _run() -> void:
 	_check_tree_art_proportions()
 	await _check_adaptive_trees()
 	await _check_mixed_grove()
 	await _check_dense_pines()
+	await _check_grove_size()
 	var world = load("res://clearing.tscn").instantiate()
 	if world.get_script() == null:
 		push_error("Clearing script did not load.")

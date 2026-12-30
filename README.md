@@ -38,6 +38,14 @@ Dense pine patches mix full canopies, slender pines and open boughs, so adding
 trees no longer makes every younger pine sparse.
 Younger grove artwork is about 80% of the elder's height. Plant order supplies
 the best available age approximation in older saves.
+Mature trees linked through each other's shade radius form one grove, so a
+single tree can join two patches. Grove size shapes every member gradually:
+from three trees the open edge reaches into the gap, and each further tree up
+to seven deepens the wood. Sheltered trees grow taller (pines into slender
+pillars) or wider (broadleaf crowns interlock), their lower foliage takes a
+cool shade, and soft shadow pools beneath them; the local elder stays tallest
+and open edges stay lighter. This is purely visual. A tree keeps the form it
+took from its own neighbours while still changing as distant trees join.
 Grove trees can add connecting ground cover, blinking eyes and a small bat.
 At an awake pond with at least two nearby mature trees, a frog and glowing
 fish appear and take turns performing occasional decorative antics. Shade,
@@ -307,7 +315,8 @@ For development, `clearing.gd` coordinates the garden; `plant_growth.gd`,
 planting bar. `garden_pickups.gd` handles loose resources, and
 `garden_events.gd` connects and handles garden events. `lanternwings.gd`
 coordinates the creatures, with flock resting in `flock_rest.gd` and
-Drizzelknot connections in `drizzelknot_controller.gd`.
+Drizzelknot connections in `drizzelknot_controller.gd`. `tree_groves.gd` keeps
+the shared grove map that `tree_shape.gd` reads to adapt each tree.
 
 After importing the project in Godot, the headless regression test can be run
 with `godot --headless --path . --script res://tests/planting_test.gd`.

@@ -241,6 +241,13 @@ assessment in mixed gardens and tree shade.
     Tree parts are not yet assembled independently in the game.
   - Dense pines now alternate younger canopy forms by local planting order
     rather than all using open boughs. Review it in clustered and mixed groves.
+  - Grove size (built): linked mature trees form one grove; its size deepens
+    every member gradually between three and seven trees (stretch, cool lower
+    shade and pooled shadow, strongest for sheltered trees), and the open edge
+    of a grove of three or more uses outward-reaching forms. Provisional
+    values to review at play scale: pine pillars up to 16% taller and 8%
+    narrower, broadleaf crowns up to 12% wider, elder bonus 6% height, shade
+    up to 40%, shadow opacity up to 34%, about five seconds per full change.
   - Next pond art pass: let water grow toward nearby roots, with shaped banks
     and coves that give the frog, fish and a drinking fox somewhere to be.
     Decide how active planting, seed paths and established light threads are
@@ -560,13 +567,11 @@ Fantasy inspiration need not behave like real electrical circuits.
 - [ ] Measure larger gardens before optimising. The light web repeatedly
       traverses links, and adapted rings save and replay their moss-shape
       history. These are potential scaling concerns, not measured slowdowns.
-- [ ] **Refactor: make the grove its own object.** Today every adaptive tree
-      scans all plants for neighbours, elder and push direction, and the
-      forest lake rescans for links and framing. Cost grows with the square
-      of the tree count. A grove object should own membership, elder and
-      member order, and recompute only when a tree is added, removed or
-      matures. Trees would read their form from it. Do this before the pond
-      expansion and grove wildlife add more per-tree scans.
+- [x] **Refactor: make the grove its own object.** Grove membership, elder,
+      neighbour order and push direction now live in `tree_groves.gd`, shared
+      per clearing and rebuilt only when a mature tree is added, removed,
+      moved or matures. The forest lake still rescans trees for framing and
+      links; move that onto the grove map with the pond expansion.
 - [x] Add regression cases for structurally damaged saves and a failed save
       before New Garden. Continue checking compatibility as formats evolve.
 

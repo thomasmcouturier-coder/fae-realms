@@ -31,6 +31,13 @@ var _neighbour_count: int = 0
 var _push := Vector2.ZERO
 var _older_pines: int = 0
 var _elder: SanctuaryTree
+var _grove_size: int = 1
+var _openness: float = 1.0
+var _shelter: float = 0.0
+## Grove-wide depth, eased towards the target from the grove's size.
+var _depth: float = 0.0
+var _depth_target: float = 0.0
+var _shadow: Texture2D
 var _rng := RandomNumberGenerator.new()
 var _seeded: bool = false
 var _blink_wait: float = 0.0
@@ -47,7 +54,10 @@ func _init(owner: SanctuaryTree, tree_sprite: Sprite2D) -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = GROVE_SHADER
 	_material.set_shader_parameter("grove_texture", _next_texture)
+	var rect := sprite.get_rect()
+	_material.set_shader_parameter("root_anchor", Vector2(rect.get_center().x, rect.end.y))
 	sprite.material = _material
+	_shadow = LightWeb.make_mote_texture()
 	_eyes = Node2D.new()
 	_eyes.position = Vector2(0, 100)
 	_eyes.draw.connect(_draw_eyes)
@@ -92,9 +102,13 @@ func advance(delta: float) -> void:
 		sprite.texture = _next_texture
 	var before := _ground_amount
 	_ground_amount = move_toward(_ground_amount, 1.0 if tree.is_mature and _elder != null else 0.0, delta * 0.4)
-	if _ground_amount != before:
+	var depth_before := _depth
+	_depth = move_toward(_depth, _depth_target if tree.is_mature else 0.0, delta * 0.2)
+	if _ground_amount != before or _depth != depth_before:
 		_ground.queue_redraw()
 	_material.set_shader_parameter("grove_amount", _amount)
+	_material.set_shader_parameter("grove_stretch", grove_stretch())
+	_material.set_shader_parameter("deep_shade", deep_shade())
 	_blink_wait -= delta
 	_blink_left = maxf(0.0, _blink_left - delta)
 	if _blink_wait <= 0.0:
@@ -107,43 +121,52 @@ func advance(delta: float) -> void:
 
 
 func _find_neighbours() -> void:
-	_has_neighbour = false
-	_neighbour_count = 0
-	_push = Vector2.ZERO
-	_older_pines = 0
-	_elder = null
 	var clearing := tree.get_parent() as GardenClearing
-	if clearing == null:
-		return
-	var before_self := true
-	for lifecycle in clearing._lifecycles:
-		if lifecycle.plant == tree:
-			before_self = false
-			continue
-		var other := lifecycle.plant as SanctuaryTree
-		if not is_instance_valid(other) or other.is_queued_for_deletion() or not other.is_mature:
-			continue
-		if tree.global_position.distance_squared_to(other.global_position) <= tree.shade_radius * tree.shade_radius:
-			_has_neighbour = true
-			_neighbour_count += 1
-			_push += (tree.global_position - other.global_position).normalized()
-			if before_self and _elder == null:
-				_elder = other
-			if before_self and other.is_pine:
-				_older_pines += 1
+	var info: Dictionary = TreeGroves.of(clearing).info(tree) if clearing != null else {}
+	_neighbour_count = info.get("neighbours", 0)
+	_has_neighbour = _neighbour_count > 0
+	_push = info.get("push", Vector2.ZERO)
+	_older_pines = info.get("older_pines", 0)
+	_elder = info.get("elder", null)
+	_grove_size = info.get("grove_size", 1)
+	_openness = info.get("openness", 1.0)
+	_shelter = info.get("shelter", 0.0)
+	_depth_target = TreeGroves.depth_for(_grove_size)
 
 
 func _choose_texture() -> Texture2D:
 	if not tree.is_mature or _elder == null:
 		return PINE_FULL if tree.is_pine else BROADLEAF_FULL
+	# From the first grove on, a tree at the open edge reaches into the gap.
+	var at_edge := _grove_size >= TreeGroves.FIRST_GROVE and _openness > 0.6
 	if tree.is_pine:
 		if _neighbour_count >= 3:
 			# Plant order breaks ties without depending on which tree updated first.
 			return [PINE_GROVE, PINE_FULL_YOUNG, PINE_YOUNG][_older_pines % 3]
+		if at_edge:
+			return PINE_WIND
 		return [PINE_WIND, PINE_YOUNG, PINE_FULL_YOUNG][posmod(hash(str(tree.global_position)), 3)]
 	if _neighbour_count >= 3:
 		return BROADLEAF_GROVE
+	if at_edge:
+		return BROADLEAF_OPEN
 	return BROADLEAF_OPEN if posmod(hash(tree.global_position), 2) == 1 else BROADLEAF_YOUNG
+
+
+## Width and height of the crown relative to its artwork. Interior pines grow
+## into tall, slender pillars; broadleaf crowns widen to interlock. The local
+## elder stays tallest.
+func grove_stretch() -> Vector2:
+	var inside := _depth * (0.35 + 0.65 * _shelter)
+	var dominant := 0.06 * _depth if _elder == null else 0.0
+	if tree.is_pine:
+		return Vector2(1.0 - 0.08 * inside, 1.0 + 0.16 * inside + dominant)
+	return Vector2(1.0 + 0.12 * inside + 0.05 * _depth * _openness, 1.0 + 0.06 * inside + dominant)
+
+
+## How much of the grove's cool shade lies on the tree's lower foliage.
+func deep_shade() -> float:
+	return 0.4 * _depth * (0.3 + 0.7 * _shelter)
 
 
 func _flipped_for(texture: Texture2D) -> bool:
@@ -169,7 +192,17 @@ func _draw_eyes() -> void:
 	_eyes.draw_circle(Vector2(4, 0), 2.4, Color("#f5e4a0"))
 
 
+## Opacity of the soft pool of shade under the tree; sheltered trees pool more,
+## open edges stay lighter. It is only drawn and changes nothing else.
+func shadow_strength() -> float:
+	return 0.34 * _depth * (0.3 + 0.7 * _shelter)
+
+
 func _draw_ground() -> void:
+	var shade := shadow_strength()
+	if shade > 0.01:
+		var size := Vector2(150.0 + 90.0 * _depth, 54.0 + 22.0 * _depth)
+		_ground.draw_texture_rect(_shadow, Rect2(Vector2(0, 6) - size * 0.5, size), false, Color(0.05, 0.08, 0.12, shade))
 	if _ground_amount <= 0.01 or _ground_end.length_squared() <= 0.01:
 		return
 	var center := _ground_end * 0.5
