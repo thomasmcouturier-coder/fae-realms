@@ -19,6 +19,7 @@ var _sprouts: Array[Dictionary] = []
 var _amount: float = 0.0
 var _tree: SanctuaryTree
 var _web: LightWeb
+var _world: WorldQuery
 var _connected: bool = false
 var _check_left: float = 0.0
 
@@ -26,6 +27,7 @@ var _check_left: float = 0.0
 func _ready() -> void:
 	_tree = get_parent() as SanctuaryTree
 	_web = _tree.get_parent().get_node_or_null("LightWeb") as LightWeb
+	_world = WorldQuery.of(_tree)
 	call_deferred("_scatter")
 
 
@@ -38,7 +40,7 @@ func _scatter() -> void:
 		var spot := Vector2(cos(angle) * 112.0, sin(angle) * 35.0) * distance
 		if absf(spot.x) < 24.0 and absf(spot.y) < 14.0:
 			continue
-		if _web != null and _web._is_water(to_global(spot)):
+		if _world.is_water(to_global(spot)):
 			continue
 		var kind := index % 4
 		var texture: Texture2D = [fern, berries, cranberries, mushrooms][kind]
@@ -55,7 +57,7 @@ func _process(delta: float) -> void:
 		_connected = false
 		if _tree.is_mature and _web != null:
 			for flower in _web._flowers:
-				if is_instance_valid(flower) and not flower.is_queued_for_deletion() and _tree.global_position.distance_to(flower.global_position) <= _tree.shade_radius and not _web._crosses_water(_tree.global_position, flower.global_position):
+				if is_instance_valid(flower) and not flower.is_queued_for_deletion() and _world.tree_reaches(_tree, flower.global_position):
 					_connected = true
 					break
 	var before := _amount

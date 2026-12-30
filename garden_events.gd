@@ -10,6 +10,7 @@ func _init(clearing: GardenClearing) -> void:
 func connect_signals() -> void:
 	world._lanternwings.storm_hatched.connect(func() -> void: world.get_tree().create_timer(world.ENDING_DELAY).timeout.connect(world._ending.show_moment))
 	world._web.pond = world.pond
+	world.query.pond = world.pond
 	world._web.focus = world.focus
 	world._web.thread_formed.connect(world._on_thread_formed)
 	world._web.sigil_formed.connect(world._rewards.sigil_formed)
@@ -47,7 +48,7 @@ func thread_formed(flower: SacredPlant) -> void:
 
 
 func storm_started() -> void:
-	if world.get_tree().get_nodes_in_group("awake_trees").is_empty():
+	if world.query.awake_trees_anywhere().is_empty():
 		world.messages.say("Rain falls, and young plants grow faster. The trees are still asleep.")
 	else:
 		world.messages.say("Rain falls, and young plants grow faster. The awake trees reach for the sky.")
@@ -61,7 +62,7 @@ func lightning_struck(tree: SanctuaryTree) -> void:
 		world.messages.say("Lightning stirs a pine sapling among the roots.")
 		return
 	for node in world.get_children():
-		if node is SacredPlant and node.is_mature and node.global_position.distance_to(tree.global_position) <= tree.shade_radius and not world._web._crosses_water(tree.global_position, node.global_position):
+		if node is SacredPlant and node.is_mature and world.query.tree_reaches(tree, node.global_position):
 			world.messages.say("Lightning settles in the tree. Its charge flows to your flowers, and something stirs among the roots.")
 			return
 	world.messages.say("Lightning settles in the tree. Something stirs among the roots. Flowers in its shade could share the charge.")

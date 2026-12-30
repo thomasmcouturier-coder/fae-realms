@@ -330,9 +330,9 @@ func _restore_grove_history(loop: LightLoop, history: Array, plants: Array[Node2
 		loop.path = _closed_path(flowers)
 		loop.grove_history.append(flowers.duplicate())
 		if loop.grove_history.size() == 1:
-			_ground.add_grove(loop, _is_water)
+			_ground.add_grove(loop, WorldQuery.of(self))
 		else:
-			_ground.reshape_grove(loop, previous_path, _is_water)
+			_ground.reshape_grove(loop, previous_path, WorldQuery.of(self))
 	loop.colors = _blend_along(loop.path, loop.flowers, true)
 
 
@@ -399,24 +399,13 @@ func _can_link(flower: SacredPlant, other: SacredPlant) -> bool:
 	return true
 
 
+## Forwarders to the world query, kept for tests and callers that use these names.
 func _crosses_water(from: Vector2, to: Vector2) -> bool:
-	if not is_instance_valid(pond):
-		return false
-	var segment := SegmentShape2D.new()
-	segment.a = from
-	segment.b = to
-	for owner_id in pond.get_shape_owners():
-		if pond.is_shape_owner_disabled(owner_id):
-			continue
-		var water_transform := pond.global_transform * pond.shape_owner_get_transform(owner_id)
-		for index in range(pond.shape_owner_get_shape_count(owner_id)):
-			if segment.collide(Transform2D.IDENTITY, pond.shape_owner_get_shape(owner_id, index), water_transform):
-				return true
-	return false
+	return WorldQuery.of(self).crosses_water(from, to)
 
 
 func _is_water(spot: Vector2) -> bool:
-	return _crosses_water(spot - Vector2(2, 0), spot + Vector2(2, 0))
+	return WorldQuery.of(self).is_water(spot)
 
 
 func _triangle_height(a: Vector2, b: Vector2, c: Vector2) -> float:
@@ -531,7 +520,7 @@ func _include_in_pond_ring(flower: SacredPlant) -> void:
 			thread.in_loop = false
 		for existing in loops:
 			_mark_loop_threads(existing)
-		_ground.reshape_grove(loop, previous_path, _is_water)
+		_ground.reshape_grove(loop, previous_path, WorldQuery.of(self))
 		return
 
 
@@ -587,7 +576,7 @@ func _add_loop(flowers: Array[SacredPlant], is_sigil: bool) -> void:
 	loop.colors = _blend_along(loop.path, flowers, true)
 	loops.append(loop)
 	_mark_loop_threads(loop)
-	_ground.add_grove(loop, _is_water)
+	_ground.add_grove(loop, WorldQuery.of(self))
 
 
 func _mark_loop_threads(loop: LightLoop) -> void:
@@ -639,14 +628,15 @@ func _growing_flower_completes(thread: LightThread) -> bool:
 func spread_charge() -> void:
 	_charge_leads.clear()
 	var level: Dictionary = {}
-	for tree in get_tree().get_nodes_in_group("awake_trees"):
+	var world := WorldQuery.of(self)
+	for tree in world.awake_trees_anywhere():
 		var roots: Vector2 = tree.global_position
 		var shaded: Array[SacredPlant] = _flowers.filter(func(flower: SacredPlant) -> bool:
-			return roots.distance_to(flower.global_position) <= tree.shade_radius and not _crosses_water(roots, flower.global_position))
+			return world.tree_reaches(tree, flower.global_position))
 		shaded.sort_custom(func(x: SacredPlant, y: SacredPlant) -> bool:
 			return roots.distance_squared_to(x.global_position) < roots.distance_squared_to(y.global_position))
 		var fed := shaded.slice(0, leads_per_tree)
-		tree.undergrowth.sense(shaded, fed, _is_water)
+		tree.undergrowth.sense(shaded, fed, world.is_water)
 		if tree.charge <= 0.0:
 			continue
 		for flower in fed:

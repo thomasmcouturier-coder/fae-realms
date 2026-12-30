@@ -121,8 +121,8 @@ func advance(delta: float) -> void:
 
 
 func _find_neighbours() -> void:
-	var clearing := tree.get_parent() as GardenClearing
-	var info: Dictionary = TreeGroves.of(clearing).info(tree) if clearing != null else {}
+	var groves := WorldQuery.of(tree).groves()
+	var info: Dictionary = groves.info(tree) if groves != null else {}
 	_neighbour_count = info.get("neighbours", 0)
 	_has_neighbour = _neighbour_count > 0
 	_push = info.get("push", Vector2.ZERO)

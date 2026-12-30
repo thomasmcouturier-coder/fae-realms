@@ -29,7 +29,7 @@ static func describe(world: GardenClearing, target_position: Vector2) -> String:
 		if altar.anchor_detached:
 			return "The flower is gone, but its answered altar remains. Use Remove on its stones to dismantle it and return its ring seeds."
 		return "Walking seeds wait around this flower. Lightning can answer them and raise an altar."
-	if world._web._is_water(target_position):
+	if world.query.is_water(target_position):
 		if world._pond_life.is_awake:
 			return "The pond is awake. Moisture reaches flowers connected to its ring; no new pond forms yet."
 		return "The pond is resting. A connected ring of flowers around it can wake it."
@@ -37,7 +37,7 @@ static func describe(world: GardenClearing, target_position: Vector2) -> String:
 
 
 static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> String:
-	var pond_water: float = world._web._pond_influence().get(flower, 0.0)
+	var pond_water: float = world.query.pond_influence().get(flower, 0.0)
 	var rain: float = world._web.rain
 	var moisture := "dry"
 	if pond_water > 0.05 and rain > 0.05:

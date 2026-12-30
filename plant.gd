@@ -124,10 +124,7 @@ func moisture() -> float:
 
 
 func is_shaded() -> bool:
-	for node in get_tree().get_nodes_in_group("shade_trees"):
-		if node is SanctuaryTree and global_position.distance_to(node.global_position) <= node.shade_radius:
-			return true
-	return false
+	return WorldQuery.of(self).is_shaded(global_position)
 
 
 func _process(delta: float) -> void:

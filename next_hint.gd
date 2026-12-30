@@ -9,7 +9,7 @@ static func text(world: Node) -> String:
 	if not creatures.cocoons.is_empty():
 		return "Something sleeps in the silk. A new storm will wake it."
 
-	var awake: Array = world.get_tree().get_nodes_in_group("awake_trees").filter(func(tree: Node) -> bool: return world.is_ancestor_of(tree) and not tree.is_queued_for_deletion())
+	var awake: Array = world.query.awake_trees()
 	if creatures.moths.size() >= creatures.COCOON_SIZE:
 		return "Three lanternwings long to spin. Lightning in a tree would call them."
 

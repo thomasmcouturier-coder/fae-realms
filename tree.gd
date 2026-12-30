@@ -155,10 +155,10 @@ func _draw_forest_detail() -> void:
 	rng.seed = hash(global_position)
 	if is_pine:
 		return
-	var web := get_parent().get_node_or_null("LightWeb") as LightWeb
+	var world := WorldQuery.of(self)
 	for index in range(10):
 		var spot := Vector2(rng.randf_range(-100, 100), rng.randf_range(8, 30))
-		if absf(spot.x) < 20.0 or (web != null and web._is_water(global_position + spot)):
+		if absf(spot.x) < 20.0 or world.is_water(global_position + spot):
 			continue
 		var texture: Texture2D = [FOREST_FERN, FOREST_BERRIES, FOREST_MUSHROOMS][index % 3]
 		var width := rng.randf_range(22.0, 34.0)

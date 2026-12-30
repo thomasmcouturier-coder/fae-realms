@@ -78,6 +78,8 @@ var _placements: Array[Node2D] = []
 var messages := GardenMessages.new(self)
 ## The only way the rest of the garden learns where the player is.
 var focus: PlayerFocus = FairyFocus.new(self)
+## The only place that answers world facts: water, free ground, shade and groves.
+var query := WorldQuery.new(self)
 var _growth := PlantGrowth.new(self)
 var _gardening := Gardening.new(self)
 var _rewards := GardenRewards.new(self)
@@ -341,30 +343,8 @@ func _is_clear(target_position: Vector2, radius: float, block_player: bool) -> b
 			var other_radius := tree_radius if planted is SanctuaryTree else plant_radius
 			if planted.global_position.distance_to(target_position) < radius + other_radius:
 				return false
-
-	var circle := CircleShape2D.new()
-	circle.radius = radius
-
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
-	query.transform = Transform2D(0.0, target_position)
-	if not block_player:
-		query.exclude = focus.excluded_bodies()
-
 	# Trees must not be planted over the fairy; flowers can share its space.
-	query.collision_mask = 1
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-
-	var space := get_world_2d().direct_space_state
-	if not space.intersect_shape(query, 1).is_empty():
-		return false
-
-	# Layer 2: water areas.
-	query.collision_mask = 2
-	query.collide_with_bodies = false
-	query.collide_with_areas = true
-	return space.intersect_shape(query, 1).is_empty()
+	return query.is_clear(target_position, radius, block_player)
 
 
 func _on_seed_fairy_entered_pickup(pickup: ResourcePickup, quiet: bool = false) -> void:

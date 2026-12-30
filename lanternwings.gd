@@ -312,7 +312,7 @@ func _charged_trees() -> Array:
 
 
 func _awake_trees() -> Array:
-	return get_tree().get_nodes_in_group("awake_trees").filter(func(tree: Node) -> bool: return not tree.is_queued_for_deletion() and clearing.is_ancestor_of(tree))
+	return clearing.query.awake_trees()
 
 
 func _drop_cocoon(cocoon: Node2D) -> void:

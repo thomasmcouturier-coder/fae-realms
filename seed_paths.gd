@@ -2,6 +2,7 @@ extends RefCounted
 ## Finds ways for walking seeds around water, trunks and plants.
 
 const CELL_SIZE: float = 24.0
+const WALKER_RADIUS: float = 8.0
 
 var clearing: Node2D
 var _grid: AStarGrid2D
@@ -27,23 +28,9 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return points
 
 
+## The player does not block walkers.
 func is_clear(spot: Vector2) -> bool:
-	var circle := CircleShape2D.new()
-	circle.radius = 8.0
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
-	query.transform = Transform2D(0.0, spot)
-	query.collision_mask = 1
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	query.exclude = clearing.focus.excluded_bodies()
-	var space := clearing.get_world_2d().direct_space_state
-	if not space.intersect_shape(query, 1).is_empty():
-		return false
-	query.collision_mask = 2
-	query.collide_with_bodies = false
-	query.collide_with_areas = true
-	return space.intersect_shape(query, 1).is_empty()
+	return clearing.query.is_clear(spot, WALKER_RADIUS, false)
 
 
 func _rebuild_grid(bounds: Rect2) -> void:

@@ -57,8 +57,8 @@ func gather_dew() -> void:
 func _wake_tree(target_position: Vector2) -> void:
 	var dew := world.inventory.count(ResourceType.TWILIGHT_DEW)
 	var tree: SanctuaryTree = null
-	for node in world.get_tree().get_nodes_in_group("shade_trees"):
-		if node is SanctuaryTree and node.is_drawn_at(target_position):
+	for node in world.query.shade_trees():
+		if node.is_drawn_at(target_position):
 			if tree == null or node.global_position.y > tree.global_position.y:
 				tree = node
 	if tree == null:

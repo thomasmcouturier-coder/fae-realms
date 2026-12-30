@@ -32,7 +32,7 @@ const TUFT_GROW_TIME: float = 3.0
 var _tufts: Dictionary = {}
 
 
-func add_grove(loop: LightWeb.LightLoop, is_water: Callable) -> void:
+func add_grove(loop: LightWeb.LightLoop, world: WorldQuery) -> void:
 	var points := PackedVector2Array()
 	for flower in loop.flowers:
 		points.append(flower.global_position)
@@ -56,14 +56,14 @@ func add_grove(loop: LightWeb.LightLoop, is_water: Callable) -> void:
 		if not Geometry2D.is_point_in_polygon(spot, outline):
 			if margin == 0.0 or loop.path.get_closest_point(spot).distance_to(spot) > margin:
 				continue
-		if is_water.call(spot):
+		if world.is_water(spot):
 			continue
 		occupied[Vector2i((spot / spacing).floor())] = spot
 		var tuft := Tuft.new()
 		tuft.spot = spot
 		tuft.size = rng.randf_range(0.75, 1.2)
 		tuft.mirrored = rng.randf() < 0.5
-		tuft.growth = _choose_growth(spot, rng.randf(), is_water)
+		tuft.growth = _choose_growth(spot, rng.randf(), world)
 		tuft.color = Color.WHITE.darkened(rng.randf() * 0.12)
 		tuft.delay = INF
 		var nearest: SacredPlant
@@ -86,16 +86,14 @@ func add_grove(loop: LightWeb.LightLoop, is_water: Callable) -> void:
 	queue_redraw()
 
 
-func _choose_growth(spot: Vector2, chance: float, is_water: Callable) -> Growth:
+func _choose_growth(spot: Vector2, chance: float, world: WorldQuery) -> Growth:
 	if chance < 0.07:
 		return Growth.BLOOM
 	# The pond is drawn over this layer, so reeds only fit where water lies in front of them.
-	if chance < 0.45 and is_water.call(spot + Vector2(0, 9)) and not is_water.call(spot - Vector2(0, 14)):
+	if chance < 0.45 and world.is_water(spot + Vector2(0, 9)) and not world.is_water(spot - Vector2(0, 14)):
 		return Growth.REED
-	if chance < 0.2:
-		for node in get_tree().get_nodes_in_group("shade_trees"):
-			if node is SanctuaryTree and spot.distance_to(node.global_position) <= node.shade_radius:
-				return Growth.IVY
+	if chance < 0.2 and world.is_shaded(spot):
+		return Growth.IVY
 	return Growth.MOSS
 
 
@@ -104,9 +102,9 @@ func remove_grove(loop: LightWeb.LightLoop) -> void:
 	queue_redraw()
 
 
-func reshape_grove(loop: LightWeb.LightLoop, previous_path: Curve2D, is_water: Callable) -> void:
+func reshape_grove(loop: LightWeb.LightLoop, previous_path: Curve2D, world: WorldQuery) -> void:
 	var previous: Array = _tufts.get(loop, [])
-	add_grove(loop, is_water)
+	add_grove(loop, world)
 	var candidates: Array = _tufts[loop]
 	var old_outline := previous_path.get_baked_points()
 	var new_outline := loop.path.get_baked_points()
