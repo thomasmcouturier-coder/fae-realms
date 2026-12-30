@@ -38,6 +38,33 @@ Compare other games and watch people play before claiming novelty.
 - Living-world experiments should start with visible, gradual, recoverable
   change and no surprise offline losses. These are provisional guardrails,
   not final decisions on whether the world changes while nobody plays.
+
+### Agreed work order (December 2026)
+
+1. **Architecture round (next).** Write a short module map (ARCHITECTURE.md)
+   with each module's job and public contract, so a new chat reads the map
+   instead of the whole code. Introduce shared abstractions where they remove
+   duplication (for example one creature base for moths, the Drizzelknot, the
+   bat, the frog, the fox and later the deity), and split crowded files.
+   No behaviour change; propose the structure before changing anything.
+2. **Quick fixes.**
+   - Quieter messages: stop announcing every ripe seed that starts walking.
+   - An opening nexus must keep the pond ring: it takes the place of the
+     flower it absorbs instead of breaking the ring.
+3. **Interface.** The toolbar covers too much of the garden. Agreed: remove
+   the fairy and plant by clicking anywhere, with no range limit. Still open:
+   what replaces the fairy's other jobs (collecting by walking up, settled
+   threads that fade while she is far away, the Drizzelknot dawdling near her,
+   the ending), how the toolbar shrinks, and how old saves drop her position.
+4. **Pond.** Water expands toward grove roots and forms coves; trees may grow
+   at the lakeside with their own lakeside forms; a fox drinks at a sheltered
+   bank (frequency still open).
+5. **Critter art.** Redraw the frog after the user's concept; the bat wakes,
+   flies off and disappears into the forest instead of hanging forever.
+6. **Backdrop and a few new dynamic tree forms**, without excess.
+
+Note: the Drizzelknot has no sprite file. `drizzelknot.gd` draws it in code
+(puffs, face, rain, rainbow), with wing textures from `wing_pattern.gd`.
 - Use science as inspiration without presenting fantasy as scientific fact.
   Generative AI is optional, not a requirement for variation or emergence.
 - Keep the code understandable and enjoyable for people learning Godot.
