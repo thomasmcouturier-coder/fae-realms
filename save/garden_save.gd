@@ -200,7 +200,7 @@ static func valid(garden: Dictionary) -> bool:
 	for gift in garden["pending_gifts"]:
 		if not gift is Dictionary or not _integer(gift.get("type")) or int(gift["type"]) not in [2, 3, 5, 6] or not _point(gift.get("spot")):
 			return false
-	return _valid_web(garden["web"], plants)
+	return _valid_web(garden["web"], plants, rings)
 
 
 ## Gardens saved before there were lanternwings have none of these lists.
@@ -238,7 +238,7 @@ static func _wings(value: Variant) -> bool:
 	return value is Array and value.size() == 4 and value.all(func(number: Variant) -> bool: return _number(number) and absf(float(number)) <= 4.0)
 
 
-static func _valid_web(web: Dictionary, plants: Array) -> bool:
+static func _valid_web(web: Dictionary, plants: Array, rings: Array) -> bool:
 	if not web.get("threads") is Array or not web.get("loops") is Array:
 		return false
 	var echoes = web.get("echoes", [])
@@ -261,15 +261,25 @@ static func _valid_web(web: Dictionary, plants: Array) -> bool:
 			return false
 		if not _valid_saved_points(pentagram, 0, 6) or pentagram.size() not in [0, 6]:
 			return false
+	# A single extra endpoint is legal only for a detached, open nexus.
+	var members := plants.duplicate()
+	if web.has("nexus_ring"):
+		var value = web["nexus_ring"]
+		if not _integer(value) or value < 0 or value >= rings.size():
+			return false
+		var nexus: Dictionary = rings[int(value)]
+		if not nexus.get("nexus_open", false) or not nexus.get("detached", false):
+			return false
+		members.append({"spot": nexus["spot"]})
 	var edges := {}
 	for pair in web["threads"]:
-		if not _flower_indexes(pair, plants, 2) or pair.size() != 2:
+		if not _member_indexes(pair, members, 2) or pair.size() != 2:
 			return false
-		if plants[int(pair[0])]["spot"] == plants[int(pair[1])]["spot"]:
+		if members[int(pair[0])]["spot"] == members[int(pair[1])]["spot"]:
 			return false
 		edges[_edge_key(int(pair[0]), int(pair[1]))] = true
 	for loop in web["loops"]:
-		if not loop is Dictionary or not loop.get("is_sigil") is bool or not _flower_indexes(loop.get("flowers"), plants, 3):
+		if not loop is Dictionary or not loop.get("is_sigil") is bool or not _member_indexes(loop.get("flowers"), plants if loop["is_sigil"] else members, 3):
 			return false
 		var flowers: Array = loop["flowers"]
 		if loop["is_sigil"] and flowers.size() != 3:
@@ -283,7 +293,7 @@ static func _valid_web(web: Dictionary, plants: Array) -> bool:
 				return false
 			var previous: Array = []
 			for stage in history:
-				if not _flower_indexes(stage, plants, 3):
+				if not _member_indexes(stage, members, 3):
 					return false
 				if not previous.is_empty():
 					if stage.size() != previous.size() + 1:
@@ -307,15 +317,15 @@ static func _edge_key(a: int, b: int) -> String:
 	return "%d:%d" % [mini(a, b), maxi(a, b)]
 
 
-static func _flower_indexes(indexes: Variant, plants: Array, minimum: int) -> bool:
+static func _member_indexes(indexes: Variant, members: Array, minimum: int) -> bool:
 	if not indexes is Array or indexes.size() < minimum:
 		return false
 	var seen := {}
 	for value in indexes:
-		if not _integer(value) or int(value) < 0 or int(value) >= plants.size() or seen.has(int(value)):
+		if not _integer(value) or int(value) < 0 or int(value) >= members.size() or seen.has(int(value)):
 			return false
-		var plant: Dictionary = plants[int(value)]
-		if int(plant["type"]) in [1, 5] or not plant["is_mature"]:
+		var member: Dictionary = members[int(value)]
+		if member.has("type") and (int(member["type"]) in [1, 5] or not member["is_mature"]):
 			return false
 		seen[int(value)] = true
 	return true

@@ -339,6 +339,7 @@ func _test_nexus() -> void:
 	_answer_ring(world, walking, ring)
 	_check(ring.nexus_open and ring.answered_strikes == 4 and ring.anchor_detached and ring.flower == null, "the fourth answered strike opens the gateway and absorbs the flower")
 	_check(not world._web._formation_echoes.is_empty(), "absorbing the centre flower preserves its previous flower network as a quiet echo")
+	_check(world._web.linked_members(ring).size() == 2 and world._web.loops.is_empty(), "away from the pond the nexus keeps both links but cannot sustain a sigil")
 
 	var second_flower := world.plant_scene.instantiate() as SacredPlant
 	second_flower.is_mature = true
@@ -360,9 +361,26 @@ func _test_nexus() -> void:
 
 	var opened_save: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
 	_check(GardenSave.valid(opened_save), "an open gateway with ring seeds can be saved")
+	var false_sigil := opened_save.duplicate(true)
+	false_sigil.web.loops.append({"is_sigil": true, "flowers": [1, 2, opened_save.plants.size()]})
+	_check(not GardenSave.valid(false_sigil), "even a linked nexus cannot be a sigil flower")
+	var closed_endpoint := opened_save.duplicate(true)
+	closed_endpoint.web.nexus_ring = 1
+	_check(not GardenSave.valid(closed_endpoint), "a closed altar cannot replace a flower in the web")
 	world.queue_free()
 	await process_frame
 
+	world = _open_world()
+	await physics_frame
+	# Before gateways conducted, saves held only their visual echoes.
+	var legacy := opened_save.duplicate(true)
+	legacy.web.erase("nexus_ring")
+	legacy.web.threads = legacy.web.threads.filter(func(pair: Array) -> bool:
+		return int(pair[0]) < legacy.plants.size() and int(pair[1]) < legacy.plants.size())
+	_check(world.restore_garden(legacy) and world._walking_seeds.has_open_nexus(), "a legacy gateway opens without inventing links")
+	_check(not world.capture_garden().web.has("nexus_ring"), "a legacy gateway keeps its original web")
+	world.queue_free()
+	await process_frame
 	world = _open_world()
 	await physics_frame
 	# Old gardens can exceed the visual history limit. The latest trace survives.

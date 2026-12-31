@@ -64,13 +64,14 @@ Compare other games and watch people play before claiming novelty.
      broadleaf and pine groves; mixed groves exist, so this needs care).
    - Looks keep using emergent and chaotic functions, but computed
      efficiently: no work spent where a cached or simpler result serves.
-2. **Quick fixes.**
+2. **Quick fixes (complete).**
    - Built first for save safety: verify a staged save before replacing the
      current file. Keep pending altar gifts and the latest 128 formation
      echoes, including when opening older gardens.
    - Built: woodland seeds set off quietly. The manual collection hint stays.
-   - An opening nexus must keep the pond ring: it takes the place of the
-     flower it absorbs instead of breaking the ring.
+   - Built: every new nexus inherits its flower's existing threads, including
+     water and charge. It takes the flower's place in the pond ring and keeps
+     its sky contribution. Only living flowers make new links and sigils.
 3. **Interface.** The toolbar covers too much of the garden.
    Decided: the fairy is removed, planting works by clicking anywhere, and
    there is no range limit. Implementation details to settle when building
@@ -424,8 +425,8 @@ assessment in mixed gardens and tree shade.
 - **Altar flower and formation (partly built).** The centre flower is absorbed
   when the gateway opens; removing a flower before then leaves its altar
   standing. Removing the altar returns its ring seeds, and dismantling an open
-  nexus returns Fulgurite. Still open: whether altars should carry light like
-  flowers, and how far their visual evolution should go beyond the current
+  nexus returns Fulgurite. Open gateways conduct along inherited threads.
+  Still open: how far visual evolution should go beyond the current
   three stages and gateway.
 - **Portal comedy (ideas, not built or approved for implementation).** Keep
   any gags occasional, cosmetic and gentle so they do not crowd the calm garden.
@@ -471,11 +472,11 @@ assessment in mixed gardens and tree shade.
     waiting dew; removing only its flower keeps the altar standing.
   - Built: at most three lasting altars and one open ley-line nexus per
     territory. Three dew gifts form the moth flock and raise all three arches;
-    only a later answered lightning opens the gateway. Without dew, strikes
-    after the first do not advance an altar.
+    only a later answered lightning opens the gateway. Raising each arch
+    takes a dew gift. Opening the completed gateway needs no further dew.
   - Built: the whole altar becomes a smaller circular portal framed by
     standing stones, a warm corona, branching light and a glimpse of an
-    imagined otherworld. The absorbed flower's network remains as a quiet echo;
+    imagined otherworld. The absorbed flower’s threads continue to conduct, and
     its tiny stone mark and other glyphs vary by the lanternwing chaos formula.
   - Still to refine: altar evolution should stay modest, preserve its original
     formation, absorb the centre flower only when the gateway opens, and gain a

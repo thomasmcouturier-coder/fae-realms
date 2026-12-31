@@ -50,6 +50,67 @@ func _grow(spot: Vector2, type := ResourcePickup.ResourceType.FLOWER_SEED) -> Sa
 	return world._placements[-1]
 
 
+func _test_pond_nexus(ring: Array) -> void:
+	await _reset()
+	var tree: SanctuaryTree = world.get_node("Tree")
+	tree.global_position = Vector2(490, 155)
+	for spot in ring:
+		await _grow(spot, ResourcePickup.ResourceType.MOON_SEED)
+	var loop := web.loops[0]
+	await _grow(Vector2(610, 530), ResourcePickup.ResourceType.MOON_SEED)
+	var branch := await _grow(Vector2(300, 260))
+	var source: SacredPlant = world._placements[0]
+	var slot := loop.members.find(source)
+	var old_links := web.linked_members(source).duplicate()
+	var old_warmth := web.pond_warmth()
+	var moss: Array = web._ground._tufts[loop].map(func(tuft) -> Vector2: return tuft.spot)
+	var events := []
+	web.pond_encircled.connect(func(_members: Array[LightMember]) -> void: events.append("wake"))
+	web.pond_ring_removed.connect(func() -> void: events.append("sleep"))
+	loop.age = 20.0
+	var nexus = world._walking_seeds.add_ring(source, 3, 3)
+	nexus.arches = 3
+	world._rewards.ring_struck(nexus)
+	_check(nexus.nexus_open and nexus.flower == null, "the gateway absorbs its moonbell")
+	_check(events.is_empty() and web.pond_is_encircled and world._pond_life.is_awake, "a nexus neither sleeps nor reawakens the pond")
+	_check(loop.members[slot] == nexus and loop in web.loops and loop.age == 20.0, "the nexus takes the same place without restarting the loop")
+	_check(web.linked_members(nexus) == old_links and web.neighbours_of(branch).is_empty(), "all old links conduct but the gateway is not a petal neighbour")
+	_check(is_equal_approx(old_warmth, web.pond_warmth()), "the reflected sky keeps the moonbell's influence")
+	tree.awaken()
+	tree.charge = 1.0
+	web.spread_charge()
+	web.spread_water()
+	_check(is_equal_approx(branch.water, web.pond_carried), "the nexus waters the branch outside the ring")
+	_check(is_equal_approx(branch.charge, web.charge_carried ** 2), "charge flows through the nexus to the branch")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(world.capture_garden()))
+	_check(GardenSave.valid(saved), "a nexus in an adapted pond ring is saveable")
+	var broken := saved.duplicate(true)
+	broken.web.nexus_ring = 999
+	_check(not GardenSave.valid(broken), "a missing nexus cannot enter the web")
+	broken = saved.duplicate(true)
+	broken.web.erase("nexus_ring")
+	_check(not GardenSave.valid(broken), "a web cannot refer past the plants without a nexus")
+	await _reset()
+	_check(world.restore_garden(saved), "a nexus and the pond ring reopen together")
+	nexus = world._walking_seeds.rings()[0]
+	loop = web.loops.filter(func(item: LightWeb.LightLoop) -> bool: return not item.is_sigil)[0]
+	_check(loop.members[slot] == nexus and is_equal_approx(web.pond_warmth(), old_warmth), "the restored nexus keeps its slot and sky")
+	_check(web._ground._tufts[loop].map(func(tuft) -> Vector2: return tuft.spot) == moss, "the nexus preserves adapted moss positions")
+	web.spread_water()
+	web.spread_charge()
+	branch = world._placements.back()
+	_check(is_equal_approx(branch.water, web.pond_carried) and branch.charge > 0.0, "the restored nexus still conducts")
+	var newcomer := await _grow(Vector2(250, 410))
+	_check(nexus not in web.linked_members(newcomer), "a new flower cannot make a fresh link to the nexus")
+	world.fairy.global_position = nexus.global_position
+	var edge: Vector2 = nexus.global_position + Vector2(40, 0)
+	world._try_remove_plant(edge)
+	world._try_remove_plant(edge)
+	_check(not web.pond_is_encircled and not world._pond_life.is_awake, "dismantling the only route opens the pond ring")
+	var removed: Dictionary = world.capture_garden()
+	_check(not removed.web.has("nexus_ring") and GardenSave.valid(removed), "an immediate save has no stale gateway links")
+
+
 func _run() -> void:
 	const MOON := ResourcePickup.ResourceType.MOON_SEED
 	const DEW := ResourcePickup.ResourceType.TWILIGHT_DEW
@@ -386,6 +447,7 @@ func _run() -> void:
 	await process_frame
 	_check(web.pond_is_encircled and world._pond_life.is_awake, "removing an adopted flower leaves the original ring intact")
 
+	await _test_pond_nexus(ring)
 	await _reset()
 	var weather: Weather = world._weather
 	var tree: SanctuaryTree = world.get_node("Tree")

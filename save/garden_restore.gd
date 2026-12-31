@@ -57,13 +57,6 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 	for plant in scene_plants.values():
 		plant.queue_free()
 
-	if not world._web.restore(nodes, garden["web"]):
-		return false
-	world._pond_life.moon_phase = garden.get("moon_phase", 0.5)
-	if world._web.pond_is_encircled:
-		world._pond_life.wake(world._web.pond_warmth(), true)
-	for lifecycle in world._lifecycles:
-		lifecycle.is_settled = lifecycle.plant is SacredPlant and world._web.is_settled(lifecycle.plant)
 	var rings_by_plant := {}
 	var rings: Array[SeedRing] = []
 	for entry in garden.get("rings", []):
@@ -91,6 +84,19 @@ static func apply(world: GardenClearing, garden: Dictionary) -> bool:
 		rings.append(ring)
 		ring.queue_redraw()
 		ring._front.queue_redraw()
+	# Restore the endpoints before their links. A legacy nexus has no saved web slot.
+	if garden["web"].has("nexus_ring"):
+		var nexus := rings[int(garden["web"]["nexus_ring"])]
+		var source := world._gardening.scene_for(nexus.source_type).instantiate() as SacredPlant
+		world._web.attach_nexus(nexus, source)
+		source.free()
+	if not world._web.restore(nodes, garden["web"]):
+		return false
+	world._pond_life.moon_phase = garden.get("moon_phase", 0.5)
+	if world._web.pond_is_encircled:
+		world._pond_life.wake(world._web.pond_warmth(), true)
+	for lifecycle in world._lifecycles:
+		lifecycle.is_settled = lifecycle.plant is SacredPlant and world._web.is_settled(lifecycle.plant)
 	var creatures := world._lanternwings
 	for entry in garden.get("lanternwings", []):
 		creatures.add_moth(_from_pair(entry["spot"]), _from_pair(entry["home"]), entry["wings"], entry["carrying"])

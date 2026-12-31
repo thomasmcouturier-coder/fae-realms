@@ -40,6 +40,8 @@ func spread_charge() -> void:
 			charge_leads.append([web._open_path(roots, flower.global_position), tree])
 			level[flower] = maxf(level.get(flower, 0.0), tree.charge)
 	_spread(level, web.charge_carried)
+	if web._nexus != null:
+		web._nexus.charge = level.get(web._nexus, 0.0)
 	for flower in web._flowers:
 		flower.charge = maxf(level.get(flower, 0.0), flower.carried_light)
 

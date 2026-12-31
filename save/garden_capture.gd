@@ -9,7 +9,9 @@ static func capture(world: GardenClearing) -> Dictionary:
 	var pickups := []
 	var dropped := {}
 	var saved_plants := world._lifecycles.map(func(lifecycle) -> Variant: return lifecycle.plant).filter(func(plant: Variant) -> bool: return is_instance_valid(plant) and not plant.is_queued_for_deletion())
-	var ring_nodes: Array = world._walking_seeds.rings()
+	# Pickups and the light web must use exactly the same order as the saved rings.
+	var ring_nodes: Array = world._walking_seeds.rings().filter(func(ring) -> bool:
+		return ring.anchor_detached or (is_instance_valid(ring.flower) and ring.flower in saved_plants))
 	for lifecycle in world._lifecycles:
 		var plant: Node2D = lifecycle.plant
 		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
@@ -43,7 +45,7 @@ static func capture(world: GardenClearing) -> Dictionary:
 					"is_ripe": plant.is_ancestor_of(drop),
 					"walking": drop.walking,
 				}
-				_save_membership(world, drop_entry, drop, saved_plants, ring_nodes)
+				_save_membership(world, drop_entry, drop, ring_nodes)
 				pickups.append(drop_entry)
 		if is_instance_valid(lifecycle.woodland_seed) and not lifecycle.woodland_seed.is_queued_for_deletion():
 			dropped[lifecycle.woodland_seed] = true
@@ -55,35 +57,34 @@ static func capture(world: GardenClearing) -> Dictionary:
 				"special": true,
 				"walking": lifecycle.woodland_seed.walking,
 			}
-			_save_membership(world, seed_entry, lifecycle.woodland_seed, saved_plants, ring_nodes)
+			_save_membership(world, seed_entry, lifecycle.woodland_seed, ring_nodes)
 			pickups.append(seed_entry)
 		nodes.append(plant)
 		plants.append(entry)
 	for pickup in world.get_tree().get_nodes_in_group("resource_pickups"):
 		if world.is_ancestor_of(pickup) and not pickup.is_queued_for_deletion() and not dropped.has(pickup):
 			var entry := {"type": pickup.resource_type, "spot": _to_pair(pickup.global_position), "plant": -1, "is_ripe": false, "walking": pickup.walking}
-			_save_membership(world, entry, pickup, saved_plants, ring_nodes)
+			_save_membership(world, entry, pickup, ring_nodes)
 			pickups.append(entry)
 	var rings := []
 	for ring in ring_nodes:
 		var index := saved_plants.find(ring.flower) if is_instance_valid(ring.flower) else -1
-		if index >= 0 or ring.anchor_detached:
-			rings.append({
-				"plant": index,
-				"spot": _to_pair(ring.global_position),
-				"source_type": ring.source_type,
-				"source_links": ring.source_links.map(func(link: Vector2) -> Array: return _to_pair(link)),
-				"detached": ring.anchor_detached,
-				"source_seed_returned": ring.source_seed_returned,
-				"storms_left": ring.storms_left,
-				"strength": ring.strength,
-				"answers": maxi(ring.answered_strikes, ring.strength),
-				"answer_pending": ring.answer_pending,
-				"answer_gifted": ring.answer_gifted,
-				"nexus_open": ring.nexus_open,
-				"gift": ring.gift,
-				"arches": ring.arches,
-			})
+		rings.append({
+			"plant": index,
+			"spot": _to_pair(ring.global_position),
+			"source_type": ring.source_type,
+			"source_links": ring.source_links.map(func(link: Vector2) -> Array: return _to_pair(link)),
+			"detached": ring.anchor_detached,
+			"source_seed_returned": ring.source_seed_returned,
+			"storms_left": ring.storms_left,
+			"strength": ring.strength,
+			"answers": maxi(ring.answered_strikes, ring.strength),
+			"answer_pending": ring.answer_pending,
+			"answer_gifted": ring.answer_gifted,
+			"nexus_open": ring.nexus_open,
+			"gift": ring.gift,
+			"arches": ring.arches,
+		})
 	var creatures := world._lanternwings
 	var cocoons := []
 	for cocoon in creatures.cocoons:
@@ -108,14 +109,14 @@ static func capture(world: GardenClearing) -> Dictionary:
 		"plants": plants,
 		"pickups": pickups,
 		"pending_gifts": world._pending_rewards.map(func(gift: Array) -> Dictionary: return {"type": gift[0], "spot": _to_pair(gift[1])}),
-		"web": world._web.capture(nodes),
+		"web": world._web.capture(nodes, ring_nodes),
 	}
 	garden.merge(world.inventory.capture())
 	return garden
 
 
 ## Ring pickups use a ring index so detached altars remain saveable.
-static func _save_membership(world: GardenClearing, entry: Dictionary, pickup: ResourcePickup, saved_plants: Array, ring_nodes: Array) -> void:
+static func _save_membership(world: GardenClearing, entry: Dictionary, pickup: ResourcePickup, ring_nodes: Array) -> void:
 	var ring := world._walking_seeds.ring_of(pickup)
 	if ring != null and ring_nodes.has(ring):
 		entry["ring_index"] = ring_nodes.find(ring)

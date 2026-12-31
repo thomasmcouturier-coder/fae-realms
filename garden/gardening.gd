@@ -171,8 +171,9 @@ func absorb_altar_flower(ring: SeedRing) -> void:
 		world._report_error("The altar's centre flower has no garden lifecycle.")
 		return
 	_keep_ripe_seeds(lifecycle)
-	world._web.preserve_flower_formation(ring.flower)
+	var flower := ring.flower
 	world._walking_seeds.detach_flower(ring, false)
+	world._web.replace_with_nexus(flower, ring)
 	_remove_lifecycle_plant(lifecycle)
 	world._update_inventory_display()
 
@@ -211,6 +212,8 @@ func _remove_altar(ring: SeedRing, target_position: Vector2) -> void:
 		ring.gift = false
 	var was_nexus := ring.nexus_open
 	if was_nexus:
+		# Dismantling queues the stones for deletion. Cut links before a same-frame save.
+		world._web.remove_nexus(ring)
 		world._add_to_inventory(ResourcePickup.ResourceType.FULGURITE)
 	world._walking_seeds.dismantle(ring)
 	world._update_inventory_display()

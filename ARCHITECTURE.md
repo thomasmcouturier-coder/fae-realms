@@ -9,7 +9,7 @@ One scene, `clearing.tscn`, is the whole game: a garden where flowers link with 
 wake, storms pass, seeds walk and creatures hatch. Scripts live in folders, scenes (`*.tscn`)
 in the project root, tests in `tests/`. `playtest/` is local bot tooling (not in git).
 
-Run one suite (exit code 0 = pass): `godot --headless --path . -s res://tests/<name>_test.gd`
+Run one suite and check both the exit code and output. `godot --headless --path . -s res://tests/<name>_test.gd`
 
 | Suite | Covers | Suite | Covers |
 |---|---|---|---|
@@ -18,9 +18,9 @@ Run one suite (exit code 0 = pass): `godot --headless --path . -s res://tests/<n
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-- Isolate `user://`: point `APPDATA` to a scratch folder for the test process, so the real
+- Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
-- `saving` prints `ERROR` lines on purpose (broken saves). Judge by exit code and `FAIL:` lines.
+- `saving` prints `ERROR` lines on purpose (broken saves). Fail any suite on a nonzero exit, `SCRIPT ERROR` or `FAIL`.
 - After adding a `class_name` or new art, run `godot --headless --path . --import` once.
 
 ## 2. Godot in Java terms
@@ -117,9 +117,9 @@ Rules:
 - **LightWeb**: signals `thread_formed(flower)`, `sigil_formed(flowers, center)`,
   `pond_encircled(members)`, `pond_ring_removed`, `pond_light_changed(warmth)`. State `pond`, `focus`,
   `threads`, `loops`, `pond_is_encircled`, `rain`. Methods `expect_flower`, `add_flower`,
-  `remove_flower` (auto on `tree_exiting`), `preserve_flower_formation`, `grown_flowers()`,
+  `remove_flower` (auto on `tree_exiting`), `replace_with_nexus`, `remove_nexus`, `grown_flowers()`,
   `neighbours_of` (flowers), `linked_members` (all endpoints), `is_in_sigil`, `is_settled`, `completes_triangle`, `hint_is_active`,
-  `spread_charge`, `spread_water`, `pond_warmth`, `capture(plants)`, `restore(plants, saved)`,
+  `spread_charge`, `spread_water`, `pond_warmth`, `capture(plants, rings)`, `restore(plants, saved)`,
   `static make_mote_texture()`. Inner classes `LightThread`, `LightLoop` (`members`, `is_sigil`, `path`...).
 - **WalkingSeeds**: signals `delivered(pickup)`, `ring_formed(ring)`, `gods_answered(ring)`,
   `altar_spacing_blocked(flower)`. Main methods `start(pickup)`, `startle(strike, ring, radius)`,
@@ -176,13 +176,20 @@ other clearings' nodes. Route new reads through WorldQuery.
 | `flower_seeds`, `tree_saplings`, `moonbell_seeds`, `twilight_dew` / `woodland_seeds`, `pine_saplings`, `fulgurites` | GardenInventory | yes / optional |
 | `knows_moonbells`, `knows_dew` / `knows_woodland`, `knows_pine` | button visibility | yes / optional |
 | `pine_revealed`, `seeds_walk`, `wide_reach`, `book`, `moon_phase` | clearing, Ending, PondLife | optional |
-| `web` (`threads`, `loops`, `echoes`) | LightWeb via LightWebSave | yes (`echoes` optional) |
+| `web` (`threads`, `loops`, `echoes`, `nexus_ring`) | LightWeb via LightWebSave | yes (`echoes` and `nexus_ring` optional) |
 | `rings`; `lanternwings`, `cocoons`, `storms` | WalkingSeeds; CreatureRoster arrays | optional |
 | `mothmen` | legacy, read only, loads as a Drizzelknot | optional |
 
 GardenSave reads the staged file through the usual validator before rotating saves.
 A first strike can hold a gift while its answer is pending at strength zero.
 LightWeb keeps the latest 128 formation echoes. Older, longer histories load with that limit.
+
+Restore rings before restoring the web. Optional `web.nexus_ring` indexes a detached,
+open gateway in `rings`. Only inside the web, the slot after the last plant then
+identifies that gateway in threads, pond loops and moss history. Sigils accept
+only living flowers. Legacy gateways without that key keep their original echoes.
+`LightWeb.replace_with_nexus` transfers edges and pond membership before the flower
+leaves the scene. Dismantling cuts inherited links before the next save.
 
 Plants are referenced by index into `plants`. Per-plant optional extras include
 `woodland_progress`, `moth_rest_left`, `walking_charm`, `scene_name`, `undergrowth`, `pine_ground`.
@@ -215,7 +222,6 @@ Rule for new keys: write in GardenCapture, read with a default in GardenRestore,
 | Pond coves | `pond/pond_shape.gd` (PondShape) owns water polygons; WorldQuery delegates. Update the CollisionPolygon2D so SeedPaths and `LightWeb._can_link` follow. ForestLake moves to `WorldQuery.groves()` (behaviour change: saplings are framed today) |
 | Fox and critters | `pond/critters/*.gd`, one script per critter; `forest_critters.gd` becomes a scheduler. Fox uses Drift and `WorldQuery.groves()`. The bat stays in TreeShape |
 | Fairy removal | `PointerFocus extends PlayerFocus`; one line in `clearing.gd`. Collect by click or `focus.is_collector`. Delete the Fairy node, `player/fairy.gd`, maybe `reach_ripple.gd`; `fairy` key optional (section 9); update ~80 test lines and `playtest/` |
-| Nexus keeps the ring (F5) | ring-member contract (`global_position`, `light_color`, `charge`, `pond_warmth`) for SacredPlant and the nexus. `PondRing._spot` is the one read point; widen `LightLoop.flowers`; save the nexus by ring index |
 
 **Planned direction (not built):**
 - Creatures use sprite artwork instead of shapes drawn in `_draw` code (today lanternwing,

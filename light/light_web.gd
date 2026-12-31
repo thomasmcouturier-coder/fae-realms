@@ -63,6 +63,8 @@ var threads: Array[LightThread] = []
 var loops: Array[LightLoop] = []
 var pond_is_encircled: bool = false
 var rain: float = 0.0
+## Only a nexus that inherited a flower participates in the graph.
+var _nexus: LightMember
 var _flowers: Array[SacredPlant] = []
 var _growing: Array[SacredPlant] = []
 var _time: float = 0.0
@@ -117,16 +119,55 @@ func add_flower(flower: SacredPlant) -> void:
 	_flow.announce_pond_light()
 
 
-func remove_flower(flower: SacredPlant) -> void:
-	var had_pond_ring := pond_is_encircled
-	_growing.erase(flower)
-	_flowers.erase(flower)
-	threads = threads.filter(func(thread: LightThread) -> bool: return thread.a != flower and thread.b != flower)
+## Transfer links before tree_exiting removes the flower and its sigil.
+## Keeping the loop object preserves its age, moss and settled state.
+func replace_with_nexus(flower: SacredPlant, nexus: LightMember) -> void:
+	preserve_flower_formation(flower)
+	attach_nexus(nexus, flower)
+	nexus.charge = flower.charge
+	for thread in threads:
+		if thread.a == flower:
+			thread.a = nexus
+		if thread.b == flower:
+			thread.b = nexus
 	_neighbours.clear()
 	for loop in loops:
-		if flower in loop.members:
+		if loop.is_sigil or flower not in loop.members:
+			continue
+		loop.members[loop.members.find(flower)] = nexus
+		for stage in loop.grove_history:
+			var index: int = stage.find(flower)
+			if index >= 0:
+				stage[index] = nexus
+
+
+func attach_nexus(nexus: LightMember, source: SacredPlant) -> void:
+	_nexus = nexus
+	nexus.light_color = source.light_color
+	nexus.pond_warmth = source.pond_warmth
+	nexus.tree_exiting.connect(remove_nexus.bind(nexus), CONNECT_ONE_SHOT)
+
+
+func remove_nexus(nexus: LightMember) -> void:
+	if _nexus == nexus:
+		_nexus = null
+		_remove_member(nexus)
+
+
+func remove_flower(flower: SacredPlant) -> void:
+	_growing.erase(flower)
+	_flowers.erase(flower)
+	_remove_member(flower)
+
+
+func _remove_member(member: LightMember) -> void:
+	var had_pond_ring := pond_is_encircled
+	threads = threads.filter(func(thread: LightThread) -> bool: return thread.a != member and thread.b != member)
+	_neighbours.clear()
+	for loop in loops:
+		if member in loop.members:
 			_ground.remove_grove(loop)
-	loops = loops.filter(func(loop: LightLoop) -> bool: return not flower in loop.members)
+	loops = loops.filter(func(loop: LightLoop) -> bool: return not member in loop.members)
 	for thread in threads:
 		thread.in_loop = false
 	for loop in loops:
@@ -199,8 +240,8 @@ func grown_flowers() -> Array[SacredPlant]:
 
 
 ## Threads and patterns depend on the order of planting, so they are saved as they are.
-func capture(plants: Array[Node2D]) -> Dictionary:
-	return _save.capture(plants)
+func capture(plants: Array[Node2D], rings: Array) -> Dictionary:
+	return _save.capture(plants, rings)
 
 
 ## Brings back saved links without celebrating them or giving their gifts again.

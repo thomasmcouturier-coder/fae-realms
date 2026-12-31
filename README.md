@@ -168,9 +168,11 @@ saving and reopening; the short two-seed circles do not.
 
 When a nexus opens, the whole altar becomes a compact stone-framed space with a
 circular portal, warm corona, branching light and a glimpse of another world.
+The flower leaves a tiny stone mark. Its threads stay tied to the gateway,
+carrying water and charge. If it was part of the pond ring, the gateway takes
+its place and the sky keeps its colour. Only living flowers make new links
+and sigils. Dismantling the gateway cuts its threads, so the pond may rest.
 The garden keeps the latest 128 visual echoes of former flower connections.
-The former flower network remains as a quiet echo; its absorbed flower leaves a
-tiny stone mark, with other glyphs varied by the lanternwing chaos formula.
 Possible portal-comedy effects are optional ideas, not built; see
 [BACKLOG.md](BACKLOG.md).
 
@@ -312,6 +314,7 @@ the petals. A new flower opts into colour sharing by listing compatible seed
 types on both flowers and providing a petal mask; light links and other
 interactions do not depend on colour compatibility.
 
+See [the architecture map](ARCHITECTURE.md) for module contracts and save rules.
 For development, `clearing.gd` coordinates the garden; `plant_growth.gd`,
 `garden_rewards.gd` and `garden_interface.gd` handle growth, rewards and the
 planting bar. `garden_pickups.gd` handles loose resources, and

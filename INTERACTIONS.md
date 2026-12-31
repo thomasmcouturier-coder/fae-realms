@@ -22,11 +22,12 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 | Third seed joining a gathering | The gathering | Becomes a seed ring (up to six seeds) that no longer needs charge. Three storm endings without a strike release the seeds. Walking over ring seeds collects them; removing the flower ends the ring. |
 | Lightning strike on a tree | Nearby walking seed | Briefly runs away along a clear route, leaving a gathering if necessary, then resumes delivery. Seeds in a ring ignore it. If no escape route is available, the seed remains collectible. |
 | First lightning strike on a seed ring | Its seeds and the ring | The seeds hide (in grown undergrowth if near), return, and the ring becomes a lasting altar. A ring with no seeds left answers at once. Other walkers nearby flee as usual. |
-| Twilight dew, used by the fairy | Altar | Consumes one dew; it waits as a gift. One gift at a time, even on a completed altar. Unanswered rings take none. |
-| Later lightning on an altar without a gift | Altar | Seeds may hide and return, but the altar does not advance. Lightning does not queue or count on a completed altar while a nexus is open. |
+| Twilight dew, used by the fairy | Altar | Consumes one dew; it waits as a gift. One gift at a time, even on a completed altar. Dew can wait while seeds return from the first strike and survives reopening. Unanswered rings take none. |
+| Later lightning on an altar without a gift | Altar | Before the third arch, seeds may hide and return without advancing the altar. With three arches, the next answer opens a nexus if the territory has none. Lightning does not queue while a nexus is open. |
 | Storm lightning with a gift waiting | Altar | Strikes the gift before anything else. Each gift hatches a lanternwing; the first three also raise its three arches. A later answered strike opens the gateway. |
 | Lightning on a new ring when three lasting altars exist | New ring | Ignored; its seeds may keep circling until the ring ends after three storms. Temporary rings do not count toward the altar limit. |
 | Lightning after the third arch stands | Completed altar | Transforms the whole altar into the territory's compact, circular ley-line nexus, unless another is already open. The garden keeps the latest 128 visual echoes of former flower connections. On opening, a tiny flower mark and chaos-varied glyphs appear on the stones. The absorbed flower leaves Fulgurite when the nexus is removed. |
+| A nexus absorbs its centre flower | Existing threads and pond ring | Inherits every existing thread, including branches away from the pond. Water and charge still flow. The gateway takes the same place in a pond ring and keeps the flower’s contribution to the sky. Its sigil opens. It cannot grow new links, join sigils, produce seeds or lend petal colour. Dismantling removes the inherited threads and checks for another ring. |
 | Charged tree's flowers and a lanternwing | Dark flower | The lanternwing sips and carries light to it for 40 seconds. Only tree-fed light can be sipped; carried light stays on the recipient and does not spread through threads. |
 | Flower returning to normal after charge | Lanternwing light | The flower rests for five minutes of play after it finishes returning to normal. Lanternwings do not deliver light to it during this time; lightning and its normal spread are unaffected. Remaining rest is saved. |
 | Three lanternwings and a charged tree | Tree | They gather and spin a cocoon while the rest keep flying. No new cocoon forms while another cocoon or a Drizzelknot exists. |
@@ -134,11 +135,11 @@ New flower kinds opt in mutually; they need a suitable mask and an accent colour
   design; the bubble's bloop belongs after the soundscape is discussed. These
   are optional ideas, not approved mechanics.
 
-Sources: [plant behaviour](plant.gd), [flower links and patterns](light_web.gd),
-[garden coordination](clearing.gd), [plant growth](plant_growth.gd),
-[pickup handling](garden_pickups.gd), [garden events](garden_events.gd),
-[dew and rewards](garden_rewards.gd), [planting interface](garden_interface.gd),
-[lanternwing flock resting](flock_rest.gd),
-[Drizzelknot connections](drizzelknot_controller.gd), [trees](tree.gd),
-[undergrowth](undergrowth.gd), [weather](weather.gd) and
-[pond reflection](pond_life.gd).
+Sources: [plant behaviour](garden/plant.gd), [flower links and patterns](light/light_web.gd),
+[garden coordination](core/clearing.gd), [plant growth](garden/plant_growth.gd),
+[pickup handling](garden/garden_pickups.gd), [garden events](core/garden_events.gd),
+[dew and rewards](garden/garden_rewards.gd), [planting interface](ui/garden_interface.gd),
+[lanternwing flock resting](creatures/flock_rest.gd),
+[Drizzelknot connections](creatures/drizzelknot_controller.gd), [trees](trees/tree.gd),
+[undergrowth](trees/undergrowth.gd), [weather](sky/weather.gd) and
+[pond reflection](pond/pond_life.gd).

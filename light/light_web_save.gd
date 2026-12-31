@@ -3,7 +3,8 @@
 ## - Owned by one LightWeb as `_save`; LightWeb.capture/restore and _valid_grove_history
 ##   forward here. It holds no state of its own: restore writes straight into the web.
 ## - Threads and patterns depend on the order of planting, so they are saved as they are,
-##   with flowers stored as indexes into the clearing's saved plant list.
+##   with flowers indexed into plants. When nexus_ring is present, the web alone uses
+##   one more slot after the last plant, referring to that entry in the saved rings.
 ## - restore() brings links back without celebrating them or giving their gifts again; it
 ##   returns false (after push_error) when a saved pond ring has an invalid growth history.
 class_name LightWebSave
@@ -16,12 +17,16 @@ func _init(light_web: LightWeb) -> void:
 	web = light_web
 
 
-func capture(plants: Array[Node2D]) -> Dictionary:
-	return {
-		"threads": web.threads.map(func(thread: LightWeb.LightThread) -> Array: return [plants.find(thread.a), plants.find(thread.b)]),
-		"loops": web.loops.map(func(loop: LightWeb.LightLoop) -> Dictionary: return _capture_loop(loop, plants)),
-		"echoes": web._formation_echoes.map(_capture_formation_echo),
-	}
+func capture(plants: Array[Node2D], rings: Array) -> Dictionary:
+	var nodes := plants.duplicate()
+	var saved := {}
+	if web._nexus != null:
+		saved["nexus_ring"] = rings.find(web._nexus)
+		nodes.append(web._nexus)
+	saved["threads"] = web.threads.map(func(thread: LightWeb.LightThread) -> Array: return [nodes.find(thread.a), nodes.find(thread.b)])
+	saved["loops"] = web.loops.map(func(loop: LightWeb.LightLoop) -> Dictionary: return _capture_loop(loop, nodes))
+	saved["echoes"] = web._formation_echoes.map(_capture_formation_echo)
+	return saved
 
 
 func _capture_formation_echo(echo: Dictionary) -> Dictionary:
@@ -53,7 +58,10 @@ func _capture_loop(loop: LightWeb.LightLoop, plants: Array[Node2D]) -> Dictionar
 	return saved
 
 
-func restore(plants: Array[Node2D], saved: Dictionary) -> bool:
+func restore(nodes: Array[Node2D], saved: Dictionary) -> bool:
+	var plants := nodes.duplicate()
+	if web._nexus != null:
+		plants.append(web._nexus)
 	web._formation_echoes.clear()
 	var echoes: Array = saved.get("echoes", [])
 	for entry in echoes.slice(-LightWeb.MAX_FORMATION_ECHOES):
