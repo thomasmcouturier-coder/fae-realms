@@ -18,6 +18,9 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
+The ninth suite, [garden_model](tests/garden_model_test.gd), covers isolated 3A
+transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
+
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
 - `saving` prints `ERROR` lines on purpose (broken saves). Fail any suite on a nonzero exit, `SCRIPT ERROR` or `FAIL`.
@@ -212,9 +215,12 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**Target architecture.** The contracts describe proposed interfaces. Only the
-documents exist under `src/` today. Sections 1–10 describe the running project.
-See the [implementation review](PHASE_3.md) before changing gameplay.
+**3A is isolated.** Sections 1–10 describe the running v1 project. The new
+[GardenModel](src/core/garden_model.gd) owns transfers and discoveries.
+[GardenSnapshot](src/core/garden_snapshot.gd) validates v2 dictionaries in memory.
+[TraitVector](src/circuit/trait_vector.gd) records provenance separately from charge.
+Run `res://tests/garden_model_test.gd` alongside the eight v1 suites. The contracts
+mark these pieces as built. See the [review](PHASE_3.md) before changing gameplay.
 
 | Read first | Owns | Current code to consult while moving a feature |
 |---|---|---|

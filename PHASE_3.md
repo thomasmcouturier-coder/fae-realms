@@ -1,7 +1,7 @@
 # Phase 3 review | The Awakening Spirit
 
-**Approved for 3A only.** Begin with pure models and tests for ownership, independent
-discoveries and fresh saves. Keep the [current prototype](ARCHITECTURE.md) on version 1.
+**3A built in isolation.** Only the model and its tests were approved for implementation.
+The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
 The guide will highlight real sources. The first moonbell grows from a red bloom
@@ -23,7 +23,7 @@ closed loop, an awake tree, dew or a storm.
 |---|---|---|
 | How do I plant? | Start with one renewable red seed head and a mature broadleaf source. Select a ripe source in the garden, then click any valid ground. The guide can highlight a source by species. | Two deliberate actions preserve provenance. A palette of unlimited copies would make the source meaningless. |
 | How do I recover? | Keep a starter root at the old store site. It can sprout again from ambient light if the last viable source goes. | An explicit recovery route prevents a dead garden. It needs a distinct visual cue. |
-| How do I rearrange? | Offer transplanting with a preview. Separate it from deliberate uprooting. Reserve material until a valid placement, then consume exactly once. | Moving is forgiving. Destructive pruning and its consequences need a separate decision. |
+| How do I rearrange? | Offer transplanting with a preview. Separate it from deliberate uprooting. Keep the source in place until a valid transfer commits. | Moving is forgiving. Destructive pruning and its consequences need a separate decision. |
 | How do I discover a moonbell? | **Agreed.** Let a red bloom at the bank grow a moonbell seed when its reflection catches moonlight. Give that reflection a small patch of night even under a bright sky. | A red-only web warms the sky in v1. Requiring a dark pond could make the first moonbell depend on itself. A local difference hints at the Other Wood early. |
 | Where does dew come from? | A grounded shore contact between a living shoot and its reflected counterpart can condense a bead. Show the two halves joining. Touch the bead and then a tree or stone. | Ambient light must suffice for the first contact. Strong resonance can intensify it. A prerequisite of awakened trees would create a deadlock. |
 | How do seeds wake? | A ripe seed moves when there is a reachable potential difference. At equal potential it rests, available for planting. | Retain pathfinding. A blocked route must neither delete the seed nor consume its charge indefinitely. |
@@ -36,10 +36,11 @@ are separate. A seed retains its identity when carried, walking or joining a pro
 
 ## Implementation order
 
-**3A · Model and tests.** Start with a pure source record, action validation and fresh
-save fixtures. A preview references the source by ID. A successful action transfers
-ownership once. Test two attempts on the same source. Separate discovery from button
-visibility before replacing the toolbar. Keep the current game runnable.
+**3A · Model and tests complete.** [GardenModel](src/core/CONTRACT.md) resolves a
+source and target by ID. A successful action transfers ownership once. A competing
+preview becomes stale even if the seed returns. Discoveries are independent of UI
+and current supplies. The [fixtures](tests/garden_model_test.gd) exercise the
+in-memory format, including a bead held at an altar. The live game is unchanged.
 
 **3B · One playable bank.** Build the pointer and guide against that model. Try Observe,
 Plant, Tend, Book and a separate edit control. Expand only the selected palette. Escape
@@ -95,8 +96,8 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Keep all eight suite entry points. Replace assertions for retired mechanics with tests of
-  their successors in the same change. No deleted coverage for failed actions or recovery.
+- Run the model suite and all eight prototype suites. When retiring mechanics, test
+  their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.
 - Demonstrate a first moonbell, dew, tree awakening and moving seed without a pond ring.
@@ -104,5 +105,5 @@ Validate a staged file with the reader before rotating known-good backups.
   cocoon, ending and book from a fresh clearing before switching off the old route.
 - Round-trip v2 with a pending ritual. Reject duplicate owners, dangling IDs and invalid
   traits. Verify backup recovery, failed writes, New Garden and isolation of the v1 path.
-- Run headless tests with isolated APPDATA and LOCALAPPDATA. Check the eight suites for
+- Run headless tests with isolated APPDATA and LOCALAPPDATA. Check every suite for
   exit status, SCRIPT ERROR and FAIL. Profile the rendered build separately on a laptop.

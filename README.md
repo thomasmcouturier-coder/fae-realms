@@ -4,7 +4,8 @@
 
 These instructions cover the current playable build. See the [game summary](CONCEPT.md#game-summary)
 and [Part I work order](BACKLOG.md#agreed-work-order) for the planned changes to fairy
-movement, inventory and triangle rewards. Phase 3 will start with a fresh garden.
+movement, inventory and triangle rewards. [Phase 3A](PHASE_3.md) adds an isolated
+model and tests. The live game still uses the original save file.
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).

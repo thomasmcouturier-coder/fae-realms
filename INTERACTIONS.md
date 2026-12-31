@@ -12,6 +12,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 The [Part I work order](BACKLOG.md#agreed-work-order) supersedes earlier plans.
 The rows below still document the playable prototype. In particular, the planned
 shore dew, gradient walking and lightning-forged Fulgurite are not active yet.
+The [3A model](src/core/CONTRACT.md) tests ownership independently of this scene.
 
 ## What exists
 

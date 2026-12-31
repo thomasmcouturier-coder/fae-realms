@@ -49,9 +49,9 @@ earlier experiments and art references. They cannot override this work order.
 
 ### Agreed work order
 
-Steps 1–2 are complete. [Phase 3A](PHASE_3.md) is approved for isolated models
-and tests only. The live game stays on v1 until the interface and switch are
-approved. The chapter names below are working titles.
+Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complete.
+**Next is a review of 3B, one illustrated bank.** The live game stays on v1.
+Implementation of 3B and 3C needs approval. The chapter names are working titles.
 
 1. **Architecture round — complete.** GardenMessages, PlayerFocus, WorldQuery,
    LightWeb helpers, CreatureRoster, save validation helpers, module folders and
@@ -63,7 +63,7 @@ approved. The chapter names below are working titles.
    limits. Use a compact field guide and direct ecological harvesting. Retire
    stock counters, magnetic pickups, reach upgrades and the store economy.
    Keep placement rules and previews. The seven [slice contracts](ARCHITECTURE.md#11-phase-3-slice-contracts)
-   describe the target. First test the action model and fresh saves. Then
+   describe the target. The model tests cover transfers and fresh save data. Next,
    demonstrate a seed, a moonbell and dew at one illustrated stretch of bank.
    Replace triangle gifts and the walking unlock with this first contact and
    a local voltage gradient. Retire the dismantling reward with the inventory.
@@ -110,7 +110,7 @@ approved. The chapter names below are working titles.
    spirit-fish. Keep such pilgrimages occasional and distinct from a temporary
    procession. Finish the backdrop, trees, inhabitants and field guide as a
    coherent illustration. Observe a new player, check dense scenes at 60 FPS
-   and run all eight suites before declaring Part I complete.
+   and run the model and prototype suites before declaring Part I complete.
 
 ### What sustains a garden after the ending
 
@@ -684,7 +684,8 @@ Fantasy inspiration need not behave like real electrical circuits.
 - [x] Separate lightning target selection from bolt drawing.
 - [ ] Scope weather, light and shade queries to one clearing. A storm in one
       test garden can currently strike an awake tree in another.
-- [ ] Move discoveries out of button visibility before replacing the toolbar.
+- [x] Record discoveries independently of button visibility in the 3A model.
+- [ ] Bind the guide to model discoveries when replacing the toolbar.
 - [ ] Continue separating plant lifecycle and interface responsibilities when
       upcoming features need those boundaries.
 - [ ] Measure larger gardens before optimising. The light web repeatedly

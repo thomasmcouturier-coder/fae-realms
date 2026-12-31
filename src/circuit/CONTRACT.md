@@ -1,6 +1,10 @@
 # Circuit | Phase 3+ target
 
-Proposed boundary. Today `light/` owns links, loops and flow. `sky/weather.gd` supplies storms.
+**Built in 3A.** [TraitVector](trait_vector.gd) holds four finite values from 0 to 1.
+`copy()` detaches a history. `to_array()` writes storm, dew, shadow, bloom in that order.
+`from_array(values)` returns null on invalid input. See [tests](../../tests/garden_model_test.gd).
+
+The rest is planned. Today `light/` owns links and flow. `sky/weather.gd` supplies storms.
 
 ## Owns
 - `CircuitGraph`, `CircuitSolver`, trait mixing, resonance and read-only harmony snapshots.
