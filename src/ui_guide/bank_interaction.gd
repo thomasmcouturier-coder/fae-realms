@@ -153,7 +153,7 @@ func _resolve() -> void:
 	if preview.reason == &"source_unavailable":
 		_lost_source()
 	elif preview.accepted and selected_kind in ["red", "moonbell"]:
-		anticipated = CircuitGraph.contact_at(_ground, pointer)
+		anticipated = CircuitGraph.contact_at(_ground, pointer, GardenGround.radius(selected_kind))
 
 
 ## Called on the bank's committed publications, even with the pointer over the guide.

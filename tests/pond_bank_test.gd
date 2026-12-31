@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_attachments()
 	_test_contacts()
 	_test_isolated_dew()
+	_test_dew_motion()
 	_test_isolation()
 	_test_pause()
 	_test_lifecycle()
@@ -92,6 +93,19 @@ func _check_geometry(bank: PondBank) -> void:
 	var polygon: PackedVector2Array = shape["polygon"]
 	var expected := _transform(pond) * _transform(shape) * polygon
 	_check(water.transform * water.polygon == expected, "all water vertices agree in garden space")
+	var edge := expected.duplicate()
+	edge.append(expected[0])
+	var reeds := bank.get_node("Reeds")
+	var path: Curve2D = reeds._shore
+	var rim := PackedVector2Array()
+	for i in path.point_count:
+		rim.append(path.get_point_position(i))
+	_check(bank.get_node("Ground")._shore == edge and rim == edge,
+		"peat, moss and sedges use the same closed shoreline in garden space")
+	_check(water.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
+		and water.get_node("Shallows").get_index() < water.get_node("Reflection").get_index()
+		and water.get_index() < reeds.get_index() and reeds.get_index() < bank.flora.get_index(),
+		"water clips the shelf under reflections and leaves reeds behind clickable plants")
 	_check(PondBank.STARTER_SITE == store["position"], "starter root occupies the old store site")
 
 
@@ -313,6 +327,35 @@ func _test_isolated_dew() -> void:
 	bank._process(0.25)
 	_check(garden.has_viable_lineage("dew") and bank.flora.visible_kinds().has("dew"),
 		"isolated dew reaches the leaf at 21 seconds")
+	bank.free()
+
+
+func _test_dew_motion() -> void:
+	var bank := _bank()
+	bank.model.apply(bank.model.plan_planting("seed", SHORE))
+	var flower := bank.flora.view_for("seed") as FlowerView
+	for i in 11:
+		bank._process(1)
+	var start := flower.shown_dew
+	bank._process(0.25)
+	var finish := bank.model.plant_by_id("seed").condensation / CircuitSolver.DEW_THRESHOLD
+	_check(finish > start and is_equal_approx(flower.shown_dew, start), "no jump at a single tick")
+	for frame in range(1, 4):
+		bank._process(0.0625)
+		_check(is_equal_approx(flower.shown_dew, lerpf(start, finish, frame / 4.0)),
+			"dew interpolates between committed values each display frame")
+	var flashes := 0
+	var active := false
+	for frame in 36:
+		bank._process(0.0625)
+		var glowing := flower._merge_age < FlowerView.MERGE_SECONDS
+		if glowing and not active:
+			flashes += 1
+			_check(flower.shown_dew > 0.68 and not bank.model.has_viable_lineage("dew"),
+				"shimmer starts at convergence without an early bead")
+		active = glowing
+	_check(flashes == 1 and not active and flower.shown_dew == 0 and bank.model.has_viable_lineage("dew"),
+		"one brief shimmer and a clean switch to the held bead")
 	bank.free()
 
 

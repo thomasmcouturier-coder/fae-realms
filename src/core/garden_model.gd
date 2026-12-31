@@ -378,7 +378,8 @@ func _circuit() -> CircuitGraph:
 			var plant := _plants[id]
 			if not plant.lifecycle.is_mature() or (plant.kind == "broadleaf" and not plant.awake):
 				continue
-			_graph.sites.append(CircuitGraph.Site.new(id, plant.position, plant.awake))
+			_graph.sites.append(CircuitGraph.Site.new(id, plant.position, plant.awake,
+				GardenGround.radius(plant.kind)))
 		_graph.rebuild(_ground)
 	return _graph
 
@@ -437,7 +438,7 @@ func _moonbell_parent() -> Plant:
 		if contacts.has(id):
 			return plant
 		if (plant.lifecycle.growth_steps == PlantLifecycle.MATURITY_STEPS - 1
-				and CircuitGraph.contact_at(_ground, plant.position).is_finite()):
+				and CircuitGraph.contact_at(_ground, plant.position, GardenGround.radius(plant.kind)).is_finite()):
 			return plant
 	return null
 

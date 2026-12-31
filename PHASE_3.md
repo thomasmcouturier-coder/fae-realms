@@ -194,6 +194,9 @@ contract changes in each small commit.
    [Circuit tests](tests/garden_circuit_test.gd) cover competing parents, ID
    exhaustion and reload. [Bank tests](tests/pond_bank_test.gd) check the
    linked and isolated timings, independent banks and opposite shores.
+   The polished rim follows the pond polygon. A damp strip hints at the
+   24 px of reach outside the dry footprint. A shimmer marks the joining
+   halves. The three attachments clear each other's hit areas on all six forms.
 8. Add awakening, transplanting and confirmed composting.
 9. Let ordinary red seeds follow reachable rises in potential.
 10. Verify the full bank experience and document its boundaries.

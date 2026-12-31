@@ -21,11 +21,15 @@ For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` ret
 `source_anchor(id)` gives the unlifted garden position or Vector2.INF. `visible_kinds()` lists attachments.
 [FlowerView](flower_view.gd) derives each red socket's side and height from its parent's variation seed.
 The socket, resting seed and hit target share one centre through sway and inward turns at the edge.
-Red and moonbell seeds draw at 60% with a 15 px hit radius.
+Red and moonbell seeds draw at 60% with a 15 px hit radius. Dew has an 11 px
+hit radius. Across all six mature shore forms, the three resting anchors clear
+the sum of their two hit radii plus the 3 px hover margin at native scale.
 A violet bud on a red stem has its own sepals and hit. On a moonbell the
 ordinary violet seed rests on the leaf. At a mature contact the two halves
 of the dew texture follow the fraction of actual discharge needed for a bead.
-Their drawing ends on commitment. Only a physical attachment enters picking.
+Interpolate that fraction between adjacent steps. A short shimmer marks the
+merge once per crossing. Snap on catch-up or restore without replaying it.
+The halves disappear when the physical bead takes over picking.
 Call `focus` after `present`. Cosmetic lift and glints never change picking, footprints or ownership.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.

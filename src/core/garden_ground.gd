@@ -2,6 +2,8 @@ class_name GardenGround
 extends RefCounted
 ## Fixed terrain for one clearing. All positions, including the pond, are in garden space.
 
+const FLOWER_RADIUS := 12.0
+
 var _bounds: Rect2
 var _pond: PackedVector2Array
 
@@ -21,7 +23,7 @@ func _init(bounds: Rect2, pond: PackedVector2Array) -> void:
 static func radius(kind: String) -> float:
 	match kind:
 		"red", "moonbell":
-			return 12.0
+			return FLOWER_RADIUS
 		"broadleaf":
 			return 32.0
 		_:

@@ -205,7 +205,7 @@ static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenM
 	if not is_finite(plant.condensation) or plant.condensation < 0.0 or plant.condensation >= CircuitSolver.DEW_THRESHOLD:
 		return false
 	if plant.condensation > 0.0 and (not plant.lifecycle.is_mature() or plant.kind == "broadleaf"
-			or not CircuitGraph.contact_at(model._ground, spot).is_finite()):
+			or not CircuitGraph.contact_at(model._ground, spot, GardenGround.radius(plant.kind)).is_finite()):
 		return false
 	model._next_planting_order = int(entry["planting_order"])
 	model._root(plant, spot)

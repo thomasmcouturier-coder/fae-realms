@@ -61,6 +61,20 @@ func _test_contact() -> void:
 	for x in [183.99, 208.0, 210.0, 220.0, 240.0]:
 		_check(not CircuitGraph.contact_at(ground, Vector2(x, 280)).is_finite(), "dry inland or wet footprint")
 	_check(CircuitGraph.contact_at(ground, Vector2(200, 200)) == Vector2(220, 220), "nearest corner")
+	# A larger dry footprint with a shorter reach. The right edge of this soil is x = 220.
+	var radius := GardenGround.radius("broadleaf")
+	for x in [179.9, 180.0, 187.9, 188.0, 190.0]:
+		var hit := CircuitGraph.contact_at(ground, Vector2(x, 280), radius, 8.0)
+		_check(hit.is_finite() == (x >= 180 and x < 188), "custom contact interval (32, 40]")
+	for bad in [-1.0, 0.0, INF, NAN]:
+		_check(not CircuitGraph.contact_at(ground, SHORE, bad).is_finite()
+			and not CircuitGraph.contact_at(ground, SHORE, 12, bad).is_finite(), "invalid footprint or reach")
+	var graph := CircuitGraph.new()
+	graph.sites.append(CircuitGraph.Site.new("wide", Vector2(170, 280), false, radius))
+	graph.sites.append(CircuitGraph.Site.new("tree", Vector2(170, 340), true, radius))
+	graph.rebuild(ground)
+	_check(graph.sites[0].contact == Vector2(220, 280) and graph.sites[1].contact == Vector2.INF,
+		"rebuild uses the site's footprint and leaves relays ungrounded")
 	var scene: PackedScene = load("res://pond_bank.tscn")
 	var bank := scene.instantiate() as PondBank
 	bank.position = Vector2(300, 100)

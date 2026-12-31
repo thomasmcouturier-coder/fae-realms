@@ -12,12 +12,14 @@ var _night_sky := GradientTexture2D.new()
 var _time := 0.0
 var _touch := Vector2.INF
 var _ripple := -1.0
+@onready var _shallows: Node2D = $Shallows
 @onready var _surface: Node2D = $Reflection
 
 
 func _ready() -> void:
 	_sky.shader = SKY
 	material = _sky
+	_shallows.draw.connect(_draw_shallows)
 	_surface.draw.connect(_draw_surface)
 	var dusk := Gradient.new()
 	dusk.offsets = PackedFloat32Array([0.0, 0.47, 0.72, 1.0])
@@ -62,6 +64,34 @@ func present(time: float, pointer := Vector2.INF) -> void:
 		_ripple = time
 	_sky.set_shader_parameter("seconds", time)
 	_surface.queue_redraw()
+
+
+# A static layer below the moving reflections. The water polygon clips the
+# outer half of each wash, including the notches in the northeast and southwest.
+func _draw_shallows() -> void:
+	var edge := polygon.duplicate()
+	edge.append(edge[0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 817
+	for i in 12:
+		var t := i / 11.0
+		var color := Color("315e64").lerp(Color("c3a058"), t * t)
+		color.a = 0.05 + t * 0.24
+		_shallows.draw_polyline(edge, color, 42 - i * 3.4, true)
+	_shallows.draw_polyline(edge, Color("403a378c"), 4.0, true)
+	for i in polygon.size():
+		var a := edge[i]
+		var b := edge[i + 1]
+		var inward := -a.direction_to(b).orthogonal()
+		# Glints in the olive shelf follow the surface, even on a sloping bank.
+		for j in ceili(a.distance_to(b) / 16.0):
+			var p := a.lerp(b, rng.randf()) + inward * rng.randf_range(4.0, 14.0)
+			var width := rng.randf_range(2.0, 8.0)
+			var tint := Color("e8e6a789") if rng.randf() < 0.55 else Color("33595460")
+			var glimmer := a.lerp(b, rng.randf()) + inward * rng.randf_range(2.0, 7.0)
+			_shallows.draw_circle(glimmer, 2.2, Color("d6af6144"), true, -1, true)
+			_shallows.draw_line(p, p + Vector2(width, 0), tint, 1.1, true)
+			_shallows.draw_line(p + Vector2(-3, 1.6), p + Vector2(-1, 1.6), tint, 0.9, true)
 
 
 # The same shoreline point that drains the flower anchors a little inverted shoot.

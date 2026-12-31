@@ -2,6 +2,11 @@
 
 **3B step 7.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
 highlights and directional broadleaf silhouettes with the existing Water polygon.
+A static translucent shelf and broken glints sit inside that mask below the reflections.
+[PondBank](../core/pond_bank.gd) passes the same garden-space vertices to the
+[peat and turf](../core/bank_ground.gd), [sedges and stones](../core/bank_reeds.gd)
+and planting terrain. The damp strip hints at a flower's reach. Seeded detail
+has no hit or collision shape. Reeds sit above the water and behind plants.
 Each bank owns its shader parameters and receives visual time from PondBank.
 The optional garden-space pointer drives one local ripple under the same clip.
 Vector2.INF suppresses it. Neither the ripple nor the tree anchor grants contact.

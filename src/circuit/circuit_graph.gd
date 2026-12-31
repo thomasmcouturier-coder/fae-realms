@@ -6,7 +6,7 @@ const THREAD_MIN := 40.0
 const THREAD_MAX := 140.0
 const FLOWER_CLEARANCE := 10.0
 const ROOT_REACH := 160.0
-const SHORE_MAX := 36.0
+const SHORE_REACH := 24.0  # Beyond the edge of a dry footprint.
 const MAX_TRANSFER := 1.0 / 8.0
 const DISCHARGE := 1.0 / 4.0
 # Keep the largest eigenvalue of the grounded Laplacian below the oscillation limit of 2.
@@ -16,12 +16,14 @@ class Site:
 	var id: String
 	var position: Vector2
 	var relay: bool
+	var footprint: float
 	var contact := Vector2.INF
 
-	func _init(plant_id: String, spot: Vector2, is_relay: bool) -> void:
+	func _init(plant_id: String, spot: Vector2, is_relay: bool, radius := GardenGround.FLOWER_RADIUS) -> void:
 		id = plant_id
 		position = spot
 		relay = is_relay
+		footprint = radius
 
 
 var sites: Array[Site] = []
@@ -29,11 +31,15 @@ var links: Array[Vector2i] = []
 var conductivity := PackedFloat64Array()  # One symmetric coefficient per link.
 
 
-static func contact_at(ground: GardenGround, spot: Vector2) -> Vector2:
+## Geometry only. The caller decides which species and lifecycle stages can ground.
+static func contact_at(ground: GardenGround, spot: Vector2,
+		footprint := GardenGround.FLOWER_RADIUS, reach := SHORE_REACH) -> Vector2:
+	if not is_finite(footprint) or not is_finite(reach) or footprint <= 0 or reach <= 0:
+		return Vector2.INF
 	var nearest := ground.nearest_water(spot)
 	var distance_sq := spot.distance_squared_to(nearest)
-	var radius := GardenGround.radius("red")
-	if distance_sq > radius * radius and distance_sq <= SHORE_MAX * SHORE_MAX:
+	var outer := footprint + reach
+	if distance_sq > footprint * footprint and distance_sq <= outer * outer:
 		return nearest
 	return Vector2.INF
 
@@ -43,7 +49,7 @@ func rebuild(ground: GardenGround) -> void:
 	links.clear()
 	for i in sites.size():
 		var site := sites[i]
-		site.contact = Vector2.INF if site.relay else contact_at(ground, site.position)
+		site.contact = Vector2.INF if site.relay else contact_at(ground, site.position, site.footprint)
 		for j in i:
 			if _can_link(sites[j], site, ground):
 				links.append(Vector2i(j, i))

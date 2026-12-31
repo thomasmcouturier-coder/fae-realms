@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_planting()
 	_test_socket_renewal()
 	_test_socket_targets()
+	_test_shore_clearance()
 	_test_ownership()
 	_test_guide()
 	_test_observation()
@@ -245,6 +246,42 @@ func _test_socket_targets() -> void:
 	bank.free()
 
 
+func _test_shore_clearance() -> void:
+	for form in FlowerView.FORMS.size():
+		var bank := _bank()
+		var flora := bank.flora
+		_check(bank.model.add_plant("shore", "red", traits, 0, form, SHORE), "shore form %d" % form)
+		for i in 14:
+			bank._process(1)
+		var ids: Dictionary[String, String] = {}
+		for id in bank.model.source_ids():
+			var source := bank.model.source_by_id(id)
+			if source.owner_id == "shore":
+				ids[source.kind] = id
+		_check(ids.has_all(["red", "moonbell", "dew"]), "three real attachments on form %d" % form)
+		if not ids.has_all(["red", "moonbell", "dew"]):
+			bank.free()
+			continue
+		for frame in 16:
+			bank._process(0.25)
+			var canvas := flora.get_global_transform_with_canvas()
+			for pair in [["red", "moonbell"], ["red", "dew"], ["moonbell", "dew"]]:
+				var a: String = pair[0]
+				var b: String = pair[1]
+				var left := canvas * flora.source_anchor(ids[a])
+				var right := canvas * flora.source_anchor(ids[b])
+				var radii: float = FloraRenderer.HIT_RADII[a] + FloraRenderer.HIT_RADII[b]
+				_check(left.distance_to(right) > maxf(22.0, radii + 3.0),
+					"clear screen targets including hover margin on form %d, %s and %s" % [form, a, b])
+		var bud := flora.source_anchor(ids["moonbell"])
+		var dew := flora.source_anchor(ids["dew"])
+		_move(bud)
+		_click(dew + dew.direction_to(bud) * 10.9)
+		_check(bank.interaction.selected_id.is_empty() and bank.interaction.observation.contains("dew"),
+			"the edge of dew is safe even after hovering the bud on form %d" % form)
+		bank.free()
+
+
 func _test_ownership() -> void:
 	var bank := _bank()
 	var input := bank.interaction
@@ -398,7 +435,7 @@ func _test_overlap() -> void:
 	# A high socket reaches the next flower's side bud. The deeper root still comes first.
 	_check(model.add_plant("first", "red", traits, 0, 6, PondBank.RED)
 		and model.add_source("seed", "first", "red", traits, 0, 44)
-		and model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(49, -1))
+		and model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(56, -1))
 		and model.add_source("other", "second", "moonbell", traits, 0, 77), "overlap fixture")
 	bank._process(0.25)
 	var seed := bank.flora.source_anchor("seed")

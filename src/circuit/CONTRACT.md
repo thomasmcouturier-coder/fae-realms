@@ -8,8 +8,10 @@
 - Mature flowers link over 40–140 px of dry ground. Another mature flower closer
   than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
   link to mature flowers and other relays over dry roots up to 160 px.
-- A contact is the nearest pond point from a dry flower centre at distance
-  greater than 12 px and at most 36 px. Renderers never create contacts.
+- `CircuitGraph.contact_at(ground, spot, footprint, reach)` returns the nearest
+  pond point when `footprint < distance <= footprint + reach`. A flower has
+  a 12 px footprint and 24 px of reach. Use `GardenGround.radius(kind)`
+  for the footprint. A relay stays ungrounded regardless of its geometry.
 - A valid flower preview can call `CircuitGraph.contact_at` to anticipate the
   nearest shore. Only a mature committed site has a real contact. Core exposes
   detached flower segment pairs and contact points. A red on its final growth

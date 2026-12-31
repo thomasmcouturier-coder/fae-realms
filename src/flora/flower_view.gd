@@ -5,6 +5,7 @@ const RED := preload("res://art/flora/red.png")
 const PETALS := preload("res://art/flora/petals.png")
 const MOONBELL := preload("res://art/flora/moonbell.png")
 
+const MERGE_SECONDS := 0.42
 const INK := Color("2b2630c4")
 # Each shoot has its own node on the stem, bend and socket. Keep the flower art upright.
 enum Shoot { SPUR, PENDANT, NEST, SPIRE, LEAF, BASAL }
@@ -38,6 +39,8 @@ var _current := Vector3.ZERO
 var _stem := Transform2D.IDENTITY
 var shown_charge := 0.0
 var shown_dew := 0.0
+var _merge_start := -INF
+var _merge_age := INF
 var contact := Vector2.INF
 
 # The renderer can turn the whole socket inward, including while it is empty.
@@ -61,11 +64,17 @@ func sync(plant: GardenModel.Plant, snap: bool, shore: Vector2) -> void:
 		_previous.z = 0
 	if snap:
 		_previous = _current
+		shown_dew = _current.z
+	if snap or _current.z == 0:
+		_merge_start = -INF
 
 
 func present(time: float, fraction: float) -> void:
 	var shown := _previous.lerp(_current, fraction)
 	shown_charge = shown.y
+	if _approach(shown_dew) < 0.95 and _approach(shown.z) >= 0.95:
+		_merge_start = time
+	_merge_age = time - _merge_start
 	shown_dew = shown.z
 	var growth := lerpf(0.24, 1.0, shown.x / PlantLifecycle.MATURITY_STEPS)
 	var lean := 0.033 * sin(_phase + time * 1.6) + 0.038 * cos(_phase)
@@ -85,9 +94,12 @@ func attachment(kind: String) -> Vector2:
 
 func resting_offset(kind: String) -> Vector2:
 	if kind == "dew":
-		return Vector2(14, -17) if _pod.origin.x < 0 else Vector2(-13, -19)
+		if is_moonbell:
+			return Vector2(-13, -19)
+		# Leave room for the bud and bead hit circles plus the 3 px hover margin.
+		return Vector2(13, -14) if _pod.origin.x < 0 else Vector2(-10, -13)
 	if kind == "moonbell" and not is_moonbell:
-		return Vector2(32, -36) if _pod.origin.x < 0 else Vector2(-24, -36)
+		return Vector2(32, -36) if _pod.origin.x < 0 else Vector2(-28, -36)
 	return Vector2(27, -22) if is_moonbell else _pod.origin
 
 
@@ -128,15 +140,27 @@ func _draw_runner() -> void:
 	_leaf(contact, -side * 7 - contact.normalized() * 4)
 
 
+func _approach(progress: float) -> float:
+	return smoothstep(0.23, 0.77, progress)
+
+
 # Both pieces are crops of the physical bead. Only committed discharge moves them.
 func _draw_condensation() -> void:
 	var leaf := attachment("dew")
 	var meeting := contact.lerp(leaf, 0.5) + Vector2(signf(leaf.x) * 12, -4)
-	var approach := smoothstep(0.23, 0.77, shown_dew)
+	var approach := _approach(shown_dew)
 	var settle := smoothstep(0.77, 1.0, shown_dew)
 	var joined := meeting.lerp(leaf, settle)
 	var top := leaf.lerp(joined, approach)
 	var bottom := contact.lerp(joined, approach)
+	# A single ripple as the halves meet. Simulated progress owns the drop,
+	# cosmetic time only fades the light.
+	if _merge_age < MERGE_SECONDS:
+		var phase := _merge_age / MERGE_SECONDS
+		var radius := 7.0 + 10.0 * phase
+		var light := Color(0.82, 1.0, 0.94, 0.82 * sin(PI * phase))
+		draw_arc(meeting, radius, -2.7, 0.2, 24, light, 1.2, true)
+		draw_arc(meeting, radius, 0.65, 2.78, 20, light, 1.2, true)
 	var texture: Texture2D = FloraRenderer.MATERIALS["dew"]
 	var size := texture.get_size()
 	var width: float = FloraRenderer.WIDTHS["dew"]

@@ -21,7 +21,8 @@ var _visual_time := 0.0
 
 
 func _ready() -> void:
-	ground = GardenGround.new(BOUNDS, water.transform * water.polygon)
+	var boundary := water.transform * water.polygon
+	ground = GardenGround.new(BOUNDS, boundary)
 	var garden := GardenModel.new(ground)
 	if not _register_starters(garden):
 		set_process(false)
@@ -29,7 +30,8 @@ func _ready() -> void:
 		return
 	model = garden
 	clock = GardenClock.new(model)
-	$Ground.set_shore(water.transform * water.polygon)
+	$Ground.set_shore(boundary)
+	$Reeds.set_shore(boundary)
 	interaction.bind(model, ground, flora, guide)
 	interaction.planted.connect(_feedback.settle)
 	model.action_resolved.connect(_on_action)
