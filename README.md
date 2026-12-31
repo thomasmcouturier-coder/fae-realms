@@ -5,8 +5,8 @@
 These instructions cover the current playable build. See the [game summary](CONCEPT.md#game-summary)
 and [Part I work order](BACKLOG.md#agreed-work-order) for the planned changes to fairy
 movement, inventory and triangle rewards. The isolated [Phase 3 model](PHASE_3.md)
-can plant a physical seed in one action. The playable clearing still uses the
-fairy, inventory and original save file.
+supports planting, growth, renewal and recovery in headless tests. The playable
+clearing still uses the fairy, inventory and original save file.
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).
@@ -348,6 +348,8 @@ covers pine discovery, natural ground cover and saving.
 `res://tests/lanternwing_test.gd` covers altar gifts, lanternwings, the cocoon,
 the Drizzelknot and the ending.
 
-Run `res://tests/garden_model_test.gd` for ownership and v2 validation, and
-`res://tests/garden_planting_test.gd` for planting on the pond bank. These suites
-work in memory. Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests) for all suites.
+The isolated suites run in memory. Use `res://tests/garden_model_test.gd` for
+ownership and v2 validation, `res://tests/garden_planting_test.gd` for planting
+on the bank and `res://tests/garden_lifecycle_test.gd` for growth, ordinary
+renewal and starter recovery. Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests)
+for all suites.

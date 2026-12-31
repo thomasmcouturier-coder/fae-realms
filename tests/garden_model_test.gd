@@ -91,6 +91,10 @@ func _test_save_fixture() -> void:
 	const FIXTURE := '''{
 		"version": 2,
 		"owners": ["altar", "flower"],
+		"walkers": [],
+		"recovery": {},
+		"next_planting_order": 0,
+		"next_material_id": 0,
 		"plants": [],
 		"sources": [
 			{"id": "dew-a", "owner_id": "altar", "kind": "dew", "traits": [1, 0.5, 0.25, 0], "charge": 0, "variation_seed": 9},

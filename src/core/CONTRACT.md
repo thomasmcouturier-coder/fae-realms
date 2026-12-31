@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 1
+## Built in isolation through 3B step 2
 - [GardenModel](garden_model.gd) takes [GardenGround](garden_ground.gd) with bounds and
   a pond polygon in garden coordinates. Without terrain only unrooted data can load.
 - Register stable IDs with `add_owner`, `add_plant` and `add_source`. Plants are owners.
@@ -13,9 +13,13 @@
   `action_resolved(result)` once after commitment or refusal. Planting preserves the
   material ID, traits, variation and current charge. Reject overflow instead of clipping.
 - `discover`, `knows` and `discoveries` work independently of sources and UI.
-- [GardenSnapshot](garden_snapshot.gd) stores plants in planting order. `restore(data, ground)`
-  returns a new validated v2 model or null. No file I/O. See [ownership](../../tests/garden_model_test.gd)
-  and [planting](../../tests/garden_planting_test.gd) tests.
+- `add_plant` registers an established plant. `add_walker` registers an empty owner for
+  one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
+- `advance_step(full_light)` advances [flora](../flora/CONTRACT.md) by 0.25 s. It returns
+  false before any change if the step would exhaust exact material IDs.
+- [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
+  and separate planting and `grown/` ID counters. `restore(data, ground)` returns a
+  new validated v2 model or null. No file I/O.
 - Live v1 still uses `core/clearing.gd`, `core/garden_events.gd` and `save/`.
 
 ## Target responsibilities

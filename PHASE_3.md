@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B step 1 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–2 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
@@ -148,7 +148,12 @@ contract changes in each small commit.
 1. **Built.** [Planting](tests/garden_planting_test.gd) turns one physical source into
    a rooted owner with the same ID. Preview and commit check the footprint against
    bounds, the pond and existing roots. Cancelling leaves no reservation.
-2. Model ordinary renewal, recovery and the difference between ownership and origin.
+2. **Built.** [Lifecycle tests](tests/garden_lifecycle_test.gd) advance explicit light steps.
+   A mature parent has one ordinary place, including when a walker holds its red seed.
+   Ordinary offspring copy the parent's traits at ripening. Recovery offers have zero
+   traits and stay attached to the starter root until planted. Both start uncharged
+   with stable variation derived from the new ID, kind and parent variation when present.
+   Transferring or planting existing material preserves its actual charge.
 3. Isolate the bank scene and fixed clock. Preserve the remainder between steps.
 4. Implement bounded conduction, shore contact and discharge.
 5. Prepare the illustrated bank, responsive broadleaf and starter sprites.
@@ -197,11 +202,21 @@ startup or testing. Reject a newer unsupported version without starting autosave
 | Circuit storage, phase, meaningful topology choices, world seed, simulation step and any evolving generator state | Derived edges, loop state, grove facts, reflection proxies and harmony snapshot |
 | Henge state, Fulgurite imprints, creature lineage and book discoveries as introduced | Portraits, glows and presentation cues |
 
-The in-memory model covers the version, owner and material IDs, kind, traits,
-charge, variation seeds and discoveries. The ordered plants array adds root positions
-and preserves planting order. Each plant also serves as an owner, so only other
-owners appear in the owners array. Restore checks the clearing's terrain again.
-File writes, backup rotation and startup integration wait for the clearing switch.
+The in-memory model covers the version, IDs, kind, traits, charge, variation
+seeds and discoveries. Plants, walkers and other owners register separately.
+A nonempty recovery record registers the starter root and stores independent
+red and broadleaf progress. Growth stops at 32. Renewal progress must be zero
+until maturity and while the ordinary place holds a source ID. Only an ordinary
+red seed may have a walker owner and a living parent. The parent stores that
+reference. A walker can survive without a parent.
+
+Plants store positions and strictly increasing planting orders. Gaps survive
+reload, including after the last remaining plant. Save `next_planting_order`
+separately from `next_material_id`, which allocates IDs under `grown/`.
+Each counter must exceed every corresponding assigned number. Both use exact
+nonnegative JSON integers through 2^53 − 1. A transplant will keep its order.
+Restore checks terrain and references before publication. File writes, backup
+rotation and startup integration wait for the clearing switch.
 
 Introduce fields only with the feature that owns them. Keep planting order and any links
 that depend on historical choices, including inherited nexus links. Rebuild derived
@@ -212,7 +227,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run both model suites and all eight prototype suites. When retiring mechanics, test
+- Run all three model suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

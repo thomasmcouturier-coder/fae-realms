@@ -18,10 +18,12 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Two isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Three isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
+[garden_lifecycle](tests/garden_lifecycle_test.gd) covers light boundaries, walker
+ownership, recovery, chronology and deterministic continuation.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -217,7 +219,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and the first 3B action are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B steps 1–2 are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -227,8 +229,21 @@ provenance separately from charge. See the [review](PHASE_3.md) for the work ord
 A preview holds IDs and short-lived tokens for ownership and transfer destinations.
 Changing hands replaces the ownership token, even on a return trip. Charging keeps
 it valid. Planting reads the current material, retires the source and registers the
-same ID as a rooted owner before emitting a result. The plants array preserves
-insertion order. When removal arrives, revisit how to preserve that order across gaps.
+same ID as a rooted owner before emitting a result. The source names its sole owner.
+The parent's ordinary place holds a non-owning ID. Spending a walker-held seed
+looks up that parent once, releases the place and includes the parent in the result.
+No listener needs to complete the transaction.
+
+[PlantLifecycle](src/flora/plant_lifecycle.gd) tracks light steps on each plant.
+`GardenModel.advance_step()` advances established plants in planting order, then
+checks the two starter lineages against actual plants and sources. It creates
+material only at ripening or recovery. The scene clock is still planned.
+
+Two clearing-local counters survive reload. Planting order advances on first
+rooting. The separate `grown/` sequence names new materials, including seeds
+that might never take root. A seed's ID, variation and planting order serve
+different purposes. The [v2 boundary](PHASE_3.md#fresh-save-boundary) records
+their validation rules.
 
 | Read first | Owns | Current code to consult while moving a feature |
 |---|---|---|

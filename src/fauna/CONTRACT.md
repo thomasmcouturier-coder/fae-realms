@@ -1,6 +1,8 @@
 # Fauna | Phase 3+ target
 
-Proposed boundary. Today `seeds/`, `creatures/` and `pond/forest_critters.gd` share these jobs.
+**3B step 2.** [Core](../core/CONTRACT.md) can register a walker owner for one
+ordinary red seed. It holds the physical seed by ID. Movement is still planned.
+Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 
 ## Owns
 - Walking seeds as mobile capacitors, route choice, gatherings, pilgrimage and processions.
@@ -9,7 +11,7 @@ Proposed boundary. Today `seeds/`, `creatures/` and `pond/forest_critters.gd` sh
 - Reusable steering and obstacle checks. The Sovereign owns its own life cycle.
 
 ## Public data and operations
-- `WalkerState(id, traits, charge, destination, activity)` tracks one physical seed.
+- `WalkerState` tracks destination and activity. Read traits and charge from the owned seed.
 - `VisitIntent(site_id, actor_id, activity)` references a registered habitat.
 - `choose_destination(walker, frame, sites)` samples local gradients and reachable ground.
 - `invite_procession(altar_id)` borrows eligible walkers. `release_procession(altar_id)`

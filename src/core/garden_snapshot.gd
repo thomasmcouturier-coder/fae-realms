@@ -4,22 +4,34 @@ extends RefCounted
 
 const VERSION := 2
 const PATH := "user://garden_v2.json"
-const FIELDS := ["version", "owners", "plants", "sources", "discoveries"]
+const LISTS := ["owners", "walkers", "plants", "sources", "discoveries"]
+const FIELDS := LISTS + ["version", "next_planting_order", "next_material_id", "recovery"]
 const MATERIAL_FIELDS := ["id", "kind", "traits", "charge", "variation_seed"]
 const SOURCE_FIELDS := MATERIAL_FIELDS + ["owner_id"]
-const PLANT_FIELDS := MATERIAL_FIELDS + ["position"]
+const PLANT_FIELDS := MATERIAL_FIELDS + [
+	"position", "planting_order", "growth_steps", "renewal_steps", "ordinary_source_id",
+]
 
 
 static func capture(model: GardenModel) -> Dictionary:
 	var owners: Array[String] = []
+	var walkers: Array[String] = []
 	var plants := []
 	for id in model.owner_ids():
+		if id == GardenModel.STARTER_ROOT:
+			continue
 		var plant := model.plant_by_id(id)
-		if plant == null:
+		if model.is_walker(id):
+			walkers.append(id)
+		elif plant == null:
 			owners.append(id)
 		else:
 			var entry := _material(plant)
 			entry["position"] = [plant.position.x, plant.position.y]
+			entry["planting_order"] = plant.planting_order
+			entry["growth_steps"] = plant.lifecycle.growth_steps
+			entry["renewal_steps"] = plant.lifecycle.renewal_steps
+			entry["ordinary_source_id"] = plant.lifecycle.ordinary_source_id
 			plants.append(entry)
 	var sources := []
 	for id in model.source_ids():
@@ -30,9 +42,13 @@ static func capture(model: GardenModel) -> Dictionary:
 	return {
 		"version": VERSION,
 		"owners": owners,
+		"walkers": walkers,
 		"plants": plants,
 		"sources": sources,
 		"discoveries": model.discoveries(),
+		"next_planting_order": model._next_planting_order,
+		"next_material_id": model._next_material_id,
+		"recovery": {}.merged(model._recovery),
 	}
 
 
@@ -46,26 +62,48 @@ static func _material(material: GardenModel.PhysicalMaterial) -> Dictionary:
 	}
 
 
-## Restore against the clearing's terrain. Only publish after every reference resolves.
+## Build a private candidate. Check cross-references before returning it to the caller.
 static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
-	if not _matches(data, FIELDS):
+	if not _matches(data, FIELDS) or not _number(data["version"]) or data["version"] != VERSION:
 		return null
-	var version: Variant = data["version"]
-	if not _number(version) or version != VERSION:
-		return null
-	for key in ["owners", "plants", "sources", "discoveries"]:
+	for key in LISTS:
 		if not data[key] is Array:
 			return null
+	if not _uint(data["next_planting_order"]) or not _uint(data["next_material_id"]):
+		return null
 	var model := GardenModel.new(ground)
+	model._next_material_id = int(data["next_material_id"])
+	var recovery: Variant = data["recovery"]
+	if not recovery is Dictionary:
+		return null
+	if not recovery.is_empty():
+		model.add_starter_root()
+		if not _matches(recovery, model._recovery.keys()):
+			return null
 	for id in data["owners"]:
 		if not id is String or not model.add_owner(id):
+			return null
+	for id in data["walkers"]:
+		if not id is String or not model.add_walker(id):
 			return null
 	for entry in data["plants"]:
 		if not _restore_material(model, entry, true):
 			return null
+	if data["next_planting_order"] < model._next_planting_order:
+		return null
+	model._next_planting_order = int(data["next_planting_order"])
 	for entry in data["sources"]:
 		if not _restore_material(model, entry, false):
 			return null
+	if not _valid_origins(model):
+		return null
+	for kind in model._recovery:
+		var steps: Variant = recovery[kind]
+		if not _uint(steps, PlantLifecycle.RECOVERY_STEPS - 1):
+			return null
+		if steps != 0 and model.has_viable_lineage(kind):
+			return null
+		model._recovery[kind] = int(steps)
 	for kind in data["discoveries"]:
 		if not kind is String or not model.discover(kind):
 			return null
@@ -77,25 +115,106 @@ static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) 
 		return false
 	if not entry["id"] is String or not entry["kind"] is String or not _number(entry["charge"]):
 		return false
-	var variation: Variant = entry["variation_seed"]
-	if not _number(variation) or variation != floor(variation):
+	if not _uint(entry["variation_seed"], GardenModel.MAX_VARIATION_SEED):
 		return false
-	if variation < 0 or variation > GardenModel.MAX_VARIATION_SEED:
-		return false
-	var traits := TraitVector.from_array(entry["traits"])
-	if rooted:
-		var xy: Variant = entry["position"]
-		if not xy is Array or xy.size() != 2 or not _number(xy[0]) or not _number(xy[1]):
+	var id: String = entry["id"]
+	if id.begins_with(GardenModel.GENERATED_PREFIX):
+		var suffix := id.trim_prefix(GardenModel.GENERATED_PREFIX)
+		if suffix.length() > str(GardenModel.MAX_COUNTER).length() or not suffix.is_valid_int():
 			return false
-		var spot := Vector2(xy[0], xy[1])
-		return model.add_plant(entry["id"], entry["kind"], traits, entry["charge"], int(variation), spot)
-	if not entry["owner_id"] is String:
+		var serial := suffix.to_int()
+		if str(serial) != suffix or serial < 0 or serial >= model._next_material_id:
+			return false
+	var traits := TraitVector.from_array(entry["traits"])
+	var variation := int(entry["variation_seed"])
+	if not model._valid_material(id, entry["kind"], traits, entry["charge"], variation):
 		return false
-	return model.add_source(entry["id"], entry["owner_id"], entry["kind"], traits, entry["charge"], int(variation))
+	if rooted:
+		var plant := GardenModel.Plant.new(id, entry["kind"], traits, entry["charge"], variation)
+		return _restore_plant(model, entry, plant)
+	if not entry["owner_id"] is String or not model._owners.has(entry["owner_id"]):
+		return false
+	var source := GardenModel.Source.new(id, entry["kind"], traits, entry["charge"], variation)
+	model._store_source(source, entry["owner_id"])
+	return true
+
+
+static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenModel.Plant) -> bool:
+	var xy: Variant = entry["position"]
+	if not xy is Array or xy.size() != 2 or not _number(xy[0]) or not _number(xy[1]):
+		return false
+	var spot := Vector2(xy[0], xy[1])
+	if not _uint(entry["planting_order"], GardenModel.MAX_COUNTER - 1):
+		return false
+	# Strictly increasing, with gaps allowed. A missing last plant can leave a trailing gap too.
+	if entry["planting_order"] < model._next_planting_order:
+		return false
+	if not _uint(entry["growth_steps"], PlantLifecycle.MATURITY_STEPS):
+		return false
+	if not _uint(entry["renewal_steps"], PlantLifecycle.RENEWAL_STEPS - 1):
+		return false
+	if not entry["ordinary_source_id"] is String:
+		return false
+	plant.lifecycle.growth_steps = int(entry["growth_steps"])
+	plant.lifecycle.renewal_steps = int(entry["renewal_steps"])
+	plant.lifecycle.ordinary_source_id = entry["ordinary_source_id"]
+	if not plant.lifecycle.is_valid() or not model._planting_refusal(plant.kind, plant.charge, spot).is_empty():
+		return false
+	model._next_planting_order = int(entry["planting_order"])
+	model._root(plant, spot)
+	return true
+
+
+static func _valid_origins(model: GardenModel) -> bool:
+	var claimed := {}
+	for id in model._plants:
+		var plant := model._plants[id]
+		var seed := plant.lifecycle.ordinary_source_id
+		if seed.is_empty():
+			continue
+		var source: GardenModel.Source = model._sources.get(seed)
+		if source == null or source.kind != plant.kind or claimed.has(seed):
+			return false
+		if source.owner_id != id and not model.is_walker(source.owner_id):
+			return false
+		claimed[seed] = true
+
+	var occupied := {}
+	var offers := {}
+	for id in model._sources:
+		var source := model._sources[id]
+		var owner := source.owner_id
+		var parent: GardenModel.Plant = model._plants.get(owner)
+		if model.is_walker(owner):
+			# A walker can outlive its parent.
+			if source.kind != "red" or occupied.has(owner):
+				return false
+			occupied[owner] = true
+		elif owner == GardenModel.STARTER_ROOT:
+			if not model._recovery.has(source.kind) or offers.has(source.kind):
+				return false
+			offers[source.kind] = true
+		elif parent != null and GardenGround.radius(source.kind) > 0.0:
+			if not parent.can_bear(source.kind):
+				return false
+			if parent.kind == source.kind:
+				if parent.lifecycle.ordinary_source_id != id:
+					return false
+			elif occupied.has(owner):
+				return false
+			else:
+				occupied[owner] = true
+		elif id.begins_with(GardenModel.GENERATED_PREFIX):
+			return false
+	return true
 
 
 static func _number(value: Variant) -> bool:
 	return (value is float or value is int) and is_finite(value)
+
+
+static func _uint(value: Variant, maximum: int = GardenModel.MAX_COUNTER) -> bool:
+	return _number(value) and value >= 0 and value <= maximum and value == int(value)
 
 
 ## Reject fields the model would silently discard on the next save.

@@ -66,7 +66,7 @@ func _garden() -> GardenModel:
 	_check(model.add_source("sapling", "tree", "broadleaf", traits, 0.0, 4), "sapling")
 	_check(model.add_source("bud", "parent", "moonbell", traits, 0.0, 5), "moonbell")
 	_check(model.add_source("drop", "tree", "dew", traits, 0.0, 6), "held dew")
-	_check(model.add_owner("walker"), "independent owner")
+	_check(model.add_walker("walker"), "independent owner")
 	return model
 
 

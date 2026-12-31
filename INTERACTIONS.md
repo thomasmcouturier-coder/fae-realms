@@ -15,9 +15,22 @@ shore dew, gradient walking and lightning-forged Fulgurite are not active yet.
 In the [isolated model](src/core/CONTRACT.md), planting turns a red seed, moonbell
 seed or broadleaf sapling into a rooted plant with the same identity, traits,
 variation and current charge. A blocked spot leaves the material with its owner.
-This action has no player controls yet.
+These rules run only in model tests. The bank has no player controls yet.
 
-## What exists
+### Isolated bank model
+
+| Condition | Result in full light at 4 Hz |
+|---|---|
+| A red, moonbell or broadleaf takes root | It matures on step 32. With an empty place, its first ordinary seed or sapling ripens on step 80. |
+| A mature plant spends its ordinary seed | A replacement takes 48 new steps. It copies the parent's traits at ripening, starts uncharged and gets its own stable ID and variation seed. |
+| A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. Movement comes later. |
+| A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
+
+Dark steps leave progress unchanged. Existing violet side buds occupy a separate
+place. Their production and the return of missing moonbells through shore contact
+are still planned.
+
+## What exists in the playable prototype
 
 | Source or condition | Recipient | Current response |
 |---|---|---|

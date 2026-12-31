@@ -50,8 +50,9 @@ earlier experiments and art references. They cannot override this work order.
 ### Agreed work order
 
 Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complete.
-**3B is underway.** Atomic planting works in the isolated model. After review,
-the next step is ordinary renewal, recovery and keeping track of a seed's origin.
+**3B is underway.** The isolated model covers atomic planting, ordinary renewal,
+starter recovery and a parent's link to a departed seed. Review step 2 before
+starting the isolated bank scene and fixed clock.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.
@@ -66,8 +67,9 @@ The chapter names are working titles.
    limits. Use a compact field guide and direct ecological harvesting. Retire
    stock counters, magnetic pickups, reach upgrades and the store economy.
    Keep placement rules and previews. The seven [slice contracts](ARCHITECTURE.md#11-phase-3-slice-contracts)
-   describe the target. The model tests cover transfers, planting and fresh save data. Next,
-   demonstrate a seed, a moonbell and dew at one illustrated stretch of bank.
+   describe the target. The model tests cover transfers, planting, renewal, recovery
+   and fresh save data. Next, demonstrate a seed, a moonbell and dew at one
+   illustrated stretch of bank.
    Replace triangle gifts and the walking unlock with this first contact and
    a local voltage gradient. Retire the dismantling reward with the inventory.
    Select a ripe source and then the destination. The guide highlights
