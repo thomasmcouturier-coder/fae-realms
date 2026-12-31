@@ -7,6 +7,10 @@ const THREAD_MAX := 140.0
 const FLOWER_CLEARANCE := 10.0
 const ROOT_REACH := 160.0
 const SHORE_MAX := 36.0
+const MAX_TRANSFER := 1.0 / 8.0
+const DISCHARGE := 1.0 / 4.0
+# Keep the largest eigenvalue of the grounded Laplacian below the oscillation limit of 2.
+const STABILITY_LIMIT := 1.75
 
 class Site:
 	var id: String
@@ -22,6 +26,7 @@ class Site:
 
 var sites: Array[Site] = []
 var links: Array[Vector2i] = []
+var conductivity := PackedFloat64Array()  # One symmetric coefficient per link.
 
 
 static func contact_at(ground: GardenGround, spot: Vector2) -> Vector2:
@@ -42,6 +47,36 @@ func rebuild(ground: GardenGround) -> void:
 		for j in i:
 			if _can_link(sites[j], site, ground):
 				links.append(Vector2i(j, i))
+	rebuild_conductivity()
+
+
+## Run once after establishing links and contacts, including for synthetic graphs.
+func rebuild_conductivity() -> void:
+	var degree := PackedInt32Array()
+	var neighbour_sum := PackedFloat64Array()
+	degree.resize(sites.size())
+	neighbour_sum.resize(sites.size())
+	for edge in links:
+		degree[edge.x] += 1
+		degree[edge.y] += 1
+	for edge in links:
+		neighbour_sum[edge.x] += degree[edge.y]
+		neighbour_sum[edge.y] += degree[edge.x]
+
+	# Scaling rows/columns by degree bounds each absolute row sum by
+	# discharge + limit * (degree + mean neighbour degree). See ARCHITECTURE.md.
+	var limits := PackedFloat64Array()
+	limits.resize(sites.size())
+	for i in sites.size():
+		if degree[i] == 0:
+			continue
+		var drain := DISCHARGE if sites[i].contact.is_finite() else 0.0
+		var load_factor := degree[i] + neighbour_sum[i] / degree[i]
+		limits[i] = minf(MAX_TRANSFER, (STABILITY_LIMIT - drain) / load_factor)
+	conductivity.resize(links.size())
+	for k in links.size():
+		var edge := links[k]
+		conductivity[k] = minf(limits[edge.x], limits[edge.y])
 
 
 func _can_link(a: Site, b: Site, ground: GardenGround) -> bool:

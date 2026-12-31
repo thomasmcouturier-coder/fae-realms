@@ -9,6 +9,8 @@ func _initialize() -> void:
 	_test_budgets()
 	_test_order()
 	_test_cycles()
+	_test_dense_ring(0.0)
+	_test_dense_ring(0.5 - 1.0 / 1024)
 	if failures.is_empty():
 		print("Circuit solver tests passed.")
 	quit(0 if failures.is_empty() else 1)
@@ -30,6 +32,7 @@ func _star(count: int) -> CircuitGraph:
 		graph.sites.append(CircuitGraph.Site.new(str(i), Vector2.ZERO, false))
 		if i > 0:
 			graph.links.append(Vector2i(0, i))
+	graph.rebuild_conductivity()
 	return graph
 
 
@@ -85,6 +88,7 @@ func _test_pair() -> void:
 	frame = _solve(graph, [1.0, 1.0], true)
 	_check(frame.spill == 0.03125 and _total(frame.discharge) == 0, "overflow is not discharge")
 	graph.sites[0].contact = Vector2.ZERO
+	graph.rebuild_conductivity()
 	frame = _solve(graph, [0.0, 1.0], true)
 	_check(frame.discharge[0] == 0.0 and frame.charge[0] == 0.15625, "only prior storage reaches ground")
 
@@ -98,6 +102,7 @@ func _test_budgets() -> void:
 	for flow in frame.flow:
 		_check(_near(flow, 0.1), "ten equal shares from one donor")
 	graph.sites[0].contact = Vector2.ZERO
+	graph.rebuild_conductivity()
 	frame = _solve(graph, previous)
 	_check(_near(frame.discharge[0], 1.0 / 6) and _near(frame.condensation["0"], 1.0 / 6),
 		"only the constrained discharge earns credit")
@@ -113,8 +118,9 @@ func _test_budgets() -> void:
 
 func _test_order() -> void:
 	# Site 0 exhausts its budget. Site 1 also receives from ten full neighbours.
-	var graph := _star(21)
+	var graph := _star(11)
 	for i in range(11, 21):
+		graph.sites.append(CircuitGraph.Site.new(str(i), Vector2.ZERO, false))
 		graph.links.append(Vector2i(i, 1))
 	var previous := PackedFloat64Array()
 	previous.resize(21)
@@ -122,13 +128,34 @@ func _test_order() -> void:
 	for i in range(11, 21):
 		previous[i] = 1.0
 	graph.sites[0].contact = Vector2.ZERO
+	graph.rebuild_conductivity()
 	var first := _solve(graph, previous)
 	_check(_near(first.flow[0], 0.0625) and _near(first.charge[0], 1.0 / 48),
 		"receiver scaling follows donor scaling without redistribution")
 	graph.links.reverse()
+	graph.rebuild_conductivity()
 	var reversed := _solve(graph, previous)
 	for i in previous.size():
 		_check(_near(first.charge[i], reversed.charge[i]), "no priority by edge order")
+	# Add ten zero-gradient links to the full hub. They still affect the degree bound.
+	for i in range(11, 21):
+		graph.links.append(Vector2i(0, i))
+	graph.rebuild_conductivity()
+	var dense := _solve(graph, previous)
+	# Both hubs see a sum of neighbour degrees of 40. Only site 0 is grounded.
+	var rate := 1.5 / (20 + 40.0 / 20)
+	var other_rate := 1.75 / (2 + (20 + 11) / 2.0)  # The degree-two donors set the tighter limit.
+	var accepted := rate / (rate + 10 * other_rate)
+	_check(_near(dense.charge[0], 0.75 - 9 * rate - accepted),
+		"dense hub keeps rejected charge after the receiver scales mixed requests")
+	graph.links.reverse()
+	for i in graph.links.size():
+		var edge := graph.links[i]
+		graph.links[i] = Vector2i(edge.y, edge.x)
+	graph.rebuild_conductivity()
+	var reordered := _solve(graph, previous)
+	for i in previous.size():
+		_check(_near(dense.charge[i], reordered.charge[i]), "mixed coefficients follow links on rebuild")
 	var chain := _star(3)
 	var frame := _solve(chain, [0.5, 1.0, 0.0])
 	_check(frame.charge == PackedFloat64Array([0.5, 0.9375, 0.0625]), "receive and send from old potentials")
@@ -138,9 +165,48 @@ func _test_cycles() -> void:
 	var graph := _star(6)
 	graph.links = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 0),
 		Vector2i(1, 3), Vector2i(3, 2), Vector2i(3, 4)]
+	graph.rebuild_conductivity()
 	var state := PackedFloat64Array([1.0, 0.125, 0, 0.25, 0.5, 0.75])
 	var initial := _total(state)
 	for i in 4096:
 		state = _solve(graph, state).charge
 	_check(_near(_total(state), initial) and state[5] == 0.75, "overlapping loops, branch and isolated node")
 	_check(_near(state[0], state[4]), "source-free network settles without amplification")
+
+
+func _test_dense_ring(centre: float) -> void:
+	var ground := GardenGround.new(Rect2(0, 0, 640, 480), PackedVector2Array([
+		Vector2(400, 300), Vector2(500, 300), Vector2(500, 400), Vector2(400, 400),
+	]))
+	var graph := CircuitGraph.new()
+	var origin := Vector2(200, 160)
+	graph.sites.append(CircuitGraph.Site.new("centre", origin, false))
+	var state := PackedFloat64Array([centre])
+	for i in 16:
+		var spot := origin + (Vector2.from_angle(TAU * i / 16) * 100).round()
+		graph.sites.append(CircuitGraph.Site.new(str(i), spot, false))
+		state.append(0.5)
+	graph.rebuild(ground)
+	var spokes := 0
+	for edge in graph.links:
+		if edge.x == 0:
+			spokes += 1
+	_check(spokes == 16, "all sixteen dry spokes conduct")
+	var mean := _total(state) / state.size()
+	var deviation := _squared_deviation(state, mean)
+	var damped := true
+	for i in 128:
+		state = _solve(graph, state).charge
+		var next := _squared_deviation(state, mean)
+		if next > deviation + 1.0e-15:
+			damped = false
+		deviation = next
+	_check(damped, "a dry network cannot amplify a voltage difference from %s" % centre)
+	_check(deviation < 1.0e-20, "dense network settles at the conserved mean from %s" % centre)
+
+
+func _squared_deviation(state: PackedFloat64Array, mean: float) -> float:
+	var total := 0.0
+	for value in state:
+		total += (value - mean) * (value - mean)
+	return total

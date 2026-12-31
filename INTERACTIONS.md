@@ -31,8 +31,10 @@ actions until player controls arrive.
 
 Mature flowers exchange charge along dry 40–140 px threads. A third mature
 flower closer than 10 px to a thread blocks it. Threads can cross without
-joining. A sleeping broadleaf retains its charge. An established awake tree
-can relay through dry root links up to 160 px and generates no charge.
+joining. Dense neighbourhoods reduce transfer strength equally in both
+directions along a link to keep voltages stable. A sleeping broadleaf retains
+its charge. An established awake tree can relay through dry root links up
+to 160 px and generates no charge.
 
 A mature bloom on dry soil more than 12 and at most 36 px from water drains
 charge into the pond. At 1.5 units of cumulative discharge it holds one

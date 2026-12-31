@@ -11,8 +11,11 @@
 - A contact is the nearest pond point from a dry flower centre at distance
   greater than 12 px and at most 36 px. Renderers never create contacts.
 - [CircuitSolver.step](circuit_solver.gd) proposes a frame from graph, previous
-  charge, light and vacant contacts. Each fixed step requests 1/8 of the
-  potential difference along each link and 1/4 of grounded storage to water.
+  charge, light and vacant contacts. Each link requests its conductivity times
+  the potential difference. Water requests 1/4 of grounded storage.
+- Cache one symmetric conductivity per link on rebuild. Use at most 1/8 and
+  respect both endpoints' [degree limits](../../ARCHITECTURE.md#11-phase-3-slice-contracts).
+  Recompute after changing links or contacts, never for charge or occupancy.
 - Scale outgoing requests including ground to previous storage, then proposed
   receipts to previous free capacity. Debit only accepted flow. Add 1/32 per
   lit flower last. Relays generate nothing. Storage stays in [0, 1].

@@ -4,8 +4,6 @@ extends RefCounted
 
 const CAPACITY := 1.0
 const LIGHT := 1.0 / 32.0
-const TRANSFER := 1.0 / 8.0
-const DISCHARGE := 1.0 / 4.0
 const DEW_THRESHOLD := 1.5
 
 class Frame:
@@ -35,11 +33,11 @@ static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bo
 	# Ground and all neighbours compete for the same previous charge.
 	for i in count:
 		if graph.sites[i].contact.is_finite():
-			outgoing[i] = stored[i] * DISCHARGE
+			outgoing[i] = stored[i] * CircuitGraph.DISCHARGE
 			frame.discharge[i] = outgoing[i]
 	for k in graph.links.size():
 		var edge := graph.links[k]
-		var request := (stored[edge.x] - stored[edge.y]) * TRANSFER
+		var request := (stored[edge.x] - stored[edge.y]) * graph.conductivity[k]
 		frame.flow[k] = request
 		outgoing[edge.x if request > 0 else edge.y] += absf(request)
 

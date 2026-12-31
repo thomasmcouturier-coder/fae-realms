@@ -18,12 +18,17 @@ func _run() -> void:
 	_test_contact()
 	_test_threads()
 	_test_trees()
+	_test_dense_bank(false)
+	_test_dense_bank(true)
 	_test_growth()
 	_test_dew(false, 0.0, 52)
 	_test_dew(true, 0.0, 22)
 	_test_dew(true, 1.0, 12)
 	_test_dark()
 	_test_preflight()
+	_test_simultaneous_beads()
+	_test_dew_refusals()
+	_test_threshold_json()
 	_test_snapshot()
 	if failures.is_empty():
 		print("Garden circuit tests passed.")
@@ -120,18 +125,69 @@ func _test_trees() -> void:
 	_check(model.plant_by_id("far").charge == 0.03125, "roots stop beyond 160")
 
 
+func _test_dense_bank(relay: bool) -> void:
+	var scene: PackedScene = load("res://pond_bank.tscn")
+	var bank := scene.instantiate() as PondBank
+	root.add_child(bank)
+	var model := GardenModel.new(bank.ground)
+	bank.free()
+	if relay:
+		_check(model.add_plant("hub", "broadleaf", traits, 0, 1, Vector2(614, 190), true), "awake hub")
+		for y in [290, 260]:
+			for x in range(514, 715, 25):
+				var spot := Vector2(x, y)
+				_check(model.add_plant(str(spot), "red", traits, 0, 2, spot), "dry row placement")
+	else:
+		var centre := Vector2(610, 210)
+		_check(model.add_plant("hub", "red", traits, 0, 1, centre), "flower hub")
+		for i in 20:
+			var spot := centre + (Vector2.from_angle(TAU * i / 20) * 80).round()
+			_check(model.add_plant(str(i), "red", traits, 0, 2, spot), "dry ring placement")
+
+	var graph := model._circuit()
+	var spokes := 0
+	for edge in graph.links:
+		if edge.x == 0:
+			spokes += 1
+	_check(spokes == (18 if relay else 20), "all bank neighbours reach the hub")
+	var stored := PackedFloat64Array()
+	stored.resize(graph.sites.size())
+	var residual := 0.0
+	var conserved := true
+	for step in 512:
+		var frame := CircuitSolver.step(graph, stored, true, {})
+		var balance := frame.light_input - frame.spill
+		for i in stored.size():
+			var change := frame.charge[i] - stored[i]
+			balance -= change + frame.discharge[i]
+			if step >= 480:
+				residual = maxf(residual, absf(change))
+		if absf(balance) > 1.0e-12:
+			conserved = false
+		stored = frame.charge
+	_check(conserved, "dense bank accounts for every transfer, discharge and spill")
+	_check(stored[0] > 0 and stored[0] < 1 and residual < 1.0e-8,
+		"full-light bank settles with a %s hub" % ("relay" if relay else "flower"))
+
+
 func _test_growth() -> void:
 	var model := GardenModel.new(ground)
 	model.add_owner("holder")
 	model.add_source("bud", "holder", "moonbell", traits, 0.25, 1)
 	model.apply(model.plan_planting("bud", SHORE))
+	var growing := model._circuit()
 	_advance(model, 31)
+	_check(model._circuit() == growing, "growth reuses the graph until maturity")
 	_check(not model.shore_contact("bud").is_finite(), "growing plants have no contact")
 	model.advance_step()
 	_check(model.shore_contact("bud") == Vector2(220, 280), "maturity invalidates cached geometry")
+	var mature := model._circuit()
+	_check(mature != growing, "maturity replaces the graph")
 	_check(model.plant_by_id("bud").charge == 0.25, "preserve seed charge through final growth step")
 	model.advance_step()
 	_check(model.plant_by_id("bud").condensation == 0.0625, "first discharge on following step")
+	_advance(model, 80)
+	_check(model.has_viable_lineage("dew") and model._circuit() == mature, "dew and renewal reuse the graph")
 
 
 func _trial(linked: bool, initial: float) -> GardenModel:
@@ -214,6 +270,66 @@ func _test_preflight() -> void:
 	model = GardenSnapshot.restore(data, ground)
 	_check(model.advance_step(false) and model.source_ids().size() == 1 and model.has_viable_lineage("dew"),
 		"darkness needs only the bead ID")
+
+
+func _test_simultaneous_beads() -> void:
+	var model := _trial(false, 1)
+	model.add_plant("second", "red", traits, 1, 1, SHORE + Vector2(0, 50))
+	model.add_starter_root()
+	var data := GardenSnapshot.capture(model)
+	for plant in data["plants"]:
+		plant["condensation"] = 1.25
+		plant["renewal_steps"] = 47
+	data["recovery"]["broadleaf"] = 15
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 4
+	model = GardenSnapshot.restore(data, ground)
+	_check(not model.advance_step() and GardenSnapshot.capture(model) == data,
+		"one missing ID refuses both beads, both seeds and recovery together")
+	data["next_material_id"] -= 1
+	model = GardenSnapshot.restore(data, ground)
+	_check(model.advance_step() and model.source_ids().size() == 5, "exact simultaneous budget")
+	var expected := [["dew", "shore"], ["dew", "second"], ["red", "shore"], ["red", "second"],
+		["broadleaf", GardenModel.STARTER_ROOT]]
+	for i in expected.size():
+		var source := model.source_by_id("grown/" + str(data["next_material_id"] + i))
+		_check(source != null and [source.kind, source.owner_id] == expected[i], "stable simultaneous IDs")
+	_reopen(model)
+
+
+func _test_dew_refusals() -> void:
+	var model := _trial(true, 1)
+	model.add_owner("altar")
+	model.add_source("gift", "altar", "dew", traits, 0, 1)
+	model.add_source("held", "inland", "dew", traits, 0, 2)
+	var plan := model.plan_transfer("gift", "shore")
+	_check(model.preview(plan).accepted, "empty shore can receive a bead")
+	model.advance_step(false)
+	var before := GardenSnapshot.capture(model)
+	for action in [plan, model.plan_transfer("gift", "inland")]:
+		_check(model.preview(action).reason == &"invalid_attachment"
+			and model.apply(action).reason == &"invalid_attachment", "reject partial or occupied contact")
+		_check(GardenSnapshot.capture(model) == before, "refusal preserves the bead and contact credit")
+
+
+func _test_threshold_json() -> void:
+	var model := _trial(false, 0)
+	model.add_owner("altar")
+	model.add_source("seed", "altar", "red", traits, 0.1, 7)
+	var data := GardenSnapshot.capture(model)
+	# One binary64 spacing below 1.5. The next dark discharge supplies exactly that spacing.
+	data["plants"][0]["condensation"] = 1.5 - pow(2.0, -52)
+	data["plants"][0]["charge"] = pow(2.0, -50)
+	model = GardenSnapshot.restore(data, ground)
+	var text := GardenSnapshot.to_json(model)
+	_check(text.contains("f64:fffffffffffff73f") and text.contains("f64:9a9999999999b93f"),
+		"exact little-endian condensation and source charge")
+	var restored := _reopen(model)
+	if restored == null:
+		return
+	_check(not restored.has_viable_lineage("dew"), "below threshold before discharge")
+	restored.advance_step(false)
+	_check(restored.has_viable_lineage("dew") and restored.plant_by_id("shore").condensation == 0,
+		"first discharge after reload reaches the exact threshold")
 
 
 func _test_snapshot() -> void:

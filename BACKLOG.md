@@ -54,8 +54,8 @@ Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complet
 starter recovery and a parent's link to a departed seed. The separate
 [bank scene](pond_bank.tscn) runs a fixed clock with diagnostic terrain and
 starter markers. Step 4 adds bounded conduction and shore discharge. A flower
-can hold one physical dew bead independently of its seed. Review the circuit
-before starting the illustrated bank in step 5.
+can hold one physical dew bead independently of its seed. Step 4.1 stabilises
+dense networks. Review the artwork before building the illustrated bank in step 5.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

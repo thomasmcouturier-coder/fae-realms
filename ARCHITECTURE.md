@@ -28,7 +28,7 @@ ownership, recovery, chronology and deterministic continuation.
 [pond_bank](tests/pond_bank_test.gd) checks terrain agreement, simultaneous banks, pause,
 cleanup and the same lifecycle and generated materials across frame rates.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
-requests and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
+requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, condensation, atomic refusal and v2 continuity.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
@@ -252,6 +252,21 @@ order. Each donor shares charge across links and ground. Each receiver then
 limits receipts to its previous free capacity. Light arrives last. The frame tracks charge,
 signed transfers, discharge, light input and spill. Each vacant contact gains
 only its actual discharge. Darkness still permits flow.
+
+**Dense transfer stability.** A conserved total can coexist with an oscillating
+voltage. At graph rebuild, let `d` be a site's link count, `m` the mean degree
+of its neighbours and `g` its discharge rate (1/4 at a contact, zero elsewhere).
+Each linked site permits `min(1/8, (1.75 - g) / (d + m))`. Cache the smaller
+endpoint limit once per link for both directions. Isolated sites skip division.
+
+For the grounded weighted graph Laplacian `L`, let `D` be the diagonal
+degree matrix of the linked sites. The absolute row sums of
+`D⁻¹ L D` are at most `g + limit × (d + m) ≤ 1.75`. The symmetric
+positive semidefinite `L` therefore has eigenvalues in [0, 1.75]. The step
+`I - L` damps every nonconstant mode of a connected dry component, with
+a margin of 0.25 from the alternating instability at 2. Donor and receiver
+scaling only reduce effective edge weights and discharge for that step.
+Light and spill follow separately. Test lit banks directly as well.
 
 Before committing anything, the model checks that enough IDs remain for all
 beads, ordinary offspring and recovery offers due together. It creates them

@@ -87,7 +87,9 @@ before adding this step's light. Commit all changes together.
 
 - A mature flower receives 1/32 charge per step in full light. An awakened broadleaf
   conducts through its root links and supplies no charge of its own.
-- For each link, request 1/8 of the potential difference from higher to lower.
+- For each link, request up to 1/8 of the potential difference from higher to lower.
+  Dense connections use the smaller of the two sites' [conductivity limits](ARCHITECTURE.md#11-phase-3-slice-contracts)
+  to damp voltage oscillations. The reference pair retains the full 1/8.
   A grounded bloom also requests 1/4 of its previous charge into the pond.
   Scale outgoing requests together, including discharge, to fit the donor's old
   charge. Then scale proposed receipts to each receiver's old free capacity.
@@ -174,7 +176,8 @@ contract changes in each small commit.
    active frame, retaining all outstanding time. Pausing suspends the adapter.
 4. **Built.** [Bounded flow](tests/circuit_solver_test.gd) and
    [shore discharge](tests/garden_circuit_test.gd) produce physical dew in
-   the isolated model. Awakening and the joining animation are still ahead.
+   the isolated model. Step 4.1 bounds conductivity in dense gardens and
+   preserves the three bead timings. Awakening and the joining animation are still ahead.
 5. Prepare the illustrated bank, responsive broadleaf and starter sprites.
    Use edge-connected flood-fill alpha extraction. Start at the sheet edges
    and remove only background connected to them.
