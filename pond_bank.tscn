@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://src/ui_guide/field_guide.gd" id="6_guide"]
 [ext_resource type="Script" path="res://src/ui_guide/pointer_feedback.gd" id="7_feedback"]
 [ext_resource type="Script" path="res://src/ui_guide/planting_preview.gd" id="8_preview"]
+[ext_resource type="Script" path="res://src/core/bank_reeds.gd" id="9_reeds"]
 
 [node name="PondBank" type="Node2D"]
 process_mode = 1
@@ -26,6 +27,9 @@ position = Vector2(608, 362)
 polygon = PackedVector2Array(-196.1, 1.3, -162.7, -19.7, -129.4, -24.6, -102.0, -37.9, -102.0, -43.8, -62.7, -56.6, 7.8, -59.5, 37.3, -55.6, 47.1, -50.1, 105.9, -34.4, 139.2, -27.2, 127.4, -18.7, 172.5, -12.4, 196.1, -1.7, 186.3, 7.2, 170.6, 16.0, 162.7, 24.8, 137.2, 29.7, 102.0, 48.9, 9.8, 59.3, -3.9, 59.3, -54.9, 41.7, -98.0, 40.9, -104.3, 34.6, -92.1, 28.7, -131.4, 20.5, -156.8, 12.3, -184.3, 8.1)
 
 [node name="Reflection" type="Node2D" parent="Water"]
+
+[node name="Reeds" type="Node2D" parent="."]
+script = ExtResource("9_reeds")
 
 [node name="PointerFeedback" type="Node2D" parent="."]
 script = ExtResource("7_feedback")

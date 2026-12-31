@@ -5,6 +5,8 @@ const RED := preload("res://art/flora/red.png")
 const PETALS := preload("res://art/flora/petals.png")
 const MOONBELL := preload("res://art/flora/moonbell.png")
 
+const RED_SEED := Vector2(23, -28)
+
 var _bell := false
 var _phase := 0.0
 var _previous := Vector2.ZERO
@@ -40,7 +42,7 @@ func resting_offset(kind: String) -> Vector2:
 		return Vector2(-13, -19)
 	if kind == "moonbell" and not _bell:
 		return Vector2(-21, -36)
-	return Vector2(27, -22) if _bell else Vector2(26, -40)
+	return Vector2(27, -22) if _bell else RED_SEED
 
 
 func hit_at(point: Vector2) -> bool:
@@ -56,16 +58,10 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 16, Color("19363365"))
 	draw_set_transform_matrix(_stem)
 	if not _bell:
-		# The small, cupped bract grows from behind the outer petals.
-		var bract := PackedVector2Array([Vector2(12, -34), Vector2(18, -36), Vector2(25, -33),
-			Vector2(30, -34), Vector2(34, -37), Vector2(32, -32), Vector2(27, -30),
-			Vector2(20, -30), Vector2(12, -34)])
-		draw_colored_polygon(bract, Color("84a179"))
-		draw_polyline(bract, Color("405442"), 1.1, true)
-		draw_line(Vector2(16, -33), Vector2(26, -32), Color("637f61"), 1, true)
 		var rect := Rect2(-19, -62, 44, 62)
 		draw_texture_rect(RED, rect, false)
 		draw_texture_rect(PETALS, rect, false, Color(1.28, 1.38, 1.05, 0.7 * shown_charge))
+		_draw_cradle()
 		return
 	draw_texture_rect(MOONBELL, Rect2(-18, -59, 49, 59), false)
 	var base := Vector2(0, -8)
@@ -77,3 +73,17 @@ func _draw() -> void:
 	curve.append(base)
 	draw_polyline(curve, Color("304136"), 1.5, true)
 	draw_line(base, tip + Vector2(-6, 5), Color("465e3a"), 1.0, true)
+
+
+func _draw_cradle() -> void:
+	# The leaf wraps across the stalk, then folds up around the seed.
+	draw_set_transform_matrix(_stem.translated_local(RED_SEED))
+	var leaf := PackedVector2Array([Vector2(-28, 6), Vector2(-24, 8), Vector2(-20, 8),
+		Vector2(-13, 6), Vector2(-10, 4), Vector2(-8, 0), Vector2(-4, 4),
+		Vector2(1, 6), Vector2(6, 3), Vector2(9, -2), Vector2(8, 4), Vector2(5, 8),
+		Vector2(0, 10), Vector2(-5, 10), Vector2(-11, 9), Vector2(-20, 12),
+		Vector2(-25, 11), Vector2(-28, 8), Vector2(-28, 6)])
+	draw_colored_polygon(leaf, Color("83a076"))
+	draw_polyline(leaf, Color("405442"), 1.1, true)
+	draw_polyline(PackedVector2Array([Vector2(-24, 10), Vector2(-19, 10), Vector2(-12, 8),
+		Vector2(-5, 8), Vector2(2, 7), Vector2(6, 4)]), Color("b1c68e"), 1, true)

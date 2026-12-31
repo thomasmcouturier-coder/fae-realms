@@ -1,6 +1,6 @@
 extends Node2D
-## One attachment, drawn in its owner's local space. The face follows the marks
-## in normal child order, so even a selected seed stays inside the plant's depth.
+## One attachment, drawn in its owner's local space. The face can lift out of a
+## folded leaf without changing the depth of the plant or its other attachments.
 
 var face := Sprite2D.new()
 var _radius: float
@@ -33,6 +33,8 @@ func focus(time: float, lifted: bool, selected: bool, marked: bool) -> void:
 	_lifted = lifted
 	_selected = selected
 	_marked = marked
+	# At rest the near fold crosses the base of the seed. Lift the face clear on focus.
+	face.show_behind_parent = _on_bract and not lifted
 	face.position = Vector2.UP * 3 if lifted else Vector2.ZERO
 	face.self_modulate = Color(1.12, 1.09, 1.01) if lifted else Color.WHITE
 	queue_redraw()
@@ -43,11 +45,17 @@ func _draw() -> void:
 	if _turned:
 		draw_line(start, Vector2.ZERO, Color("354431"), 4, true)
 		draw_line(start, Vector2.ZERO, Color("97b462"), 2, true)
+	if _on_bract and not _lifted:
+		var fold := PackedVector2Array([Vector2(-8, 0), Vector2(-3, 3), Vector2(4, 5),
+			Vector2(7, 4), Vector2(4, 7), Vector2(-1, 9), Vector2(-6, 8), Vector2(-9, 5)])
+		draw_colored_polygon(fold, Color("91ac7f"))
+		draw_polyline(fold.slice(0, 4), Color("465f47"), 1, true)
+		draw_line(Vector2(-6, 4), Vector2(1, 7), Color("b1c68e"), 1, true)
 	if not _lifted and not _marked:
 		return
 	if _lifted and _on_bract:
-		# Only the exposed edge catches the light. The rest is behind the petals.
-		var rim := PackedVector2Array([Vector2(-7, 7), Vector2(0, 8), Vector2(6, 6)])
+		# Trace the fold under the lifted seed.
+		var rim := PackedVector2Array([Vector2(-8, 4), Vector2(-3, 7), Vector2(2, 7), Vector2(7, 3)])
 		draw_polyline(rim, Color("ffe884d0"), 1.3, true)
 	elif _lifted:
 		var foot := Vector2.DOWN * 8

@@ -92,13 +92,15 @@ func _test_planting() -> void:
 	var anchor := bank.flora.source_anchor("seed")
 	var sprite := bank.flora.view_for("seed")
 	var graph := garden._circuit()
+	_check(sprite.show_behind_parent, "the resting red seed sits inside the leaf fold")
 	_move(anchor - Vector2(10, 0))
 	_check(input.hovered == "seed", "source wins over petals")
 	for i in 36:
 		bank.flora.present(i * 0.2, 0)
 		input.present(i * 0.2)
-		_check(input.hovered == "seed" and bank.flora.to_local(sprite.global_position).is_equal_approx(
-			bank.flora.source_anchor("seed") + Vector2.UP * 3),
+		var lifted := bank.flora.source_anchor("seed") + Vector2.UP * 3
+		_check(input.hovered == "seed" and not sprite.show_behind_parent
+			and bank.flora.to_local(sprite.global_position).is_equal_approx(lifted),
 			"motion and visual lift retain the same physical source")
 	_move(Vector2(600, 100))
 	_check(input.hovered.is_empty(), "open ground does not attract hits")
@@ -294,11 +296,12 @@ func _test_overlap() -> void:
 	var bank := _bank()
 	var model := bank.model
 	var input := bank.interaction
-	model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(50, -4))
+	model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(45, -1))
 	model.add_source("other", "second", "moonbell", traits, 0, 77)
 	bank._process(0.25)
 	var seed := bank.flora.source_anchor("seed")
 	var bud := bank.flora.source_anchor("other")
+	_check(seed.distance_to(bud) < 12, "the two small faces overlap before cycling")
 	_move((seed + bud) / 2)
 	_check(input.hovered == "seed", "deeper root wins an equidistant tie despite earlier insertion")
 	_click(input.pointer, false, MOUSE_BUTTON_WHEEL_DOWN)
