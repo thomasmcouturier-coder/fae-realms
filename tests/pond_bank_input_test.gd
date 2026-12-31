@@ -26,6 +26,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_planting()
+	_test_socket_renewal()
+	_test_socket_targets()
 	_test_ownership()
 	_test_guide()
 	_test_observation()
@@ -91,14 +93,19 @@ func _test_planting() -> void:
 	var before := GardenSnapshot.capture(garden)
 	var anchor := bank.flora.source_anchor("seed")
 	var sprite := bank.flora.view_for("seed")
+	var flower := bank.flora.view_for("flower") as FlowerView
 	var graph := garden._circuit()
-	_check(sprite.show_behind_parent, "the resting red seed sits inside the leaf fold")
-	_move(anchor - Vector2(10, 0))
-	_check(input.hovered == "seed", "source wins over petals")
+	_check(sprite.show_behind_parent and sprite.global_position.is_equal_approx(anchor),
+		"the resting seed sits at the anchor behind the socket rim")
+	var over_petals := anchor - Vector2(8, 11)
+	_move(over_petals)
+	_check(bank.flora.targets_at(over_petals).size() == 2 and input.hovered == "seed", "source wins over petals")
 	for i in 36:
 		bank.flora.present(i * 0.2, 0)
+		var resting := flower.position + flower.socket_pose.origin
 		input.present(i * 0.2)
-		var lifted := bank.flora.source_anchor("seed") + Vector2.UP * 3
+		_check(bank.flora.source_anchor("seed") == resting, "lifting never moves the pick point")
+		var lifted := resting + Vector2.UP * 3
 		_check(input.hovered == "seed" and not sprite.show_behind_parent
 			and bank.flora.to_local(sprite.global_position).is_equal_approx(lifted),
 			"motion and visual lift retain the same physical source")
@@ -143,6 +150,72 @@ func _test_planting() -> void:
 	_check(segments == PackedVector2Array([PondBank.RED, SHORE]), "only committed mature link is drawn")
 	segments.clear()
 	_check(garden.thread_segments().size() == 2, "segment data detached from graph")
+	bank.free()
+
+
+func _test_socket_renewal() -> void:
+	var bank := _bank()
+	var flora := bank.flora
+	var parent := flora.view_for("flower") as FlowerView
+	var initial := parent.resting_offset("red")
+	_click(flora.source_anchor("seed"))
+	_click(SHORE)
+	for i in 20:
+		bank._process(1)
+	_check(bank.model.add_source("bud", "seed", "moonbell", traits, 0, 77), "add a side bud to the mature child")
+	bank._process(0.25)
+	var child := flora.view_for("seed") as FlowerView
+	var offset := child.resting_offset("red")
+	_check(initial.x * offset.x < 0 and initial.y != offset.y,
+		"the starter and its first offspring carry their pods on different sides and heights")
+	_check(parent.resting_offset("red") == initial
+		and flora.source_anchor("grown/0") == parent.position + parent.socket_pose.origin,
+		"the renewed seed returns to the same socket")
+	for kind in ["moonbell", "dew"]:
+		_check(offset.x * child.resting_offset(kind).x < 0, "the mirrored socket stays clear of " + kind)
+	for id in ["grown/2", "bud", "grown/1"]:
+		var anchor := flora.source_anchor(id)
+		_move(anchor)
+		bank._process(0)
+		_check(bank.interaction.hovered == id and flora.source_anchor(id) == anchor,
+			"each mirrored attachment has its own stable target " + id)
+		_check(flora.view_for(id).global_position.is_equal_approx(anchor + Vector2.UP * 3),
+			"only the face rises on hover " + id)
+	bank.free()
+
+
+# Exercise real viewport events against the transform used to draw each socket.
+func _test_socket_targets() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var flora := bank.flora
+	var variations := [2, 22, 6, 0, 4, 44]
+	for i in variations.size():
+		var id := "flower" + str(i)
+		_check(bank.model.add_plant(id, "red", traits, 0, variations[i], Vector2(280 + i * 115, 225))
+			and bank.model.add_source(id + "/seed", id, "red", traits, 0, 11), "socket fixture " + id)
+	bank._process(0.25)
+	var poses := {}
+	for i in variations.size():
+		var id := "flower" + str(i)
+		var flower := flora.view_for(id) as FlowerView
+		var seed := id + "/seed"
+		var face := flora.view_for(seed)
+		poses[flower.resting_offset("red")] = true
+		var center := flower.position + flower.socket_pose.origin
+		var hits := flora.targets_at(center)
+		_check(hits.size() == 1 and hits[0].id == seed and hits[0].anchor == center
+			and face.global_position.is_equal_approx(center), "face and hit share the drawn socket " + id)
+		var outward := Vector2.RIGHT * signf(center.x - flower.position.x)
+		_move(center + outward * 15.1)
+		_check(bank.interaction.hovered != seed, "outside the socket hit radius " + id)
+		_move(center + outward * 14.9)
+		bank._process(0)
+		_check(bank.interaction.hovered == seed and flora.source_anchor(seed) == center
+			and face.global_position.is_equal_approx(center + Vector2.UP * 3), "lift from either side " + id)
+		_click(center)
+		_check(bank.interaction.selected_id == seed, "click the socket while lifted " + id)
+		_escape()
+	_check(poses.size() == 6, "three heights on both sides")
 	bank.free()
 
 
@@ -293,11 +366,14 @@ func _test_observation() -> void:
 
 
 func _test_overlap() -> void:
-	var bank := _bank()
+	var bank := _bank(Vector2.ZERO, true)
 	var model := bank.model
 	var input := bank.interaction
-	model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(45, -1))
-	model.add_source("other", "second", "moonbell", traits, 0, 77)
+	# A high socket reaches the next flower's side bud. The deeper root still comes first.
+	_check(model.add_plant("first", "red", traits, 0, 6, PondBank.RED)
+		and model.add_source("seed", "first", "red", traits, 0, 44)
+		and model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(49, -1))
+		and model.add_source("other", "second", "moonbell", traits, 0, 77), "overlap fixture")
 	bank._process(0.25)
 	var seed := bank.flora.source_anchor("seed")
 	var bud := bank.flora.source_anchor("other")
@@ -364,6 +440,9 @@ func _test_edges() -> void:
 	for kind in ["red", "moonbell", "dew"]:
 		garden.add_source(kind, "edge", kind, traits, 0, 9)
 	bank._process(0.25)
+	var edge := bank.flora.view_for("edge") as FlowerView
+	_check(edge.position + edge.socket_pose.origin == bank.flora.source_anchor("red")
+		and bank.flora.view_for("red").show_behind_parent, "the socket turns inward with its seed")
 	for kind in ["red", "moonbell", "dew"]:
 		var spot := bank.flora.source_anchor(kind)
 		_move(spot)

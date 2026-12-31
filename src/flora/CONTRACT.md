@@ -19,7 +19,9 @@ Growth samples the cached pose. `projections()` supplies reflections independent
 
 For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.
 `source_anchor(id)` gives the unlifted garden position or Vector2.INF. `visible_kinds()` lists attachments.
-Edge shoots turn inward at rest. Red and moonbell seeds draw at 60% with a 15 px hit radius.
+[FlowerView](flower_view.gd) derives each red socket's side and height from its parent's variation seed.
+The socket, resting seed and hit target share one centre through sway and inward turns at the edge.
+Red and moonbell seeds draw at 60% with a 15 px hit radius.
 Call `focus` after `present`. Cosmetic lift and glints never change picking, footprints or ownership.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.

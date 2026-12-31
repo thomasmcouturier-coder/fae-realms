@@ -82,6 +82,8 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 			structure[plant.id] = [plant.position, plant.planting_order, plant.variation_seed]
 		elif view is FlowerView:
 			view.sync(plant, snap or fresh)
+			if plant.kind == "red":
+				view.socket_edge = _edge_offset(view, "red")
 	if structure != _structure:
 		_structure = structure
 		_adapt_trees(plants, ground)
@@ -153,32 +155,30 @@ func present(time: float, fraction: float) -> void:
 		var source := _attached[id]
 		var item := _materials[id]
 		var parent := item.get_parent() as Node2D
-		var spot: Vector2 = parent.position + parent.attachment(source.kind)
-		var anchor := _reachable_anchor(source, spot)
-		_anchors[id] = anchor
-		item.place(anchor - parent.position, anchor != spot, source.kind)
+		# The red socket already includes its edge correction, even between seeds.
+		var in_socket := parent is FlowerView and source.kind == "red"
+		var edge := Vector2.INF if in_socket else _edge_offset(parent, source.kind)
+		var offset: Vector2 = edge if edge.is_finite() else parent.attachment(source.kind)
+		_anchors[id] = parent.position + offset
+		item.place(offset, edge.is_finite(), source.kind)
 
 
-# The footprint may fit at an edge while the next ripe material would be off the page.
-# Turn the supporting shoot inward. Never change the plant, reflection or contact.
-func _reachable_anchor(source: GardenModel.Source, spot: Vector2) -> Vector2:
-	if source.owner_id == GardenModel.STARTER_ROOT:
-		return spot
-	var parent := _plants[source.owner_id]
+# Decide at rest with room for sway. INF leaves an attachment on its natural shoot.
+func _edge_offset(parent: Node2D, kind: String) -> Vector2:
+	if parent == _starter:
+		return Vector2.INF
 	var root := parent.position
-	# Decide at rest with room for sway, or the stalk can flip each frame at the edge.
-	var rest: Vector2 = root + parent.resting_offset(source.kind) if parent is FlowerView else spot
+	var rest: Vector2 = parent.resting_offset(kind) if parent is FlowerView else parent.attachment(kind)
 	var safe := _bounds.grow(-21)
-	if safe.has_point(rest):
-		return spot
+	if safe.has_point(root + rest):
+		return Vector2.INF
 	var inward := 1 if root.x < _bounds.get_center().x else -1
-	if source.kind == "dew":
-		spot = root + Vector2(inward * 8, 14)
-	elif source.kind == "moonbell":
-		spot = root + Vector2(inward * 31, 35)
-	else:
-		spot = root + Vector2(inward * 43, -25)
-	return spot.clamp(safe.position, safe.end)
+	var offset := Vector2(inward * 43, -25)
+	if kind == "dew":
+		offset = Vector2(inward * 8, 14)
+	elif kind == "moonbell":
+		offset = Vector2(inward * 31, 35)
+	return (root + offset).clamp(safe.position, safe.end) - root
 
 
 func source_anchor(id: String) -> Vector2:
