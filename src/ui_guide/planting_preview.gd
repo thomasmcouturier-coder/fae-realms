@@ -17,19 +17,34 @@ var _point := Vector2.ZERO
 var _kind := ""
 var _reason: StringName
 var _reach := Vector2.INF
+var _marked := Vector2.INF
+var _placing := false
+var _dissipates := false
 
 
 func present(input: BankInteraction) -> void:
-	visible = input.preview != null
-	if visible:
+	_marked = input.marked_root
+	_placing = input.preview != null
+	visible = _placing or _marked.is_finite()
+	if _placing:
+		_dissipates = input.preview.dissipates
 		_point = input.pointer
 		_kind = input.selected_kind
 		_reason = input.preview.reason
 		_reach = input.anticipated
+	if visible:
 		queue_redraw()
 
 
 func _draw() -> void:
+	if _marked.is_finite():
+		var ring := PackedVector2Array()
+		for i in 41:
+			ring.append(_marked + Vector2.from_angle(i * TAU / 40) * Vector2(20, 9))
+		draw_polyline(ring, DARK, 4, true)
+		draw_polyline(ring, LIGHT, 1.8, true)
+	if not _placing:
+		return
 	var valid := _reason.is_empty()
 	var radius := GardenGround.radius(_kind)
 	var color := SHORE if _reach.is_finite() else (LIGHT if valid else BLOCKED)
@@ -54,13 +69,17 @@ func _draw() -> void:
 		_draw_shoot()
 	draw_circle(_point, 4.0, DARK, true, -1, true)
 	draw_circle(_point, 2.4, color, true, -1, true)
-	if not valid:
+	if not valid or _dissipates:
 		var text: String = REASONS.get(_reason, "It cannot take root here")
+		if _dissipates:
+			text = "Unfinished dew will evaporate"
 		var font := ThemeDB.fallback_font
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
 		var at := _point + Vector2(-width / 2, radius + 8)
 		if at.y > PondBank.BOUNDS.end.y - 32:
 			at.y = _point.y - 76
+		if _marked.is_finite() and Rect2(at, Vector2(width, 25)).grow(20).has_point(_marked):
+			at.y = _marked.y + 24 if _marked.y < PondBank.BOUNDS.end.y - 56 else _marked.y - 92
 		at.x = clampf(at.x, 4, PondBank.BOUNDS.end.x - width - 4)
 		var box := StyleBoxFlat.new()
 		box.set_corner_radius_all(10)

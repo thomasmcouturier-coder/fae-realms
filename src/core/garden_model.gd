@@ -89,14 +89,32 @@ class Transfer extends Action:
 	var _target: RefCounted
 
 
-class Planting extends Action:
+class Awakening extends Transfer:
+	pass
+
+
+class Placement extends Action:
 	var position: Vector2
+
+
+class Planting extends Placement:
+	pass
+
+
+class Transplant extends Placement:
+	pass
+
+
+class Compost extends Action:
+	var attachments: Dictionary[String, RefCounted] = {}
+	var confirmed := false
 
 
 class ActionResult:
 	var accepted: bool
 	var reason: StringName
 	var changed_ids: Array[String] = []
+	var dissipates := false
 
 	func _init(rejection: StringName = &"") -> void:
 		accepted = rejection.is_empty()
@@ -284,9 +302,46 @@ func plan_planting(source_id: String, position: Vector2) -> Planting:
 	return action
 
 
+func plan_awakening(bead_id: String, target_id := "") -> Awakening:
+	var action := Awakening.new(bead_id, _sources.get(bead_id))
+	aim_awakening(action, target_id)
+	return action
+
+
+## Only the destination changes as the pointer moves. Never reacquire the bead.
+func aim_awakening(action: Awakening, target_id: String) -> void:
+	if action.target_id != target_id:
+		action.target_id = target_id
+		action._target = _owners.get(target_id)
+
+
+func plan_transplant(id: String, position: Vector2) -> Transplant:
+	var action := Transplant.new(id, null)
+	action._ownership = _owners.get(id)
+	action.position = position
+	return action
+
+
+func plan_compost(id: String) -> Compost:
+	var action := Compost.new(id, null)
+	action._ownership = _owners.get(id)
+	action.attachments = _attachments(id)
+	return action
+
+
+func _attachments(owner: String) -> Dictionary[String, RefCounted]:
+	var attached: Dictionary[String, RefCounted] = {}
+	for id in _sources:
+		if _sources[id].owner_id == owner:
+			attached[id] = _sources[id].ownership
+	return attached
+
+
 func preview(action: Action) -> ActionResult:
 	if action == null or action._ownership == null:
 		return ActionResult.new(&"source_unavailable")
+	if action is Transplant or action is Compost:
+		return _preview_edit(action)
 	var source: Source = _sources.get(action.source_id)
 	if source == null or source.ownership != action._ownership:
 		return ActionResult.new(&"source_unavailable")
@@ -297,8 +352,31 @@ func preview(action: Action) -> ActionResult:
 			return ActionResult.new(&"target_unavailable")
 		if source.owner_id == action.target_id:
 			return ActionResult.new(&"already_owned")
+		if action is Awakening:
+			var tree: Plant = _plants.get(action.target_id)
+			if source.kind != "dew" or tree == null or tree.kind != "broadleaf":
+				return ActionResult.new(&"cannot_awaken")
+			if tree.awake or not tree.lifecycle.is_mature():
+				return ActionResult.new(&"cannot_awaken")
+			return ActionResult.new()
 		return ActionResult.new(_transfer_refusal(source, action.target_id))
 	return ActionResult.new(&"unknown_action")
+
+
+func _preview_edit(action: Action) -> ActionResult:
+	var plant: Plant = _plants.get(action.source_id)
+	if plant == null or _owners[plant.id] != action._ownership:
+		return ActionResult.new(&"source_unavailable")
+	if action is Compost:
+		if action.attachments != _attachments(plant.id):
+			return ActionResult.new(&"losses_changed")
+		return ActionResult.new() if action.confirmed else ActionResult.new(&"confirmation_required")
+	var move := action as Transplant
+	var radius := GardenGround.radius(plant.kind)
+	var result := ActionResult.new(_placement_refusal(move.position, radius, plant.id))
+	if result.accepted and plant.condensation > 0:
+		result.dissipates = not CircuitGraph.contact_at(_ground, move.position, radius).is_finite()
+	return result
 
 
 func _transfer_refusal(source: Source, target: String) -> StringName:
@@ -328,12 +406,18 @@ func _planting_refusal(kind: String, charge: float, spot: Vector2) -> StringName
 		return &"not_plantable"
 	if charge > STATIONARY_CAPACITY:
 		return &"over_capacity"
+	return _placement_refusal(spot, radius)
+
+
+func _placement_refusal(spot: Vector2, radius: float, moving := "") -> StringName:
 	if _ground == null:
 		return &"missing_ground"
 	var reason := _ground.refusal(spot, radius)
 	if not reason.is_empty():
 		return reason
 	for id in _plants:
+		if id == moving:
+			continue
 		var plant := _plants[id]
 		if spot.distance_to(plant.position) < radius + GardenGround.radius(plant.kind):
 			return &"occupied"
@@ -343,18 +427,46 @@ func _planting_refusal(kind: String, charge: float, spot: Vector2) -> StringName
 func apply(action: Action) -> ActionResult:
 	var result := preview(action)
 	if result.accepted:
-		var source := _sources[action.source_id]
 		# No callbacks or fallible placement checks between validation and publication.
-		if action is Planting:
+		var id := action.source_id
+		if action is Compost:
+			result.changed_ids = [id]
+			for key in action.attachments:
+				_sources.erase(key)
+				result.changed_ids.append(key)
+			_plants.erase(id)
+			_owners.erase(id)
+			_graph = null
+		elif action is Transplant:
+			_plants[id].position = action.position
+			if result.dissipates:
+				_plants[id].condensation = 0.0
+			_changed_root(id)
+			result.changed_ids = [id]
+		elif action is Planting:
+			var source := _sources[id]
 			var plant := Plant.new(source.id, source.kind, source.traits, source.charge, source.variation_seed)
 			result.changed_ids = [source.id, source.owner_id]
 			_spend(source, result)
 			_root(plant, action.position)
 		elif action is Transfer:
-			_sources[source.id] = source.with_owner(action.target_id)
+			var source := _sources[id]
 			result.changed_ids = [source.id, source.owner_id, action.target_id]
+			if action is Awakening:
+				_sources.erase(id)
+				_plants[action.target_id].awake = true
+				_changed_root(action.target_id)
+			else:
+				_sources[id] = source.with_owner(action.target_id)
 	action_resolved.emit(result)
 	return result
+
+
+# Invalidate competing edits and transfer destinations, even after a round trip.
+# Attached sources retain their own tokens. Neither charge nor growth is an edit.
+func _changed_root(id: String) -> void:
+	_owners[id] = RefCounted.new()
+	_graph = null
 
 
 func _spend(source: Source, result: ActionResult) -> void:
@@ -385,13 +497,13 @@ func _circuit() -> CircuitGraph:
 
 
 ## Consecutive pairs of garden positions. Keep the cached sites and edge indices private.
-func thread_segments() -> PackedVector2Array:
+func thread_segments(roots := false) -> PackedVector2Array:
 	var graph := _circuit()
 	var points := PackedVector2Array()
 	for edge in graph.links:
 		var a := graph.sites[edge.x]
 		var b := graph.sites[edge.y]
-		if not a.relay and not b.relay:
+		if (a.relay or b.relay) == roots:
 			points.append(a.position)
 			points.append(b.position)
 	return points

@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Eight isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Nine isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -32,6 +32,8 @@ including overlapping sources, transformed canvases, ownership changes and cance
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
+[garden_tending](tests/garden_tending_test.gd) checks awakening, transplants, confirmed
+losses, stale commands, recovery and v2 after editing.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -227,8 +229,8 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–7 are isolated.** [GardenModel](src/core/garden_model.gd)
-owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
+**3A and 3B steps 1–8 are isolated.** [GardenModel](src/core/garden_model.gd)
+owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
 validate v2 data in memory. [TraitVector](src/circuit/trait_vector.gd) records
@@ -241,6 +243,20 @@ same ID as a rooted owner before emitting a result. The source names its sole ow
 The parent's ordinary place holds a non-owning ID. Spending a walker-held seed
 looks up that parent once, releases the place and includes the parent in the result.
 No listener needs to complete the transaction.
+
+The [tending commands](tests/garden_tending_test.gd) use the same boundary.
+Awakening checks the original bead and the chosen mature sleeping broadleaf,
+then consumes the bead and activates the relay in one call. Transplant updates
+the existing record after testing the footprint against every other root.
+Losing water contact clears partial condensation. A physical bead stays attached.
+Both operations replace the root token so a competing edit or transfer to the
+old destination fails even after a round trip. Growth and charge leave tokens alone.
+
+Compost captures the root token and a map of attached source IDs to ownership
+tokens. The guide marks that root and names each loss. Changed ownership requires
+review and a new confirmation. The model compares the map again before erasing
+the root, its owner registration and those sources. A walker owns its own seed.
+All three edits invalidate the graph before one synchronous publication.
 
 [PlantLifecycle](src/flora/plant_lifecycle.gd) tracks light steps on each plant.
 `GardenModel.advance_step()` advances established plants in planting order, then
@@ -341,8 +357,8 @@ Flora supplies the unlifted attachment positions and silhouette hits. The
 controller ranks candidates by intent and keeps the chosen ID across cosmetic
 motion. A departed seed has no hit on the parent that remembers it.
 
-Selection holds one planting command. Its token acts like an optimistic version
-on ownership alone. Update only the position, even after a refusal. Changing
+Selection holds one command. Its token acts like an optimistic version
+on the source or root. Update only the placement or awakening target. Changing
 owners twice can leave the original ID and owner intact but invalidates the
 command. Only a new deliberate selection can obtain a fresh token. During
 `apply`, the controller keeps the command in a local variable while synchronous
@@ -351,8 +367,8 @@ Inspection and successful planting record discoveries. The palette combines thos
 with visible plantable materials. Its buttons only filter physical sources.
 
 `GardenModel.thread_segments()` projects committed flower edges in garden
-coordinates during sync. Pointer feedback reads the detached pairs. Only
-`CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
+coordinates during sync. Pass `true` for dry relay links. Pointer feedback reads
+the detached pairs. `CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
 root after planting is cosmetic. No pointer action runs a simulation step.
 
 Two clearing-local counters survive reload. Planting order advances on first

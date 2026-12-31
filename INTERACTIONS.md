@@ -22,7 +22,7 @@ The illustrated bank shows physical sources on their actual owners. A red seed
 rests in a lotus cup on its parent. After a transfer to a walker the empty place
 stays reserved, and the walker has no visual yet. Held dew has its own attachment.
 The broadleaf responds to shore direction and nearby mature trees. Its hollow
-can blink while its crystal buds stay dim. The tree's reflection and the mapped
+can blink while asleep. Awakened roots and crystals glow. The tree's reflection and the mapped
 highlights of mature flowers have no ecological effect.
 
 ### Isolated bank model
@@ -35,7 +35,10 @@ highlights of mature flowers have no ecological effect.
 | A placement is blocked | Water, occupied roots and bounds keep the original plan valid. Loss of ownership cancels it even if the material returns. |
 | The proposed flower could reach the pond | A broken shoot anticipates future contact. A growing plant has no electrical contact. Broadleaves have no such preview. |
 | Plant opens | Actual plantable sources are highlighted. An illustration filters them. Previously discovered species without a source appear dormant. |
-| The spirit inspects a subject or plants successfully | The guide remembers the kind. Observe can inspect a ripe source without selecting it. Dew can only be inspected. |
+| The spirit inspects a subject or plants successfully | The guide remembers the kind. Observe can inspect a ripe source without selecting it. Neutral inspects dew. |
+| Tend opens on Awaken | Choose a bead, then a mature sleeping broadleaf. The bead disappears and its place opens. Light follows the roots. Dry relay links appear immediately and conduct on the next step. |
+| Transplant | The plant stays put until valid soil is chosen. Its history and attached materials travel with it. A move out of reach of the pond warns before clearing unfinished condensation. |
+| Compost | A ring marks the selected plant. Review the listed losses and confirm explicitly. Changed attachments require another review. A seed held by a walker survives. |
 | The pointer crosses a panel | Garden hover and previews stop. Folding keeps the selected source and uncovers the moss. |
 | The scene tree pauses | Progress and pending time stay put. Only active frames supply time on resume. |
 | A red, moonbell or broadleaf takes root | It matures on step 32. With an empty place, its first ordinary seed or sapling ripens on step 80. |
@@ -58,7 +61,7 @@ uncharged bead with its traits. The occupied bloom keeps draining without
 saving credit. Planting immediately at (526, 292) gives the first bead at
 13.5 seconds. See the [circuit trial](PHASE_3.md#circuit-trial) for inputs
 and transfer limits. Two halves move from the contact and leaf as discharge
-accumulates. Only the physical bead at the leaf has an inspection target.
+accumulates. Only the physical bead at the leaf can be inspected or spent.
 
 Dark steps stop light input and biological progress. Transfer, discharge and
 condensation continue. A moonbell sprout, mature plant or seed blocks

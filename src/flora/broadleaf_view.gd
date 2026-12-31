@@ -13,6 +13,10 @@ const FORK_GROWTH := BroadleafContext.FORK_GROWTH
 const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
 var mature := false
+var awake := false
+var _time := 0.0
+var _awakened := -INF
+var _pulse := 0.0
 var facing := Vector2.ZERO
 var _id: String
 var _phase: float
@@ -29,6 +33,9 @@ var _shown: float
 
 
 func sync(plant: GardenModel.Plant, snap: bool) -> void:
+	if plant.awake and not awake and not _id.is_empty():
+		_awakened = _time
+	awake = plant.awake
 	_id = plant.id
 	mature = plant.lifecycle.is_mature()
 	_previous = _growth
@@ -60,6 +67,8 @@ func attachment(kind: String) -> Vector2:
 
 
 func present(time: float, fraction: float) -> void:
+	_time = time
+	_pulse = 0.78 + 0.18 * sin(time * 2.6 + _phase)
 	_shown = lerpf(_previous, _growth, fraction)
 	_size = BroadleafContext.scale_at(_pose, _shown, _height())
 	_sway = sin(time * 1.18 + _phase)
@@ -101,6 +110,11 @@ func _draw() -> void:
 	var joint := Vector2(0, -30 + 10 * _pose.low)
 	draw_set_transform(Vector2.ZERO, 0, Vector2(size, size * -joint.y / 30.0))
 	draw_texture_rect(ROOTS, Rect2(-50, -32, 90, 40), false)
+	if awake:
+		for side: int in [-1, 1]:
+			var vein := PackedVector2Array([Vector2(0, -23), Vector2(side * 4, -13),
+				Vector2(side * 13, -7), Vector2(side * 24, -4), Vector2(side * 32, 3)])
+			_light(vein)
 	var trunk := Transform2D(Vector2.RIGHT, (joint - _fork) / 82.0, joint)
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size))
 	draw_texture_rect(TRUNK, Rect2(-50, -103, 90, 104), false)
@@ -161,10 +175,26 @@ func _draw_feeders() -> void:
 			path.append(start.bezier_interpolate(bend, end - Vector2(side * 13, 4), end, t))
 		draw_polyline(path, Color("3b3035"), 7, true)
 		draw_polyline(path, Color("926653"), 4.5, true)
+		if awake:
+			_light(path)
 		for i in [6, 9, 10]:
 			draw_circle(path[i] + Vector2(-2, -2), 2.4, Color("668149"))
 		_bud(end)
 
 
+func _light(path: PackedVector2Array) -> void:
+	var reached := clampf((_time - _awakened) / 0.7, 0, 1)
+	var lit := path.slice(0, 1 + int(reached * (path.size() - 1)))
+	if lit.size() > 1:
+		draw_polyline(lit, Color(0.17, 1, 0.75, _pulse * 0.32), 6, true)
+		draw_polyline(lit, Color(0.78, 1, 0.85, _pulse), 1.8, true)
+	if reached < 1:
+		draw_circle(lit[-1], 3, Color("f4ffd6"), true, -1, true)
+
+
 func _bud(center: Vector2) -> void:
 	draw_texture_rect(BUD, Rect2(center - Vector2(5, 7), Vector2(10, 14)), false)
+	if awake:
+		for radius in [10, 7, 4]:
+			draw_circle(center, radius, Color(0.35, 1, 0.81, _pulse * 0.22), true, -1, true)
+		draw_circle(center, 2.1, Color("ebffd3"), true, -1, true)

@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 7
+## Built in isolation through 3B step 8
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -13,8 +13,8 @@
   ownership tokens. Moving a seed or replacing a destination invalidates earlier plans.
   `set_source_charge` preserves the token. Update the planting position as the pointer moves.
 - `preview` spends nothing. Discard to cancel. `apply` repeats validation and emits
-  `action_resolved(result)` once after commitment or refusal. Planting preserves the
-  material ID, traits, variation and current charge. Reject overflow instead of clipping.
+  `action_resolved(result)` once with acceptance, reason and changed IDs. Planting
+  keeps ID, traits, variation and charge. Reject overflow instead of clipping.
 - `discover`, `knows` and `discoveries` work independently of sources and UI.
 - `add_plant` registers an established plant. `add_walker` registers an empty owner for
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
@@ -24,7 +24,11 @@
   any moonbell plant or source before creating it. Discoveries have no effect.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
   returns a detached map of all current contacts keyed by plant ID.
-- `thread_segments()` copies mature flower endpoint pairs for [the guide](../ui_guide/CONTRACT.md).
+- `thread_segments()` copies flower endpoint pairs. Pass `true` for dry relay links.
+- [Tending](../../tests/garden_tending_test.gd) replaces root tokens on moves and awakening.
+  `plan_awakening` spends one bead on a mature sleeping broadleaf. `aim_awakening` keeps its token.
+  `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
+  `plan_compost` requires confirmation and identical ownership of all attached sources.
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
   and `grown/` counters, wakefulness, charge and condensation. Use `to_json(model)`
   for exact electrical values. `restore(data, ground)` validates before publication.
@@ -32,17 +36,9 @@
 
 ## Target responsibilities
 - Clearing-local commands, weather inputs, strike candidates, stable identity and saves.
-- A scoped registry of components. Connect typed signals at the clearing, without global lookups.
-- Validate a command against current state, apply it once, then publish the result.
-- Validate references before binding components. Use the [fresh save boundary](../../PHASE_3.md).
-
-## Target public data and operations
-- `EntityId` identifies one saved object. Never persist a NodePath or engine instance ID.
-- `GardenModel.Action` previews and commits return `ActionResult(accepted, reason, changed_ids)`.
+- Connect typed signals at the clearing, without global lookups.
+- Validate stable IDs and references before binding. See the [save boundary](../../PHASE_3.md).
 - `WaterBody` supplies shoreline, containment and segment queries in garden coordinates.
-  Begin with the current pond. Reflection receives a geometry snapshot.
-
-## Target signals
 - `garden_ready()` once after a successful restore, with rewards and ceremonies suppressed.
 - `topology_changed(changed_ids)` after a structural edit, batched before the next tick.
 

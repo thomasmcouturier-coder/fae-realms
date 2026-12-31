@@ -30,7 +30,17 @@ tree, too. You can plant anywhere the roots fit.
 - Watch the water and leaf each give up half a drop. Once the halves join
   and settle on the leaf, click the bead to inspect it. A linked bloom can
   fill the bead sooner than an isolated one.
-- Tend and Book are still sleeping. This [isolated playtest](PHASE_3.md) has
+- **Tend** opens on **Awaken**. Click a finished bead, then a mature sleeping
+  broadleaf. The tree spends that bead once. Follow the light along its roots.
+  Turquoise links carry charge across dry ground up to 160 px.
+- **Transplant** moves a plant with everything it holds. Pick the plant, then
+  open soil. A finished bead travels with it. Unfinished dew evaporates if the
+  flower leaves the shore. A warning appears before you move it.
+- **Compost** marks one root and lists what will go with it. Choose **Keep**
+  or **Confirm compost**. If the list changes, review it again. Escape cancels
+  a pending action. The old root offers a replacement after four seconds of
+  light without a living red or broadleaf. Moonbells return through shore reds.
+- Book is still sleeping. This [isolated playtest](PHASE_3.md) has
   no file saving. F5 still opens the original clearing. See the [offline art
   notes](tools/art/README.md) for sprite preparation.
 

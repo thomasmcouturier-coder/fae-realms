@@ -1,10 +1,10 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B step 7
+## Built in isolation through 3B step 8
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
-  planting order. Rebuild after rooting, maturity or restore. No scene queries.
+  planting order. Rebuild after rooting, maturity, tending or restore. No scene queries.
 - Mature flowers link over 40–140 px of dry ground. Another mature flower closer
   than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
   link to mature flowers and other relays over dry roots up to 160 px.
@@ -14,7 +14,7 @@
   for the footprint. A relay stays ungrounded regardless of its geometry.
 - A valid flower preview can call `CircuitGraph.contact_at` to anticipate the
   nearest shore. Only a mature committed site has a real contact. Core exposes
-  detached flower segment pairs and contact points. A red on its final growth
+  detached flower and relay pairs and contact points. A red on its final growth
   step can qualify for a bud via the same geometry before its first discharge.
 - [CircuitSolver.step](circuit_solver.gd) proposes a frame from graph, previous
   charge, light and vacant contacts. Each link requests its conductivity times

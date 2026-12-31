@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–7 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–8 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -197,7 +197,13 @@ contract changes in each small commit.
    The polished rim follows the pond polygon. A damp strip hints at the
    24 px of reach outside the dry footprint. A shimmer marks the joining
    halves. The three attachments clear each other's hit areas on all six forms.
-8. Add awakening, transplanting and confirmed composting.
+8. **Built.** [Tend](tests/garden_tending_test.gd) spends one physical bead
+   to wake a mature sleeping broadleaf. The tree lights its roots and relays
+   charge. Transplant keeps the same root, order, history and attachments.
+   Unfinished condensation survives a move within reach of water. A warning
+   precedes its loss inland. Compost compares the marked plant and its actual
+   attachments at confirmation. A change requires review and fresh confirmation.
+   An ordinary red seed on a walker survives its parent.
 9. Let ordinary red seeds follow reachable rises in potential.
 10. Verify the full bank experience and document its boundaries.
 
@@ -246,12 +252,14 @@ Plants store positions and strictly increasing planting orders. Gaps survive
 reload, including after the last remaining plant. Save `next_planting_order`
 separately from `next_material_id`, which allocates IDs under `grown/`.
 Each counter must exceed every corresponding assigned number. Both use exact
-nonnegative JSON integers through 2^53 − 1. A transplant will keep its order.
+nonnegative JSON integers through 2^53 − 1. A transplant keeps its order.
 Restore checks terrain and references before publication. File writes, backup
 rotation and startup integration wait for the clearing switch.
 
 Step 4 also saves broadleaf wakefulness, partial condensation and held dew.
 Step 7 uses the existing source record for a bud. Its owner is the red plant.
+Step 8 needs no new saved fields. Spent beads disappear. Only awake trees
+relay. Plans, ownership tokens, warnings and confirmations stay transient.
 Rebuild the reflection and joining halves from contacts, sources and condensation.
 Use `GardenSnapshot.to_json()` for exact charge and condensation in JSON text.
 Rebuild links and contacts on demand. A growing plant keeps its charge and first
@@ -271,7 +279,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all eight isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all nine isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

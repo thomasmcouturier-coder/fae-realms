@@ -3,6 +3,7 @@ extends Node2D
 ## Under the flora. Each pair is a real dry thread. A settling root has no graph edge.
 
 var threads := PackedVector2Array()
+var roots := PackedVector2Array()
 var _point := Vector2.INF
 var _moss := Vector2.INF
 var _time := 0.0
@@ -30,6 +31,11 @@ func settle(origin: Vector2, root: Vector2) -> void:
 
 
 func _draw() -> void:
+	for i in range(0, roots.size(), 2):
+		var start := roots[i]
+		var end := roots[i + 1]
+		draw_line(start, end, Color("20423599"), 4, true)
+		draw_line(start, end, Color("8fffd7c4"), 1.5, true)
 	for i in range(0, threads.size(), 2):
 		var a := threads[i]
 		var b := threads[i + 1]

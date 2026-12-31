@@ -1,6 +1,6 @@
 # Reflection | Phase 3+ target
 
-**3B step 7.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
+**3B step 8.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
 highlights and directional broadleaf silhouettes with the existing Water polygon.
 A static translucent shelf and broken glints sit inside that mask below the reflections.
 [PondBank](../core/pond_bank.gd) passes the same garden-space vertices to the
@@ -8,6 +8,7 @@ A static translucent shelf and broken glints sit inside that mask below the refl
 and planting terrain. The damp strip hints at a flower's reach. Seeded detail
 has no hit or collision shape. Reeds sit above the water and behind plants.
 Each bank owns its shader parameters and receives visual time from PondBank.
+Moves and removals publish the updated tree projections and contacts immediately.
 The optional garden-space pointer drives one local ripple under the same clip.
 Vector2.INF suppresses it. Neither the ripple nor the tree anchor grants contact.
 Each mature red in the model's contact map has a reflected shoot in a patch of

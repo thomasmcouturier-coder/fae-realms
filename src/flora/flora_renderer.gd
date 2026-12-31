@@ -250,7 +250,7 @@ func focus(hovered: String, selected: String, highlight: String) -> void:
 	for id in _attached:
 		var item := _materials[id]
 		var kind := _attached[id].kind
-		var marked := highlight in ["*", kind] and GardenGround.radius(kind) > 0
+		var marked := highlight == kind or (highlight == "*" and GardenGround.radius(kind) > 0)
 		item.focus(_visual_time, id == selected or id == hovered, id == selected, marked)
 		# Let the wheel expose overlapping faces without lifting a rear plant above a nearer one.
 		var overlapping := id != focus_id and spot.distance_squared_to(_anchors[id]) < 14 * 14

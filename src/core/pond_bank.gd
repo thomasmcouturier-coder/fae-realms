@@ -65,6 +65,7 @@ func _sync(snap: bool) -> void:
 	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts)
 	water.sync(plants, sources, contacts, flora.projections())
 	_feedback.threads = model.thread_segments()
+	_feedback.roots = model.thread_segments(true)
 	interaction.sync()
 	_present()
 

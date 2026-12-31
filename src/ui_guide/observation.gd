@@ -27,7 +27,7 @@ static func subject(model: GardenModel, id: String) -> String:
 		if not plant.lifecycle.is_mature():
 			return "A young broadleaf is stretching towards the light."
 		if plant.awake:
-			return "The old hollow is wide awake."
+			return "The broadleaf relays light through dry roots.\nIts leaves make no light of their own."
 		return "Something blinks inside the broadleaf.\nThe pale buds on its vines still sleep."
 	var name := "moonbell" if plant.kind == "moonbell" else "red flower"
 	if not plant.lifecycle.is_mature():
@@ -39,6 +39,22 @@ static func subject(model: GardenModel, id: String) -> String:
 	if plant.lifecycle.ordinary_source_id.is_empty():
 		return "The %s opens to the sun.\nAnother seed is ripening in its heart." % name
 	return "The %s gathers sunlight in its petals." % name
+
+
+static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) -> String:
+	var plant := model.plant_by_id(plan.source_id)
+	var names := {"red": "red seed", "dew": "dew bead", "broadleaf": "sapling",
+		"moonbell": "moonbell bud" if plant.kind == "red" else "moonbell seed"}
+	var items := PackedStringArray()
+	for id in plan.attachments:
+		var source := model.source_by_id(id)
+		items.append(names.get(source.kind, source.kind))
+	var title := "Losses changed" if review else "Compost"
+	var kind: String = FieldGuide.NAMES[plant.kind]
+	if plant.awake:
+		kind = "Awake broadleaf"
+	return "%s · %s #%d\n%s" % [title, kind, plant.planting_order + 1,
+		"No attachments" if items.is_empty() else "Also lost · " + ", ".join(items)]
 
 
 static func terrain(ground: GardenGround, spot: Vector2) -> String:

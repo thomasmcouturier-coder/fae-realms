@@ -7,6 +7,10 @@ const SHORE := Vector2(526, 292)
 const WET := Vector2(526, 306)
 const OBSERVE := Vector2(820, 606)
 const PLANT := Vector2(925, 606)
+const TEND := Vector2(1006, 605)
+const MOVE := Vector2(944, 545)
+const COMPOST := Vector2(1064, 545)
+const CONFIRM := Vector2(1000, 550)
 const FOLD := Vector2(1117, 606)
 const TAB := Vector2(1146, 606)
 const Tool := BankInteraction.Tool
@@ -32,6 +36,9 @@ func _run() -> void:
 	_test_ownership()
 	_test_guide()
 	_test_observation()
+	_test_awaken()
+	_test_transplant()
+	_test_compost()
 	_test_overlap()
 	_test_depth()
 	_test_edges()
@@ -343,7 +350,7 @@ func _test_guide() -> void:
 	bank._process(0)
 	_check(input.hovered.is_empty() and input.preview == null and not bank.get_node("PlantingPreview").visible,
 		"no hover or ghost over UI")
-	_click(Vector2(1006, 605))
+	_click(Vector2(1072, 605))
 	_check(input.selected_id == "seed" and model.plant_ids().size() == 2, "disabled button absorbs clicks")
 	_click(OBSERVE)
 	_check(input.selected_id.is_empty() and input.tool == Tool.OBSERVE and model.plant_ids().size() == 2,
@@ -428,6 +435,124 @@ func _test_observation() -> void:
 	bank.free()
 
 
+func _test_awaken() -> void:
+	var bank := _bank()
+	var model := bank.model
+	var input := bank.interaction
+	_click(bank.flora.source_anchor("seed"))
+	_click(SHORE)
+	for i in 7:
+		bank._process(2)
+	var bead := bank.flora.source_anchor("grown/2")
+	var before := GardenSnapshot.capture(model)
+	_click(TEND)
+	_check(input.tool == Tool.TEND and bank.guide._drawer.visible, "Tend opens on awakening")
+	_click(bead)
+	_check(input.selected_id == "grown/2" and bank.guide._text.contains("Spend"), "select specific bead with cost")
+	_escape()
+	_check(GardenSnapshot.capture(model) == before and input.selected_id.is_empty(), "cancel awakening")
+	_click(TEND)
+	_click(bead)
+	model.add_owner("altar")
+	model.apply(model.plan_transfer("grown/2", "altar"))
+	model.apply(model.plan_transfer("grown/2", "seed"))
+	_check(input.selected_id.is_empty() and not model.plant_by_id("tree").awake, "drop stale bead intent")
+	_click(TEND)
+	_click(bead)
+	_click(PondBank.BROADLEAF)
+	var tree := bank.flora.view_for("tree") as BroadleafView
+	_check(tree.awake and model.plant_by_id("tree").awake and bank.flora.view_for("grown/2") == null
+		and bank._feedback.roots.size() == 4 and input.selected_id.is_empty(), "spend once, publish both root links")
+	_click(PondBank.BROADLEAF)
+	_check(input.observation.contains("relays") and model.source_by_id("sapling") != null, "inspect an awake tree")
+	bank.free()
+
+
+func _test_transplant() -> void:
+	var offset := Vector2(12, 8)
+	var bank := _bank(offset)
+	var input := bank.interaction
+	var model := bank.model
+	var flora := bank.flora
+	var tree := flora.view_for("tree") as BroadleafView
+	var anchor := tree.projection().anchor as Vector2
+	var sapling := flora.source_anchor("sapling")
+	_click(TEND + offset)
+	_click(MOVE + offset)
+	_click(PondBank.BROADLEAF + offset)
+	var plan := input._plan
+	_click(WET + offset)
+	_check(plan != null and input._plan == plan and input.preview.reason == &"water"
+		and flora.source_anchor("sapling") == sapling, "blocked tree keeps its plan, root and attachment")
+	_escape()
+	_check(input.selected_id.is_empty() and tree.position == PondBank.BROADLEAF, "cancel a move")
+	_click(TEND + offset)
+	_click(MOVE + offset)
+	_click(PondBank.BROADLEAF + offset)
+	var spot := Vector2(850, 448)
+	_click(spot + offset)
+	_check(tree.position == spot and tree.projection().anchor != anchor and flora.source_anchor("sapling") != sapling
+		and flora.view_for("sapling").global_position.is_equal_approx(flora.source_anchor("sapling") + offset)
+		and model.plant_by_id("tree").planting_order == 1, "move the same tree and recompute pose and anchors")
+	_move(flora.source_anchor("sapling") + offset)
+	_check(input.hovered == "sapling", "pick at the new depth")
+	_click(TEND + offset)
+	_click(MOVE + offset)
+	_click(PondBank.RED + offset)
+	_click(SHORE + offset)
+	bank._process(1)
+	_check(bank.water._nights.has("flower") and model.plant_by_id("flower").condensation > 0, "new reflected contact")
+	_click(TEND + offset)
+	_click(MOVE + offset)
+	_click(SHORE + offset)
+	_move(INLAND + offset)
+	_check(input.preview != null and input.preview.dissipates, "inland cost predicted")
+	_click(INLAND + offset)
+	_check(bank.water._nights.is_empty() and model.plant_by_id("flower").condensation == 0
+		and model.plant_by_id("flower").position == INLAND, "release contact and unfinished discharge")
+	_click(TEND + offset)
+	_click(MOVE + offset)
+	_click(INLAND + offset)
+	model.apply(model.plan_transplant("flower", PondBank.RED))
+	_check(input.selected_id.is_empty() and not input.notice.is_empty(), "external move invalidates the plan")
+	bank.free()
+
+
+func _test_compost() -> void:
+	var bank := _bank()
+	var model := bank.model
+	var input := bank.interaction
+	_click(bank.flora.source_anchor("seed"))
+	_click(SHORE)
+	for i in 6:
+		bank._process(2)
+	_click(TEND)
+	_click(COMPOST)
+	_click(SHORE)
+	_check(bank.guide._text.contains("moonbell bud") and not bank.guide._text.contains("dew bead"),
+		"exact current attachments before dew")
+	_click(Vector2(825, 551))
+	_check(model.plant_by_id("seed") != null and input.selected_id.is_empty(), "Keep cancels compost")
+	_click(TEND)
+	_click(COMPOST)
+	_click(SHORE)
+	bank._process(2)
+	_check(bank.guide._text.contains("dew bead") and input._review, "new bead refreshes losses")
+	_click(CONFIRM)
+	_check(not input._review and model.plant_by_id("seed") != null, "review does not compost")
+	for i in 3:
+		bank._process(2)
+	_check(input._review and bank.guide._text.contains("red seed"), "ordinary renewal refreshes again")
+	_click(CONFIRM)
+	_click(SHORE)
+	_check(model.plant_by_id("seed") != null, "garden clicks cannot confirm")
+	_click(CONFIRM)
+	_check(model.plant_by_id("seed") == null and bank.flora.view_for("grown/2") == null
+		and bank.water._nights.is_empty() and input.tool == Tool.NEUTRAL
+		and model.source_ids() == ["sapling", "grown/1"], "remove only the marked plant and its listed attachments")
+	bank.free()
+
+
 func _test_overlap() -> void:
 	var bank := _bank(Vector2.ZERO, true)
 	var model := bank.model
@@ -493,6 +618,16 @@ func _test_depth() -> void:
 	bank._process(0)
 	_check(tree.self_modulate.a == 1 and bank.interaction.selected_id.is_empty(),
 		"repeat click restores the covering tree")
+	_click(TEND)
+	_click(COMPOST)
+	_move(flower.position)
+	_check(bank.interaction.hovered == "oak", "foreground tree is the default edit target")
+	_click(flower.position, false, MOUSE_BUTTON_WHEEL_DOWN)
+	_click(flower.position)
+	bank._process(0)
+	_check(bank.interaction.selected_id == "behind" and bank.interaction.marked_root == flower.position
+		and bank.guide._text.contains("red seed"), "wheel deliberately chooses the covered root and its own losses")
+	_escape()
 	bank.free()
 
 
