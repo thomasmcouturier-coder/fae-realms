@@ -40,7 +40,7 @@ func resting_offset(kind: String) -> Vector2:
 		return Vector2(-13, -19)
 	if kind == "moonbell" and not _bell:
 		return Vector2(-21, -36)
-	return Vector2(27, -22) if _bell else Vector2(29, -40)
+	return Vector2(27, -22) if _bell else Vector2(26, -40)
 
 
 func hit_at(point: Vector2) -> bool:
@@ -55,15 +55,21 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.32))
 	draw_circle(Vector2.ZERO, 16, Color("19363365"))
 	draw_set_transform_matrix(_stem)
-	if _bell:
-		draw_texture_rect(MOONBELL, Rect2(-18, -59, 49, 59), false)
-	else:
+	if not _bell:
+		# The small, cupped bract grows from behind the outer petals.
+		var bract := PackedVector2Array([Vector2(12, -34), Vector2(18, -36), Vector2(25, -33),
+			Vector2(30, -34), Vector2(34, -37), Vector2(32, -32), Vector2(27, -30),
+			Vector2(20, -30), Vector2(12, -34)])
+		draw_colored_polygon(bract, Color("84a179"))
+		draw_polyline(bract, Color("405442"), 1.1, true)
+		draw_line(Vector2(16, -33), Vector2(26, -32), Color("637f61"), 1, true)
 		var rect := Rect2(-19, -62, 44, 62)
 		draw_texture_rect(RED, rect, false)
 		draw_texture_rect(PETALS, rect, false, Color(1.28, 1.38, 1.05, 0.7 * shown_charge))
-	# A cradle stays behind after the seed leaves. Its tip supports the seed's body.
-	var base := Vector2(0, -8) if _bell else Vector2(0, -22)
-	var tip := Vector2(40, -17) if _bell else Vector2(43, -36)
+		return
+	draw_texture_rect(MOONBELL, Rect2(-18, -59, 49, 59), false)
+	var base := Vector2(0, -8)
+	var tip := Vector2(40, -17)
 	var curve := PackedVector2Array([base, tip + Vector2(-24, 4), tip + Vector2(-14, 3),
 		tip + Vector2(-6, 4), tip, tip + Vector2(-5, 8), tip + Vector2(-13, 12),
 		tip + Vector2(-23, 12), base + Vector2(0, 3)])

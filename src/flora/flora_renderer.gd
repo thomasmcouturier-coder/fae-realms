@@ -156,7 +156,7 @@ func present(time: float, fraction: float) -> void:
 		var spot: Vector2 = parent.position + parent.attachment(source.kind)
 		var anchor := _reachable_anchor(source, spot)
 		_anchors[id] = anchor
-		item.place(anchor - parent.position, anchor != spot)
+		item.place(anchor - parent.position, anchor != spot, source.kind)
 
 
 # The footprint may fit at an edge while the next ripe material would be off the page.

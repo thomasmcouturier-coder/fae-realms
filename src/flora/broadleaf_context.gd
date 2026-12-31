@@ -43,16 +43,23 @@ static func posture(root_position: Vector2, planting_order: int, variation_seed:
 	var bias := clampf(0.5 * form + 0.8 * space - 0.64 * facing.x * shore, -1, 1)
 	var lean := (7 * sin(phase) + 26 * space - 19 * facing.x * shore) * (1.0 - 0.66 * low)
 	var side := 1.0 if bias + low * cos(phase) > 0 else -1.0
+	# At full compression the two clusters still vary in reach, weight and height.
+	var angle := (variation_seed % 1009) * 2.05
+	var balance := low * sin(angle)
+	var lift := low * cos(angle)
+	var flip_h := balance < 0 if low > 0.5 else cos(phase) < 0
 	var branch := maxf(low, smoothstep(0.25, 0.9, form))
 	var length := (51 + 5 * sin(phase)) * (1.0 - 0.59 * low)
 	var vines := Vector2(length * (1 - 0.2 * bias) - 4, length * (1 + 0.2 * bias) + 4)
 	var pose := {
 		"scale_factor": scale_factor, "branch_lean": lean, "branch_bias": bias,
-		"crown_offset": Vector2(lean + side * 30 * low + 5 * space + 2 * form, -112 + 77 * low + 2 * form),
-		"crown_size": Vector2(0.98 + 0.04 * form - 0.47 * low, 1.0 - 0.035 * form - 0.73 * low),
-		"bough_offset": Vector2(-side * (49 - 9 * low), 8 + 7 * branch - 10 * low),
-		"bough_span": (0.56 - 0.17 * low) * branch,
-		"vine_lengths": vines, "flip_h": cos(phase) < 0,
+		"crown_offset": Vector2(lean + side * (25 * low - 7 * balance) + 5 * space + 2 * form,
+			-112 + 77 * low + 2 * form - 3 * lift),
+		"crown_size": Vector2(0.98 + 0.04 * form - 0.43 * low + 0.11 * balance,
+			1.0 - 0.035 * form - 0.70 * low + 0.05 * lift),
+		"bough_offset": Vector2(-side * (49 - 9 * low - 8 * lift), 8 + 7 * branch - 5 * low + 6 * balance),
+		"bough_span": (0.56 - 0.17 * low - 0.09 * balance) * branch,
+		"vine_lengths": vines, "flip_h": flip_h,
 		"root_spread": 1.0 + 0.10 * form + 0.52 * shore,
 		"root_skew": 5 * form, "water_opening": shore, "low": low,
 		"anchor": nearest_water_point, "facing": facing, "phase": phase,

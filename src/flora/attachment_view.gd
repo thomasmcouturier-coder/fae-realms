@@ -7,6 +7,7 @@ var _radius: float
 var _phase: float
 var _time: float
 var _turned := false
+var _on_bract := false
 var _lifted := false
 var _selected := false
 var _marked := false
@@ -20,9 +21,10 @@ func _init(texture: Texture2D, width: float, variation: int) -> void:
 	_phase = (variation % 251) * 0.39
 
 
-func place(offset: Vector2, turned: bool) -> void:
+func place(offset: Vector2, turned: bool, kind: String) -> void:
 	position = offset
 	_turned = turned
+	_on_bract = not turned and kind == "red" and get_parent() is FlowerView
 	face.position = Vector2.ZERO
 
 
@@ -43,7 +45,11 @@ func _draw() -> void:
 		draw_line(start, Vector2.ZERO, Color("97b462"), 2, true)
 	if not _lifted and not _marked:
 		return
-	if _lifted:
+	if _lifted and _on_bract:
+		# Only the exposed edge catches the light. The rest is behind the petals.
+		var rim := PackedVector2Array([Vector2(-7, 7), Vector2(0, 8), Vector2(6, 6)])
+		draw_polyline(rim, Color("ffe884d0"), 1.3, true)
+	elif _lifted:
 		var foot := Vector2.DOWN * 8
 		var joint := Vector2(start.x, foot.y + 6) if get_parent() is FlowerView else start
 		var branch := PackedVector2Array([joint, joint.lerp(foot, 0.5) + Vector2.DOWN * 2, foot])

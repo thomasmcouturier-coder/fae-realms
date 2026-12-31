@@ -170,6 +170,13 @@ func _test_context() -> void:
 	_check(dry.scale_factor == 1.0 and dry.water_opening == 0 and shore.water_opening > 0
 		and shore.root_spread > dry.root_spread and shore.branch_lean < dry.branch_lean,
 		"neighbour and water thresholds are independent")
+	var water := origin + Vector2.UP * 38
+	var first := BroadleafContext.posture(origin, 3, 94, water, 0, roots)
+	var second := BroadleafContext.posture(origin, 3, 1099, water, 0, roots)
+	_check(first.low == 1 and second.low == 1 and first.flip_h != second.flip_h
+		and first.crown_size != second.crown_size and first.crown_offset != second.crown_offset
+		and first.bough_span != second.bough_span and first.bough_offset != second.bough_offset,
+		"both foliage clusters vary even on the lowest shoreline trees")
 
 
 func _test_tree_poses() -> void:
