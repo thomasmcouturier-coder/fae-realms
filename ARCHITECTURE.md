@@ -5,7 +5,7 @@ Read this instead of the whole code. It describes the code as it is (Godot 4.8, 
 
 ## 1. Purpose and tests
 
-One scene, `clearing.tscn`, is the whole game: a garden where flowers link with light, trees
+The main scene, `clearing.tscn`, runs the v1 garden where flowers link with light, trees
 wake, storms pass, seeds walk and creatures hatch. Scripts live in folders, scenes (`*.tscn`)
 in the project root, tests in `tests/`. `playtest/` is local bot tooling (not in git).
 
@@ -18,12 +18,15 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Three isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Five isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
 [garden_lifecycle](tests/garden_lifecycle_test.gd) covers light boundaries, walker
 ownership, recovery, chronology and deterministic continuation.
+[garden_clock](tests/garden_clock_test.gd) checks boundaries, drift, catch-up and refusal.
+[pond_bank](tests/pond_bank_test.gd) checks terrain agreement, simultaneous banks, pause,
+cleanup and the same lifecycle and generated materials across frame rates.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -219,7 +222,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–2 are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B steps 1–3 are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -237,7 +240,21 @@ No listener needs to complete the transaction.
 [PlantLifecycle](src/flora/plant_lifecycle.gd) tracks light steps on each plant.
 `GardenModel.advance_step()` advances established plants in planting order, then
 checks the two starter lineages against actual plants and sources. It creates
-material only at ripening or recovery. The scene clock is still planned.
+material only at ripening or recovery.
+
+[PondBank](src/core/pond_bank.gd) is a pausable Node2D. Each instance builds its own
+ground, model and [GardenClock](src/core/garden_clock.gd). Its Water polygon supplies
+both the diagnostic drawing and the garden-space vertices, using its local transform.
+A test compares every vertex with the packed v1 scene. Sharing the shape would require
+editing v1, while reading that scene at runtime would load legacy dependencies.
+
+`_process(delta)` passes active seconds to the clock. No physics queries are needed.
+The clock commits up to eight `GardenModel.STEP_SECONDS` steps per frame. A hitch
+leaves all remaining time pending. A tolerance of 0.1 ns handles floating-point
+boundaries. Subtracting the full step carries any tiny shortfall forward. Invalid
+deltas leave pending time unchanged. A refusal retains that step and stops scene
+processing with an error. The clock can retry with zero additional time.
+Only committed model state goes into v2. A fresh clock starts with no pending time.
 
 Two clearing-local counters survive reload. Planting order advances on first
 rooting. The separate `grown/` sequence names new materials, including seeds
@@ -275,7 +292,7 @@ same change. No blanket move or duplicate source of truth.
   project a silhouette and use a grove context independently. A seed walking
   along the shore needs neither a tree component nor a new creature base class.
 
-### One simulation step
+### One simulation step (target)
 
 1. Core validates pending actions per clearing. Batch topology changes and
    rebuild affected graph and grove data only if dirty. Include maturity,

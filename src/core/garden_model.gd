@@ -352,7 +352,7 @@ func _spend(source: Source, result: ActionResult) -> void:
 		parent.lifecycle.ordinary_source_id = ""
 
 
-## One explicit simulation step. The bank's clock will supply the calls.
+## One explicit simulation step. The bank's clock supplies the calls.
 func advance_step(full_light: bool = true) -> bool:
 	if not full_light:
 		return true

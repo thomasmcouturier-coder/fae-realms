@@ -51,8 +51,9 @@ earlier experiments and art references. They cannot override this work order.
 
 Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complete.
 **3B is underway.** The isolated model covers atomic planting, ordinary renewal,
-starter recovery and a parent's link to a departed seed. Review step 2 before
-starting the isolated bank scene and fixed clock.
+starter recovery and a parent's link to a departed seed. The separate
+[bank scene](pond_bank.tscn) runs a fixed clock with diagnostic terrain and
+starter markers. Review step 3 before starting conduction and shore contact.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

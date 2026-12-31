@@ -1,0 +1,191 @@
+extends SceneTree
+## No live clearing, input, timers or save files. Drive the scene adapter synchronously.
+
+const BANK: PackedScene = preload("res://pond_bank.tscn")
+const SHORE := Vector2(526, 292)
+var failures: Array[String] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_test_starters()
+	_test_isolation()
+	_test_pause()
+	_test_lifecycle()
+	if failures.is_empty():
+		print("Pond bank tests passed.")
+	quit(0 if failures.is_empty() else 1)
+
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+
+func _bank(offset := Vector2.ZERO) -> PondBank:
+	var bank := BANK.instantiate() as PondBank
+	bank.position = offset
+	root.add_child(bank)
+	return bank
+
+
+func _test_starters() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	_check_geometry(bank)
+	_check(bank.get_child_count() == 1 and bank.get_child(0) is Polygon2D
+		and bank.get_child(0).get_script() == null, "only diagnostic water under the bank")
+	_check(not bank.is_processing_unhandled_input() and not bank.is_physics_processing()
+		and not "inventory" in bank and not bank.has_method("_save_garden"), "no live clearing services")
+	_check(garden.owner_ids() == [GardenModel.STARTER_ROOT, "flower", "tree"], "only three owners")
+	_check(garden.plant_ids() == ["flower", "tree"] and garden.source_ids() == ["seed", "sapling"],
+		"no second red or extra material")
+	_check(GardenSnapshot.capture(garden)["recovery"] == {"red": 0, "broadleaf": 0},
+		"both starter lineages registered")
+	_check(garden.discoveries().is_empty(), "no initial discoveries")
+	_check(garden.plant_by_id("flower").position == Vector2(500, 222)
+		and garden.plant_by_id("tree").position == Vector2(392, 290), "northwestern starters")
+	for pair in [["flower", "red", "seed"], ["tree", "broadleaf", "sapling"]]:
+		var plant := garden.plant_by_id(pair[0])
+		var source := garden.source_by_id(pair[2])
+		_check(plant.kind == pair[1] and plant.lifecycle.is_mature(), "established " + pair[1])
+		_check(plant.lifecycle.ordinary_source_id == source.id and source.owner_id == plant.id
+			and source.kind == plant.kind, "attached ordinary " + pair[2])
+		for material in [plant, source]:
+			_check(material.charge == 0.0 and material.traits.to_array() == [0.0, 0.0, 0.0, 0.0], "neutral material")
+	for spot in [SHORE, Vector2(526, 266), Vector2(526, 299), Vector2(1139, 635)]:
+		_check(garden.preview(garden.plan_planting("seed", spot)).accepted, "valid garden ground")
+	for spot in [Vector2(526, 300), Vector2(526, 306), Vector2(608, 362)]:
+		_check(garden.preview(garden.plan_planting("seed", spot)).reason == &"water", "water footprint")
+	for spot in [Vector2(1141, 600), Vector2(100, 637)]:
+		_check(garden.preview(garden.plan_planting("seed", spot)).reason == &"outside_bounds", "fixed bounds")
+	var before := GardenSnapshot.capture(garden)
+	for i in 20:
+		bank._process(1.0)
+	_check(GardenSnapshot.capture(garden) == before, "occupied places never accumulate credit")
+	bank.free()
+
+
+# Loading the packed data belongs only in this consistency test. Never instantiate v1.
+func _check_geometry(bank: PondBank) -> void:
+	var live: SceneState = load("res://clearing.tscn").get_state()
+	var pond := _properties(live, "Pond")
+	var shape := _properties(live, "Pond/WaterShape")
+	var store := _properties(live, "SeedStore")
+	var water: Polygon2D = bank.get_node("Water")
+	var polygon: PackedVector2Array = shape["polygon"]
+	var expected := _transform(pond) * _transform(shape) * polygon
+	_check(water.transform * water.polygon == expected, "all water vertices agree in garden space")
+	_check(PondBank.STARTER_SITE == store["position"], "starter root occupies the old store site")
+
+
+func _properties(scene: SceneState, path: String) -> Dictionary:
+	for i in scene.get_node_count():
+		if str(scene.get_node_path(i)).trim_prefix("./") == path:
+			var properties := {}
+			for j in scene.get_node_property_count(i):
+				properties[scene.get_node_property_name(i, j)] = scene.get_node_property_value(i, j)
+			return properties
+	_check(false, "missing live node " + path)
+	return {}
+
+
+func _transform(properties: Dictionary) -> Transform2D:
+	return Transform2D(properties.get("rotation", 0.0), properties.get("scale", Vector2.ONE),
+		properties.get("skew", 0.0), properties.get("position", Vector2.ZERO))
+
+
+func _test_isolation() -> void:
+	var first := _bank(Vector2(400, 100))
+	var second := _bank()
+	_check(first.ground != second.ground and first.model != second.model and first.clock != second.clock,
+		"independent collaborators")
+	var initial := GardenSnapshot.capture(second.model)
+	_check(GardenSnapshot.capture(first.model) == initial, "same IDs and variation despite scene offset")
+	var plan := first.model.plan_planting("seed", SHORE)
+	_check(not second.model.apply(plan).accepted, "matching IDs do not share ownership tokens")
+	_check(first.model.apply(plan).accepted, "garden coordinates ignore the scene offset")
+	first._process(0.2)
+	second._process(0.1)
+	for i in 12:
+		first._process(1)
+	_check(first.model.source_by_id("grown/0") != null and GardenSnapshot.capture(second.model) == initial,
+		"planting and renewal advance only the first garden")
+	_check(first.clock.pending_seconds() > 0.19 and second.clock.pending_seconds() == 0.1,
+		"each scene retains its own remainder")
+	var refs := [weakref(first), weakref(first.model), weakref(first.clock), weakref(first.ground)]
+	first.free()
+	for ref in refs:
+		_check(ref.get_ref() == null, "freeing the bank releases its collaborators")
+	_check(second.model.apply(second.model.plan_planting("seed", SHORE)).accepted, "other bank stays usable")
+	second._process(0.15)
+	_check(second.model.plant_by_id("seed").lifecycle.growth_steps == 1, "other bank completes its own step")
+	second.free()
+
+
+func _test_pause() -> void:
+	var bank := _bank()
+	_check(bank.is_processing() and bank.can_process(), "Godot schedules idle updates")
+	bank.model.apply(bank.model.plan_planting("seed", SHORE))
+	bank._process(0.2)
+	paused = true
+	_check(not bank.can_process(), "the tree suspends the frame adapter")
+	paused = false
+	_check(bank.can_process() and bank.clock.pending_seconds() == 0.2, "resume with the saved fraction")
+	bank._process(0.05)
+	_check(bank.model.plant_by_id("seed").lifecycle.growth_steps == 1, "only active seconds count")
+	bank.free()
+
+
+func _test_lifecycle() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	_check(garden.apply(garden.plan_planting("seed", SHORE)).accepted, "plant the starter seed")
+	for i in 7:
+		bank._process(1)
+	bank._process(0.99)
+	_check(garden.plant_by_id("seed").lifecycle.growth_steps == 31, "growing just before 8 seconds")
+	var data: Variant = JSON.parse_string(JSON.stringify(GardenSnapshot.capture(garden), "", true, true))
+	var restored := GardenSnapshot.restore(data, bank.ground)
+	_check(restored != null and GardenSnapshot.capture(restored) == GardenSnapshot.capture(garden),
+		"committed partial growth and renewal survive JSON")
+	bank._process(0.01)
+	_check(garden.plant_by_id("seed").lifecycle.is_mature(), "mature at 8 seconds")
+	for i in 3:
+		bank._process(1)
+	bank._process(0.99)
+	_check(garden.source_ids() == ["sapling"], "parent still renewing")
+	bank._process(0.01)
+	_check(garden.plant_by_id("flower").lifecycle.ordinary_source_id == "grown/0", "parent renews at 12 seconds")
+	for i in 7:
+		bank._process(1)
+	bank._process(0.99)
+	_check(garden.plant_by_id("seed").lifecycle.renewal_steps == 47, "new plant still renewing")
+	bank._process(0.01)
+	_check(garden.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/1", "first offspring at 20 seconds")
+	var expected := GardenSnapshot.capture(garden)
+	bank.free()
+
+	if restored != null:
+		var clock := GardenClock.new(restored)
+		_check(clock.pending_seconds() == 0, "reopen starts at the last completed step")
+		for i in 49:
+			clock.advance(GardenModel.STEP_SECONDS)
+		_check(GardenSnapshot.capture(restored) == expected, "same outcome after reopening on step 31")
+	for fps: int in [30, 60, 120]:
+		var other := _bank()
+		other.model.apply(other.model.plan_planting("seed", SHORE))
+		for frame in 20 * fps:
+			other._process(1.0 / fps)
+		_check(GardenSnapshot.capture(other.model) == expected, "identical history at %d FPS" % fps)
+		other.free()
+	var hitched := _bank()
+	hitched.model.apply(hitched.model.plan_planting("seed", SHORE))
+	for delta in [0.125, 15.75, 0.025, 0.1, 1, 1, 1, 1, 0, 0, 0, 0]:
+		hitched._process(delta)
+	_check(GardenSnapshot.capture(hitched.model) == expected, "catch-up preserves order, IDs and variation")
+	hitched.free()

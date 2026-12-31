@@ -1,6 +1,9 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 2
+## Built in isolation through 3B step 3
+- [PondBank](pond_bank.gd) owns its local terrain, model and [GardenClock](garden_clock.gd).
+  `_process` passes active time for up to eight full-light steps per frame. `pending_seconds()`
+  includes backlog. Invalid deltas change nothing. A refusal retains time and stops the scene adapter.
 - [GardenModel](garden_model.gd) takes [GardenGround](garden_ground.gd) with bounds and
   a pond polygon in garden coordinates. Without terrain only unrooted data can load.
 - Register stable IDs with `add_owner`, `add_plant` and `add_source`. Plants are owners.
@@ -19,16 +22,14 @@
   false before any change if the step would exhaust exact material IDs.
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
   and separate planting and `grown/` ID counters. `restore(data, ground)` returns a
-  new validated v2 model or null. No file I/O.
+  new validated v2 model or null. No pending frame time or file I/O.
 - Live v1 still uses `core/clearing.gd`, `core/garden_events.gd` and `save/`.
 
 ## Target responsibilities
-- One clearing’s composition, input commands, stable entity identity and save boundary.
-- Fixed simulation clock and per-clearing weather inputs, including local strike candidates.
+- Clearing-local commands, weather inputs, strike candidates, stable identity and saves.
 - A scoped registry of components. Connect typed signals at the clearing, without global lookups.
 - Validate a command against current state, apply it once, then publish the result.
-- Start fresh in a separate save file. Validate references before binding components.
-  See [Phase 3 review](../../PHASE_3.md) for the fresh save boundary.
+- Validate references before binding components. Use the [fresh save boundary](../../PHASE_3.md).
 
 ## Target public data and operations
 - `EntityId` identifies one saved object. Never persist a NodePath or engine instance ID.
@@ -42,7 +43,7 @@
 - `topology_changed(changed_ids)` after a structural edit, batched before the next tick.
 
 ## Invariants
-- Advance the solver in fixed 0.25 s increments. Keep the remainder for rendering.
+- Use the same fixed step for the solver. Keep the remainder for rendering.
 - Pass data across boundaries. Core wires adapters and never computes local circuit or grove rules.
 - A failed action or save leaves the previous state usable. Never overwrite unknown versions.
 - Test two simultaneous clearings, stale targets, cancellation and repeated restore.

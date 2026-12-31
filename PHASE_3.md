@@ -1,11 +1,12 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–2 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–3 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
 The guide will highlight real sources. The first moonbell grows from a red bloom
-in a patch of reflected night, even in daylight. The bank scene and player controls are still ahead.
+in a patch of reflected night, even in daylight. The bank runs separately with diagnostic markers.
+Illustrations and player controls are still ahead.
 The 3C switch needs separate approval.
 
 ## First experience
@@ -154,7 +155,12 @@ contract changes in each small commit.
    traits and stay attached to the starter root until planted. Both start uncharged
    with stable variation derived from the new ID, kind and parent variation when present.
    Transferring or planting existing material preserves its actual charge.
-3. Isolate the bank scene and fixed clock. Preserve the remainder between steps.
+3. **Built.** [PondBank](pond_bank.tscn) starts with a red at (500, 222), a sleeping
+   broadleaf at (392, 290) and the starter root at (108, 480). Both plants and
+   their attached materials start with zero traits and charge. Discoveries start
+   empty. The full inland flower above is a circuit trial input only.
+   [GardenClock](src/core/garden_clock.gd) runs up to eight full-light steps per
+   active frame, retaining all outstanding time. Pausing suspends the adapter.
 4. Implement bounded conduction, shore contact and discharge.
 5. Prepare the illustrated bank, responsive broadleaf and starter sprites.
    Use edge-connected flood-fill alpha extraction. Start at the sheet edges
@@ -218,6 +224,11 @@ nonnegative JSON integers through 2^53 − 1. A transplant will keep its order.
 Restore checks terrain and references before publication. File writes, backup
 rotation and startup integration wait for the clearing switch.
 
+Step 3 saves committed growth, renewal and recovery in memory. No current rule
+reads an absolute step index. Add it to the model and v2 together when needed.
+A new clock starts at the last committed state with zero pending time. Frame
+fractions and unprocessed catch-up time are transient. Reopening adds no time away.
+
 Introduce fields only with the feature that owns them. Keep planting order and any links
 that depend on historical choices, including inherited nexus links. Rebuild derived
 links on load. Save the last committed state. Reopening during a preview leaves the
@@ -227,7 +238,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all three model suites and all eight prototype suites. When retiring mechanics, test
+- Run all five isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

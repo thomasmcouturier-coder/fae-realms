@@ -4,9 +4,15 @@
 
 These instructions cover the current playable build. See the [game summary](CONCEPT.md#game-summary)
 and [Part I work order](BACKLOG.md#agreed-work-order) for the planned changes to fairy
-movement, inventory and triangle rewards. The isolated [Phase 3 model](PHASE_3.md)
-supports planting, growth, renewal and recovery in headless tests. The playable
-clearing still uses the fairy, inventory and original save file.
+movement, inventory and triangle rewards. The playable clearing still uses the fairy,
+inventory and original save file.
+
+To inspect the [isolated bank](PHASE_3.md), open `pond_bank.tscn` and run the
+current scene (F6). The circles mark the red flower, sleeping broadleaf and
+starter root. The polygon shows the planting boundary at the water. The bank
+runs at 4 Hz in full light. Both plants start with ripe material and stay
+quiet until it is used. Planting is available through tests only. The bank
+has no controls or file saving. F5 still runs the original clearing.
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).
@@ -351,5 +357,7 @@ the Drizzelknot and the ending.
 The isolated suites run in memory. Use `res://tests/garden_model_test.gd` for
 ownership and v2 validation, `res://tests/garden_planting_test.gd` for planting
 on the bank and `res://tests/garden_lifecycle_test.gd` for growth, ordinary
-renewal and starter recovery. Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests)
+renewal and starter recovery. `res://tests/garden_clock_test.gd` checks elapsed
+time and catch-up. `res://tests/pond_bank_test.gd` checks the scene, geometry
+and lifecycle across different frame rates. Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests)
 for all suites.
