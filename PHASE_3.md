@@ -1,12 +1,12 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–4 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–5 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
 The guide will highlight real sources. The first moonbell grows from a red bloom
-in a patch of reflected night, even in daylight. The bank runs separately with diagnostic markers.
-Illustrations and player controls are still ahead.
+in a patch of reflected night, even in daylight. The illustrated bank runs separately.
+Player controls are still ahead.
 The 3C switch needs separate approval.
 
 ## First experience
@@ -178,12 +178,11 @@ contract changes in each small commit.
    [shore discharge](tests/garden_circuit_test.gd) produce physical dew in
    the isolated model. Step 4.1 bounds conductivity in dense gardens and
    preserves the three bead timings. Awakening and the joining animation are still ahead.
-5. Prepare the illustrated bank, responsive broadleaf and starter sprites.
-   Use edge-connected flood-fill alpha extraction. Start at the sheet edges
-   and remove only background connected to them.
-   Preserve pale eyes and highlights enclosed by the `#2B2630` outlines.
-   Inspect edges over dark moss and bright water at play scale. Keep transparent
-   sprites and animation layers outside the ignored inspiration directory.
+5. **Built.** [Illustrated bank](pond_bank.tscn) with a quiet moss strip, blinking hollow,
+   dormant vine and root crystals, attached starters and a directional tree reflection.
+   [Offline preparation](tools/art/README.md) floods from the original sheet edges,
+   protects pale enclosed features and masks shared artwork. Check over dark moss
+   and bright water at 1152 × 648. Production PNGs live under `art/`.
 6. Add pointer feedback, guide and direct planting. Escape or selecting the same
    source again cancels. Menus block garden clicks and can uncover the ground.
 7. Reveal the night patch, moonbell side bud and joining dew halves.

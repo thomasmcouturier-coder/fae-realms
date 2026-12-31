@@ -18,6 +18,13 @@ variation and current charge. A blocked spot leaves the material with its owner.
 The separate [bank scene](pond_bank.tscn) runs the model. Tests supply planting
 actions until player controls arrive.
 
+The illustrated bank shows physical sources on their actual owners. A red seed
+rests beside its parent on a leaf. After a transfer to a walker the empty place
+stays reserved, and the walker has no visual yet. Held dew has its own attachment.
+The broadleaf responds to shore direction and nearby mature trees. Its hollow
+can blink while its crystal buds stay dim. The tree's reflection and the mapped
+highlights of mature flowers have no ecological effect.
+
 ### Isolated bank model
 
 | Condition | Result in full light at 4 Hz |

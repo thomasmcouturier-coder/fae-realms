@@ -12,6 +12,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_starters()
+	_test_presentation()
+	_test_attachments()
 	_test_isolation()
 	_test_pause()
 	_test_lifecycle()
@@ -37,8 +39,10 @@ func _test_starters() -> void:
 	var bank := _bank()
 	var garden := bank.model
 	_check_geometry(bank)
-	_check(bank.get_child_count() == 1 and bank.get_child(0) is Polygon2D
-		and bank.get_child(0).get_script() == null, "only diagnostic water under the bank")
+	_check(bank.water is BankWater and bank.flora.view_for("flower") is FlowerView
+		and bank.flora.view_for("tree") is BroadleafView, "illustrated water and both planted views")
+	_check(bank.flora.view_for("seed") is Sprite2D and bank.flora.view_for("sapling") is Sprite2D,
+		"both physical starters visible")
 	_check(not bank.is_processing_unhandled_input() and not bank.is_physics_processing()
 		and not "inventory" in bank and not bank.has_method("_save_garden"), "no live clearing services")
 	_check(garden.owner_ids() == [GardenModel.STARTER_ROOT, "flower", "tree"], "only three owners")
@@ -100,11 +104,85 @@ func _transform(properties: Dictionary) -> Transform2D:
 		properties.get("skew", 0.0), properties.get("position", Vector2.ZERO))
 
 
+func _test_presentation() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	var tree := bank.flora.view_for("tree") as BroadleafView
+	var flower := bank.flora.view_for("flower") as FlowerView
+	var before := GardenSnapshot.capture(garden)
+	var plan := garden.plan_planting("seed", SHORE)
+	for frame in 12:
+		bank.flora.present(frame * 0.4, 0.5)
+		bank.water.present(frame * 0.4)
+	_check(GardenSnapshot.capture(garden) == before and garden.preview(plan).accepted,
+		"presentation preserves all material data and ownership tokens")
+	_check(tree.position == PondBank.BROADLEAF and tree.facing.x > 0 and tree.facing.y > 0
+		and tree.projection().anchor == bank.ground.nearest_water(tree.position)
+		and garden.shore_contact("tree") == Vector2.INF, "tree reflection is independent of grounding")
+	bank._process(0.375)
+	_check(is_equal_approx(flower.shown_charge, 0.5 / 32), "halfway between two committed charges")
+	bank._process(2.5)
+	_check(bank.clock.has_backlog() and flower.shown_charge == garden.plant_by_id("flower").charge,
+		"snap to latest commitment with backlog")
+	bank._process(0)
+	_check(flower.shown_charge == garden.plant_by_id("flower").charge, "no rewind after batch drain")
+	_check(bank.flora.view_for("flower") == flower and bank.flora.view_for("tree") == tree,
+		"same view instances across steps")
+	var pose := tree.projection()
+	_check(garden.apply(garden.plan_planting("sapling", Vector2(310, 290))).accepted, "plant nearby tree")
+	for i in 8:
+		bank._process(1)
+	_check(tree.projection().lean != pose.lean and tree.position == PondBank.BROADLEAF
+		and garden.plant_by_id("tree").position == tree.position and garden.preview(plan).accepted,
+		"new mature neighbour changes pose without moving roots or cancelling planting")
+	bank.free()
+
+
+func _test_attachments() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	var seed: WeakRef = weakref(bank.flora.view_for("seed"))
+	_check(garden.add_walker("visitor") and garden.apply(garden.plan_transfer("seed", "visitor")).accepted,
+		"walker takes the starter seed")
+	_check(seed.get_ref() == null and bank.flora.view_for("seed") == null
+		and garden.plant_by_id("flower").lifecycle.ordinary_source_id == "seed",
+		"departed seed has no duplicate attached sprite")
+	_check(garden.apply(garden.plan_transfer("seed", "flower")).accepted
+		and bank.flora.view_for("seed") is Sprite2D, "return restores the attachment immediately")
+	_check(garden.apply(garden.plan_planting("seed", SHORE)).accepted
+		and bank.flora.view_for("seed") is FlowerView and bank.flora.view_for("seed").position == SHORE,
+		"same ID switches from seed to rooted sprout without waiting for a tick")
+	for i in 20:
+		bank._process(1)
+	var bead := bank.flora.view_for("grown/1")
+	var child := bank.flora.view_for("grown/2")
+	_check(bead is Sprite2D and child is Sprite2D and bead.position.distance_to(child.position) > 20,
+		"dew and renewed seed occupy distinct places")
+	_check(garden.add_owner("offstage") and garden.apply(garden.plan_transfer("grown/1", "offstage")).accepted
+		and bank.flora.view_for("grown/1") == null and bank.flora.view_for("grown/2") == child,
+		"removing one attachment preserves the other")
+	var recovery := GardenModel.new(bank.ground)
+	recovery.add_starter_root()
+	for i in PlantLifecycle.RECOVERY_STEPS:
+		recovery.advance_step()
+	bank.flora.sync([], [recovery.source_by_id("grown/0"), recovery.source_by_id("grown/1")],
+		bank.ground, PondBank.STARTER_SITE, true)
+	bank.flora.present(0, 0)
+	_check(bank.flora.view_for("grown/0").position.x < PondBank.STARTER_SITE.x
+		and bank.flora.view_for("grown/1").position.x > PondBank.STARTER_SITE.x,
+		"two independent recovery offers on the starter root")
+	bank.free()
+
+
 func _test_isolation() -> void:
 	var first := _bank(Vector2(400, 100))
 	var second := _bank()
 	_check(first.ground != second.ground and first.model != second.model and first.clock != second.clock,
 		"independent collaborators")
+	_check(first.flora != second.flora and first.flora.view_for("tree") != second.flora.view_for("tree")
+		and first.water.material != second.water.material, "independent views and shader parameters")
+	_check(first.flora.view_for("seed").position == second.flora.view_for("seed").position
+		and first.flora.projections() == second.flora.projections(), "offset leaves local artwork unchanged")
 	var initial := GardenSnapshot.capture(second.model)
 	_check(GardenSnapshot.capture(first.model) == initial, "same IDs and variation despite scene offset")
 	var plan := first.model.plan_planting("seed", SHORE)
@@ -118,7 +196,8 @@ func _test_isolation() -> void:
 		"planting and renewal advance only the first garden")
 	_check(first.clock.pending_seconds() > 0.19 and second.clock.pending_seconds() == 0.1,
 		"each scene retains its own remainder")
-	var refs := [weakref(first), weakref(first.model), weakref(first.clock), weakref(first.ground)]
+	var refs := [weakref(first), weakref(first.model), weakref(first.clock), weakref(first.ground),
+		weakref(first.flora), weakref(first.flora.view_for("tree")), weakref(first.water.material)]
 	first.free()
 	for ref in refs:
 		_check(ref.get_ref() == null, "freeing the bank releases its collaborators")

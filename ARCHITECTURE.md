@@ -225,7 +225,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–4 are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B steps 1–5 are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -282,7 +282,7 @@ Graph edges, shoreline points and proposed frames are transient.
 
 [PondBank](src/core/pond_bank.gd) is a pausable Node2D. Each instance builds its own
 ground, model and [GardenClock](src/core/garden_clock.gd). Its Water polygon supplies
-both the diagnostic drawing and the garden-space vertices, using its local transform.
+both the reflection mask and the garden-space vertices, using its local transform.
 A test compares every vertex with the packed v1 scene. Sharing the shape would require
 editing v1, while reading that scene at runtime would load legacy dependencies.
 
@@ -293,6 +293,21 @@ boundaries. Subtracting the full step carries any tiny shortfall forward. Invali
 deltas leave pending time unchanged. A refusal retains that step and stops scene
 processing with an error. The clock can retry with zero additional time.
 Only committed model state goes into v2. A fresh clock starts with no pending time.
+
+The isolated scene publishes detached plant and source values on startup,
+accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
+indexes local views by material ID. A seed becomes a sprout under that same ID.
+The actual owner determines which attachment to draw. Root positions stay fixed.
+A mature neighbour or a change to rooted tree geometry invalidates the cached
+broadleaf pose. The [water surface](src/reflection/bank_water.gd) projects a tree
+from the nearest bank and maps mature blooms separately into the open sky.
+
+`step_fraction()` excludes whole steps. Interpolate growth and charge only between
+adjacent committed values. A batch of several steps, a remaining backlog or an
+accepted action sets both endpoints to the latest state. This skips intermediate
+pictures during catch-up without losing time or rewinding. Blinks, sway and
+water use a separate pausable clock local to the bank. Static atmosphere is
+baked into the [woodland art](tools/art/README.md).
 
 Two clearing-local counters survive reload. Planting order advances on first
 rooting. The separate `grown/` sequence names new materials, including seeds

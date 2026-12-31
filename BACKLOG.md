@@ -52,10 +52,11 @@ earlier experiments and art references. They cannot override this work order.
 Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complete.
 **3B is underway.** The isolated model covers atomic planting, ordinary renewal,
 starter recovery and a parent's link to a departed seed. The separate
-[bank scene](pond_bank.tscn) runs a fixed clock with diagnostic terrain and
-starter markers. Step 4 adds bounded conduction and shore discharge. A flower
-can hold one physical dew bead independently of its seed. Step 4.1 stabilises
-dense networks. Review the artwork before building the illustrated bank in step 5.
+[bank scene](pond_bank.tscn) runs a fixed clock. Step 4 added bounded conduction
+and shore discharge. A flower can hold one physical dew bead independently of
+its seed. Step 4.1 stabilised dense networks. Step 5 illustrated the bank,
+responsive broadleaf, reflected sky and physical starters. Next, add the
+pointer, compact guide and direct planting in step 6.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

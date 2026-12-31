@@ -11,9 +11,12 @@ var ground: GardenGround
 var model: GardenModel
 var clock: GardenClock
 
+@onready var flora: FloraRenderer = $FloraRenderer
+@onready var water: BankWater = $Water
+var _visual_time := 0.0
+
 
 func _ready() -> void:
-	var water: Polygon2D = $Water
 	ground = GardenGround.new(BOUNDS, water.transform * water.polygon)
 	var garden := GardenModel.new(ground)
 	if not _register_starters(garden):
@@ -22,6 +25,9 @@ func _ready() -> void:
 		return
 	model = garden
 	clock = GardenClock.new(model)
+	$Ground.set_shore(water.transform * water.polygon)
+	model.action_resolved.connect(_on_action)
+	_sync(true)
 
 
 func _register_starters(garden: GardenModel) -> bool:
@@ -35,18 +41,41 @@ func _register_starters(garden: GardenModel) -> bool:
 	)
 
 
+func _on_action(result: GardenModel.ActionResult) -> void:
+	if result.accepted:
+		_sync(true)
+
+
+func _sync(snap: bool) -> void:
+	var plants: Array[GardenModel.Plant] = []
+	var sources: Array[GardenModel.Source] = []
+	for id in model.plant_ids():
+		plants.append(model.plant_by_id(id))
+	for id in model.source_ids():
+		sources.append(model.source_by_id(id))
+	flora.sync(plants, sources, ground, STARTER_SITE, snap)
+	water.sync(plants, flora.projections())
+	_present()
+
+
+func _present() -> void:
+	flora.present(_visual_time, clock.step_fraction())
+	water.present(_visual_time)
+
+
 func _process(delta: float) -> void:
-	match clock.advance(delta):
+	var result := clock.advance(delta)
+	if result == GardenClock.Result.OK:
+		_visual_time += delta
+	if clock.committed_steps > 0:
+		# Skip intermediate pictures after a hitch. Reset both interpolation endpoints
+		# to avoid blending across a skipped step or rewinding on the next frame.
+		_sync(clock.committed_steps > 1 or clock.has_backlog())
+	elif result == GardenClock.Result.OK:
+		_present()
+	match result:
 		GardenClock.Result.INVALID_DELTA:
 			push_error("Rejected invalid pond bank delta: %s" % delta)
 		GardenClock.Result.STEP_REFUSED:
 			set_process(false)
 			push_error("Pond bank simulation stopped with an uncommitted step.")
-
-
-# Temporary footprint markers for checking the initial layout.
-func _draw() -> void:
-	draw_rect(BOUNDS, Color("253d38"))
-	draw_circle(RED, GardenGround.radius("red"), Color("e87567"))
-	draw_circle(BROADLEAF, GardenGround.radius("broadleaf"), Color("86b578"))
-	draw_circle(STARTER_SITE, 8, Color("e2b979"))

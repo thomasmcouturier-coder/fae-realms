@@ -8,13 +8,17 @@ movement, inventory and triangle rewards. The playable clearing still uses the f
 inventory and original save file.
 
 To inspect the [isolated bank](PHASE_3.md), open `pond_bank.tscn` and run the
-current scene (F6). The circles mark the red flower, sleeping broadleaf and
-starter root. The polygon shows the planting boundary at the water. The bank
-runs at 4 Hz in full light. Both plants start with ripe material. The red
-flower gradually charges. Tests can plant its seed at the shore, where the
-new bloom exchanges charge and forms a bead of dew. The diagnostic markers
-do not show these changes yet. The bank has no controls or file saving.
-F5 still runs the original clearing.
+current scene (F6). Look for a round red seed resting on a leaf beside the
+flower and a leafy sapling at the tree's roots. The hollow blinks. Pale crystal
+buds hang from the sleeping tree and mark the tips of its roots. The empty
+root cups at lower left can hold recovery offers. The water reflects daylight,
+the nearby tree and a small map of mature blooms.
+
+The bank runs at 4 Hz in full light. The red flower gradually charges. Tests
+can plant its seed at the shore, where the illustrated sprout grows and holds
+a physical bead of dew after enough discharge. The bank has no controls or
+file saving yet. F5 still runs the original clearing. See the [offline art
+notes](tools/art/README.md) for sprite preparation.
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).

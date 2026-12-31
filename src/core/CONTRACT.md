@@ -1,9 +1,9 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 4
-- [PondBank](pond_bank.gd) owns its local terrain, model and [GardenClock](garden_clock.gd).
-  `_process` passes active time for up to eight full-light steps per frame. `pending_seconds()`
-  includes backlog. Invalid deltas change nothing. A refusal retains time and stops the scene adapter.
+## Built in isolation through 3B step 5
+- [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
+  Run up to eight steps per frame. Refusal retains time and stops the adapter.
+  `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
 - [GardenModel](garden_model.gd) takes [GardenGround](garden_ground.gd) with bounds and
   a pond polygon in garden coordinates. Without terrain only unrooted data can load.
 - Register stable IDs with `add_owner`, `add_plant` and `add_source`. Plants are owners.

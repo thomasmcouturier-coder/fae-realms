@@ -79,10 +79,14 @@ func _test_hitch() -> void:
 	for delta in [0.03, 0.12, 5.0]:
 		clock.advance(delta)
 	_check(garden.steps == 8 and _near(clock, 3.15), "bounded hitch retains all outstanding time")
+	_check(clock.committed_steps == 8 and clock.has_backlog()
+		and is_equal_approx(clock.step_fraction(), 0.6), "fraction excludes twelve whole pending steps")
 	clock.advance(0.10)
 	_check(garden.steps == 16 and _near(clock, 1.25), "new time joins the backlog")
 	clock.advance(0)
 	_check(garden.steps == 21 and _near(clock, 0), "catch up without adding time")
+	_check(clock.committed_steps == 5 and not clock.has_backlog() and clock.step_fraction() < 0.00001,
+		"draining a batch resets the fraction")
 
 
 func _test_invalid() -> void:
@@ -105,6 +109,8 @@ func _test_refusal() -> void:
 	var garden := GardenSnapshot.restore(data)
 	var clock := GardenClock.new(garden)
 	_check(clock.advance(0.875) == GardenClock.Result.STEP_REFUSED, "stop on exhausted IDs")
+	_check(clock.committed_steps == 1 and clock.has_backlog() and clock.step_fraction() == 0.5,
+		"refused steps are never presented as committed")
 	var saved := GardenSnapshot.capture(garden)
 	_check(saved["recovery"]["broadleaf"] == 1 and _near(clock, 0.625), "consume only the first step")
 	_check(clock.advance(0) == GardenClock.Result.STEP_REFUSED and GardenSnapshot.capture(garden) == saved
