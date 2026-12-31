@@ -2,6 +2,10 @@
 
 ## Clearing prototype
 
+These instructions cover the current playable build. See the [game summary](CONCEPT.md#game-summary)
+and [Part I work order](BACKLOG.md#agreed-work-order) for the planned changes to fairy
+movement, inventory and triangle rewards. Phase 3 will start with a fresh garden.
+
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).
 

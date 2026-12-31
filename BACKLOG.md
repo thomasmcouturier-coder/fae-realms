@@ -8,86 +8,154 @@ are in [README](README.md).
 
 ## Direction
 
-Create a calm, angled-2D fairy sanctuary where players plant living patterns,
-shape connections and enjoy the landscape's responses. The player character
-is not attacked. Curiosity, creativity, surprising combinations and the
-pleasure of making a beautiful place should matter more than grinding or
-optimising production.
+A peaceful, slightly unsettling woodland folk tale authored by gardening. The
+player is the awakening spirit of the clearing. The pointer is its fingertip.
+Its counterpart is the Dew-Maw Sovereign, an innocent, formidable union of
+storm and dew. The seeds have customs of their own. Tell the story through
+behaviour, reflections and brief poetic fragments in the pressed-flower book.
 
-Forests, water, plants, magical light and eventually creatures give the world
-its character. Artwork should be human-made or used with appropriate
-permission. The current Godot prototype uses temporary placeholder art.
+**Part I ends with Chapter III.** A new player can raise the Sovereign, watch
+it live freely and keep gardening. The ending, book and postcards must stand
+on their own. Chapter IV, *The Wood Beneath the Water*, is a possibility
+glimpsed in this garden. Save other water bodies, autonomous companion fairies,
+a deeper Other Wood and adaptive music for later. Keep their interfaces small.
 
-The distinctive combination is a hypothesis, not a verified market gap.
-Compare other games and watch people play before claiming novelty.
+The Phase 3+ charter governs new work. The [current interaction catalogue](INTERACTIONS.md)
+describes the playable build. The notes below the current prototype preserve
+earlier experiments and art references. They cannot override this work order.
 
 ### Guardrails
 
-- Every interaction does not have to affect every object. Prefer a few
-  understandable rules that can combine to many unrelated special cases.
-- Show causes and effects gently. Give players room to observe and experiment
-  without requiring exact hidden coordinates or an outside guide.
-- Keep gardens organic and beautiful; do not make one arrangement mandatory.
-- Respect players' time: avoid constant collecting, repetitive chores and
-  unavoidable grind. Give people room to rearrange and recover.
-- Changes may be decorative, useful or both. Decoration is valuable too.
-- Preserve gardens and inventory when changing the game; failed actions must
-  not silently lose resources. Keep state separate from presentation.
-- The game starts single-player. A shared world for two players remains a
-  goal to investigate; do not build networking before its needs are understood.
-- Living-world experiments should start with visible, gradual, recoverable
-  change and no surprise offline losses. These are provisional guardrails,
-  not final decisions on whether the world changes while nobody plays.
-- Use science as inspiration without presenting fantasy as scientific fact.
-  Generative AI is optional, not a requirement for variation or emergence.
-- Keep the code understandable and enjoyable for people learning Godot.
+- **Living circuits.** Every ecological entity has an electrical role. Energy,
+  resistance, storage, phase and grounding drive the consequences. Retire
+  disconnected progression counters, reward clocks and quota-based walking.
+  Keep the fixed simulation clock and smooth animation.
+- **Material provenance.** Plants, seeds, dew and stones carry four values in
+  `TraitVector(storm, dew, shadow, bloom)`. Contact leaves a memory. Keep it
+  distinct from instantaneous voltage, wetness and available energy.
+- **Chaotic emergence.** Local interactions and deterministic, bounded variation
+  produce individual forms within the illustrated palette. No in-game AI agents,
+  model calls or API keys. Preserve predictable cause and effect underneath.
+- **Legibility.** Let shape, motion and light show cause, direction and readiness.
+  Reserve strong effects for changes. Keep glades readable at play scale.
+  Use the supplied character designs directly as source art. Prepare clean
+  sprites outside the ignored reference folder. Other images guide mood.
+- **Agency.** A clear, intentional offering can be irreversible. A failed action,
+  interrupted transfer or unsuccessful save must not consume anything. Show the
+  cost before commitment. Avoid punishment for time away.
+- **Scope change.** A clean start is approved. No compatibility requirement for
+  prototype gardens. Keep the existing personal save isolated and untouched.
+  Protect new gardens with validation, recovery and regression tests.
 
-### Agreed work order (December 2026)
+### Agreed work order
 
-1. **Architecture round (complete).** No behaviour
-   change. Approved steps, one commit each: GardenMessages (single writer of
-   the status line), PlayerFocus (single reader of the fairy), WorldQuery
-   (water, shade, groves, clear ground), split light_web.gd into helpers,
-   name lanternwings.gd CreatureRoster, an optional-save-key helper, move
-   scripts into folders, then ARCHITECTURE.md (module map and contracts).
-   Decided: no shared Creature base class now; a small steering helper
-   (Drift) is extracted when the deity arrives, as the second user.
-   Decided by the user alongside this round:
-   - The moth deity replaces the Drizzelknot. The cocoon hatches the deity;
-     the cloud only exists as its temporary breath; a Drizzelknot in an old
-     save becomes a deity, so nothing is lost.
-   - The nexus keeps the pond ring through a small "ring member" contract
-     (position, colour, charge) that flowers and the nexus both fulfil.
-   - Creatures (the Drizzelknot and later designs) should use sprite artwork
-     instead of shapes calculated in code.
-   - Groves should become their own class; consider inheritance (for example
-     broadleaf and pine groves; mixed groves exist, so this needs care).
-   - Looks keep using emergent and chaotic functions, but computed
-     efficiently: no work spent where a cached or simpler result serves.
-2. **Quick fixes (complete).**
-   - Built first for save safety: verify a staged save before replacing the
-     current file. Keep pending altar gifts and the latest 128 formation
-     echoes, including when opening older gardens.
-   - Built: woodland seeds set off quietly. The manual collection hint stays.
-   - Built: every new nexus inherits its flower's existing threads, including
-     water and charge. It takes the flower's place in the pond ring and keeps
-     its sky contribution. Only living flowers make new links and sigils.
-3. **Interface.** The toolbar covers too much of the garden.
-   Decided: the fairy is removed, planting works by clicking anywhere, and
-   there is no range limit. Implementation details to settle when building
-   this step (not a re-decision): what takes over her other jobs (collecting
-   by walking up, settled threads that fade while she is far away, the
-   Drizzelknot dawdling near her, the ending), how the toolbar shrinks, and
-   how old saves drop her stored position without losing anything.
-4. **Pond.** Water expands toward grove roots and forms coves; trees may grow
-   at the lakeside with their own lakeside forms; a fox drinks at a sheltered
-   bank (frequency still open).
-5. **Critter art.** Redraw the frog after the user's concept; the bat wakes,
-   flies off and disappears into the forest instead of hanging forever.
-6. **Backdrop and a few new dynamic tree forms**, without excess.
+Steps 1–2 are complete. [Phase 3A](PHASE_3.md) is approved for isolated models
+and tests only. The live game stays on v1 until the interface and switch are
+approved. The chapter names below are working titles.
 
-Note: the Drizzelknot has no sprite file. `drizzelknot.gd` draws it in code
-(puffs, face, rain, rainbow), with wing textures from `wing_pattern.gd`.
+1. **Architecture round — complete.** GardenMessages, PlayerFocus, WorldQuery,
+   LightWeb helpers, CreatureRoster, save validation helpers, module folders and
+   [architecture map](ARCHITECTURE.md). Keep composition and local signal wiring.
+2. **Quick fixes — complete.** Validate staged saves, preserve pending gifts and
+   the most recent 128 echoes, quiet walking seeds and retain the absorbed
+   flower’s links and pond membership when a nexus opens.
+3. **Chapter I · The awakening spirit.** Remove the playable fairy and range
+   limits. Use a compact field guide and direct ecological harvesting. Retire
+   stock counters, magnetic pickups, reach upgrades and the store economy.
+   Keep placement rules and previews. The seven [slice contracts](ARCHITECTURE.md#11-phase-3-slice-contracts)
+   describe the target. First test the action model and fresh saves. Then
+   demonstrate a seed, a moonbell and dew at one illustrated stretch of bank.
+   Replace triangle gifts and the walking unlock with this first contact and
+   a local voltage gradient. Retire the dismantling reward with the inventory.
+   Select a ripe source and then the destination. The guide highlights
+   sources. A patch of reflected night at a red bloom lets the first moonbell
+   grow even in daylight. Keep the new save model isolated until the switch.
+4. **Chapter I · The first living circuit.** Generalize the first contact into
+   a network using the same 4 Hz step. All closed paths can resonate according
+   to geometry and phase. Compare triangles with other loops. Pond rings are
+   optional arrangements. Map the brightest nodes onto the reflected sky even
+   with an open web. Extend shore condensation to suitable contacts around the
+   pond. Walkers sample the wider field and store charge along their routes.
+5. **Chapter II · Groves and the mirror.** Derive gaps, canopy enclosure, shelter,
+   species mix and direction to water from the grove and bank geometry. Broadleaf
+   relays grow luminous vine traces and root hollows. High-resistance pines
+   store storm charge and couple to tuned neighbours across gaps. Test one
+   illustrated bank with directional reflections before changing collision.
+   Extend to root coves only after protecting trails, planting and existing links.
+6. **Chapter II · Inhabitants and overload.** Charged or grounded habitats attract
+   visitors. Let a bat wake, fly from a pine perch and vanish into the wood.
+   Show a bird or owl changing its route and a Spirit Fox drinking at a sheltered
+   bank. A sleeping fox’s reflection may be awake. Redraw the frog from the
+   supplied concept and let it respond to nectar. Standard blooms share phase.
+   Storm + bloom favours a fanged diode that prunes overcrowded growth and
+   secretes hunger nectar. Storm + dew favours a wireless prism oscillator.
+   Set the warning and protection rules for pruning before enabling it.
+7. **Chapter II · Stones and sky-fire.** Charged seed gatherings raise their arms
+   and invite a strike. The three-arch henge transforms incoming energy.
+   Fulgurite returns as a rare physical crystal. A strike at an already completed,
+   highly resonant nexus vitrifies wet ground at its base. Show alignment
+   before the strike so players can cultivate the condition deliberately.
+   A placed crystal freezes a neighbour’s exact traits and frequency and
+   broadcasts that imprint through its circuit. It carries a signal, never
+   an unlimited supply of energy. Preserve a route to the cocoon independent
+   of obtaining a crystal.
+8. **Chapter III · The Dew-Maw Sovereign.** Three lanternwings spin a hanging
+   cradle. A storm hatches the five-eyed, four-winged deity and releases its
+   parents. The little god wears the arches as a halo, wanders the garden,
+   leads seed processions, recognises the cursor and breathes one temporary
+   Drizzelknot at a time. Keep the watering, rainbows and harmless mischief.
+   Show the book, ending and postcards, then let gardening continue.
+9. **Part I completion.** A surplus seed carrying both charge and dew can
+   quietly follow its reflection into water. A ripple becomes a new star or
+   spirit-fish. Keep such pilgrimages occasional and distinct from a temporary
+   procession. Finish the backdrop, trees, inhabitants and field guide as a
+   coherent illustration. Observe a new player, check dense scenes at 60 FPS
+   and run all eight suites before declaring Part I complete.
+
+### What sustains a garden after the ending
+
+Removing the wallet can move the pile onto the ground. Test a full garden
+left alone through repeated storms. Measure loose seeds, beads, walkers and
+new visual marks. Check that they settle without requiring constant tending.
+
+- **Production proposal.** Let a ripe source hold its material while unused.
+  If nothing can accept more energy, let the excess drain to ground. A rare
+  pilgrimage should feel significant even in a crowded garden.
+- **Choices.** The same bead can wake a tree or become an altar gift. The same
+  seed can be planted or follow charge. Make each alternative visible before
+  commitment. Show an offering’s history in what it changes.
+- **Reason to return.** Compare a sheltered fox grove with a lively stand of
+  pines. Can the player change the habitat by opening a gap, then recognise
+  the old grove’s influence in a seed they moved? Test this before adding a
+  new reward. Check that stars and spirit-fish also stay visually bounded.
+
+### Visual work alongside the mechanics
+
+Use the supplied art in `my_assets/inspo/character-designs/`. Keep the source
+files local. Use illustrated creature sprites and cache generated markings.
+Make each feature readable at play scale before extending its art.
+
+| Phase | What to compare on the same patch of garden |
+|---|---|
+| 3–4 | Use the basic and ritual seed sheets for a ripe seed, a walker and raised arms. Check the guide, a bright thread, a reflection and one joining bead with the pointer away. |
+| 5–6 | Use the forest animal sheet for a pine perch and a broadleaf hollow. Move one tree. Check the change in open sky, shared shadow, water-facing roots, reflections and available shelter. |
+| 7–8 | Use the henge and cocoon sheet. Check that an aligned arch, a charged cradle and a hatch look distinct in a storm. Compare the original rainbow Sovereign with the newer mint and lilac design before preparing its layers. |
+| 9 | Compare clear daylight, storm and moonlit water in the same composition, with and without the guide. Check the backdrop, canopy, ground, inhabitants and book as a whole. |
+
+### Decisions still needed
+
+- Source renewal, handling permanent edits, the first shore contact and tuning.
+- How phase, distance and grounding affect transfer, overload and wireless loss.
+  Compare a triangle, quadrilateral, overlapping paths and a broken circuit.
+- What defines surplus without a stored quota, when a seed commits to passage,
+  and what protects the final viable source. Never double-spend a pilgrim.
+- How the current three-arch altar becomes a completed nexus, how to make a
+  later strike achievable, which plant to sample and how competing imprints interact.
+- Which neighbours can be pruned, how a player sees it coming, and whether
+  pruning can break established structures. No destructive defaults yet.
+- How the Sovereign’s charge drives cloud release and landing, what removal
+  does, and what a chant changes. A chant cannot mint dew away from contact
+  with the Other Wood. No fixed prices, thresholds or frequencies are approved.
 
 ## Current prototype
 
@@ -119,7 +187,14 @@ This is a collection of experiments, not yet a complete or balanced game.
 Automated tests cover important behaviour, but the feel and clarity need
 ongoing playtesting. See the interaction catalogue for the precise rules.
 
-## Towards a first complete version
+## Prototype notes and earlier design explorations
+
+The sections below through “Cooperation and scope” are historical observations,
+ideas and playtest notes. For current priorities and approvals use the
+[agreed work order](#agreed-work-order). In particular, v1 pickup counts,
+rewards, fairy movement, cloud migration and earlier work orders are superseded.
+
+### Previous ending and playtest notes
 
 Story: "make the garden answer you". Flowers make friends, triangles give gifts,
 a tree wakes, a stone circle rises and the Drizzelknot hatches. That is an ending
@@ -143,9 +218,7 @@ Built from the playtest review: the light threads no longer slow a crowded
 garden (50 ms to 6 ms per frame with 177 plants), removal of grown trees and
 altars asks twice, and there are fewer messages and seeds.
 
-## Current priorities
-
-Work in this order, revisiting it when playtesting changes what we know.
+### Earlier prototype priorities
 
 1. **Play the current garden.** Check colour at normal scale, visibility of
    water and charge, woodland discovery, seed collection, pond atmosphere,
@@ -192,9 +265,7 @@ Work in this order, revisiting it when playtesting changes what we know.
 Playtest after each change. The recent colour work also needs the player's own
 assessment in mixed gardens and tree shade.
 
-## Design questions to resolve
-
-### Upcoming visual direction (not implemented)
+### Art references and early designs
 
 - Walking seeds should use small, rounded seed bodies, tiny sprouts or leaves,
   simple expressive faces and distinct colour/silhouette variations.
@@ -210,7 +281,7 @@ assessment in mixed gardens and tree shade.
 - The cocoon hatchling's visual target is the **Dew-Maw Sovereign**: a plump,
   stubby moth-grub with five glowing eyes, a tiny fanged grin and tongue, four
   chaotic patterned wings, dew drops and a floating miniature stone-arch halo.
-- **Moth deity and its breath (agreed, build after the Phase 1 refactor):**
+- **Moth deity and its breath:**
   the cocoon hatches the moth deity (Dew-Maw Sovereign) instead of the
   Drizzelknot. Its direction combines moth, storm and carnivorous plant.
   Inspired by Vorja Sánchez's misty mountain creatures, not copied.
@@ -222,10 +293,9 @@ assessment in mixed gardens and tree shade.
     drift, watering dry plants, rainbows at the pond's sunbeams and little
     bolts). It lasts long enough for its antics before dissipating. Dew already
     dropped stays; collectible blue dew is not part of today's Drizzelknot.
-  - Open: cloud lifetime and interval; save migration (an existing
-    Drizzelknot becomes the deity, so no creature is lost); what Remove does
-    to the deity; whether Remove still applies to a temporary cloud.
-- **Cult procession (agreed, build after the Phase 1 refactor):** when the
+  - Open: how charge drives the cloud’s lifetime and return, what Remove
+    does to the deity and whether it applies to a temporary cloud.
+- **Earlier cult procession proposal:** when the
   deity lands on a completed three-arch altar, nearby walking seeds drop their
   errand, circle the stones and chant, with funny visuals (cultist seed poses
   above). The chant gives dew or storm charge depending on the henge's
@@ -556,10 +626,7 @@ Fantasy inspiration need not behave like real electrical circuits.
 
 ### Generative AI and community discovery
 
-- Generative AI might eventually serve a specific player experience. First
-  identify what it contributes that authored material and ordinary procedural
-  rules cannot, then consider quality, consistency, cost, privacy, rights,
-  accessibility and offline play. Do not make it a prerequisite for emergence.
+- Part I uses local rules and authored artwork. Runtime generative AI is out of scope.
 - Explore a player-submitted, reviewable field guide for remarkable creations:
   names, attribution, verification of first discovery and privacy would need
   careful design. No online submission or attribution system exists yet.
@@ -584,22 +651,26 @@ Fantasy inspiration need not behave like real electrical circuits.
 
 ## Playtest and engineering checklist
 
-- [ ] Can a new player move, collect, plant, observe, save and reopen without a guide?
+- [ ] Can a new player find a source, plant, observe, save and reopen without a guide?
+- [ ] Can a player see a seed follow a gradient and dew form at a contact without text?
+- [ ] Does a qualified strike produce a crystal while leaving the nexus intact?
+- [ ] Can a player complete Chapter III without building a compulsory pond ring?
+- [ ] Does a dense scene sustain the frame budget on a representative laptop?
 - [ ] Is each new effect visible, understandable and pleasant in a mixed garden?
 - [ ] Does a rule have useful limits and combine with another rule without
       making one layout mandatory?
-- [ ] Are resources recoverable, and can a player experiment without losing
-      progress or being forced into repetitive maintenance?
+- [ ] Can players distinguish reversible edits from lasting transformations?
+      Can they recover after an interruption or a shortage without grinding?
 - [ ] Do state changes survive saving, loading and removal where appropriate?
 - [ ] Deferred after review: dismantling an altar returns a walking woodland
       seed but leaves its source flower at full progress. It ripens another
-      seed immediately. Cover this when unifying pickup collection.
+      seed immediately. Leave the prototype fix for later. Test single ownership
+      when direct transfers replace pickups.
 - [ ] Do tests cover changed behaviour and important edge cases?
 - [ ] Does the interaction catalogue distinguish implemented behaviour from
       proposals and intentional non-interactions?
-- [ ] Check whether a sigil gift can appear behind a tree and remain hard to see.
-- [ ] Check tree spacing and the constraint that three red flowers currently
-      cannot surround a tree, while moonbells can.
+- [ ] Keep source material visible and selectable behind overlapping crowns.
+- [ ] Compare overlapping loops, broken paths and a simple triangle without unique prizes.
 - [ ] Review the big picture periodically and set aside ideas that dilute it.
 
 ### Initial architecture review
@@ -610,8 +681,10 @@ Fantasy inspiration need not behave like real electrical circuits.
 - [x] Prevent New Garden from proceeding when saving the current garden fails.
 - [x] Separate inventory counts, save keys and scene restoration from the
       central clearing script without changing the save format.
-- [x] Separate lightning target selection from bolt drawing. Only awake trees
-      can be struck until another target and its gameplay rules are designed.
+- [x] Separate lightning target selection from bolt drawing.
+- [ ] Scope weather, light and shade queries to one clearing. A storm in one
+      test garden can currently strike an awake tree in another.
+- [ ] Move discoveries out of button visibility before replacing the toolbar.
 - [ ] Continue separating plant lifecycle and interface responsibilities when
       upcoming features need those boundaries.
 - [ ] Measure larger gardens before optimising. The light web repeatedly
@@ -623,7 +696,7 @@ Fantasy inspiration need not behave like real electrical circuits.
       moved or matures. The forest lake still rescans trees for framing and
       links; move that onto the grove map with the pond expansion.
 - [x] Add regression cases for structurally damaged saves and a failed save
-      before New Garden. Continue checking compatibility as formats evolve.
+      before New Garden. Repeat these checks for the fresh format.
 
 ## References for exploration
 

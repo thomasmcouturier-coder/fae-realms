@@ -9,6 +9,10 @@ When adding an object or effect, check what it offers, what it responds to,
 whether the result can be seen, what happens when conditions change, and whether
 its state needs saving and tests. Record an intentional lack of interaction too.
 
+The [Part I work order](BACKLOG.md#agreed-work-order) supersedes earlier plans.
+The rows below still document the playable prototype. In particular, the planned
+shore dew, gradient walking and lightning-forged Fulgurite are not active yet.
+
 ## What exists
 
 | Source or condition | Recipient | Current response |

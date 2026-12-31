@@ -6,12 +6,36 @@ implemented rules live in the [interaction catalogue](INTERACTIONS.md).
 Labels: **built** = in the prototype now; **proposal** = agreed direction, not
 built; **open** = undecided.
 
+## Game summary
+
+**Fae Realms** is a single-player woodland garden in Godot 4.8. The pleasure
+is in arranging living things and noticing what starts to happen between
+them. Planting one tree can shade a flower, close a gap in a grove and frame
+the pond. The creatures are small, endearing and occasionally unnerving.
+
+**Playable now.** A fairy plants flowers and trees, connects them with light,
+awakens the pond and cultivates a gathering of walking seeds. Storms raise
+arches and hatch lanternwings. Three moths spin a cocoon. Its pocket storm,
+the Drizzelknot, marks the current ending. Players can keep gardening, open
+the book and take postcards. Art and progression are still in development.
+
+**Where it is going.** The player becomes an unseen spirit. Their garden is
+a living circuit whose charge, moisture and history are legible in plants,
+visitors and reflections. Something in the water responds. The first complete
+release ends when a five-eyed moth deity hatches and makes the garden its home.
+
+**The central design question.** Once the player can grow everything, what
+makes them want to rearrange the garden tomorrow? One test is whether opening
+a patch of canopy to light feels worth disturbing the shade where a fox
+sleeps. Different gardens should invite different lives. A player should be
+able to see why, change their mind and try another arrangement.
+
 ## The promise
 
 > Create a living place and discover what it can become.
 
-A calm, angled-2D fairy garden. The fairy is never attacked and nothing is lost
-by waiting. Three rewards matter equally and feed each other:
+A calm, angled-2D woodland garden. Players may choose lasting transformations.
+Failed actions protect what they have grown. Three rewards feed each other.
 
 | Reward | What the player does | What they get |
 |---|---|---|
@@ -23,46 +47,74 @@ Not every garden has to use every system. A player who only wants a beautiful
 forest lake should get one. A player who loves puzzles should find deeper
 combinations. A player who loves creatures should be able to raise them.
 
-## One design language: living circuits
+## Part I | The living circuit
 
-Everything uses the same four ideas, so new features extend one language
-instead of adding unrelated subsystems:
+**Design target for Chapters I–III.** The [work order](BACKLOG.md#agreed-work-order)
+governs implementation. Earlier prototype examples below record where the game
+started. See [current interactions](INTERACTIONS.md) for the actual rules today.
 
-| Part | Meaning in the garden | Built examples |
-|---|---|---|
-| **Source** | Something that gives energy, water or influence | Pond, charged tree, storm |
-| **Connection** | Something that carries it | Flower threads, tree shade, pond ring |
-| **Condition** | Something that must be true for a response | Mature, watered, shaded, enclosed by a sigil |
-| **Response** | What visibly changes | Dew, woodland seeds, undergrowth, forest lake, colour |
+The player is the awakening spirit of the glade. The cursor is its fingertip.
+The Sovereign embodies the union of opposites, the alchemical Rebis. Storm and
+dew meet in something vast, tender and a little ridiculous. It sometimes comes
+close to investigate who has been touching its garden. These are storytelling
+motifs. Let players form their own interpretation.
 
-A player who understands one interaction should be able to guess at the next.
+### Chapter I | A reflection answers
 
-## Compact feature set
+Place living material directly. The field guide records what grows here.
+The pond always has a sky. At the bank a shoot and its reflection can touch.
+Twilight dew forms at that contact. Potential differences draw the little
+walking seeds into the garden. There is no inventory grind, mandatory pond
+ring or special payment for a triangle.
 
-Keep the game to these features until playtests show they are enjoyable.
+### Chapter II | The stones remember
 
-1. **Garden shaping (built, keep refining).** Plants, trees, pines, the pond,
-   forest lake, colour sharing, undergrowth. This is the foundation.
-2. **Living connections (built, extend carefully).** Flower threads, sigils,
-   pond ring, water and charge spreading through links.
-3. **Weather and lightning (built).** Storms charge awake trees.
-4. **Unlocks (built).** Magic grows through what the garden does, not through a
-   collected currency: the first pond ring wakes walking seeds, the first woken
-   tree widens the fairy's reach. (An afterglow resource was tried and removed.)
-5. **Woven spells (proposal).** Spells are discovered or invented, not bought
-   from a list. See [Invented spells](#invented-spells-and-real-chaos).
-6. **Gatherings and inhabitants (proposal).** Walking seeds (built) can gather
-   where charge lingers. A lasting gathering can form a meeting place; a later
-   lightning strike can bring an inhabitant or structure to life there.
-7. **Inhabitants that change the garden (proposal).** An inhabitant needs
-   something from the garden and gives something back, so nurturing feeds
-   creating and discovering.
+Every ecological entity contributes as a source, wire, resistor, capacitor or
+oscillator. All closed paths can resonate. Geometry and phase matter. Energy
+can be stored, transferred or grounded. A seed carries it away. An overloaded
+bloom may change shape, prune overcrowding or pulse across a gap. The habits
+of wildlife make the energy visible in quieter places.
 
-### Deliberately postponed
+A gathering of charged seeds can draw lightning to the stones. The three arches
+take shape. A surge through a highly resonant completed nexus can fuse the wet
+ground into Fulgurite. The crystal keeps the exact traits and tuning of a plant
+beside it and broadcasts them through linked life. Dismantling gives no crystal.
 
-A large spell catalogue, several currencies, detailed electrical or quantum
-simulation, combat and dungeons, multiplayer, and generative AI. Each may
-return later if it serves the promise above.
+### Chapter III | The keeper of the crossing
+
+Three lanternwings spin a silk cradle. In a storm the Dew-Maw Sovereign hatches.
+The moths return. The little god roams, leads processions and occasionally
+breathes out a pocket rain cloud. The book and postcards mark a complete
+ending. The keeper stays, and the player can go on gardening.
+
+### The Wood Beneath the Water
+
+Keep the sky, weather, mapped stars and direction of reflected trees consistent
+enough for one small discrepancy to be unmistakable. A sleeping fox opens its
+eyes only in the water. A pilgrim steps into its reflection. A star or spirit-fish
+stirs underneath. A poetic line in the book can linger after the moment.
+
+A possible fragment reads *On this bank the fox had closed both eyes.*
+
+Save the deeper crossing for Chapter IV. Part I needs only the reflected hints.
+Additional waters, companion fairies, adaptive music, large spell systems and
+multiplayer remain outside this milestone.
+
+### Memory of forces
+
+A seed from a storm-struck plant can carry part of that encounter elsewhere.
+Four values, storm, dew, shadow and bloom, describe accumulated influences.
+The game can use the same memory to shape conductivity, wing markings or
+petal geometry through bounded deterministic variation. Preserve the seed
+of a pattern across movement and reloads. Keep short-lived electrical state
+separate so a lightning flash cannot redraw every creature.
+
+Players should be able to predict the kind of response while discovering
+the particular form. A pine’s crown might pulse, then a tuned blossom across
+a gap answers in the same rhythm. A faint corona and a travelling pause echo
+Tesla’s experiments with resonance. Wireless magic and the crystal’s powers
+are fiction. Emergence comes from interacting local rules, without runtime
+agents or API keys.
 
 ## Where the science inspirations belong
 
@@ -78,7 +130,7 @@ needs to know physics. Nothing in the game claims to be real science.
 | **Chaos** | Deterministic, sensitive patterns that make spells and inhabitants individual | Uniqueness the player authored, not luck |
 | **Quantum-inspired** | Paired things showing coordinated light or song at a distance | Pure fantasy mood; never claims controllable faster-than-light messages |
 
-## Invented spells and real chaos
+## Later exploration | Invented spells and real chaos
 
 **What chaos means here.** A chaotic system is fully deterministic: the same
 starting values always produce the same result. But tiny changes in the
@@ -118,7 +170,10 @@ unbounded effects, destroys plants or loses resources.
 learnable, how many effects to start with, and whether inhabitants use the
 same mechanism for their appearance (a natural fit).
 
-## Example of the complete experience: the Lantern Circle
+## Prototype example | The Lantern Circle
+
+This is the earlier v1 route. The Part I design above supersedes the fairy,
+triangle gifts, mandatory pond ring and permanent cloud ending.
 
 A small story showing create, discover and nurture working together. It is the
 test case for whether the concept works. Status per step in brackets.
@@ -167,7 +222,7 @@ joke for much later).
 Offerings are used up. They may leave an inert residue, but only if it has a
 role (decoration or a later use); otherwise it adds a pointless item.
 
-## Chains, numbers and rewards
+## Earlier experiments with chains, numbers and rewards
 
 A **chain** is the number of distinct conditions or player actions needed to
 reach a result.
@@ -216,6 +271,6 @@ of selecting a fixed creature, so there is no recipe list to look up.
 
 ## Guardrails
 
-The guardrails in the [backlog](BACKLOG.md#guardrails) apply. In short: calm,
-no punishing loss, visible causes and effects, no mandatory layout, no grind,
-recoverable resources, science as inspiration only.
+See the [backlog](BACKLOG.md#guardrails). Keep play calm and causes visible.
+Lasting transformations need a readable commitment. Let players recover
+from mistakes without grinding or following a mandatory layout.

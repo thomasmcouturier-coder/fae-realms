@@ -1,7 +1,7 @@
 # Fae Realms: architecture map
 
 Read this instead of the whole code. It describes the code as it is (Godot 4.8, GDScript).
-"Planned" marks things that are **not built**. Grep a name before you rely on it.
+[Phase 3 slice contracts](#11-phase-3-slice-contracts) describe the target. Grep a name before you rely on it.
 
 ## 1. Purpose and tests
 
@@ -193,10 +193,9 @@ leaves the scene. Dismantling cuts inherited links before the next save.
 
 Plants are referenced by index into `plants`. Per-plant optional extras include
 `woodland_progress`, `moth_rest_left`, `walking_charm`, `scene_name`, `undergrowth`, `pine_ground`.
-Rule for new keys: write in GardenCapture, read with a default in GardenRestore, validate with
-`GardenSave._optional(garden, key, check)`. Missing key = fresh state. Version stays 1 (F8).
-`fairy` future: with a PointerFocus `save_point()` returns null; then capture omits the key
-(today it always writes it), validation uses `_optional`, restore skips it.
+For v1 optional keys, GardenCapture writes, GardenRestore supplies a default and
+`GardenSave._optional(garden, key, check)` validates. Phase 3 starts fresh.
+See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 10. Test-visible internals (frozen: rename only together with the tests)
 
@@ -211,35 +210,90 @@ Rule for new keys: write in GardenCapture, read with a default in GardenRestore,
 | Plant, trees | `_stem`, `_flower`, `_charged_form`, `_company_scale`, `_borrowed_color`, `_shown_charge`; tree `_shape`, `_is_filling`, `_lake_frame`; TreeShape `_depth`, `_grove_size`, `_neighbour_count`, `_next_texture`, `_eyes`, `_bat`, `_ground`; GroveGround `_tufts`; PineGround `_sprouts`, `_connected`, `_web`, `_amount`; pickup `_on_body_entered` |
 | Paths | `res://clearing.tscn`, `plant.tscn`, `tree.tscn`, `pine.tscn`, `seeds/seed_ring.gd`, `seeds/walker.gd`, `creatures/wing_pattern.gd`, `trees/tree_shape.gd`; node `Fairy` / `world.fairy` |
 
-## 11. Where new things go (planned, not built)
+## 11. Phase 3 slice contracts
 
-| Feature | Home and hooks |
-|---|---|
-| Moth deity (F4) | `creatures/moth_deity.gd`, owned by CreatureRoster. `wake(cocoon)` creates it instead of `add_storm`; `storm_hatched` stays. Old saves' `storms`/`mothmen` load as a deity; new optional save key. `ending.gd` reads `storms[0].parents`: update it |
-| Drift steering (F6) | `creatures/drift.gd`, extracted from `drizzelknot.gd` `_drift`/`_wander` when the deity arrives. Used by composition; no Creature base class |
-| Breath cloud | `creatures/breath_cloud.gd`: the Drizzelknot's drizzle and look with a lifetime; reuse, do not copy. `DrizzelknotController.advance` already serves every entry in `storms` |
-| Cult procession | `seeds/procession.gd` owned by WalkingSeeds; leads Walkers along SeedPaths. Add `start_procession(ring)` and signal `procession_ended(ring)`, wired in GardenEvents; rewards via `GardenRewards.ring_answered` |
-| Pond coves | `pond/pond_shape.gd` (PondShape) owns water polygons; WorldQuery delegates. Update the CollisionPolygon2D so SeedPaths and `LightWeb._can_link` follow. ForestLake moves to `WorldQuery.groves()` (behaviour change: saplings are framed today) |
-| Fox and critters | `pond/critters/*.gd`, one script per critter; `forest_critters.gd` becomes a scheduler. Fox uses Drift and `WorldQuery.groves()`. The bat stays in TreeShape |
-| Fairy removal | `PointerFocus extends PlayerFocus`; one line in `clearing.gd`. Collect by click or `focus.is_collector`. Delete the Fairy node, `player/fairy.gd`, maybe `reach_ripple.gd`; `fairy` key optional (section 9); update ~80 test lines and `playtest/` |
+**Target architecture.** The contracts describe proposed interfaces. Only the
+documents exist under `src/` today. Sections 1–10 describe the running project.
+See the [implementation review](PHASE_3.md) before changing gameplay.
 
-**Planned direction (not built):**
-- Creatures use sprite artwork instead of shapes drawn in `_draw` code (today lanternwing,
-  cocoon, Drizzelknot, seed ring and critters are drawn in code; plants and trees use textures).
-- Groves become their own class. Inheritance (broadleaf, pine) is to be considered; mixed groves
-  exist, so species may have to be a property rather than a subclass.
-- Emergent, chaotic looks, computed efficiently: cache and rebuild only on change (TreeGroves'
-  signature is the model), seed randomness from positions, never recompute per frame what is stable.
+| Read first | Owns | Current code to consult while moving a feature |
+|---|---|---|
+| [core](src/core/CONTRACT.md) | Composition, clock, commands, saves, water queries | `core/`, `save/` |
+| [circuit](src/circuit/CONTRACT.md) | Graph, energy, provenance, contact, resonance, harmony | `light/`, `sky/weather.gd`, `garden/garden_rewards.gd` |
+| [flora](src/flora/CONTRACT.md) | Plants, physical sources, grove context and habitat | `garden/`, `trees/` |
+| [fauna](src/fauna/CONTRACT.md) | Walkers, moths, visitors, steering and processions | `seeds/`, `creatures/`, `pond/forest_critters.gd` |
+| [reflection](src/reflection/CONTRACT.md) | Water masks, reflected sky, proxies and divergence | `pond/` |
+| [sovereign](src/sovereign/CONTRACT.md) | Cocoon, deity, breath and closing moment trigger | `creatures/`, `ui/ending.gd` |
+| [ui_guide](src/ui_guide/CONTRACT.md) | Pointer, palette, previews, book and postcards | `ui/`, `garden/planting_preview.gd` |
 
-## 12. Do not refactor; known debts
+For a local change, start with one contract, its model or adapter and its test.
+Keep contracts under 50 lines. Migrate a working feature at a time, updating scene
+paths, preloads, save ownership and tests together. Retire the old writer in the
+same change. No blanket move or duplicate source of truth.
 
-Do not refactor: GardenSave strict validation (only add `_optional` keys); `garden_inventory`,
-`walker`, `seed`, `wing_pattern`, `cocoon`, `weather`, `pond_life`, `tree_groves`, `ending`,
-`planting_preview`, `reach_ripple` (until the fairy goes); any `_draw*` code; GardenEvents as the
-single wiring place; moth movement inside `lanternwings.gd`; Drizzelknots stay children of the
-clearing (draw order). Do not split `walking_seeds`, `drizzelknot`, `seed_ring`, `gardening`.
+### Boundaries worth keeping
+
+- Wire typed signals per clearing. This takes a little more setup than the
+  global bus in the reference diagram. It keeps a storm in one garden from
+  selecting a tree in another. Scope the candidate queries as well as events.
+- Let circuit own trait math. Flora, fauna and stones carry the same small
+  value. Copy it when taking an imprint. Shared mutable Godot Resources
+  could otherwise rewrite a crystal when its donor changes.
+- Keep a single authority for material ownership. A guide, walker and altar
+  may refer to one seed by ID. Only its current owner can release it. Keep
+  discoveries in saved state so hiding a button cannot revoke a discovery.
+- Prefer small components with one job. A tree can register a circuit node,
+  project a silhouette and use a grove context independently. A seed walking
+  along the shore needs neither a tree component nor a new creature base class.
+
+### One simulation step
+
+1. Core validates pending actions per clearing. Batch topology changes and
+   rebuild affected graph and grove data only if dirty. Include maturity,
+   structural mutation, planting, movement of rooted objects, removal and shoreline
+   edits. Branch glow, a flying moth and a passing seed cannot rebuild the grove.
+2. `CircuitSolver.step()` advances by 0.25 seconds. Pure GDScript Resource or
+   RefCounted models read a stable snapshot and write the next. Keep transfer,
+   leakage, ground and storage bounded. A source-free loop must never amplify
+   itself. Keep local signals separate from the global harmony reading.
+3. Flora and fauna evaluate the committed frame. Their structural changes enter
+   the next batch. Avoid recursive simulation from signals. Core wires typed,
+   clearing-scoped adapters. A component may register or render a node. Pure
+   graph, trait and grove code cannot read scenes, groups or GPU state.
+4. Renderers interpolate adjacent frames. Shaders handle vein glow, pulse,
+   weather lighting and water. Generate and cache patterned textures at creation
+   or a meaningful mutation. Copy read-only harmony data for future audio.
+   Rendering offscreen or headless must produce the same gameplay transitions.
+
+### Technical questions to prove with small tests
+
+- Compare saved/reloaded outcomes and different render rates using a seeded
+  history and stable update order. Keep a slow-changing four-value memory of
+  forces separate from live charge. Use bounded chaotic maps for variation,
+  with stable seeds and curated extremes. Avoid restarting the map each frame.
+- Build one graph with two overlapping paths, a bridge and a disconnected
+  branch. Every closed path must be eligible. Avoid listing all simple cycles,
+  which can grow exponentially. Test a local phase model against these cases.
+- Project a trunk from its bank contact using facing, perspective and a water
+  mask. Keep sky and mapped stars in the base layer. Change only selected proxies
+  as resonance rises. Compare a masked draw pass and a small SubViewport on
+  the target laptop before choosing. Never simulate a second fox to draw its eyes.
+- Profile a sparse clearing, a dense mixed grove, a strike and a full pond
+  reflection in a rendered build. Record hardware, frame pacing, CPU and GPU
+  costs, 4 Hz spikes, topology rebuild counts and texture cache growth. A 60 FPS
+  target allows about 16.7 ms per frame. Headless tests cannot prove it.
+
+## 12. Current boundaries and known debts
+
+Phase 1 kept the current validation, drawing and helper boundaries stable.
+Preserve strict validation and the single signal wiring site while replacing a
+feature. The Phase 3 plan supersedes the old freeze on inventory, pickups, player
+focus and UI. The architecture map remains a description of the current code.
 
 Known debts (verified in code):
+- In `save/garden_capture.gd`, four discovery flags read button visibility.
+- `TreeGroves.of()` still scans the mature trees to compute a signature on each
+  lookup. Replace these checks with structural notifications when moving groves.
 - Unfiltered group reads: `weather.gd` (`awake_trees`, `seed_rings`), `GardenPickups.position_is_clear`,
   WorldQuery shade methods; LightFlow and `storm_started` use `awake_trees_anywhere()` on purpose.
 - `flock_rest.gd` (own `_in_grove`) and `forest_lake.gd` scan `garden_trees` instead of TreeGroves.
