@@ -1,15 +1,21 @@
 # Core | Phase 3+ target
 
-## Built in 3A
-- [GardenModel](garden_model.gd) is one clearing's isolated data. Register stable string
-  IDs with `add_owner(id)` and `add_source(id, owner_id, kind, traits, charge)`.
-  Every source has one registered owner. Transfer its material before removing an owner.
-- `plan_transfer(source_id, target_id)` returns a local intent. `preview` never spends.
-  `apply` rechecks both records and emits `action_resolved(result)` once, even on refusal.
-  Changing either record invalidates that intent. Cancel by discarding it.
-- `source_by_id` returns a copy. `discover`, `knows` and `discoveries` work without UI.
-- [GardenSnapshot](garden_snapshot.gd) captures a v2 dictionary. `restore(data)` returns
-  a new validated model or null. No file I/O. See [model tests](../../tests/garden_model_test.gd).
+## Built in isolation through 3B step 1
+- [GardenModel](garden_model.gd) takes [GardenGround](garden_ground.gd) with bounds and
+  a pond polygon in garden coordinates. Without terrain only unrooted data can load.
+- Register stable IDs with `add_owner`, `add_plant` and `add_source`. Plants are owners.
+  Each source has one owner. Material records carry kind, traits, charge and a 32-bit
+  unsigned variation seed. `source_by_id` and `plant_by_id` return detached values.
+- `plan_transfer(source_id, target_id)` and `plan_planting(source_id, position)` capture
+  ownership tokens. Moving a seed or replacing a destination invalidates earlier plans.
+  `set_source_charge` preserves the token. Update the planting position as the pointer moves.
+- `preview` spends nothing. Discard to cancel. `apply` repeats validation and emits
+  `action_resolved(result)` once after commitment or refusal. Planting preserves the
+  material ID, traits, variation and current charge. Reject overflow instead of clipping.
+- `discover`, `knows` and `discoveries` work independently of sources and UI.
+- [GardenSnapshot](garden_snapshot.gd) stores plants in planting order. `restore(data, ground)`
+  returns a new validated v2 model or null. No file I/O. See [ownership](../../tests/garden_model_test.gd)
+  and [planting](../../tests/garden_planting_test.gd) tests.
 - Live v1 still uses `core/clearing.gd`, `core/garden_events.gd` and `save/`.
 
 ## Target responsibilities
@@ -22,7 +28,7 @@
 
 ## Target public data and operations
 - `EntityId` identifies one saved object. Never persist a NodePath or engine instance ID.
-- `GardenAction(kind, source_id, target_id, position)` describes intent.
+- `GardenModel.Action` describes a transfer or planting intent.
 - `ActionResult(accepted, reason, changed_ids)` feeds preview feedback and tests.
 - `WaterBody` supplies shoreline, containment and segment queries in garden coordinates.
   Begin with the current pond. Reflection receives a geometry snapshot.
@@ -30,7 +36,6 @@
 ## Target signals
 - `garden_ready()` once after a successful restore, with rewards and ceremonies suppressed.
 - `topology_changed(changed_ids)` after a structural edit, batched before the next tick.
-- `action_resolved(result)` once per committed or refused request.
 
 ## Invariants
 - Advance the solver in fixed 0.25 s increments. Keep the remainder for rendering.

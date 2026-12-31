@@ -1,6 +1,9 @@
 # Flora | Phase 3+ target
 
-Proposed boundary. Today `garden/`, `trees/` and parts of `pond/forest_lake.gd` own these jobs.
+**3B step 1.** [Core](../core/CONTRACT.md) owns the isolated planting transaction and
+rooted records. Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
+A rooted ID can hold material. Growth and renewal are still planned.
+Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.
 
 ## Owns
 - Rooted growth, physical propagules, provenance, overload responses and habitat geometry.

@@ -18,8 +18,10 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-The ninth suite, [garden_model](tests/garden_model_test.gd), covers isolated 3A
-transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
+Two isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
+[garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
+actions, provenance and restoration of rooted owners.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -215,12 +217,18 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A is isolated.** Sections 1–10 describe the running v1 project. The new
-[GardenModel](src/core/garden_model.gd) owns transfers and discoveries.
-[GardenSnapshot](src/core/garden_snapshot.gd) validates v2 dictionaries in memory.
-[TraitVector](src/circuit/trait_vector.gd) records provenance separately from charge.
-Run `res://tests/garden_model_test.gd` alongside the eight v1 suites. The contracts
-mark these pieces as built. See the [review](PHASE_3.md) before changing gameplay.
+**3A and the first 3B action are isolated.** [GardenModel](src/core/garden_model.gd)
+owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
+checks a footprint against bounds and the supplied pond polygon. The model checks
+other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
+validate v2 data in memory. [TraitVector](src/circuit/trait_vector.gd) records
+provenance separately from charge. See the [review](PHASE_3.md) for the work order.
+
+A preview holds IDs and short-lived tokens for ownership and transfer destinations.
+Changing hands replaces the ownership token, even on a return trip. Charging keeps
+it valid. Planting reads the current material, retires the source and registers the
+same ID as a rooted owner before emitting a result. The plants array preserves
+insertion order. When removal arrives, revisit how to preserve that order across gaps.
 
 | Read first | Owns | Current code to consult while moving a feature |
 |---|---|---|

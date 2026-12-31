@@ -12,7 +12,10 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 The [Part I work order](BACKLOG.md#agreed-work-order) supersedes earlier plans.
 The rows below still document the playable prototype. In particular, the planned
 shore dew, gradient walking and lightning-forged Fulgurite are not active yet.
-The [3A model](src/core/CONTRACT.md) tests ownership independently of this scene.
+In the [isolated model](src/core/CONTRACT.md), planting turns a red seed, moonbell
+seed or broadleaf sapling into a rooted plant with the same identity, traits,
+variation and current charge. A blocked spot leaves the material with its owner.
+This action has no player controls yet.
 
 ## What exists
 

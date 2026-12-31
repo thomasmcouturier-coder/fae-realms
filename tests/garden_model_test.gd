@@ -1,5 +1,5 @@
 extends SceneTree
-## The 3A model needs no scene, project save or user data.
+## The isolated model needs no scene, project save or user data.
 
 var failures: Array[String] = []
 var resolved: Array[GardenModel.ActionResult] = []
@@ -27,7 +27,7 @@ func _garden() -> GardenModel:
 	for id in ["flower", "walker", "altar"]:
 		_check(model.add_owner(id), "each owner has a distinct ID")
 	var traits := TraitVector.new(0.0, 0.125, 0.75, 1.0)
-	_check(model.add_source("seed", "flower", "red", traits, 0.25), "register one physical seed")
+	_check(model.add_source("seed", "flower", "red", traits, 0.25, 17), "register one physical seed")
 	return model
 
 
@@ -72,7 +72,7 @@ func _test_independent_values() -> void:
 	_check(model.knows("moonbell") and model.source_ids().is_empty(), "discovery survives without stock")
 	_check(model.add_owner("tree"), "register an owner")
 	var traits := TraitVector.new(0.2, 0.4, 0.6, 0.8)
-	_check(model.add_source("fruit", "tree", "red", traits, 0.0), "a source can precede discovery")
+	_check(model.add_source("fruit", "tree", "red", traits, 0.0, 42), "a source can precede discovery")
 	_check(not model.knows("red"), "a source does not set the discovery flag")
 	traits.storm = 0.9
 	var copy := model.source_by_id("fruit")
@@ -91,9 +91,10 @@ func _test_save_fixture() -> void:
 	const FIXTURE := '''{
 		"version": 2,
 		"owners": ["altar", "flower"],
+		"plants": [],
 		"sources": [
-			{"id": "dew-a", "owner_id": "altar", "kind": "dew", "traits": [1, 0.5, 0.25, 0], "charge": 0},
-			{"id": "seed-b", "owner_id": "flower", "kind": "red", "traits": [0, 0, 0, 1], "charge": 0.75}
+			{"id": "dew-a", "owner_id": "altar", "kind": "dew", "traits": [1, 0.5, 0.25, 0], "charge": 0, "variation_seed": 9},
+			{"id": "seed-b", "owner_id": "flower", "kind": "red", "traits": [0, 0, 0, 1], "charge": 0.75, "variation_seed": 17}
 		],
 		"discoveries": ["moonbell"]
 	}'''
@@ -111,7 +112,7 @@ func _test_save_fixture() -> void:
 func _test_json_round_trip() -> void:
 	var model := _garden()
 	model.discover("moonbell")
-	model.add_source("bead", "altar", "dew", TraitVector.new(1.0, 0.5, 0.2, 0.0), 0.0)
+	model.add_source("bead", "altar", "dew", TraitVector.new(1.0, 0.5, 0.2, 0.0), 0.0, 55)
 	var preview := model.plan_transfer("seed", "walker")
 	var saved := GardenSnapshot.capture(model)
 	_check(saved["version"] == 2 and GardenSnapshot.PATH == "user://garden_v2.json", "a distinct v2 format and path")
@@ -159,6 +160,7 @@ func _test_invalid_saves() -> void:
 		"owner_id": ["unregistered", null],
 		"kind": [false, " "],
 		"charge": [-0.1, NAN, INF, "1", null],
+		"variation_seed": [-1, 1.25, 4294967296, NAN, INF, true, null],
 		"traits": [null, 1, [], [0, 1, 0], [0, 1, 0, 0, 1], [0, "1", 0, 0], [false, 0, 0, 0],
 			[-0.01, 0, 0, 0], [0, 1.01, 0, 0], [0, 0, NAN, 0], [0, 0, 0, INF]],
 	}

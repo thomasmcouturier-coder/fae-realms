@@ -1,11 +1,11 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A built in isolation. 3B scope and initial playtest settings agreed.**
+**3A complete. 3B step 1 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
 The guide will highlight real sources. The first moonbell grows from a red bloom
-in a patch of reflected night, even in daylight. 3B implementation has not started.
+in a patch of reflected night, even in daylight. The bank scene and player controls are still ahead.
 The 3C switch needs separate approval.
 
 ## First experience
@@ -29,7 +29,8 @@ wallet, magnetic collection or timed gift queue. Keep New Garden separate from e
 - **Plant.** Begin with a ripe red head and a mature sleeping broadleaf with a sapling.
   Touch the physical source, then any valid ground. Check the footprint, water and
   spacing again when committing. Create the plant and spend the seed together.
-  Preserve traits and variation. Routine electrical changes cannot invalidate a selection.
+  Preserve traits, variation and the exact charge at commitment. Routine electrical
+  changes cannot invalidate a selection.
 - **Guide.** Observe, Plant, Tend and Book share a collapsible strip. Highlight actual
   sources without totals. Keep dormant discoveries visible. Hover can light a nearby
   thread or stir water. It never changes charge, harvests material or commits a preview.
@@ -144,7 +145,9 @@ in-memory format, including a bead held at an altar. The live game is unchanged.
 Keep the main scene and its producers untouched. Include tests and relevant
 contract changes in each small commit.
 
-1. Commit planting and material transformations atomically.
+1. **Built.** [Planting](tests/garden_planting_test.gd) turns one physical source into
+   a rooted owner with the same ID. Preview and commit check the footprint against
+   bounds, the pond and existing roots. Cancelling leaves no reservation.
 2. Model ordinary renewal, recovery and the difference between ownership and origin.
 3. Isolate the bank scene and fixed clock. Preserve the remainder between steps.
 4. Implement bounded conduction, shore contact and discharge.
@@ -194,9 +197,11 @@ startup or testing. Reject a newer unsupported version without starting autosave
 | Circuit storage, phase, meaningful topology choices, world seed, simulation step and any evolving generator state | Derived edges, loop state, grove facts, reflection proxies and harmony snapshot |
 | Henge state, Fulgurite imprints, creature lineage and book discoveries as introduced | Portraits, glows and presentation cues |
 
-3A covers the version, owner and material IDs, kind, traits, charge and discoveries
-as data in memory. The later rows describe the planned direction. File writes, backup
-rotation and startup integration wait for the clearing switch.
+The in-memory model covers the version, owner and material IDs, kind, traits,
+charge, variation seeds and discoveries. The ordered plants array adds root positions
+and preserves planting order. Each plant also serves as an owner, so only other
+owners appear in the owners array. Restore checks the clearing's terrain again.
+File writes, backup rotation and startup integration wait for the clearing switch.
 
 Introduce fields only with the feature that owns them. Keep planting order and any links
 that depend on historical choices, including inherited nexus links. Rebuild derived
@@ -207,7 +212,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run the model suite and all eight prototype suites. When retiring mechanics, test
+- Run both model suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.
