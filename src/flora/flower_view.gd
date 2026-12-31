@@ -6,10 +6,31 @@ const PETALS := preload("res://art/flora/petals.png")
 const MOONBELL := preload("res://art/flora/moonbell.png")
 
 const INK := Color("2b2630c4")
-const POD_OFFSETS := [Vector2(28, -27), Vector2(25, -22), Vector2(22, -18)]
+# Each shoot has its own node on the stem, bend and socket. Keep the flower art upright.
+enum Shoot { SPUR, PENDANT, NEST, SPIRE, LEAF, BASAL }
+const FORMS := [
+	# A flowering spur on the upper stem.
+	{"at": Vector2(28, -27), "tilt": 0.19, "size": Vector2(0.94, 1.13),
+		"from": Vector2(-3, -22), "bend": Vector2(13, -30)},
+	# A hooked stalk over the left leaf, suspending the cup by its outer lip.
+	{"at": Vector2(-32, -22), "tilt": -0.24, "size": Vector2(1.04, 0.90),
+		"from": Vector2(-4, -24), "bend": Vector2(-25, -47)},
+	# Nestled against a low curled leaf.
+	{"at": Vector2(-21, -17), "tilt": 0.14, "size": Vector2(1.08, 0.90),
+		"from": Vector2(-3, -18), "bend": Vector2(-5, -5)},
+	# A tall, narrow head on a rising shoot.
+	{"at": Vector2(-29, -35), "tilt": -0.10, "size": Vector2(0.92, 1.18),
+		"from": Vector2(-2, -12), "bend": Vector2(-15, -3)},
+	# The starter's short fork follows the illustrated leaf.
+	{"at": Vector2(25, -22), "tilt": 0.0, "size": Vector2.ONE,
+		"from": Vector2(-1, -13), "bend": Vector2(4, -7)},
+	# A broad head just above the roots.
+	{"at": Vector2(20, -16), "tilt": -0.16, "size": Vector2(1.09, 0.88),
+		"from": Vector2(0, -5), "bend": Vector2(4, -3)},
+]
 
-var _facing := Vector2.ONE
-var _pod := Vector2.ZERO
+var _shoot: Shoot
+var _pod := Transform2D.IDENTITY
 var _bell := false
 var _phase := 0.0
 var _previous := Vector2.ZERO
@@ -25,9 +46,10 @@ var socket_pose := Transform2D.IDENTITY
 
 func sync(plant: GardenModel.Plant, snap: bool) -> void:
 	_bell = plant.kind == "moonbell"
-	# Mirror the whole red shoot so the bud and dew always sit opposite the socket.
-	_facing = Vector2(-1, 1) if not _bell and plant.variation_seed % 4 < 2 else Vector2.ONE
-	_pod = POD_OFFSETS[plant.variation_seed % POD_OFFSETS.size()]
+	if not _bell:
+		_shoot = (plant.variation_seed % FORMS.size()) as Shoot
+		var form: Dictionary = FORMS[_shoot]
+		_pod = Transform2D(form.tilt, form.size, 0, form.at)
 	_phase = (plant.variation_seed % 127) * 0.37
 	_previous = _current
 	_current = Vector2(plant.lifecycle.growth_steps, plant.charge)
@@ -40,9 +62,9 @@ func present(time: float, fraction: float) -> void:
 	shown_charge = shown.y
 	var growth := lerpf(0.24, 1.0, shown.x / PlantLifecycle.MATURITY_STEPS)
 	var lean := 0.033 * sin(_phase + time * 1.6) + 0.038 * cos(_phase)
-	_stem = Transform2D(lean, _facing * growth, 0.0, Vector2.ZERO)
+	_stem = Transform2D(lean, Vector2.ONE * growth, 0.0, Vector2.ZERO)
 	if not _bell:
-		socket_pose = _stem.translated_local(_pod)
+		socket_pose = _stem * _pod
 		if socket_edge.is_finite():
 			socket_pose.origin = socket_edge * growth
 	queue_redraw()
@@ -51,19 +73,15 @@ func present(time: float, fraction: float) -> void:
 func attachment(kind: String) -> Vector2:
 	if kind == "red":
 		return socket_pose.origin
-	return _stem * _offset(kind)
+	return _stem * resting_offset(kind)
 
 
 func resting_offset(kind: String) -> Vector2:
-	return _facing * _offset(kind)
-
-
-func _offset(kind: String) -> Vector2:
 	if kind == "dew":
-		return Vector2(-13, -19)
+		return Vector2(14, -17) if _pod.origin.x < 0 else Vector2(-13, -19)
 	if kind == "moonbell" and not _bell:
-		return Vector2(-21, -36)
-	return Vector2(27, -22) if _bell else _pod
+		return Vector2(27, -36) if _pod.origin.x < 0 else Vector2(-21, -36)
+	return Vector2(27, -22) if _bell else _pod.origin
 
 
 func hit_at(point: Vector2) -> bool:
@@ -96,22 +114,55 @@ func _draw() -> void:
 	draw_line(base, tip + Vector2(-6, 5), Color("465e3a"), 1.0, true)
 
 
-func _draw_socket() -> void:
-	# The lower edge of the illustrated leaf continues into a short, curved stalk.
-	var base := _stem.affine_inverse() * socket_pose.origin + Vector2(-2, 12.8)
+func _draw_shoot() -> void:
+	var form: Dictionary = FORMS[_shoot]
+	var start: Vector2 = form.from
+	var bend: Vector2 = form.bend
+	var hanging := _shoot == Shoot.PENDANT and not socket_edge.is_finite()
+	var joint := Vector2(-10, 3) if hanging else Vector2(-2, 12.8)
+	var base := _stem.affine_inverse() * (socket_pose * joint)
+	var turn := base + Vector2(-signf(base.x) * 5, 5)
+	if hanging:
+		turn = base + Vector2(-6, -15)
+	elif _shoot == Shoot.SPUR:
+		turn = base + Vector2(-6, -7)
+	elif _shoot == Shoot.BASAL:
+		turn = base + Vector2(-7, 1)
 	var fork := PackedVector2Array()
-	for i in 11:
-		fork.append(Vector2(-1, -13).bezier_interpolate(Vector2(4, -7),
-			base + Vector2(-5, 5), base, i * 0.1))
+	for i in 17:
+		fork.append(start.bezier_interpolate(bend, turn, base, i / 16.0))
 	draw_polyline(fork, Color("2b2630ce"), 2.8, true)
 	draw_polyline(fork, Color("90a974"), 1.4, true)
-	var leaf := PackedVector2Array([Vector2(0, -13), Vector2(4, -14), Vector2(9, -15),
-		Vector2(12, -19), Vector2(11, -14), Vector2(8, -10), Vector2(4, -10)])
-	draw_colored_polygon(leaf, Color("779a6a"))
-	draw_polyline(leaf.slice(3), Color("405442"), 0.9, true)
-	draw_polyline(PackedVector2Array([Vector2(1, -12), Vector2(6, -12), Vector2(10, -15)]),
-		Color("b3c88f"), 1.0, true)
+	match _shoot:
+		Shoot.SPUR:
+			_leaf(fork[10], Vector2(-2, -9))
+			_leaf(fork[11], Vector2(-6, 7))
+		Shoot.PENDANT:
+			_leaf(fork[8], Vector2(-6, -8))
+		Shoot.NEST:
+			_leaf(fork[7], Vector2(-13, 4))
+		Shoot.SPIRE:
+			_leaf(fork[10], Vector2(-14, -4))
+			_leaf(fork[12], Vector2(5, -11))
+		Shoot.LEAF:
+			_leaf(fork[3], Vector2(8, -5))
+		Shoot.BASAL:
+			_leaf(fork[5], Vector2(10, -7))
+			_leaf(fork[10], Vector2(-6, -4))
 
+
+func _leaf(start: Vector2, reach: Vector2) -> void:
+	var vein := start + reach * 0.48
+	var side := reach.orthogonal() * 0.29
+	var leaf := PackedVector2Array([start, vein + side, start + reach,
+		vein + reach * 0.17 - side * 0.8, vein - side * 0.65, start])
+	draw_colored_polygon(leaf, Color("87a574"))
+	draw_polyline(leaf, Color("405442"), 0.9, true)
+	draw_line(start, vein + side * 0.3, Color("c2cf90"), 1.1, true)
+
+
+func _draw_socket() -> void:
+	_draw_shoot()
 	draw_set_transform_matrix(socket_pose)
 	var cup := PackedVector2Array([Vector2(-11.7, 2), Vector2(-10, -0.5),
 		Vector2(-6, -1.6), Vector2(-1, -1), Vector2(6, -2), Vector2(9, -1.7),
@@ -138,7 +189,9 @@ func _draw_socket() -> void:
 # The empty cup and the lip in front of an occupied cup share one contour.
 func draw_socket_front(canvas: Node2D, lifted: bool) -> void:
 	# The attachment has already translated to the anchor. Only the lip tilts with the stalk.
-	canvas.draw_set_transform_matrix(_stem)
+	var basis := socket_pose
+	basis.origin = Vector2.ZERO
+	canvas.draw_set_transform_matrix(basis)
 	_draw_rim(canvas, lifted)
 	canvas.draw_set_transform(Vector2.ZERO)
 

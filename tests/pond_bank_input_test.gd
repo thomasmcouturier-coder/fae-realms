@@ -172,13 +172,13 @@ func _test_socket_renewal() -> void:
 		and flora.source_anchor("grown/0") == parent.position + parent.socket_pose.origin,
 		"the renewed seed returns to the same socket")
 	for kind in ["moonbell", "dew"]:
-		_check(offset.x * child.resting_offset(kind).x < 0, "the mirrored socket stays clear of " + kind)
+		_check(offset.x * child.resting_offset(kind).x < 0, "the left socket stays clear of " + kind)
 	for id in ["grown/2", "bud", "grown/1"]:
 		var anchor := flora.source_anchor(id)
 		_move(anchor)
 		bank._process(0)
 		_check(bank.interaction.hovered == id and flora.source_anchor(id) == anchor,
-			"each mirrored attachment has its own stable target " + id)
+			"each left flower attachment has its own stable target " + id)
 		_check(flora.view_for(id).global_position.is_equal_approx(anchor + Vector2.UP * 3),
 			"only the face rises on hover " + id)
 	bank.free()
@@ -188,7 +188,7 @@ func _test_socket_renewal() -> void:
 func _test_socket_targets() -> void:
 	var bank := _bank(Vector2.ZERO, true)
 	var flora := bank.flora
-	var variations := [2, 22, 6, 0, 4, 44]
+	var variations := [5, 22, 6, 3, 1, 44]
 	for i in variations.size():
 		var id := "flower" + str(i)
 		_check(bank.model.add_plant(id, "red", traits, 0, variations[i], Vector2(280 + i * 115, 225))
@@ -200,7 +200,7 @@ func _test_socket_targets() -> void:
 		var flower := flora.view_for(id) as FlowerView
 		var seed := id + "/seed"
 		var face := flora.view_for(seed)
-		poses[flower.resting_offset("red")] = true
+		poses[flower.resting_offset("red").abs()] = true
 		var center := flower.position + flower.socket_pose.origin
 		var hits := flora.targets_at(center)
 		_check(hits.size() == 1 and hits[0].id == seed and hits[0].anchor == center
@@ -215,7 +215,7 @@ func _test_socket_targets() -> void:
 		_click(center)
 		_check(bank.interaction.selected_id == seed, "click the socket while lifted " + id)
 		_escape()
-	_check(poses.size() == 6, "three heights on both sides")
+	_check(poses.size() == 6, "each shoot has a distinct reach and height even without its side")
 	bank.free()
 
 
