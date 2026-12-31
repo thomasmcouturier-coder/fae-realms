@@ -1,0 +1,245 @@
+extends SceneTree
+## One clearing's geometry, electrical transitions, physical dew and in-memory v2.
+
+const SHORE := Vector2(200, 280)
+const INLAND := Vector2(100, 280)
+var ground := GardenGround.new(Rect2(0, 0, 640, 480), PackedVector2Array([
+	Vector2(220, 220), Vector2(260, 220), Vector2(260, 350), Vector2(220, 350),
+]))
+var traits := TraitVector.new(0.5, 0.25, 0.75, 1.0)
+var failures: Array[String] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_test_contact()
+	_test_threads()
+	_test_trees()
+	_test_growth()
+	_test_dew(false, 0.0, 52)
+	_test_dew(true, 0.0, 22)
+	_test_dew(true, 1.0, 12)
+	_test_dark()
+	_test_preflight()
+	_test_snapshot()
+	if failures.is_empty():
+		print("Garden circuit tests passed.")
+	quit(0 if failures.is_empty() else 1)
+
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		failures.append(description)
+		push_error("FAIL: " + description)
+
+
+func _advance(model: GardenModel, steps: int, light := true) -> void:
+	for i in steps:
+		_check(model.advance_step(light), "commit circuit step")
+
+
+func _reopen(model: GardenModel) -> GardenModel:
+	var saved := GardenSnapshot.capture(model)
+	var text := GardenSnapshot.to_json(model)
+	var reopened := GardenSnapshot.restore(JSON.parse_string(text), ground)
+	_check(reopened != null and GardenSnapshot.capture(reopened) == saved, "exact electrical round trip")
+	return reopened
+
+
+func _test_contact() -> void:
+	for x in [184.0, 200.0, 207.99]:
+		_check(CircuitGraph.contact_at(ground, Vector2(x, 280)) == Vector2(220, 280), "dry shore strip")
+	for x in [183.99, 208.0, 210.0, 220.0, 240.0]:
+		_check(not CircuitGraph.contact_at(ground, Vector2(x, 280)).is_finite(), "dry inland or wet footprint")
+	_check(CircuitGraph.contact_at(ground, Vector2(200, 200)) == Vector2(220, 220), "nearest corner")
+	var scene: PackedScene = load("res://pond_bank.tscn")
+	var bank := scene.instantiate() as PondBank
+	bank.position = Vector2(300, 100)
+	root.add_child(bank)
+	for y in range(266, 307):
+		var point := Vector2(526, y)
+		var contact := CircuitGraph.contact_at(bank.ground, point)
+		_check(contact.is_finite() == (y >= 274 and y <= 299), "real north bank at y=%d" % y)
+	bank.free()
+
+
+func _test_threads() -> void:
+	for distance in [39, 40, 140, 141]:
+		var model := GardenModel.new(ground)
+		model.add_plant("a", "red", traits, 1, 0, Vector2(60, 60))
+		model.add_plant("b", "red", traits, 0, 1, Vector2(60 + distance, 60))
+		model.advance_step(false)
+		var expected := 0.125 if distance in [40, 140] else 0.0
+		_check(model.plant_by_id("b").charge == expected, "thread boundary %d" % distance)
+		_check(model.plant_by_id("a").condensation == 0, "inland pair stays dry")
+	for offset in [9, 10]:
+		var model := GardenModel.new(ground)
+		model.add_plant("a", "red", traits, 1, 0, Vector2(60, 60))
+		model.add_plant("b", "red", traits, 0, 1, Vector2(180, 60))
+		model.shore_contact("a")
+		model.add_plant("middle", "red", traits, 0, 2, Vector2(120, 60 + offset))
+		model.advance_step(false)
+		_check(model.plant_by_id("b").charge == (0.125 if offset == 10 else 0.0), "third flower clearance")
+	var crossing := GardenModel.new(ground)
+	for p in [Vector2(60, 60), Vector2(140, 140), Vector2(60, 140), Vector2(140, 60)]:
+		crossing.add_plant(str(p), "red", traits, 1, 1, p)
+	_check(crossing._circuit().links.size() == 6, "both diagonals conduct without a junction")
+	for kind in ["red", "broadleaf"]:
+		var model := GardenModel.new(ground)
+		model.add_plant("a", kind, traits, 1, 0, Vector2(180, 280), kind == "broadleaf")
+		model.add_plant("b", "red", traits, 0, 1, Vector2(300, 280))
+		model.advance_step(false)
+		_check(model.plant_by_id("b").charge == 0, "water blocks threads and roots")
+
+
+func _test_trees() -> void:
+	var model := GardenModel.new(ground)
+	model.add_plant("tree", "broadleaf", traits, 0.75, 1, Vector2(180, 100))
+	model.add_plant("red", "red", traits, 0, 2, Vector2(100, 100))
+	model.advance_step()
+	_check(model.plant_by_id("tree").charge == 0.75 and model.plant_by_id("red").charge == 0.03125,
+		"sleeping trees retain charge without relaying or generating")
+	model = GardenModel.new(ground)
+	_check(not model.add_plant("bad", "red", traits, 1, 0, INLAND, true), "only trees can be awake")
+	model.add_plant("tree", "broadleaf", traits, 1, 1, Vector2(250, 100), true)
+	model.add_plant("next", "broadleaf", traits, 0, 2, Vector2(410, 100), true)
+	model.add_plant("far", "red", traits, 0, 3, Vector2(571, 100))
+	for x in [90, 140, 190]:
+		model.add_plant(str(x), "red", traits, 0, x, Vector2(x, 100))
+	model = _reopen(model)
+	if model == null:
+		return
+	model.advance_step()
+	_check(model.plant_by_id("tree").charge == 0.5 and model.plant_by_id("next").charge == 0.125,
+		"four root links, including another relay, generate no light")
+	_check(model.plant_by_id("90").charge == 0.15625, "roots reach 160 through other flowers")
+	model.advance_step(false)
+	_check(model.plant_by_id("far").charge == 0.03125, "roots stop beyond 160")
+
+
+func _test_growth() -> void:
+	var model := GardenModel.new(ground)
+	model.add_owner("holder")
+	model.add_source("bud", "holder", "moonbell", traits, 0.25, 1)
+	model.apply(model.plan_planting("bud", SHORE))
+	_advance(model, 31)
+	_check(not model.shore_contact("bud").is_finite(), "growing plants have no contact")
+	model.advance_step()
+	_check(model.shore_contact("bud") == Vector2(220, 280), "maturity invalidates cached geometry")
+	_check(model.plant_by_id("bud").charge == 0.25, "preserve seed charge through final growth step")
+	model.advance_step()
+	_check(model.plant_by_id("bud").condensation == 0.0625, "first discharge on following step")
+
+
+func _trial(linked: bool, initial: float) -> GardenModel:
+	var model := GardenModel.new(ground)
+	model.add_plant("shore", "red", traits, initial, 11, SHORE)
+	if linked:
+		model.add_plant("inland", "red", traits, 1.0, 22, INLAND)
+	return model
+
+
+func _test_dew(linked: bool, initial: float, steps: int) -> void:
+	var model := _trial(linked, initial)
+	_advance(model, steps - 1)
+	_check(not model.has_viable_lineage("dew") and model.plant_by_id("shore").condensation > 0,
+		"no early dew before step %d" % steps)
+	var reopened := _reopen(model)
+	model.advance_step()
+	if reopened == null:
+		return
+	reopened.advance_step()
+	_check(GardenSnapshot.capture(model) == GardenSnapshot.capture(reopened), "same bead and history after reload")
+	var bead: GardenModel.Source
+	for id in model.source_ids():
+		if model.source_by_id(id).kind == "dew":
+			bead = model.source_by_id(id)
+	_check(bead != null and bead.owner_id == "shore", "physical dew on step %d" % steps)
+	if bead == null:
+		return
+	_check(bead.traits.to_array() == traits.to_array() and bead.charge == 0.0, "uncharged inherited dew")
+	_check(model.plant_by_id("shore").condensation == 0.0, "clear overshoot")
+	_check(not model.add_source("duplicate", "shore", "dew", traits, 0, 1), "one bead per plant")
+	_advance(model, 200)
+	_check(model.source_ids().size() == (3 if linked else 2) and model.plant_by_id("shore").condensation == 0,
+		"held bead cannot prepay a second bead")
+	var prior := model.plant_by_id("shore").charge
+	model.advance_step(false)
+	_check(model.plant_by_id("shore").charge < prior, "held bead still discharges")
+	model.add_owner("altar")
+	_check(model.apply(model.plan_transfer(bead.id, "altar")).accepted, "existing transfer frees the contact")
+	model = _reopen(model)
+	if model != null:
+		prior = model.plant_by_id("shore").charge
+		model.advance_step(false)
+		_check(model.plant_by_id("shore").condensation == prior / 4, "fresh credit after transfer")
+
+
+func _test_dark() -> void:
+	var model := _trial(true, 0.0)
+	model.add_starter_root()
+	_advance(model, 4, false)
+	_check(model.plant_by_id("inland").charge < 1 and model.plant_by_id("shore").condensation > 0,
+		"darkness permits transfer and condensation")
+	_check(model.plant_by_id("inland").lifecycle.renewal_steps == 0
+		and GardenSnapshot.capture(model)["recovery"]["broadleaf"] == 0, "no dark renewal or recovery")
+
+
+func _test_preflight() -> void:
+	var model := _trial(false, 1)
+	model.add_starter_root()
+	var data := GardenSnapshot.capture(model)
+	data["plants"][0]["renewal_steps"] = 47
+	data["plants"][0]["condensation"] = 1.25
+	data["recovery"]["broadleaf"] = 15
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 2
+	model = GardenSnapshot.restore(data, ground)
+	var clock := GardenClock.new(model)
+	_check(clock.advance(0.25) == GardenClock.Result.STEP_REFUSED and clock.pending_seconds() == 0.25,
+		"two remaining IDs cannot fund dew, renewal and recovery")
+	_check(GardenSnapshot.capture(model) == data, "refusal preserves charge, progress and identity")
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 3
+	model = GardenSnapshot.restore(data, ground)
+	_check(model.advance_step(), "exactly three IDs suffice")
+	var ids := model.source_ids()
+	_check(ids.size() == 3 and model.source_by_id(ids[0]).kind == "dew" and model.source_by_id(ids[1]).kind == "red"
+		and model.source_by_id(ids[2]).kind == "broadleaf", "stable allocation at the exact threshold")
+	data["next_material_id"] = GardenModel.MAX_COUNTER
+	model = GardenSnapshot.restore(data, ground)
+	_check(not model.advance_step(false) and GardenSnapshot.capture(model) == data, "dark bead also needs an ID")
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 1
+	model = GardenSnapshot.restore(data, ground)
+	_check(model.advance_step(false) and model.source_ids().size() == 1 and model.has_viable_lineage("dew"),
+		"darkness needs only the bead ID")
+
+
+func _test_snapshot() -> void:
+	var model := _trial(true, 1)
+	var data := GardenSnapshot.capture(model)
+	for value in [-1, 1.5, 1.6, INF, NAN, true, "0", null, "f64:123", "f64:000000000000000x",
+			"f64:000000000000f07f", "f64:000000000000f87f"]:
+		var bad := data.duplicate(true)
+		bad["plants"][0]["condensation"] = value
+		_check(GardenSnapshot.restore(bad, ground) == null, "reject invalid condensation")
+	for value in [true, 0, null]:
+		var bad := data.duplicate(true)
+		bad["plants"][0]["awake"] = value
+		_check(GardenSnapshot.restore(bad, ground) == null, "reject invalid relay")
+	data["plants"][1]["condensation"] = 0.5
+	_check(GardenSnapshot.restore(data, ground) == null, "inland plant cannot have contact credit")
+	data["plants"][1]["condensation"] = 0.0
+	data["plants"][0]["growth_steps"] = 31
+	data["plants"][0]["condensation"] = 0.25
+	_check(GardenSnapshot.restore(data, ground) == null, "sprout cannot have contact credit")
+	_advance(model, 12)
+	data = GardenSnapshot.capture(model)
+	data["plants"][0]["condensation"] = 0.5
+	_check(GardenSnapshot.restore(data, ground) == null, "occupied bead cannot have credit")
+	data["plants"][0]["condensation"] = 0.0
+	var extra: Dictionary = data["sources"][0].duplicate(true)
+	extra["id"] = "extra"
+	data["sources"].append(extra)
+	_check(GardenSnapshot.restore(data, ground) == null, "reject two beads on one plant")

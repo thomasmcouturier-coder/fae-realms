@@ -1,6 +1,6 @@
 # Flora | Phase 3+ target
 
-**3B step 2.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B step 4.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
 - [PlantLifecycle](plant_lifecycle.gd) counts full-light steps. Planting starts at zero.
   Step 32 completes growth. An empty mature place ripens one offspring in 48 steps.
@@ -9,6 +9,11 @@ Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
 - The starter root takes 16 light steps per absent lineage. Growing plants, mature
   plants and physical sources count. Red and broadleaf offers have zero traits and
   charge at creation. They stay attached until planted. See [tests](../../tests/garden_lifecycle_test.gd).
+
+Mature flowers enter the [circuit](../circuit/CONTRACT.md) after their final growth
+step. An attached bead is separate from the ordinary seed and violet side bud.
+A sleeping broadleaf keeps its charge. Only awake trees relay. The awakening
+action is deferred to step 8.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.
 

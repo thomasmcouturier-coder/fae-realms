@@ -29,7 +29,20 @@ actions until player controls arrive.
 | A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. Movement comes later. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
 
-Dark steps leave progress unchanged. Existing violet side buds occupy a separate
+Mature flowers exchange charge along dry 40–140 px threads. A third mature
+flower closer than 10 px to a thread blocks it. Threads can cross without
+joining. A sleeping broadleaf retains its charge. An established awake tree
+can relay through dry root links up to 160 px and generates no charge.
+
+A mature bloom on dry soil more than 12 and at most 36 px from water drains
+charge into the pond. At 1.5 units of cumulative discharge it holds one
+uncharged bead with its traits. The occupied bloom keeps draining without
+saving credit. Planting immediately at (526, 292) gives the first bead at
+13.5 seconds. See the [circuit trial](PHASE_3.md#circuit-trial) for inputs
+and transfer limits. The bead and its source exist before any illustration.
+
+Dark steps stop light input and biological progress. Transfer, discharge and
+condensation continue. Existing violet side buds occupy a separate
 place. Their production and the return of missing moonbells through shore contact
 are still planned.
 

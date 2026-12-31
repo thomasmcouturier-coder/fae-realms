@@ -10,9 +10,11 @@ inventory and original save file.
 To inspect the [isolated bank](PHASE_3.md), open `pond_bank.tscn` and run the
 current scene (F6). The circles mark the red flower, sleeping broadleaf and
 starter root. The polygon shows the planting boundary at the water. The bank
-runs at 4 Hz in full light. Both plants start with ripe material and stay
-quiet until it is used. Planting is available through tests only. The bank
-has no controls or file saving. F5 still runs the original clearing.
+runs at 4 Hz in full light. Both plants start with ripe material. The red
+flower gradually charges. Tests can plant its seed at the shore, where the
+new bloom exchanges charge and forms a bead of dew. The diagnostic markers
+do not show these changes yet. The bank has no controls or file saving.
+F5 still runs the original clearing.
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).

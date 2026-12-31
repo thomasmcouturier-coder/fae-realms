@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 3
+## Built in isolation through 3B step 4
 - [PondBank](pond_bank.gd) owns its local terrain, model and [GardenClock](garden_clock.gd).
   `_process` passes active time for up to eight full-light steps per frame. `pending_seconds()`
   includes backlog. Invalid deltas change nothing. A refusal retains time and stops the scene adapter.
@@ -18,11 +18,11 @@
 - `discover`, `knows` and `discoveries` work independently of sources and UI.
 - `add_plant` registers an established plant. `add_walker` registers an empty owner for
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
-- `advance_step(full_light)` advances [flora](../flora/CONTRACT.md) by 0.25 s. It returns
-  false before any change if the step would exhaust exact material IDs.
+- `advance_step(full_light)` checks all IDs before committing [flow](../circuit/CONTRACT.md),
+  dew, renewal and recovery. `shore_contact(id)` gives a local point or Vector2.INF.
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
-  and separate planting and `grown/` ID counters. `restore(data, ground)` returns a
-  new validated v2 model or null. No pending frame time or file I/O.
+  and `grown/` counters, wakefulness, charge and condensation. Use `to_json(model)`
+  for exact electrical values. `restore(data, ground)` validates before publication.
 - Live v1 still uses `core/clearing.gd`, `core/garden_events.gd` and `save/`.
 
 ## Target responsibilities

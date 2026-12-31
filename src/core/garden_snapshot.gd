@@ -9,7 +9,7 @@ const FIELDS := LISTS + ["version", "next_planting_order", "next_material_id", "
 const MATERIAL_FIELDS := ["id", "kind", "traits", "charge", "variation_seed"]
 const SOURCE_FIELDS := MATERIAL_FIELDS + ["owner_id"]
 const PLANT_FIELDS := MATERIAL_FIELDS + [
-	"position", "planting_order", "growth_steps", "renewal_steps", "ordinary_source_id",
+	"position", "planting_order", "growth_steps", "renewal_steps", "ordinary_source_id", "awake", "condensation",
 ]
 
 
@@ -29,6 +29,8 @@ static func capture(model: GardenModel) -> Dictionary:
 			var entry := _material(plant)
 			entry["position"] = [plant.position.x, plant.position.y]
 			entry["planting_order"] = plant.planting_order
+			entry["awake"] = plant.awake
+			entry["condensation"] = plant.condensation
 			entry["growth_steps"] = plant.lifecycle.growth_steps
 			entry["renewal_steps"] = plant.lifecycle.renewal_steps
 			entry["ordinary_source_id"] = plant.lifecycle.ordinary_source_id
@@ -60,6 +62,37 @@ static func _material(material: GardenModel.PhysicalMaterial) -> Dictionary:
 		"charge": material.charge,
 		"variation_seed": material.variation_seed,
 	}
+
+
+## JSON decimal parsing can move a double by one ULP even with full_precision.
+## Keep capture() numeric. Encode electrical values exactly only at the text boundary.
+static func to_json(model: GardenModel) -> String:
+	var data := capture(model)
+	for entry in data["plants"]:
+		entry["charge"] = _exact(entry["charge"])
+		entry["condensation"] = _exact(entry["condensation"])
+	for entry in data["sources"]:
+		entry["charge"] = _exact(entry["charge"])
+	return JSON.stringify(data, "", true, true)
+
+
+static func _exact(value: float) -> String:
+	var bytes := PackedByteArray()
+	bytes.resize(8)
+	bytes.encode_double(0, value)
+	return "f64:" + bytes.hex_encode()
+
+
+static func _electrical(value: Variant) -> float:
+	if _number(value):
+		return value
+	if not value is String or not value.begins_with("f64:") or value.length() != 20:
+		return NAN
+	var digits: String = value.substr(4)
+	for digit in digits:
+		if digit not in "0123456789abcdef":
+			return NAN
+	return digits.hex_decode().decode_double(0)
 
 
 ## Build a private candidate. Check cross-references before returning it to the caller.
@@ -113,7 +146,7 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) -> bool:
 	if not _matches(entry, PLANT_FIELDS if rooted else SOURCE_FIELDS):
 		return false
-	if not entry["id"] is String or not entry["kind"] is String or not _number(entry["charge"]):
+	if not entry["id"] is String or not entry["kind"] is String:
 		return false
 	if not _uint(entry["variation_seed"], GardenModel.MAX_VARIATION_SEED):
 		return false
@@ -125,16 +158,19 @@ static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) 
 		var serial := suffix.to_int()
 		if str(serial) != suffix or serial < 0 or serial >= model._next_material_id:
 			return false
+	var charge := _electrical(entry["charge"])
 	var traits := TraitVector.from_array(entry["traits"])
 	var variation := int(entry["variation_seed"])
-	if not model._valid_material(id, entry["kind"], traits, entry["charge"], variation):
+	if not model._valid_material(id, entry["kind"], traits, charge, variation):
 		return false
 	if rooted:
-		var plant := GardenModel.Plant.new(id, entry["kind"], traits, entry["charge"], variation)
+		var plant := GardenModel.Plant.new(id, entry["kind"], traits, charge, variation)
 		return _restore_plant(model, entry, plant)
 	if not entry["owner_id"] is String or not model._owners.has(entry["owner_id"]):
 		return false
-	var source := GardenModel.Source.new(id, entry["kind"], traits, entry["charge"], variation)
+	if entry["kind"] == "dew" and not model._can_hold_dew(entry["owner_id"]):
+		return false
+	var source := GardenModel.Source.new(id, entry["kind"], traits, charge, variation)
 	model._store_source(source, entry["owner_id"])
 	return true
 
@@ -159,6 +195,17 @@ static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenM
 	plant.lifecycle.renewal_steps = int(entry["renewal_steps"])
 	plant.lifecycle.ordinary_source_id = entry["ordinary_source_id"]
 	if not plant.lifecycle.is_valid() or not model._planting_refusal(plant.kind, plant.charge, spot).is_empty():
+		return false
+	if not entry["awake"] is bool:
+		return false
+	plant.awake = entry["awake"]
+	plant.condensation = _electrical(entry["condensation"])
+	if plant.awake and (plant.kind != "broadleaf" or not plant.lifecycle.is_mature()):
+		return false
+	if not is_finite(plant.condensation) or plant.condensation < 0.0 or plant.condensation >= CircuitSolver.DEW_THRESHOLD:
+		return false
+	if plant.condensation > 0.0 and (not plant.lifecycle.is_mature() or plant.kind == "broadleaf"
+			or not CircuitGraph.contact_at(model._ground, spot).is_finite()):
 		return false
 	model._next_planting_order = int(entry["planting_order"])
 	model._root(plant, spot)
@@ -204,7 +251,7 @@ static func _valid_origins(model: GardenModel) -> bool:
 				return false
 			else:
 				occupied[owner] = true
-		elif id.begins_with(GardenModel.GENERATED_PREFIX):
+		elif id.begins_with(GardenModel.GENERATED_PREFIX) and source.kind != "dew":
 			return false
 	return true
 

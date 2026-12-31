@@ -66,7 +66,8 @@ func _test_starters() -> void:
 	var before := GardenSnapshot.capture(garden)
 	for i in 20:
 		bank._process(1.0)
-	_check(GardenSnapshot.capture(garden) == before, "occupied places never accumulate credit")
+	before["plants"][0]["charge"] = 1.0
+	_check(GardenSnapshot.capture(garden) == before, "only the flower charges, occupied places earn no credit")
 	bank.free()
 
 
@@ -149,7 +150,7 @@ func _test_lifecycle() -> void:
 		bank._process(1)
 	bank._process(0.99)
 	_check(garden.plant_by_id("seed").lifecycle.growth_steps == 31, "growing just before 8 seconds")
-	var data: Variant = JSON.parse_string(JSON.stringify(GardenSnapshot.capture(garden), "", true, true))
+	var data: Variant = JSON.parse_string(GardenSnapshot.to_json(garden))
 	var restored := GardenSnapshot.restore(data, bank.ground)
 	_check(restored != null and GardenSnapshot.capture(restored) == GardenSnapshot.capture(garden),
 		"committed partial growth and renewal survive JSON")
@@ -161,12 +162,17 @@ func _test_lifecycle() -> void:
 	_check(garden.source_ids() == ["sapling"], "parent still renewing")
 	bank._process(0.01)
 	_check(garden.plant_by_id("flower").lifecycle.ordinary_source_id == "grown/0", "parent renews at 12 seconds")
-	for i in 7:
+	bank._process(1.49)
+	_check(garden.source_ids() == ["sapling", "grown/0"], "no early bead at step 53")
+	bank._process(0.01)
+	var bead := garden.source_by_id("grown/1")
+	_check(bead != null and bead.kind == "dew" and bead.owner_id == "seed", "shore dew at 13.5 seconds")
+	for i in 6:
 		bank._process(1)
-	bank._process(0.99)
+	bank._process(0.49)
 	_check(garden.plant_by_id("seed").lifecycle.renewal_steps == 47, "new plant still renewing")
 	bank._process(0.01)
-	_check(garden.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/1", "first offspring at 20 seconds")
+	_check(garden.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/2", "first offspring at 20 seconds")
 	var expected := GardenSnapshot.capture(garden)
 	bank.free()
 

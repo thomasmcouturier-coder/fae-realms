@@ -5,7 +5,7 @@ extends RefCounted
 signal action_resolved(result: ActionResult)
 
 const MAX_VARIATION_SEED := 0xffffffff
-const STATIONARY_CAPACITY := 1.0
+const STATIONARY_CAPACITY := CircuitSolver.CAPACITY
 const STEP_SECONDS := 0.25
 const STARTER_ROOT := "starter_root"
 const GENERATED_PREFIX := "grown/"
@@ -13,6 +13,7 @@ const GENERATED_PREFIX := "grown/"
 const MAX_COUNTER := 9007199254740991
 
 var _ground: GardenGround
+var _graph: CircuitGraph
 var _owners: Dictionary[String, RefCounted] = {}
 var _sources: Dictionary[String, Source] = {}
 var _plants: Dictionary[String, Plant] = {}
@@ -57,6 +58,8 @@ class Plant extends PhysicalMaterial:
 	var position: Vector2
 	var planting_order: int
 	var lifecycle := PlantLifecycle.new()
+	var awake := false
+	var condensation := 0.0
 
 	func can_bear(seed_kind: String) -> bool:
 		return lifecycle.is_mature() and (seed_kind == kind or (kind == "red" and seed_kind == "moonbell"))
@@ -66,6 +69,8 @@ class Plant extends PhysicalMaterial:
 		plant.position = position
 		plant.planting_order = planting_order
 		plant.lifecycle = lifecycle.copy()
+		plant.awake = awake
+		plant.condensation = condensation
 		return plant
 
 
@@ -144,6 +149,8 @@ func add_source(id: String, owner_id: String, kind: String, traits: TraitVector,
 	if not _owners.has(owner_id) or not _valid_material(id, kind, traits, charge, variation_seed):
 		return false
 	var parent: Plant = _plants.get(owner_id)
+	if kind == "dew" and not _can_hold_dew(owner_id):
+		return false
 	if parent != null and GardenGround.radius(kind) > 0.0:
 		if not parent.can_bear(kind):
 			return false
@@ -171,14 +178,23 @@ func _holds(owner_id: String, kind: String) -> bool:
 	return false
 
 
+func _can_hold_dew(owner_id: String) -> bool:
+	var plant: Plant = _plants.get(owner_id)
+	# A sprout can own transferred dew. Only a mature shore flower can produce it.
+	return plant == null or (plant.condensation == 0.0 and not _holds(owner_id, "dew"))
+
+
 ## Register an established plant. Planting through apply() starts at zero growth.
 func add_plant(id: String, kind: String, traits: TraitVector, charge: float,
-		variation_seed: int, spot: Vector2) -> bool:
+		variation_seed: int, spot: Vector2, awake: bool = false) -> bool:
+	if awake and kind != "broadleaf":
+		return false
 	if id.begins_with(GENERATED_PREFIX) or not _valid_material(id, kind, traits, charge, variation_seed):
 		return false
 	if not _planting_refusal(kind, charge, spot).is_empty():
 		return false
 	var plant := Plant.new(id, kind, traits, charge, variation_seed)
+	plant.awake = awake
 	plant.lifecycle.growth_steps = PlantLifecycle.MATURITY_STEPS
 	_root(plant, spot)
 	return true
@@ -189,6 +205,7 @@ func _root(plant: Plant, spot: Vector2) -> void:
 	plant.planting_order = _next_planting_order
 	_next_planting_order += 1
 	_reset_recovery(plant.kind)
+	_graph = null
 	_plants[plant.id] = plant
 	_owners[plant.id] = RefCounted.new()
 
@@ -287,6 +304,8 @@ func preview(action: Action) -> ActionResult:
 func _transfer_refusal(source: Source, target: String) -> StringName:
 	if target == STARTER_ROOT or source.owner_id == STARTER_ROOT:
 		return &"starter_attached"
+	if source.kind == "dew" and not _can_hold_dew(target):
+		return &"invalid_attachment"
 	if is_walker(target):
 		var parent: Plant = _plants.get(source.owner_id)
 		if source.kind != "red" or parent == null or parent.lifecycle.ordinary_source_id != source.id:
@@ -352,16 +371,58 @@ func _spend(source: Source, result: ActionResult) -> void:
 		parent.lifecycle.ordinary_source_id = ""
 
 
-## One explicit simulation step. The bank's clock supplies the calls.
+func _circuit() -> CircuitGraph:
+	if _graph == null:
+		_graph = CircuitGraph.new()
+		for id in _plants:
+			var plant := _plants[id]
+			if not plant.lifecycle.is_mature() or (plant.kind == "broadleaf" and not plant.awake):
+				continue
+			_graph.sites.append(CircuitGraph.Site.new(id, plant.position, plant.awake))
+		_graph.rebuild(_ground)
+	return _graph
+
+
+## A detached garden-space point for the current mature contact, or Vector2.INF.
+func shore_contact(id: String) -> Vector2:
+	for site in _circuit().sites:
+		if site.id == id:
+			return site.contact
+	return Vector2.INF
+
+
+func _propose_circuit(graph: CircuitGraph, full_light: bool) -> CircuitSolver.Frame:
+	var stored := PackedFloat64Array()
+	var vacant: Dictionary[String, float] = {}
+	for site in graph.sites:
+		var plant := _plants[site.id]
+		stored.append(plant.charge)
+		if site.contact.is_finite() and not _holds(site.id, "dew"):
+			vacant[site.id] = plant.condensation
+	return CircuitSolver.step(graph, stored, full_light, vacant)
+
+
+## Propose first. No charge, progress or physical material changes before preflight.
 func advance_step(full_light: bool = true) -> bool:
+	var graph := _circuit()
+	var frame := _propose_circuit(graph, full_light)
+	if not _has_material_ids(frame.beads.size(), full_light):
+		return false
+	for i in graph.sites.size():
+		_plants[graph.sites[i].id].charge = frame.charge[i]
+	for id in frame.condensation:
+		_plants[id].condensation = frame.condensation[id]
+	for id in frame.beads:
+		_produce("dew", id, _plants[id])
 	if not full_light:
 		return true
-	if not _has_material_ids():
-		return false
 	for id in _plants:
 		var plant := _plants[id]
+		var mature := plant.lifecycle.is_mature()
 		if plant.lifecycle.advance_light():
 			plant.lifecycle.ordinary_source_id = _produce(plant.kind, id, plant)
+		if not mature and plant.lifecycle.is_mature():
+			_graph = null
 	for kind in _recovery:
 		if has_viable_lineage(kind):
 			_recovery[kind] = 0
@@ -373,8 +434,10 @@ func advance_step(full_light: bool = true) -> bool:
 
 
 # At the JSON precision limit, refuse the whole step before changing any plant.
-func _has_material_ids() -> bool:
-	var available := MAX_COUNTER - _next_material_id
+func _has_material_ids(beads: int, full_light: bool) -> bool:
+	var available := MAX_COUNTER - _next_material_id - beads
+	if not full_light or available < 0:
+		return available >= 0
 	if available >= _plants.size() + _recovery.size():
 		return true
 	for id in _plants:

@@ -1,38 +1,37 @@
 # Circuit | Phase 3+ target
 
-**Built in 3A.** [TraitVector](trait_vector.gd) holds four finite values from 0 to 1.
-`copy()` detaches a history. `to_array()` writes storm, dew, shadow, bloom in that order.
-`from_array(values)` returns null on invalid input. See [tests](../../tests/garden_model_test.gd).
+## Built in isolation through 3B step 4
+- [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
+  shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
+- [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
+  planting order. Rebuild after rooting, maturity or restore. No scene queries.
+- Mature flowers link over 40–140 px of dry ground. Another mature flower closer
+  than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
+  link to mature flowers and other relays over dry roots up to 160 px.
+- A contact is the nearest pond point from a dry flower centre at distance
+  greater than 12 px and at most 36 px. Renderers never create contacts.
+- [CircuitSolver.step](circuit_solver.gd) proposes a frame from graph, previous
+  charge, light and vacant contacts. Each fixed step requests 1/8 of the
+  potential difference along each link and 1/4 of grounded storage to water.
+- Scale outgoing requests including ground to previous storage, then proposed
+  receipts to previous free capacity. Debit only accepted flow. Add 1/32 per
+  lit flower last. Relays generate nothing. Storage stays in [0, 1].
+- Old storage plus light equals new storage plus discharge and spill.
+  Dark steps still move charge. See [conservation tests](../../tests/circuit_solver_test.gd).
+- Only actual discharge advances vacant contacts. At 1.5, clear progress and
+  propose a bead. Held beads block replacement credit while discharge continues.
+  [Core](../core/CONTRACT.md) commits the frame and owns all physical sources.
+  See [garden tests](../../tests/garden_circuit_test.gd). Live v1 still uses `light/`.
 
-The rest is planned. Today `light/` owns links and flow. `sky/weather.gd` supplies storms.
-
-## Owns
-- `CircuitGraph`, `CircuitSolver`, trait mixing, resonance and read-only harmony snapshots.
-- Pure Resource or RefCounted data. A thin `CircuitNodeComponent` registers the host by ID.
-- Rebuild links and loop structure only on topology changes. Sample mobile seeds against
-  the field each step so every movement does not invalidate the stationary graph.
-
-## Public data and operations
-- `TraitVector(storm, dew, shadow, bloom)` records provenance. Copy on transfer or imprint.
-- `CircuitNodeData` holds ID, roles, traits and dynamic electrical state separately.
-- `CircuitSolver.step(inputs, 0.25)` reads the previous state and commits the next together.
-  Inputs include source energy, ground contacts, weather and prior ecological feedback.
-- `CircuitFrame` exposes per-ID potential, stored charge, phase, local resonance and flow.
-- `AudioHarmonyState(harmonic_ratio, dominant_frequencies, world_phase)` is a read-only
-  snapshot. Consumers receive copies of collections. No audio engine dependency.
-- `ContactSite(body_id, source_id, position, resonance)` links a shore contact to its source.
-  The circuit owns condensation, henge transformation and the qualified strike at a
-  completed nexus. A placed crystal broadcasts an immutable trait and frequency sample.
-
-## Signals from the adapter
-- `frame_ready(frame)` and `harmony_changed(state)` carry committed data only.
-- `resonance_changed(region_id, state)` describes a transition, never a per-frame reward.
-
-## Invariants
-- Every closed path can participate. No triangle prize or pond-enclosure prerequisite.
-  Avoid enumerating all simple cycles. Test overlapping loops and a branch on a cycle.
-- Condense once per eligible discharge. A renderer cannot trigger condensation.
-- Bound energy transfers by available input and storage. Wireless paths and an exact
-  Fulgurite imprint cannot manufacture energy. Frequency and energy are different quantities.
-- Stable ordering and seeded variation must reproduce the same input history after reload.
+## Later responsibilities
+- Sample mobile seeds against the field without rebuilding stationary links.
+  Account for their receipts in the same donor budget.
+- Extend the frame with phase and local resonance. Every closed path may
+  participate. Avoid enumerating all simple cycles or requiring a pond ring.
+- Supply ContactSite data to reflection and read-only AudioHarmonyState
+  snapshots to future consumers. Publish committed data via local adapter
+  signals `frame_ready`, `harmony_changed` and `resonance_changed`.
+- Own trait mixing, henge transformation and the qualified strike at a completed
+  nexus. An immutable Fulgurite imprint broadcasts a signal without adding energy.
+- Stable ordering and seeded variation reproduce the same history after reload.
   Shader time and render FPS cannot change a simulation outcome.

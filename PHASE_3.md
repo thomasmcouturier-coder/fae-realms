@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–3 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–4 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
@@ -89,12 +89,23 @@ before adding this step's light. Commit all changes together.
   conducts through its root links and supplies no charge of its own.
 - For each link, request 1/8 of the potential difference from higher to lower.
   A grounded bloom also requests 1/4 of its previous charge into the pond.
-  Limit the combined requests by available charge and receiving capacity.
-  Debit only actual flow. Spill excess light without crediting it to a bead.
+  Scale outgoing requests together, including discharge, to fit the donor's old
+  charge. Then scale proposed receipts to each receiver's old free capacity.
+  Rejected charge stays with its donor. Add light last and spill any excess.
+  Spilled light earns no dew.
 - With no held bead, accumulate only the actual discharge at this contact.
   At or above 1.5 units, clear that progress and form one bead. This is cumulative flow
   through the plant, so it can exceed what the flower stores at any instant.
-  Keep traits independent of charge. A held bead cannot prepay its replacement.
+  Each bead copies the flower's traits and starts uncharged with its own ID and
+  deterministic variation. A held bead cannot prepay its replacement.
+
+Use mature flower threads from 40 through 140 px. Water blocks a thread, as
+does another mature flower closer than 10 px to it. Crossing threads share no
+junction. Sleeping trees retain charge in isolation. Awake broadleaves link
+through dry roots to all mature flowers and awake broadleaves within 160 px.
+Both kinds of link use the same transfer rule. Darkness stops light input,
+growth, renewal and recovery. Stored charge still moves and condenses.
+A scene pause suspends every step.
 
 The reference calculation starts the grounded flower empty with the broadleaf
 asleep. Isolated, it takes 52 steps. With one link to an inland flower starting
@@ -161,7 +172,9 @@ contract changes in each small commit.
    empty. The full inland flower above is a circuit trial input only.
    [GardenClock](src/core/garden_clock.gd) runs up to eight full-light steps per
    active frame, retaining all outstanding time. Pausing suspends the adapter.
-4. Implement bounded conduction, shore contact and discharge.
+4. **Built.** [Bounded flow](tests/circuit_solver_test.gd) and
+   [shore discharge](tests/garden_circuit_test.gd) produce physical dew in
+   the isolated model. Awakening and the joining animation are still ahead.
 5. Prepare the illustrated bank, responsive broadleaf and starter sprites.
    Use edge-connected flood-fill alpha extraction. Start at the sheet edges
    and remove only background connected to them.
@@ -224,7 +237,12 @@ nonnegative JSON integers through 2^53 − 1. A transplant will keep its order.
 Restore checks terrain and references before publication. File writes, backup
 rotation and startup integration wait for the clearing switch.
 
-Step 3 saves committed growth, renewal and recovery in memory. No current rule
+Step 4 also saves broadleaf wakefulness, partial condensation and held dew.
+Use `GardenSnapshot.to_json()` for exact charge and condensation in JSON text.
+Rebuild links and contacts on demand. A growing plant keeps its charge and first
+participates in the step after maturity.
+
+The model saves committed growth, renewal and recovery in memory. No current rule
 reads an absolute step index. Add it to the model and v2 together when needed.
 A new clock starts at the last committed state with zero pending time. Frame
 fractions and unprocessed catch-up time are transient. Reopening adds no time away.
@@ -238,7 +256,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all five isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all seven isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

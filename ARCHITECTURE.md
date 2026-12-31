@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Five isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Seven isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -27,6 +27,9 @@ ownership, recovery, chronology and deterministic continuation.
 [garden_clock](tests/garden_clock_test.gd) checks boundaries, drift, catch-up and refusal.
 [pond_bank](tests/pond_bank_test.gd) checks terrain agreement, simultaneous banks, pause,
 cleanup and the same lifecycle and generated materials across frame rates.
+[circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
+requests and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
+geometry, relay roles, darkness, condensation, atomic refusal and v2 continuity.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -222,7 +225,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–3 are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B steps 1–4 are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -239,8 +242,28 @@ No listener needs to complete the transaction.
 
 [PlantLifecycle](src/flora/plant_lifecycle.gd) tracks light steps on each plant.
 `GardenModel.advance_step()` advances established plants in planting order, then
-checks the two starter lineages against actual plants and sources. It creates
-material only at ripening or recovery.
+checks the two starter lineages against actual plants and sources. A newly
+mature flower joins the circuit on the next step.
+
+[CircuitGraph](src/circuit/circuit_graph.gd) derives stationary links and shore
+contacts from garden geometry. Rooting and maturity invalidate the local cache.
+[CircuitSolver](src/circuit/circuit_solver.gd) reads previous storage in graph
+order. Each donor shares charge across links and ground. Each receiver then
+limits receipts to its previous free capacity. Light arrives last. The frame tracks charge,
+signed transfers, discharge, light input and spill. Each vacant contact gains
+only its actual discharge. Darkness still permits flow.
+
+Before committing anything, the model checks that enough IDs remain for all
+beads, ordinary offspring and recovery offers due together. It creates them
+in that order. A bead is an uncharged source carrying the flower's traits.
+Transferring it frees the contact. A sprout can hold transferred material.
+
+The v2 dictionary keeps charge and condensation numeric. For JSON text,
+`GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
+digits for the little-endian double. Even full-precision decimal JSON can
+shift a threshold by one representable value in Godot. Restore accepts both
+forms, checks bounds and rejects credit on occupied or ineligible plants.
+Graph edges, shoreline points and proposed frames are transient.
 
 [PondBank](src/core/pond_bank.gd) is a pausable Node2D. Each instance builds its own
 ground, model and [GardenClock](src/core/garden_clock.gd). Its Water polygon supplies
