@@ -13,9 +13,11 @@
 - The palette combines visible plantable kinds with model discoveries. Inspection
   and successful planting call `discover`. Known species stay dormant without a
   source. Opening the guide, pointing and cancelling never record progress.
-- [Flora](../flora/CONTRACT.md) supplies detached hits. Filter by tool, then prefer
-  material, direct hit, nearest anchor, frontmost resting order and stable ID.
-  Give the current hit a small release margin. The wheel cycles overlapping sources.
+- [Flora](../flora/CONTRACT.md) supplies detached hits. A foreground tree shields
+  covered sources in Neutral and Observe. Plant can reveal them through the tree.
+  Rank eligible materials by direct hit, distance, root Y, local order and stable ID.
+  Plants use root depth. Give the current hit a small release margin.
+  The wheel cycles overlapping sources. Other faces recede without reordering roots.
   Shift can target the ground underneath during placement. Keep both gestures quiet.
 - A nonempty `selected_id` means placement. Create exactly one `GardenModel.Planting`
   on source selection. Change only its position. Never replan on movement or commit.

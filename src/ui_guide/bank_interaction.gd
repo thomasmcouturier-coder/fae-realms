@@ -90,12 +90,14 @@ func point(spot: Vector2, through := false) -> void:
 func _before(a: FloraRenderer.Target, b: FloraRenderer.Target) -> bool:
 	if a.owner_id.is_empty() != b.owner_id.is_empty():
 		return not a.owner_id.is_empty()
+	if a.owner_id.is_empty() and a.depth != b.depth:
+		return a.depth > b.depth
 	if a.direct != b.direct:
 		return a.direct
 	if a.distance != b.distance:
 		return a.distance < b.distance
-	if a.order != b.order:
-		return a.order > b.order
+	if a.depth != b.depth:
+		return a.depth > b.depth
 	return a.id < b.id
 
 
@@ -104,6 +106,8 @@ func _candidates() -> Array[FloraRenderer.Target]:
 	if not pointer.is_finite() or (_through and _plan != null):
 		return hits
 	for hit in _flora.targets_at(pointer, hovered):
+		if hit.covered and tool != Tool.PLANT and hit.id != selected_id:
+			continue
 		if tool == Tool.PLANT or _plan != null:
 			if GardenGround.radius(hit.kind) <= 0 or (filter_kind != "" and hit.kind != filter_kind):
 				continue

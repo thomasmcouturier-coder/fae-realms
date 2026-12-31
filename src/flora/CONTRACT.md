@@ -12,15 +12,15 @@ Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
   side bud are independent. Sleeping trees retain charge. Only awake trees relay.
   The awakening action is deferred to step 8.
 
-[FloraRenderer](flora_renderer.gd) reconciles by ID and actual owner. `view_for(id)`
-returns the local view. Variation, shore and mature neighbours change the broadleaf
-pose. Roots stay fixed. `projections()` provides reflection anchors independently of contact.
+[FloraRenderer](flora_renderer.gd) sorts by root Y. `view_for(id)` returns a plant or its local face.
+[Attachments](attachment_view.gd) and glints follow their real owner at the same depth.
+[BroadleafContext](broadleaf_context.gd) derives a frozen pose from the tree layout and shore.
+Growth samples the cached pose. `projections()` supplies reflections independently of contact.
 
 For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.
 `source_anchor(id)` gives the unlifted garden position or Vector2.INF. `visible_kinds()` lists attachments.
-Edge shoots turn inward based on resting pose. Attached red and moonbell seeds draw at 60%
-with a 15 px hit radius. Call `focus` after `present`. Palette glints pulse on cosmetic time.
-Lift and glints never alter picking, footprints or ownership.
+Edge shoots turn inward at rest. Red and moonbell seeds draw at 60% with a 15 px hit radius.
+Call `focus` after `present`. Cosmetic lift and glints never change picking, footprints or ownership.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.
 

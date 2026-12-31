@@ -299,10 +299,20 @@ Only committed model state goes into v2. A fresh clock starts with no pending ti
 The isolated scene publishes detached plant and source values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
 indexes local views by material ID. A seed becomes a sprout under that same ID.
-The actual owner determines which attachment to draw. Root positions stay fixed.
-A mature neighbour or a change to rooted tree geometry invalidates the cached
-broadleaf pose. The [water surface](src/reflection/bank_water.gd) projects a tree
-from the nearest bank and maps mature blooms separately into the open sky.
+Godot sorts whole plants by root Y. Each root owns its attachments and glints
+at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
+position includes only its lift. The [water surface](src/reflection/bank_water.gd)
+projects tree proportions from the nearest bank and maps blooms separately.
+
+[BroadleafContext](src/flora/broadleaf_context.gd) takes detached facts and returns
+a read-only pose containing only values. A tree with no earlier neighbour within
+140 px keeps full scale. The nearest earlier tree sets the younger one's scale
+(0.72–0.88) and planting order breaks distance ties. Roots spread within 55 px
+of water. A separate terrain sample behind the trunk lets low crowns frame the
+pond while side trees keep their height. The renderer compares tree IDs, positions,
+planting order and variation seeds at publication. Only a changed layout rebuilds
+poses. Growth, maturity, blinking and charge leave them intact. Future grove
+facts can replace this local neighbour calculation without changing the views.
 
 `step_fraction()` excludes whole steps. Interpolate growth and charge only between
 adjacent committed values. A batch of several steps, a remaining backlog or an

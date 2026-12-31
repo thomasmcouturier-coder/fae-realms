@@ -14,7 +14,6 @@ var shown_charge := 0.0
 
 
 func sync(plant: GardenModel.Plant, snap: bool) -> void:
-	z_index = 1
 	_bell = plant.kind == "moonbell"
 	_phase = (plant.variation_seed % 127) * 0.37
 	_previous = _current

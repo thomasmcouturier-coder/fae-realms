@@ -9,15 +9,18 @@ const HOLLOW := preload("res://art/flora/hollow.png")
 const EYES := preload("res://art/flora/eyes.png")
 const BUD := preload("res://art/flora/crystal.png")
 const SAPLING := preload("res://art/materials/sapling.png")
+const FORK_GROWTH := BroadleafContext.FORK_GROWTH
+const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
 var mature := false
 var facing := Vector2.ZERO
 var _id: String
 var _phase: float
-var _anchor: Vector2
-var _reach: Vector2
-var _lean: float
-var _width: float
+var _pose: Dictionary
+var _size: float
+var _fork: Vector2
+var _crown: Transform2D
+var _bough: Transform2D
 var _sway: float
 var _blink: bool
 var _previous: float
@@ -27,7 +30,6 @@ var _shown: float
 
 func sync(plant: GardenModel.Plant, snap: bool) -> void:
 	_id = plant.id
-	_phase = (plant.variation_seed % 251) * 0.39
 	mature = plant.lifecycle.is_mature()
 	_previous = _growth
 	_growth = float(plant.lifecycle.growth_steps) / PlantLifecycle.MATURITY_STEPS
@@ -35,25 +37,22 @@ func sync(plant: GardenModel.Plant, snap: bool) -> void:
 		_previous = _growth
 
 
-## Only the crown, fork and spreading tips respond. The root origin stays fixed.
-func adapt(shore: Vector2, trees: Array[BroadleafView]) -> void:
-	_anchor = shore
-	facing = position.direction_to(shore)
-	var distance := position.distance_to(shore)
-	var nearby := 1.0 - smoothstep(80.0, 210.0, distance)
-	var space := 0.0
-	for other in trees:
-		if other != self and other.mature:
-			var gap := position - other.position
-			space += gap.normalized().x * (1.0 - smoothstep(64.0, 165.0, gap.length()))
-	_lean = 21.0 * facing.x * nearby + 5.0 * sin(_phase) + 13.0 * clampf(space, -1, 1)
-	_width = 1.0 + 0.045 * cos(_phase)
-	_reach = facing * minf(distance - 9.0, lerpf(32.0, 62.0, nearby))
+## Only convert the detached posture to artwork transforms. (0, 0) is always the root.
+func apply_posture(pose: Dictionary) -> void:
+	_pose = pose
+	facing = pose.facing
+	_phase = pose.phase
+	_fork = Vector2(pose.branch_lean, pose.crown_offset.y)
+	_crown = Transform2D(Vector2(pose.crown_size.x, -0.105 * pose.branch_bias),
+		Vector2(-0.16 * pose.branch_bias, pose.crown_size.y), pose.crown_offset)
+	var span: float = pose.bough_span
+	_bough = Transform2D(Vector2(span, 0), Vector2(0, span * 0.79), _fork + pose.bough_offset)
 
 
 func projection() -> Dictionary:
-	return {"id": _id, "anchor": _anchor, "facing": facing, "distance": position.distance_to(_anchor),
-		"lean": _lean, "width": _width, "silhouette": CROWN}
+	return {"id": _id, "anchor": _pose.anchor, "facing": facing, "distance": position.distance_to(_pose.anchor),
+		"lean": _fork.x * _pose.scale_factor, "width": _crown.x.x * _pose.scale_factor,
+		"height": _pose.scale_factor * _height() / 231.0, "flip_h": _pose.flip_h, "silhouette": CROWN}
 
 
 func attachment(kind: String) -> Vector2:
@@ -62,69 +61,106 @@ func attachment(kind: String) -> Vector2:
 
 func present(time: float, fraction: float) -> void:
 	_shown = lerpf(_previous, _growth, fraction)
+	_size = BroadleafContext.scale_at(_pose, _shown, _height())
 	_sway = sin(time * 1.18 + _phase)
 	_blink = fposmod(time + _phase, 9.7 + sin(_phase)) < 0.19
 	queue_redraw()
 
 
+func _height() -> float:
+	return -(_crown * Vector2(0, CROWN_RECT.position.y)).y
+
+
 func hit_at(point: Vector2) -> bool:
-	if _shown < 0.14:
+	if _shown < FORK_GROWTH:
 		return Rect2(-12, -30, 24, 34).has_point(point)
-	var local := point / lerpf(0.15, 1.0, _shown)
-	var crown := (local - Vector2(_lean + _sway, -169)) / Vector2(73 * _width, 57)
-	var trunk := Geometry2D.get_closest_point_to_segment(local, Vector2.ZERO, Vector2(_lean, -121))
-	return crown.length_squared() <= 1.0 or local.distance_to(trunk) < 19.0
+	var local := point / _size
+	var trunk := Geometry2D.get_closest_point_to_segment(local, Vector2.ZERO, _fork)
+	return local.distance_to(trunk) < 17.0 or _in_crown(local, _crown) or (
+		_bough.x.x > 0.28 and _in_crown(local, _bough))
+
+
+func _in_crown(local: Vector2, pose: Transform2D) -> bool:
+	var point := pose.affine_inverse() * local - Vector2(_sway, 0)
+	return ((point + Vector2(0, 69)) / Vector2(55, 49)).length_squared() <= 1.0 or (
+		((point + Vector2(0, 33)) / Vector2(75, 32)).length_squared() <= 1.0)
 
 
 func _draw() -> void:
-	var size := lerpf(0.15, 1.0, _shown)
-	draw_set_transform(Vector2.ZERO, 0, Vector2(size, size * 0.25))
-	draw_circle(Vector2.ZERO, 70, Color("10252f54"))
-	draw_circle(Vector2.ZERO, 45, Color("17222c55"))
+	var size := _size
+	draw_set_transform(Vector2.ZERO, 0, Vector2(size * _pose.root_spread, size * 0.25))
+	for radius in range(63, 31, -5):
+		draw_circle(Vector2.ZERO, radius, Color("10252f1e"), true, -1, true)
 	draw_set_transform(Vector2.ZERO)
-	if _shown < 0.14:
+	if _shown < FORK_GROWTH:
 		var height := 30 + 90 * _shown
 		draw_texture_rect(SAPLING, Rect2(-height * 0.4, -height, height * 0.8, height), false)
 		return
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * size)
 	_draw_feeders()
+	var joint := Vector2(0, -30 + 10 * _pose.low)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(size, size * -joint.y / 30.0))
 	draw_texture_rect(ROOTS, Rect2(-50, -32, 90, 40), false)
-	# Shear increases from zero at the joint above the roots to full reach at the fork.
-	var fork := Transform2D(Vector2.RIGHT, Vector2(-_lean / 100.0, 1), Vector2(0, -30))
-	draw_set_transform_matrix(fork.scaled(Vector2.ONE * size))
+	var trunk := Transform2D(Vector2.RIGHT, (joint - _fork) / 82.0, joint)
+	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size))
 	draw_texture_rect(TRUNK, Rect2(-50, -103, 90, 104), false)
-	var hollow := Rect2(-6.5, -37, 15.5, 26.5)
+	# Keep the eyes round even where the trunk is squat.
+	var center: Vector2 = trunk * Vector2(1.25, -23.75) + Vector2.DOWN * 7 * _pose.low
+	draw_set_transform(center * size, _fork.x * 0.006, Vector2.ONE * size)
+	var hollow := Rect2(-7.75, -13.25, 15.5, 26.5)
 	draw_texture_rect(HOLLOW, hollow, false)
 	if mature and not _blink:
 		draw_texture_rect(EYES, hollow, false)
-	draw_set_transform(Vector2(_lean, -112) * size, 0, Vector2.ONE * size)
+	draw_set_transform(_fork * size, 0, Vector2.ONE * size)
 	for side: int in [-1, 1]:
-		var start := Vector2(51 * side, -6)
-		var length := 51 + side * 6 + 5 * sin(_phase)
-		var swing := _sway * 2.2
-		draw_texture_rect(VINE, Rect2(start.x - 9 + swing, start.y, 18, length), false)
-		_bud(start + Vector2(swing + 1, length))
-		var loop := PackedVector2Array()
-		for i in 19:
-			var t := i / 18.0
-			loop.append(Vector2((15 + 30 * t) * side, -6 + 34 * sin(t * PI) + swing))
-		draw_polyline(loop, Color("344535"), 3, true)
-		draw_polyline(loop, Color("a4ba74"), 1, true)
-		_bud(loop[9])
-	draw_texture_rect(CROWN, Rect2(-81 * _width + _sway, -119, 158 * _width, 124), false)
+		_draw_branch(side)
+	if _bough.x.x > 0.28:
+		var end := _bough.origin - _fork
+		draw_line(Vector2(0, 14), end + Vector2.UP * 9, Color("493239"), 7, true)
+		draw_line(Vector2(0, 14), end + Vector2.UP * 9, Color("916f56"), 4, true)
+		_draw_crown(_bough, size)
+	_draw_crown(_crown, size)
+
+
+func _draw_crown(pose: Transform2D, size: float) -> void:
+	draw_set_transform_matrix(pose.scaled(Vector2.ONE * size))
+	var rect := CROWN_RECT
+	rect.position.x += _sway
+	if _pose.flip_h:
+		rect.size.x = -rect.size.x
+	draw_texture_rect(CROWN, rect, false)
+
+
+func _draw_branch(side: int) -> void:
+	var room: float = 1.0 + side * 0.20 * _pose.branch_bias
+	var start := (_crown.x * (51 * side) + Vector2(0, -6)).lerp(Vector2(48 * side, -3), _pose.low)
+	var length: float = _pose.vine_lengths.x if side < 0 else _pose.vine_lengths.y
+	var swing := _sway * 2.2
+	draw_texture_rect(VINE, Rect2(start.x - 9 + swing, start.y, 18, length), false)
+	_bud(start + Vector2(swing + 1, length))
+	var loop := PackedVector2Array()
+	for i in 19:
+		var t := i / 18.0
+		var drop: float = 34 * room * (1.0 - 0.64 * _pose.low) * sin(t * PI)
+		loop.append(_crown.x * ((15 + 30 * t) * side) + Vector2(0, -6 + drop + swing))
+	draw_polyline(loop, Color("344535"), 3, true)
+	draw_polyline(loop, Color("a4ba74"), 1, true)
+	_bud(loop[9])
 
 
 func _draw_feeders() -> void:
 	for side: int in [-1, 1]:
-		var end := _reach.rotated(0.35 * side) * (0.88 + side * 0.10)
-		var start := Vector2(side * 13, -12)
+		var end := Vector2(side * 46 * _pose.root_spread + 8 * facing.x,
+			14 - 7 * _pose.water_opening + side * _pose.root_skew)
+		end.y += maxf(0, facing.y) * 9
+		var start := Vector2(side * 10, -10)
+		var bend := Vector2(side * 38 * _pose.root_spread, -27 + 8 * _pose.water_opening)
 		var path := PackedVector2Array()
 		for i in 17:
 			var t := i / 16.0
-			path.append(start.bezier_interpolate(start + Vector2(side * 2, 25),
-				end - Vector2(side * 19, 6), end, t))
-		draw_polyline(path, Color("3b3035"), 6, true)
-		draw_polyline(path, Color("926653"), 3.5, true)
+			path.append(start.bezier_interpolate(bend, end - Vector2(side * 13, 4), end, t))
+		draw_polyline(path, Color("3b3035"), 7, true)
+		draw_polyline(path, Color("926653"), 4.5, true)
 		for i in [6, 9, 10]:
 			draw_circle(path[i] + Vector2(-2, -2), 2.4, Color("668149"))
 		_bud(end)

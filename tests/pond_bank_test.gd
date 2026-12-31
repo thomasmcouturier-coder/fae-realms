@@ -13,6 +13,8 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_starters()
 	_test_presentation()
+	_test_context()
+	_test_tree_poses()
 	_test_attachments()
 	_test_isolation()
 	_test_pause()
@@ -133,11 +135,88 @@ func _test_presentation() -> void:
 		"same view instances across steps")
 	var pose := tree.projection()
 	_check(garden.apply(garden.plan_planting("sapling", Vector2(310, 290))).accepted, "plant nearby tree")
+	var cached := tree._pose
 	for i in 8:
 		bank._process(1)
+	_check(is_same(cached, tree._pose), "growth and maturity reuse the structural pose")
 	_check(tree.projection().lean != pose.lean and tree.position == PondBank.BROADLEAF
 		and garden.plant_by_id("tree").position == tree.position and garden.preview(plan).accepted,
-		"new mature neighbour changes pose without moving roots or cancelling planting")
+		"new neighbour changes pose without moving roots or cancelling planting")
+	bank.free()
+
+
+func _test_context() -> void:
+	var origin := Vector2(200, 280)
+	var far := Vector2(500, 280)
+	var left := origin + Vector2.LEFT * 64
+	var right := origin + Vector2.RIGHT * 64
+	var roots: Dictionary[int, Vector2] = {2: right, 1: left}
+	var reversed: Dictionary[int, Vector2] = {1: left, 2: right}
+	var young := BroadleafContext.posture(origin, 3, 33, far, 100, roots)
+	_check(young.is_read_only() and young == BroadleafContext.posture(origin, 3, 33, far, 100, reversed)
+		and young.branch_lean > 0 and young.scale_factor == 0.72, "nearest elder tie uses order, not iteration")
+	var elder := BroadleafContext.posture(origin, 0, 33, far, 100, roots)
+	_check(elder.scale_factor == 1.0 and roots == reversed, "an elder stays full size and inputs stay detached")
+	var other := BroadleafContext.posture(origin, 0, 55, far, 100, roots)
+	_check(other.crown_offset != elder.crown_offset and other.vine_lengths != elder.vine_lengths
+		and other.branch_bias != elder.branch_bias, "variation changes the mature silhouette")
+	roots.erase(1)
+	roots[2] = origin + Vector2.RIGHT * 140
+	var edge := BroadleafContext.posture(origin, 3, 33, far, 100, roots)
+	_check(edge.scale_factor == 0.88 and edge.branch_lean < 0, "outer neighbour leans away from its elder")
+	roots[2] += Vector2.RIGHT
+	var dry := BroadleafContext.posture(origin, 3, 33, origin + Vector2.RIGHT * 55, 100, roots)
+	var shore := BroadleafContext.posture(origin, 3, 33, origin + Vector2.RIGHT * 38, 100, roots)
+	_check(dry.scale_factor == 1.0 and dry.water_opening == 0 and shore.water_opening > 0
+		and shore.root_spread > dry.root_spread and shore.branch_lean < dry.branch_lean,
+		"neighbour and water thresholds are independent")
+
+
+func _test_tree_poses() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	var traits := garden.plant_by_id("tree").traits
+	# Identical seeds isolate the effect of age, neighbours and water.
+	_check(garden.add_plant("elder", "broadleaf", traits, 0, 33, Vector2(130, 325))
+		and garden.add_plant("young", "broadleaf", traits, 0, 33, Vector2(205, 325))
+		and garden.add_plant("south", "broadleaf", traits, 0, 33, Vector2(608, 460))
+		and garden.add_plant("east", "broadleaf", traits, 0, 33, Vector2(903, 421)),
+		"grove and sightline fixture")
+	bank._process(0.25)
+	var elder := bank.flora.view_for("elder") as BroadleafView
+	var young := bank.flora.view_for("young") as BroadleafView
+	var south := bank.flora.view_for("south") as BroadleafView
+	var east := bank.flora.view_for("east") as BroadleafView
+	_check(young.projection().width < elder.projection().width and young.projection().lean > 0
+		and elder.projection().lean < 0, "younger neighbour is smaller and crowns reach into open space")
+	_check(south._pose.root_spread > elder._pose.root_spread and south.hit_at(Vector2.ZERO)
+		and not south.hit_at(Vector2(0, -150)) and east.hit_at(Vector2(0, -150)),
+		"wider low roots keep water open, side trees retain height and matching crown hits")
+	var poses := bank.flora.projections()
+	var before := GardenSnapshot.capture(garden)
+	var restored := GardenSnapshot.restore(before, bank.ground)
+	var plants: Array[GardenModel.Plant] = []
+	for id in restored.plant_ids():
+		plants.append(restored.plant_by_id(id))
+	var second := _bank()
+	second.flora.sync(plants, [], bank.ground, PondBank.STARTER_SITE, true)
+	second.flora.present(3.4, 0)
+	_check(second.flora.projections() == poses and GardenSnapshot.capture(garden) == before
+		and (second.flora.view_for("young") as BroadleafView)._pose == young._pose
+		and (second.flora.view_for("south") as BroadleafView)._pose == south._pose,
+		"restored order and seeds reproduce the same poses independently of cosmetic time")
+	var moved := second.flora.view_for("young") as BroadleafView
+	var cached := moved._pose
+	plants.reverse()
+	second.flora.sync(plants, [], bank.ground, PondBank.STARTER_SITE, true)
+	_check(is_same(cached, moved._pose), "reordered publication keeps the pose")
+	var isolated := restored.plant_by_id("young")
+	isolated.position = Vector2(235, 325)
+	second.flora.sync([restored.plant_by_id("elder"), isolated], [], bank.ground, PondBank.STARTER_SITE, true)
+	_check(moved._pose.scale_factor > cached.scale_factor, "moved tree gets room to grow")
+	second.flora.sync([isolated], [], bank.ground, PondBank.STARTER_SITE, true)
+	_check(moved._pose.scale_factor == 1.0, "removing the elder releases the younger tree")
+	second.free()
 	bank.free()
 
 
@@ -159,7 +238,7 @@ func _test_attachments() -> void:
 		bank._process(1)
 	var bead := bank.flora.view_for("grown/1")
 	var child := bank.flora.view_for("grown/2")
-	_check(bead is Sprite2D and child is Sprite2D and bead.position.distance_to(child.position) > 20,
+	_check(bead is Sprite2D and child is Sprite2D and bead.global_position.distance_to(child.global_position) > 20,
 		"dew and renewed seed occupy distinct places")
 	_check(garden.add_owner("offstage") and garden.apply(garden.plan_transfer("grown/1", "offstage")).accepted
 		and bank.flora.view_for("grown/1") == null and bank.flora.view_for("grown/2") == child,
@@ -171,8 +250,8 @@ func _test_attachments() -> void:
 	bank.flora.sync([], [recovery.source_by_id("grown/0"), recovery.source_by_id("grown/1")],
 		bank.ground, PondBank.STARTER_SITE, true)
 	bank.flora.present(0, 0)
-	_check(bank.flora.view_for("grown/0").position.x < PondBank.STARTER_SITE.x
-		and bank.flora.view_for("grown/1").position.x > PondBank.STARTER_SITE.x,
+	_check(bank.flora.source_anchor("grown/0").x < PondBank.STARTER_SITE.x
+		and bank.flora.source_anchor("grown/1").x > PondBank.STARTER_SITE.x,
 		"two independent recovery offers on the starter root")
 	bank.free()
 
@@ -184,7 +263,7 @@ func _test_isolation() -> void:
 		"independent collaborators")
 	_check(first.flora != second.flora and first.flora.view_for("tree") != second.flora.view_for("tree")
 		and first.water.material != second.water.material, "independent views and shader parameters")
-	_check(first.flora.view_for("seed").position == second.flora.view_for("seed").position
+	_check(first.flora.source_anchor("seed") == second.flora.source_anchor("seed")
 		and first.flora.projections() == second.flora.projections(), "offset leaves local artwork unchanged")
 	var initial := GardenSnapshot.capture(second.model)
 	_check(GardenSnapshot.capture(first.model) == initial, "same IDs and variation despite scene offset")

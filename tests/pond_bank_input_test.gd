@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_guide()
 	_test_observation()
 	_test_overlap()
+	_test_depth()
 	_test_edges()
 	_test_recovery()
 	_test_banks()
@@ -96,7 +97,8 @@ func _test_planting() -> void:
 	for i in 36:
 		bank.flora.present(i * 0.2, 0)
 		input.present(i * 0.2)
-		_check(input.hovered == "seed" and sprite.position.y < bank.flora.source_anchor("seed").y,
+		_check(input.hovered == "seed" and bank.flora.to_local(sprite.global_position).is_equal_approx(
+			bank.flora.source_anchor("seed") + Vector2.UP * 3),
 			"motion and visual lift retain the same physical source")
 	_move(Vector2(600, 100))
 	_check(input.hovered.is_empty(), "open ground does not attract hits")
@@ -298,18 +300,57 @@ func _test_overlap() -> void:
 	var seed := bank.flora.source_anchor("seed")
 	var bud := bank.flora.source_anchor("other")
 	_move((seed + bud) / 2)
-	_check(input.hovered == "other", "frontmost attachment wins an equidistant tie")
+	_check(input.hovered == "seed", "deeper root wins an equidistant tie despite earlier insertion")
 	_click(input.pointer, false, MOUSE_BUTTON_WHEEL_DOWN)
-	_check(input.hovered == "seed", "wheel exposes the other overlapping material")
+	_check(input.hovered == "other", "wheel exposes the other overlapping material")
 	bank._process(0)
-	_check(bank.flora.view_for("seed").z_index > bank.flora.view_for("other").z_index,
-		"the indicated face is actually in front")
+	var near := bank.flora.view_for("seed")
+	var far := bank.flora.view_for("other")
+	_check(near.get_parent().modulate.a < far.get_parent().modulate.a and near.z_index == far.z_index,
+		"the covering face recedes locally without overriding plant depth")
 	_click(input.pointer)
-	_check(input.selected_id == "seed", "click uses the indicated physical identity")
+	_check(input.selected_id == "other", "click uses the indicated physical identity")
 	_escape()
 	_move(Vector2(640, 140))
 	_move(seed)
 	_check(input.hovered == "seed", "nearest material wins when approaching afresh")
+	bank.free()
+
+
+func _test_depth() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var model := bank.model
+	var flora := bank.flora
+	# Deliberately add the obscured plant last.
+	_check(model.add_plant("oak", "broadleaf", traits, 0, 58, Vector2(902, 421))
+		and model.add_plant("behind", "red", traits, 0, 69, Vector2(880, 295))
+		and model.add_source("hidden", "behind", "red", traits, 0, 70), "depth fixture")
+	bank._process(0.25)
+	var tree := flora.view_for("oak")
+	var flower := flora.view_for("behind")
+	var seed := flora.view_for("hidden")
+	var spot := flora.source_anchor("hidden")
+	_check(flora.y_sort_enabled and flower.is_ancestor_of(seed)
+		and flora.to_local(seed.global_position).is_equal_approx(spot), "attachment belongs to its root")
+	for view in [tree, flower, seed.get_parent(), seed]:
+		_check(view.z_index == 0 and not view.y_sort_enabled, "whole plants share one depth plane")
+	for id in model.plant_ids():
+		_check(flora.view_for(id).position == model.plant_by_id(id).position, "sort at the ecological root")
+	_move(spot)
+	_check(bank.interaction.hovered == "oak", "hidden seed cannot steal a neutral click")
+	_click(OBSERVE)
+	_click(spot)
+	_check(model.knows("broadleaf") and not model.knows("red"), "inspect the foreground tree")
+	_click(PLANT)
+	_move(spot)
+	bank._process(0)
+	_check(bank.interaction.hovered == "hidden" and tree.self_modulate.a < 1, "Plant exposes a covered source")
+	_click(spot)
+	_check(bank.interaction.selected_id == "hidden", "deliberately select a sheltered seed")
+	_click(spot)
+	bank._process(0)
+	_check(tree.self_modulate.a == 1 and bank.interaction.selected_id.is_empty(),
+		"repeat click restores the covering tree")
 	bank.free()
 
 

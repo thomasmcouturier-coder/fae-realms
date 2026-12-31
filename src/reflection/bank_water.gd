@@ -51,15 +51,15 @@ func _draw_surface() -> void:
 		# normal alone would send most of the canopy outside the mask.
 		var inward := -anchor.normalized()
 		var direction: Vector2 = inward.lerp(tree.facing, 0.27).normalized()
-		var depth := 22.0 + absf(inward.x) * 58.0
+		var depth: float = (22.0 + absf(inward.x) * 58.0) * tree.height
 		var tip := anchor + direction * depth + Vector2(tree.lean * 0.4, sin(_time) * 0.8)
 		var fork := anchor.lerp(tip, 0.62)
 		_surface.draw_polyline(PackedVector2Array([anchor, fork, tip]), Color("31496d55"), 8, true)
 		for side: int in [-1, 1]:
-			_surface.draw_line(fork, tip + Vector2(side * 21, -5), Color("31496d55"), 3, true)
-		var size := Vector2(85 * tree.width, 31)
-		_surface.draw_texture_rect(tree.silhouette, Rect2(tip - size * 0.5,
-			Vector2(size.x, -size.y)), false, Color("647aa079"))
+			_surface.draw_line(fork, tip + Vector2(side * 21 * tree.width, -5 * tree.height), Color("31496d55"), 3, true)
+		var size := Vector2(85 * tree.width, 31 * tree.height)
+		var extent := Vector2(-size.x if tree.flip_h else size.x, -size.y)
+		_surface.draw_texture_rect(tree.silhouette, Rect2(tip - size * 0.5, extent), false, Color("647aa079"))
 	for i in 4:
 		var phase := fposmod(_time * 0.14 + i * 0.25, 1.0)
 		_surface.draw_set_transform(Vector2(-100 + i * 60, 12 * sin(i * 4.0)), 0, Vector2(1, 0.28))
