@@ -1,4 +1,4 @@
-# Field guide | Phase 3B step 6
+# Field guide | Phase 3B step 7
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
@@ -10,6 +10,9 @@
 - Neutral clicks select one visible ripe material or inspect a subject. Observe
   inspects even ripe sources. Dew is solely inspectable. Plant highlights real
   attachments. A filter never selects a seed. Tend and Book are disabled.
+- The real violet side bud is plantable beside ordinary seeds and dew.
+  Observe distinguishes a bud on a red flower from a moonbell's ordinary
+  seed. The crescent and joining halves are purely visual.
 - The palette combines visible plantable kinds with model discoveries. Inspection
   and successful planting call `discover`. Known species stay dormant without a
   source. Opening the guide, pointing and cancelling never record progress.

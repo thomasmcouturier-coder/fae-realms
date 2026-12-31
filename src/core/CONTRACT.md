@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 6
+## Built in isolation through 3B step 7
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -19,7 +19,11 @@
 - `add_plant` registers an established plant. `add_walker` registers an empty owner for
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
 - `advance_step(full_light)` checks all IDs before committing [flow](../circuit/CONTRACT.md),
-  dew, renewal and recovery. `shore_contact(id)` gives a local point or Vector2.INF.
+  dew, renewal, recovery and the first moonbell bud. On light steps, the first
+  eligible red in planting order can bear a bud even as it matures. Recheck for
+  any moonbell plant or source before creating it. Discoveries have no effect.
+- `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
+  returns a detached map of all current contacts keyed by plant ID.
 - `thread_segments()` copies mature flower endpoint pairs for [the guide](../ui_guide/CONTRACT.md).
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
   and `grown/` counters, wakefulness, charge and condensation. Use `to_json(model)`

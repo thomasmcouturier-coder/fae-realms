@@ -61,7 +61,8 @@ func view_for(id: String) -> Node2D:
 
 
 func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
-		ground: GardenGround, starter_site: Vector2, snap: bool, bounds := PondBank.BOUNDS) -> void:
+		ground: GardenGround, starter_site: Vector2, snap: bool, bounds := PondBank.BOUNDS,
+		contacts: Dictionary[String, Vector2] = {}) -> void:
 	_bounds = bounds
 	_starter.position = starter_site
 	var present := {}
@@ -81,7 +82,7 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 			view.sync(plant, snap or fresh)
 			structure[plant.id] = [plant.position, plant.planting_order, plant.variation_seed]
 		elif view is FlowerView:
-			view.sync(plant, snap or fresh)
+			view.sync(plant, snap or fresh, contacts.get(plant.id, Vector2.INF))
 			if plant.kind == "red":
 				view.socket_edge = _edge_offset(view, "red")
 	if structure != _structure:

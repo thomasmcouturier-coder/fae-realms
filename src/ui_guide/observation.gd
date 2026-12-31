@@ -14,6 +14,9 @@ static func subject(model: GardenModel, id: String) -> String:
 			"broadleaf":
 				return "A sapling nestles among the roots.\nA whole wood sleeps between its leaves."
 			"moonbell":
+				var parent := model.plant_by_id(source.owner_id)
+				if parent != null and parent.kind == "red":
+					return "A moonbell bud on a red flower.\nIt found a little night beneath the water."
 				return "A violet seed, round with dreams of little bells."
 			"dew":
 				return "A pearl of twilight dew.\nThe pond has left a little of its sky behind."
@@ -30,6 +33,8 @@ static func subject(model: GardenModel, id: String) -> String:
 	if not plant.lifecycle.is_mature():
 		return "A little %s is unfolding in the light." % name
 	if model.shore_contact(id).is_finite():
+		if plant.kind == "red":
+			return "The red flower has reached the water.\nOnly its reflection has seen the moon."
 		return "The %s has reached the water.\nHere the light can turn to dew." % name
 	if plant.lifecycle.ordinary_source_id.is_empty():
 		return "The %s opens to the sun.\nAnother seed is ripening in its heart." % name

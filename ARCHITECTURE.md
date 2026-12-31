@@ -31,7 +31,7 @@ cleanup and the same lifecycle and generated materials across frame rates.
 including overlapping sources, transformed canvases, ownership changes and cancellation.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
-geometry, relay roles, darkness, condensation, atomic refusal and v2 continuity.
+geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -227,7 +227,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–6 are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B steps 1–7 are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -245,7 +245,11 @@ No listener needs to complete the transaction.
 [PlantLifecycle](src/flora/plant_lifecycle.gd) tracks light steps on each plant.
 `GardenModel.advance_step()` advances established plants in planting order, then
 checks the two starter lineages against actual plants and sources. A newly
-mature flower joins the circuit on the next step.
+mature flower joins the circuit on the next step. A red that finishes growing
+can already bear the first moonbell bud. For that step the model checks the
+new root with `CircuitGraph.contact_at`. Established roots use cached contacts.
+Both rooting and restore insert plants in planting order, so the first eligible
+red wins even when several reach maturity together.
 
 [CircuitGraph](src/circuit/circuit_graph.gd) derives stationary links and shore
 contacts from garden geometry. Rooting and maturity invalidate the local cache.
@@ -271,9 +275,11 @@ scaling only reduce effective edge weights and discharge for that step.
 Light and spill follow separately. Test lit banks directly as well.
 
 Before committing anything, the model checks that enough IDs remain for all
-beads, ordinary offspring and recovery offers due together. It creates them
-in that order. A bead is an uncharged source carrying the flower's traits.
-Transferring it frees the contact. A sprout can hold transferred material.
+beads, ordinary offspring, recovery offers and the possible side bud due together.
+It creates them in that order and rechecks moonbell viability before making
+the bud. A growing plant or existing source counts. Dew and the side bud
+each inherit the flower's traits and start uncharged with independent IDs.
+Transferring dew frees the contact. A sprout can hold transferred material.
 
 The v2 dictionary keeps charge and condensation numeric. For JSON text,
 `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
@@ -303,6 +309,11 @@ Godot sorts whole plants by root Y. Each root owns its attachments and glints
 at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
 position includes only its lift. The [water surface](src/reflection/bank_water.gd)
 projects tree proportions from the nearest bank and maps blooms separately.
+The model publishes a detached map of mature contacts to both flora and water.
+A red contact anchors a night patch. Its bud adds a crescent until spent.
+Two crops of the dew texture approach each other with committed condensation.
+On the threshold step the renderer clears both crops and picks the real bead
+at the leaf. All three effects can be reconstructed after a skipped frame.
 
 [BroadleafContext](src/flora/broadleaf_context.gd) takes detached facts and returns
 a read-only pose containing only values. A tree with no earlier neighbour within
@@ -314,7 +325,7 @@ planting order and variation seeds at publication. Only a changed layout rebuild
 poses. Growth, maturity, blinking and charge leave them intact. Future grove
 facts can replace this local neighbour calculation without changing the views.
 
-`step_fraction()` excludes whole steps. Interpolate growth and charge only between
+`step_fraction()` excludes whole steps. Interpolate growth, charge and dew only between
 adjacent committed values. A batch of several steps, a remaining backlog or an
 accepted action sets both endpoints to the latest state. This skips intermediate
 pictures during catch-up without losing time or rewinding. Blinks, sway and

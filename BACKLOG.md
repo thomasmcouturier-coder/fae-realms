@@ -56,8 +56,9 @@ starter recovery and a parent's link to a departed seed. The separate
 and shore discharge. A flower can hold one physical dew bead independently of
 its seed. Step 4.1 stabilised dense networks. Step 5 illustrated the bank,
 responsive broadleaf, reflected sky and physical starters. Step 6 added direct
-planting, the compact guide, Observe and spirit pointer feedback. Next, playtest
-planting before adding reflected night, the side bud and joining dew in step 7.
+planting, the compact guide, Observe and spirit pointer feedback. Step 7 added
+reflected night, the first moonbell bud and joining dew. Check how easily the
+bud can be spotted in play. Step 8 covers awakening and editing.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.
@@ -74,7 +75,7 @@ The chapter names are working titles.
    Keep placement rules and previews. The seven [slice contracts](ARCHITECTURE.md#11-phase-3-slice-contracts)
    describe the target. The model tests cover transfers, planting, renewal, recovery
    and fresh save data. The illustrated bank has direct planting and observation.
-   The first moonbell from a shore bloom remains ahead.
+   A mature red at the shore can now grow the first moonbell bud.
    Replace triangle gifts and the walking unlock with this first contact and
    a local voltage gradient. Retire the dismantling reward with the inventory.
    Select a ripe source and then the destination. The guide highlights

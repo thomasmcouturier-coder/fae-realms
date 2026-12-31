@@ -59,8 +59,9 @@ func _sync(snap: bool) -> void:
 		plants.append(model.plant_by_id(id))
 	for id in model.source_ids():
 		sources.append(model.source_by_id(id))
-	flora.sync(plants, sources, ground, STARTER_SITE, snap)
-	water.sync(plants, flora.projections())
+	var contacts := model.shore_contacts()
+	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts)
+	water.sync(plants, sources, contacts, flora.projections())
 	_feedback.threads = model.thread_segments()
 	interaction.sync()
 	_present()

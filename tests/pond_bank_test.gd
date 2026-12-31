@@ -16,6 +16,8 @@ func _run() -> void:
 	_test_context()
 	_test_tree_poses()
 	_test_attachments()
+	_test_contacts()
+	_test_isolated_dew()
 	_test_isolation()
 	_test_pause()
 	_test_lifecycle()
@@ -243,13 +245,15 @@ func _test_attachments() -> void:
 		"same ID switches from seed to rooted sprout without waiting for a tick")
 	for i in 20:
 		bank._process(1)
-	var bead := bank.flora.view_for("grown/1")
-	var child := bank.flora.view_for("grown/2")
+	var bud := bank.flora.view_for("grown/0")
+	var bead := bank.flora.view_for("grown/2")
+	var child := bank.flora.view_for("grown/3")
 	_check(bead is Sprite2D and child is Sprite2D and bead.global_position.distance_to(child.global_position) > 20,
 		"dew and renewed seed occupy distinct places")
-	_check(garden.add_owner("offstage") and garden.apply(garden.plan_transfer("grown/1", "offstage")).accepted
-		and bank.flora.view_for("grown/1") == null and bank.flora.view_for("grown/2") == child,
-		"removing one attachment preserves the other")
+	_check(garden.add_owner("offstage") and garden.apply(garden.plan_transfer("grown/2", "offstage")).accepted
+		and bank.flora.view_for("grown/2") == null and bank.flora.view_for("grown/3") == child
+		and bud is Sprite2D and bank.flora.view_for("grown/0") == bud,
+		"removing the bead preserves the bud and ordinary seed")
 	var recovery := GardenModel.new(bank.ground)
 	recovery.add_starter_root()
 	for i in PlantLifecycle.RECOVERY_STEPS:
@@ -260,6 +264,55 @@ func _test_attachments() -> void:
 	_check(bank.flora.source_anchor("grown/0").x < PondBank.STARTER_SITE.x
 		and bank.flora.source_anchor("grown/1").x > PondBank.STARTER_SITE.x,
 		"two independent recovery offers on the starter root")
+	bank.free()
+
+
+func _test_contacts() -> void:
+	var bank := _bank(Vector2(150, 45))
+	var garden := bank.model
+	var traits := garden.plant_by_id("flower").traits
+	_check(garden.add_plant("north", "red", traits, 1, 5, SHORE)
+		and garden.add_plant("south", "red", traits, 1, 22, Vector2(612, 446))
+		and garden.add_plant("bell", "moonbell", traits, 1, 33, Vector2(620, 280)), "opposite shore fixture")
+	# Publish the established plants before sampling between two adjacent frames.
+	bank._sync(true)
+	bank._process(0.375)
+	var points := garden.shore_contacts()
+	_check(points.size() == 3 and bank.water._nights == {"north": points["north"], "south": points["south"]}
+		and bank.water._crescent.is_empty()
+		and not garden.has_viable_lineage("dew") and garden.source_ids() == ["seed", "sapling"],
+		"only mature red contacts find night and an existing bell prevents a bud")
+	for id in points:
+		var flower := bank.flora.view_for(id) as FlowerView
+		_check(flower.position + flower.contact == points[id] and points[id] == garden.shore_contact(id),
+			"runner and pond use the circuit position even in a translated bank")
+		var progress := garden.plant_by_id(id).condensation / CircuitSolver.DEW_THRESHOLD
+		_check(progress > 0 and is_equal_approx(flower.shown_dew, progress * 0.5),
+			"halves interpolate the actual discharge on either species")
+	points.clear()
+	_check(garden.shore_contacts().size() == 3, "publication leaves cached contacts private")
+	var before := GardenSnapshot.capture(garden)
+	bank.flora.present(700, 0.5)
+	bank.water.present(700, SHORE)
+	_check(GardenSnapshot.capture(garden) == before and not bank.flora.visible_kinds().has("dew"),
+		"visual time cannot finish a bead or register a partial target")
+	bank.free()
+
+
+func _test_isolated_dew() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	var far := Vector2(700, 303)
+	_check(garden.apply(garden.plan_planting("seed", far)).accepted, "root far from the starter")
+	for i in 10:
+		bank._process(2)
+	bank._process(0.75)
+	_check(garden.thread_segments().is_empty() and garden.shore_contact("seed").is_finite()
+		and garden.has_viable_lineage("moonbell") and not garden.has_viable_lineage("dew"),
+		"an unlinked red has a bud but no dew at 20.75 seconds")
+	bank._process(0.25)
+	_check(garden.has_viable_lineage("dew") and bank.flora.visible_kinds().has("dew"),
+		"isolated dew reaches the leaf at 21 seconds")
 	bank.free()
 
 
@@ -281,7 +334,8 @@ func _test_isolation() -> void:
 	second._process(0.1)
 	for i in 12:
 		first._process(1)
-	_check(first.model.source_by_id("grown/0") != null and GardenSnapshot.capture(second.model) == initial,
+	_check(first.model.source_by_id("grown/1") != null and GardenSnapshot.capture(second.model) == initial
+		and first.water._nights.size() == 1 and second.water._nights.is_empty(),
 		"planting and renewal advance only the first garden")
 	_check(first.clock.pending_seconds() > 0.19 and second.clock.pending_seconds() == 0.1,
 		"each scene retains its own remainder")
@@ -318,30 +372,39 @@ func _test_lifecycle() -> void:
 	for i in 7:
 		bank._process(1)
 	bank._process(0.99)
-	_check(garden.plant_by_id("seed").lifecycle.growth_steps == 31, "growing just before 8 seconds")
+	_check(garden.plant_by_id("seed").lifecycle.growth_steps == 31 and bank.water._nights.is_empty()
+		and not garden.has_viable_lineage("moonbell"), "no reflection or bud just before 8 seconds")
 	var data: Variant = JSON.parse_string(GardenSnapshot.to_json(garden))
 	var restored := GardenSnapshot.restore(data, bank.ground)
 	_check(restored != null and GardenSnapshot.capture(restored) == GardenSnapshot.capture(garden),
 		"committed partial growth and renewal survive JSON")
 	bank._process(0.01)
-	_check(garden.plant_by_id("seed").lifecycle.is_mature(), "mature at 8 seconds")
+	var bud := garden.source_by_id("grown/0")
+	var flower := bank.flora.view_for("seed") as FlowerView
+	_check(garden.plant_by_id("seed").lifecycle.is_mature() and bank.water._nights == {"seed": garden.shore_contact("seed")}
+		and bank.water._crescent == "seed"
+		and bud != null and bud.kind == "moonbell" and bud.owner_id == "seed" and flower.shown_dew == 0,
+		"maturity, reflected night and violet bud coincide at 8 seconds")
 	for i in 3:
 		bank._process(1)
 	bank._process(0.99)
-	_check(garden.source_ids() == ["sapling"], "parent still renewing")
+	_check(garden.source_ids() == ["sapling", "grown/0"], "parent still renewing")
 	bank._process(0.01)
-	_check(garden.plant_by_id("flower").lifecycle.ordinary_source_id == "grown/0", "parent renews at 12 seconds")
+	_check(garden.plant_by_id("flower").lifecycle.ordinary_source_id == "grown/1", "parent renews at 12 seconds")
 	bank._process(1.49)
-	_check(garden.source_ids() == ["sapling", "grown/0"], "no early bead at step 53")
+	_check(garden.source_ids() == ["sapling", "grown/0", "grown/1"] and flower.shown_dew > 0.9
+		and not bank.flora.source_anchor("grown/2").is_finite(), "joining dew has no early target at step 53")
 	bank._process(0.01)
-	var bead := garden.source_by_id("grown/1")
+	_check(flower.shown_dew == 0 and bank.flora.source_anchor("grown/2") == SHORE + flower.attachment("dew"),
+		"the committed bead replaces both halves at the leaf")
+	var bead := garden.source_by_id("grown/2")
 	_check(bead != null and bead.kind == "dew" and bead.owner_id == "seed", "shore dew at 13.5 seconds")
 	for i in 6:
 		bank._process(1)
 	bank._process(0.49)
 	_check(garden.plant_by_id("seed").lifecycle.renewal_steps == 47, "new plant still renewing")
 	bank._process(0.01)
-	_check(garden.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/2", "first offspring at 20 seconds")
+	_check(garden.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/3", "first offspring at 20 seconds")
 	var expected := GardenSnapshot.capture(garden)
 	bank.free()
 

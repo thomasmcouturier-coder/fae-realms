@@ -6,6 +6,9 @@ const SKY := preload("res://src/reflection/bank_sky.gdshader")
 var _sky := ShaderMaterial.new()
 var _stars: Array[Vector3] = []
 var _trees: Array[Dictionary] = []
+var _nights: Dictionary[String, Vector2] = {}
+var _crescent := ""
+var _night_sky := GradientTexture2D.new()
 var _time := 0.0
 var _touch := Vector2.INF
 var _ripple := -1.0
@@ -16,17 +19,34 @@ func _ready() -> void:
 	_sky.shader = SKY
 	material = _sky
 	_surface.draw.connect(_draw_surface)
+	var dusk := Gradient.new()
+	dusk.offsets = PackedFloat32Array([0.0, 0.47, 0.72, 1.0])
+	dusk.colors = PackedColorArray([Color("202345"), Color("323564f5"),
+		Color("625399ae"), Color("7776bb00")])
+	_night_sky.gradient = dusk
+	_night_sky.fill = GradientTexture2D.FILL_RADIAL
+	_night_sky.fill_from = Vector2(0.5, 0.5)
+	_night_sky.fill_to = Vector2(1, 0.5)
 
 
-func sync(plants: Array[GardenModel.Plant], trees: Array[Dictionary]) -> void:
+func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
+		contacts: Dictionary[String, Vector2], trees: Array[Dictionary]) -> void:
 	_stars.clear()
+	_nights.clear()
 	for plant in plants:
 		if plant.kind == "broadleaf" or not plant.lifecycle.is_mature():
 			continue
+		if plant.kind == "red" and contacts.has(plant.id):
+			_nights[plant.id] = contacts[plant.id]
 		# Round the rectangular garden map into the open centre of this pond.
 		var p := plant.position / PondBank.BOUNDS.size * 2.0 - Vector2.ONE
 		var spot := p * Vector2(sqrt(1.0 - p.y*p.y*0.5), sqrt(1.0 - p.x*p.x*0.5)) * Vector2(137, 33)
 		_stars.append(Vector3(spot.x, spot.y, plant.charge))
+	_crescent = ""
+	for source in sources:
+		if source.kind == "moonbell" and _nights.has(source.owner_id):
+			_crescent = source.owner_id
+			break
 	_trees.clear()
 	for tree in trees:
 		if tree.distance < 135.0:
@@ -44,7 +64,49 @@ func present(time: float, pointer := Vector2.INF) -> void:
 	_surface.queue_redraw()
 
 
+# The same shoreline point that drains the flower anchors a little inverted shoot.
+# Aim into the basin even at the narrow ends. Water clips all of this ink.
+func _draw_night(anchor: Vector2, budding: bool) -> void:
+	var inward := (-anchor * Vector2(0.23, 1)).normalized()
+	var drift := sin(_time * 1.5 + anchor.x)
+	var center := anchor + inward * (13.0 + 12.0 * absf(inward.x))
+	# A south-bank flower rises in front of its own reflection.
+	if anchor.y > 25:
+		center.x += 24 if anchor.x < 0 else -24
+	var extent := Vector2(78 + 2 * drift, 43) if budding else Vector2(60 + 3 * drift, 33)
+	var tint := Color.WHITE if budding else Color("ffffffb0")
+	_surface.draw_texture_rect(_night_sky, Rect2(center - extent * 0.5, extent), false, tint)
+	var tip := center + Vector2(drift, 0)
+	var fork := anchor.lerp(tip, 0.56) + inward.orthogonal() * 2
+	_surface.draw_polyline(PackedVector2Array([anchor, fork, tip]), Color("b9dfd9bc"), 1.4, true)
+	for side: int in [-1, 1]:
+		var across := inward.orthogonal() * side
+		_surface.draw_colored_polygon(PackedVector2Array([fork, fork + across * 4 + inward * 4,
+			fork + across * 9 + inward * 3, fork + across * 5]), Color("80b1c9b8"))
+	# Keep one strong cue on the shoot carrying the first bud.
+	if budding:
+		_surface.draw_circle(tip, 9, Color("bf9fff26"), true, -1, true)
+		_surface.draw_circle(tip, 5.7, Color("ffefbf"), true, -1, true)
+		_surface.draw_circle(tip + Vector2(2.2, -1.6), 4.9, Color("323564"), true, -1, true)
+	else:
+		_surface.draw_circle(tip, 3, Color("c5dfff60"), true, -1, true)
+		_surface.draw_circle(tip, 1.5, Color("fff1d6"), true, -1, true)
+	for p: Vector2 in [Vector2(-16, 1), Vector2(12, -5), Vector2(18, 4), Vector2(-8, 7)]:
+		var star := center + p + Vector2(0, 2 * sin(anchor.x + p.x))
+		var r := 1.5 + 0.6 * sin(_time * 2 + star.x)
+		_surface.draw_line(star - Vector2.UP * r, star + Vector2.UP * r, Color("ffefef"), 1, true)
+		_surface.draw_line(star - Vector2.RIGHT * r, star + Vector2.RIGHT * r, Color("c1eaff"), 1, true)
+	for i in 3:
+		var glint := center + Vector2((i - 1) * 15 + drift * 2, 10 - abs(i - 1) * 2)
+		_surface.draw_line(glint - Vector2(5, 0), glint + Vector2(4, 0), Color("bee8ff88"), 1, true)
+
+
 func _draw_surface() -> void:
+	for id in _nights:
+		if id != _crescent:
+			_draw_night(transform.affine_inverse() * _nights[id], false)
+	if not _crescent.is_empty():
+		_draw_night(transform.affine_inverse() * _nights[_crescent], true)
 	for tree in _trees:
 		var anchor: Vector2 = transform.affine_inverse() * tree.anchor
 		# Foreshorten into the basin. At the two pointed ends the nearest edge

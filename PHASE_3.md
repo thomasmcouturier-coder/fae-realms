@@ -1,11 +1,11 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–6 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–7 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
 The guide highlights real sources. The illustrated bank runs separately.
-Step 7 will bring the first moonbell from a red bloom in a patch of reflected night, even in daylight.
+A mature red at the shore can grow a moonbell bud in reflected night, even in daylight.
 The 3C switch needs separate approval.
 
 ## First experience
@@ -176,7 +176,7 @@ contract changes in each small commit.
 4. **Built.** [Bounded flow](tests/circuit_solver_test.gd) and
    [shore discharge](tests/garden_circuit_test.gd) produce physical dew in
    the isolated model. Step 4.1 bounds conductivity in dense gardens and
-   preserves the three bead timings. Awakening and the joining animation are still ahead.
+   preserves the three bead timings.
 5. **Built.** [Illustrated bank](pond_bank.tscn) with a quiet moss strip, blinking hollow,
    dormant vine and root crystals, attached starters and a directional tree reflection.
    [Offline preparation](tools/art/README.md) floods from the original sheet edges,
@@ -187,7 +187,13 @@ contract changes in each small commit.
    shoot. One plan follows the pointer. Escape or selecting the same source
    cancels. Invalid ground keeps the selection. [Input tests](tests/pond_bank_input_test.gd)
    exercise the viewport, translated banks, simultaneous attachments and stale plans.
-7. Reveal the night patch, moonbell side bud and joining dew halves.
+7. **Built.** A mature shore red finds night in the pond. A crescent marks the
+   flower carrying the first violet side bud. Planting it leaves the patch of
+   stars, ordinary seed and dew in place. Two halves of a bead move together
+   as discharge accumulates. Only the finished bead can be inspected.
+   [Circuit tests](tests/garden_circuit_test.gd) cover competing parents, ID
+   exhaustion and reload. [Bank tests](tests/pond_bank_test.gd) check the
+   linked and isolated timings, independent banks and opposite shores.
 8. Add awakening, transplanting and confirmed composting.
 9. Let ordinary red seeds follow reachable rises in potential.
 10. Verify the full bank experience and document its boundaries.
@@ -242,6 +248,8 @@ Restore checks terrain and references before publication. File writes, backup
 rotation and startup integration wait for the clearing switch.
 
 Step 4 also saves broadleaf wakefulness, partial condensation and held dew.
+Step 7 uses the existing source record for a bud. Its owner is the red plant.
+Rebuild the reflection and joining halves from contacts, sources and condensation.
 Use `GardenSnapshot.to_json()` for exact charge and condensation in JSON text.
 Rebuild links and contacts on demand. A growing plant keeps its charge and first
 participates in the step after maturity.

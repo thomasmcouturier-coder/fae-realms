@@ -31,12 +31,14 @@ const FORMS := [
 
 var _shoot: Shoot
 var _pod := Transform2D.IDENTITY
-var _bell := false
+var is_moonbell := false
 var _phase := 0.0
-var _previous := Vector2.ZERO
-var _current := Vector2.ZERO
+var _previous := Vector3.ZERO
+var _current := Vector3.ZERO
 var _stem := Transform2D.IDENTITY
 var shown_charge := 0.0
+var shown_dew := 0.0
+var contact := Vector2.INF
 
 # The renderer can turn the whole socket inward, including while it is empty.
 var socket_edge := Vector2.INF
@@ -44,15 +46,19 @@ var socket_edge := Vector2.INF
 var socket_pose := Transform2D.IDENTITY
 
 
-func sync(plant: GardenModel.Plant, snap: bool) -> void:
-	_bell = plant.kind == "moonbell"
-	if not _bell:
+func sync(plant: GardenModel.Plant, snap: bool, shore: Vector2) -> void:
+	contact = shore - plant.position
+	is_moonbell = plant.kind == "moonbell"
+	if not is_moonbell:
 		_shoot = (plant.variation_seed % FORMS.size()) as Shoot
 		var form: Dictionary = FORMS[_shoot]
 		_pod = Transform2D(form.tilt, form.size, 0, form.at)
 	_phase = (plant.variation_seed % 127) * 0.37
 	_previous = _current
-	_current = Vector2(plant.lifecycle.growth_steps, plant.charge)
+	_current = Vector3(plant.lifecycle.growth_steps, plant.charge, plant.condensation / CircuitSolver.DEW_THRESHOLD)
+	# A physical bead replaces the two halves on the committing step.
+	if _current.z == 0:
+		_previous.z = 0
 	if snap:
 		_previous = _current
 
@@ -60,10 +66,11 @@ func sync(plant: GardenModel.Plant, snap: bool) -> void:
 func present(time: float, fraction: float) -> void:
 	var shown := _previous.lerp(_current, fraction)
 	shown_charge = shown.y
+	shown_dew = shown.z
 	var growth := lerpf(0.24, 1.0, shown.x / PlantLifecycle.MATURITY_STEPS)
 	var lean := 0.033 * sin(_phase + time * 1.6) + 0.038 * cos(_phase)
 	_stem = Transform2D(lean, Vector2.ONE * growth, 0.0, Vector2.ZERO)
-	if not _bell:
+	if not is_moonbell:
 		socket_pose = _stem * _pod
 		if socket_edge.is_finite():
 			socket_pose.origin = socket_edge * growth
@@ -79,14 +86,14 @@ func attachment(kind: String) -> Vector2:
 func resting_offset(kind: String) -> Vector2:
 	if kind == "dew":
 		return Vector2(14, -17) if _pod.origin.x < 0 else Vector2(-13, -19)
-	if kind == "moonbell" and not _bell:
-		return Vector2(27, -36) if _pod.origin.x < 0 else Vector2(-21, -36)
-	return Vector2(27, -22) if _bell else _pod.origin
+	if kind == "moonbell" and not is_moonbell:
+		return Vector2(32, -36) if _pod.origin.x < 0 else Vector2(-24, -36)
+	return Vector2(27, -22) if is_moonbell else _pod.origin
 
 
 func hit_at(point: Vector2) -> bool:
 	var local := _stem.affine_inverse() * point
-	var head := Vector2(9, -40) if _bell else Vector2(4, -44)
+	var head := Vector2(9, -40) if is_moonbell else Vector2(4, -44)
 	return point.length() <= 10.0 or local.distance_to(head) <= 20.0 or (
 		absf(local.x) <= 8.0 and local.y >= -42.0 and local.y <= 0.0
 	)
@@ -95,13 +102,67 @@ func hit_at(point: Vector2) -> bool:
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.32))
 	draw_circle(Vector2.ZERO, 16, Color("19363365"))
+	if contact.is_finite():
+		draw_set_transform(Vector2.ZERO)
+		_draw_runner()
 	draw_set_transform_matrix(_stem)
-	if not _bell:
+	if is_moonbell:
+		_draw_bell()
+	else:
 		var rect := Rect2(-19, -62, 44, 62)
 		draw_texture_rect(RED, rect, false)
 		draw_texture_rect(PETALS, rect, false, Color(1.28, 1.38, 1.05, 0.7 * shown_charge))
 		_draw_socket()
-		return
+	if shown_dew > 0 and contact.is_finite():
+		draw_set_transform(Vector2.ZERO)
+		_draw_condensation()
+
+
+func _draw_runner() -> void:
+	var side := contact.orthogonal().normalized()
+	var bend := contact * 0.53 + side * 3
+	var runner := PackedVector2Array([Vector2.ZERO, bend, contact])
+	draw_polyline(runner, Color("314336"), 3.0, true)
+	draw_polyline(runner, Color("9bc895"), 1.4, true)
+	_leaf(contact, side * 8 - contact.normalized() * 5)
+	_leaf(contact, -side * 7 - contact.normalized() * 4)
+
+
+# Both pieces are crops of the physical bead. Only committed discharge moves them.
+func _draw_condensation() -> void:
+	var leaf := attachment("dew")
+	var meeting := contact.lerp(leaf, 0.5) + Vector2(signf(leaf.x) * 12, -4)
+	var approach := smoothstep(0.23, 0.77, shown_dew)
+	var settle := smoothstep(0.77, 1.0, shown_dew)
+	var joined := meeting.lerp(leaf, settle)
+	var top := leaf.lerp(joined, approach)
+	var bottom := contact.lerp(joined, approach)
+	var texture: Texture2D = FloraRenderer.MATERIALS["dew"]
+	var size := texture.get_size()
+	var width: float = FloraRenderer.WIDTHS["dew"]
+	var scale_factor := (width / size.x) * smoothstep(0.0, 0.58, shown_dew)
+	var half := Vector2(size.x, size.y * 0.6)
+	var glow := smoothstep(0.0, 0.6, shown_dew) * (1.0 - settle)
+	var lower := Vector2(0, size.y - half.y)
+	for point: Vector2 in [top, bottom]:
+		draw_circle(point, 10, Color(0.60, 0.93, 1, 0.14 * glow), true, -1, true)
+	# Overlap the two crops at the waist. Round the cut edges while apart.
+	draw_texture_rect_region(texture, Rect2(top - size * 0.5 * scale_factor, half * scale_factor),
+		Rect2(Vector2.ZERO, half))
+	draw_texture_rect_region(texture, Rect2(bottom + (lower - size * 0.5) * scale_factor, half * scale_factor),
+		Rect2(lower, half))
+	var gap := top.distance_to(bottom)
+	if gap > 3:
+		var rim := size.y * 0.1 * scale_factor
+		var radius := size.x * 0.39 * scale_factor
+		for edge: Vector2 in [top + Vector2.DOWN * rim, bottom + Vector2.UP * rim]:
+			draw_set_transform(edge, 0, Vector2(1, 0.48))
+			draw_circle(Vector2.ZERO, radius, Color("695da1"), true, -1, true)
+			draw_circle(Vector2.ZERO, radius * 0.79, Color("a1efff"), true, -1, true)
+			draw_circle(Vector2.LEFT * radius * 0.43, radius * 0.25, Color.WHITE, true, -1, true)
+
+
+func _draw_bell() -> void:
 	draw_texture_rect(MOONBELL, Rect2(-18, -59, 49, 59), false)
 	var base := Vector2(0, -8)
 	var tip := Vector2(40, -17)

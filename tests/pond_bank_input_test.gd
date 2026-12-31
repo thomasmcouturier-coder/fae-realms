@@ -162,18 +162,22 @@ func _test_socket_renewal() -> void:
 	_click(SHORE)
 	for i in 20:
 		bank._process(1)
-	_check(bank.model.add_source("bud", "seed", "moonbell", traits, 0, 77), "add a side bud to the mature child")
-	bank._process(0.25)
+	var bud := bank.model.source_by_id("grown/0")
+	_check(bud != null and bud.kind == "moonbell" and bud.owner_id == "seed",
+		"shore red carries the first real violet bud")
+	if bud == null:
+		bank.free()
+		return
 	var child := flora.view_for("seed") as FlowerView
 	var offset := child.resting_offset("red")
 	_check(initial.x * offset.x < 0 and initial.y != offset.y,
 		"the starter and its first offspring carry their pods on different sides and heights")
 	_check(parent.resting_offset("red") == initial
-		and flora.source_anchor("grown/0") == parent.position + parent.socket_pose.origin,
+		and flora.source_anchor("grown/1") == parent.position + parent.socket_pose.origin,
 		"the renewed seed returns to the same socket")
 	for kind in ["moonbell", "dew"]:
 		_check(offset.x * child.resting_offset(kind).x < 0, "the left socket stays clear of " + kind)
-	for id in ["grown/2", "bud", "grown/1"]:
+	for id in ["grown/3", bud.id, "grown/2"]:
 		var anchor := flora.source_anchor(id)
 		_move(anchor)
 		bank._process(0)
@@ -181,6 +185,28 @@ func _test_socket_renewal() -> void:
 			"each left flower attachment has its own stable target " + id)
 		_check(flora.view_for(id).global_position.is_equal_approx(anchor + Vector2.UP * 3),
 			"only the face rises on hover " + id)
+	_check(not bank.model.knows("moonbell") and not bank.model.knows("dew"),
+		"formation and pointing leave discoveries alone")
+	_click(OBSERVE)
+	_click(flora.source_anchor(bud.id))
+	_check(bank.interaction.observation.contains("moonbell bud") and bank.interaction.selected_id.is_empty(),
+		"Observe names the side bud before selection")
+	_escape()
+	_click(flora.source_anchor(bud.id))
+	var plan := bank.interaction._plan
+	_click(WET)
+	bank._process(0.5)
+	_check(plan != null and bank.interaction._plan == plan and bank.interaction.selected_id == bud.id,
+		"the bud retains its ownership token through a blocked placement and circuit steps")
+	_click(Vector2(698, 255))
+	var bell := bank.model.plant_by_id(bud.id)
+	_check(bell != null and bell.kind == "moonbell" and bell.variation_seed == bud.variation_seed
+		and flora.view_for(bud.id) is FlowerView and not flora.source_anchor(bud.id).is_finite()
+		and bank.water._crescent.is_empty() and bank.water._nights.has("seed"),
+		"plant the selected bud with its own identity and release the attachment")
+	_check(flora.view_for("grown/2") is Sprite2D and flora.view_for("grown/3") is Sprite2D
+		and bank.model.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/3",
+		"using the bud leaves both other sources in place")
 	bank.free()
 
 

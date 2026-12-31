@@ -404,6 +404,15 @@ func shore_contact(id: String) -> Vector2:
 	return Vector2.INF
 
 
+## A single pass for consumers that need all contacts. No live sites leave the model.
+func shore_contacts() -> Dictionary[String, Vector2]:
+	var contacts: Dictionary[String, Vector2] = {}
+	for site in _circuit().sites:
+		if site.contact.is_finite():
+			contacts[site.id] = site.contact
+	return contacts
+
+
 func _propose_circuit(graph: CircuitGraph, full_light: bool) -> CircuitSolver.Frame:
 	var stored := PackedFloat64Array()
 	var vacant: Dictionary[String, float] = {}
@@ -415,11 +424,30 @@ func _propose_circuit(graph: CircuitGraph, full_light: bool) -> CircuitSolver.Fr
 	return CircuitSolver.step(graph, stored, full_light, vacant)
 
 
+# Rooting and restore insert in planting order. A last growth step can open a bud
+# now, although its new site won't conduct until the next circuit frame.
+func _moonbell_parent() -> Plant:
+	if has_viable_lineage("moonbell"):
+		return null
+	var contacts := shore_contacts()
+	for id in _plants:
+		var plant := _plants[id]
+		if plant.kind != "red":
+			continue
+		if contacts.has(id):
+			return plant
+		if (plant.lifecycle.growth_steps == PlantLifecycle.MATURITY_STEPS - 1
+				and CircuitGraph.contact_at(_ground, plant.position).is_finite()):
+			return plant
+	return null
+
+
 ## Propose first. No charge, progress or physical material changes before preflight.
 func advance_step(full_light: bool = true) -> bool:
 	var graph := _circuit()
 	var frame := _propose_circuit(graph, full_light)
-	if not _has_material_ids(frame.beads.size(), full_light):
+	var parent := _moonbell_parent() if full_light else null
+	if not _has_material_ids(frame.beads.size() + int(parent != null), full_light):
 		return false
 	for i in graph.sites.size():
 		_plants[graph.sites[i].id].charge = frame.charge[i]
@@ -443,12 +471,14 @@ func advance_step(full_light: bool = true) -> bool:
 			_recovery[kind] += 1
 			if _recovery[kind] == PlantLifecycle.RECOVERY_STEPS:
 				_produce(kind, STARTER_ROOT, null)
+	if parent != null and not has_viable_lineage("moonbell"):
+		_produce("moonbell", parent.id, parent)
 	return true
 
 
 # At the JSON precision limit, refuse the whole step before changing any plant.
-func _has_material_ids(beads: int, full_light: bool) -> bool:
-	var available := MAX_COUNTER - _next_material_id - beads
+func _has_material_ids(beads_and_buds: int, full_light: bool) -> bool:
+	var available := MAX_COUNTER - _next_material_id - beads_and_buds
 	if not full_light or available < 0:
 		return available >= 0
 	if available >= _plants.size() + _recovery.size():

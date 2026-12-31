@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_dense_bank(false)
 	_test_dense_bank(true)
 	_test_growth()
+	_test_first_bud()
 	_test_dew(false, 0.0, 52)
 	_test_dew(true, 0.0, 22)
 	_test_dew(true, 1.0, 12)
@@ -190,6 +191,62 @@ func _test_growth() -> void:
 	_check(model.has_viable_lineage("dew") and model._circuit() == mature, "dew and renewal reuse the graph")
 
 
+func _test_first_bud() -> void:
+	var model := GardenModel.new(ground)
+	model.discover("moonbell")
+	model.add_plant("inland", "red", traits, 0, 1, INLAND)
+	model.add_owner("holder")
+	# Lexical order, variation and proximity all favour the later plant.
+	for row in [["z", 91, SHORE], ["a", 2, SHORE + Vector2(6, 50)]]:
+		_check(model.add_source(row[0], "holder", "red", traits, 0.5, row[1])
+			and model.apply(model.plan_planting(row[0], row[2])).accepted, "root simultaneous candidates")
+	_advance(model, 31)
+	_check(model.knows("moonbell") and not model.has_viable_lineage("moonbell"),
+		"neither a sprout nor an inland parent supplies a bud")
+	var data := GardenSnapshot.capture(model)
+	data["next_material_id"] = GardenModel.MAX_COUNTER
+	var exhausted := GardenSnapshot.restore(data, ground)
+	_check(not exhausted.advance_step() and GardenSnapshot.capture(exhausted) == data,
+		"without a bud ID even the final growth step must wait")
+	var reopened := _reopen(model)
+	model.advance_step()
+	_check(reopened != null and reopened.advance_step() and GardenSnapshot.capture(reopened) == GardenSnapshot.capture(model),
+		"stable result when reopened just before simultaneous maturity")
+	var bud := model.source_by_id("grown/0")
+	_check(model.source_ids().size() == 1 and bud != null and bud.owner_id == "z" and bud.kind == "moonbell",
+		"the earliest planted eligible red alone grows a side bud despite discovery")
+	if bud == null:
+		return
+	_check(bud.charge == 0 and bud.traits.to_array() == traits.to_array()
+		and bud.variation_seed == "grown/0/moonbell/91".hash(), "bud inherits history with its own variation")
+	_check(model.plant_by_id("z").charge == 0.5 and model.plant_by_id("z").lifecycle.ordinary_source_id.is_empty(),
+		"maturity opens a side bud without conducting or using the ordinary place")
+	model = _reopen(model)
+	if model == null:
+		return
+	_advance(model, 3)
+	_check(model.source_ids() == [bud.id], "both bank plants respect the existing bud after reload")
+	_check(model.apply(model.plan_planting(bud.id, Vector2(350, 100))).accepted, "root the real side bud")
+	_advance(model, 31)
+	_check(model.source_ids().all(func(id): return model.source_by_id(id).kind != "moonbell"),
+		"a growing moonbell prevents another side bud")
+	_advance(model, 49)
+	var ordinary := model.plant_by_id(bud.id).lifecycle.ordinary_source_id
+	_check(not ordinary.is_empty() and model.source_by_id(ordinary).owner_id == bud.id,
+		"moonbell matures and ripens its own seed")
+	for id in model.source_ids():
+		if model.source_by_id(id).kind == "moonbell":
+			_check(id == ordinary, "a mature moonbell blocks further red side buds")
+	var held := _trial(false, 0.0)
+	held.add_owner("holder")
+	held.add_source("violet", "holder", "moonbell", traits, 0, 99)
+	var occupied := GardenSnapshot.capture(held)
+	occupied["next_material_id"] = GardenModel.MAX_COUNTER
+	held = GardenSnapshot.restore(occupied, ground)
+	_check(held.advance_step() and held.source_ids() == ["violet"],
+		"a viable source elsewhere prevents a bud without reserving a spare ID")
+
+
 func _trial(linked: bool, initial: float) -> GardenModel:
 	var model := GardenModel.new(ground)
 	model.add_plant("shore", "red", traits, initial, 11, SHORE)
@@ -220,7 +277,7 @@ func _test_dew(linked: bool, initial: float, steps: int) -> void:
 	_check(model.plant_by_id("shore").condensation == 0.0, "clear overshoot")
 	_check(not model.add_source("duplicate", "shore", "dew", traits, 0, 1), "one bead per plant")
 	_advance(model, 200)
-	_check(model.source_ids().size() == (3 if linked else 2) and model.plant_by_id("shore").condensation == 0,
+	_check(model.source_ids().size() == (4 if linked else 3) and model.plant_by_id("shore").condensation == 0,
 		"held bead cannot prepay a second bead")
 	var prior := model.plant_by_id("shore").charge
 	model.advance_step(false)
@@ -240,6 +297,7 @@ func _test_dark() -> void:
 	_advance(model, 4, false)
 	_check(model.plant_by_id("inland").charge < 1 and model.plant_by_id("shore").condensation > 0,
 		"darkness permits transfer and condensation")
+	_check(not model.has_viable_lineage("moonbell"), "darkness holds back a new side bud")
 	_check(model.plant_by_id("inland").lifecycle.renewal_steps == 0
 		and GardenSnapshot.capture(model)["recovery"]["broadleaf"] == 0, "no dark renewal or recovery")
 
@@ -251,18 +309,19 @@ func _test_preflight() -> void:
 	data["plants"][0]["renewal_steps"] = 47
 	data["plants"][0]["condensation"] = 1.25
 	data["recovery"]["broadleaf"] = 15
-	data["next_material_id"] = GardenModel.MAX_COUNTER - 2
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 3
 	model = GardenSnapshot.restore(data, ground)
 	var clock := GardenClock.new(model)
 	_check(clock.advance(0.25) == GardenClock.Result.STEP_REFUSED and clock.pending_seconds() == 0.25,
-		"two remaining IDs cannot fund dew, renewal and recovery")
+		"three remaining IDs cannot fund dew, renewal, recovery and a bud")
 	_check(GardenSnapshot.capture(model) == data, "refusal preserves charge, progress and identity")
-	data["next_material_id"] = GardenModel.MAX_COUNTER - 3
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 4
 	model = GardenSnapshot.restore(data, ground)
-	_check(model.advance_step(), "exactly three IDs suffice")
+	_check(model.advance_step(), "exactly four IDs suffice")
 	var ids := model.source_ids()
-	_check(ids.size() == 3 and model.source_by_id(ids[0]).kind == "dew" and model.source_by_id(ids[1]).kind == "red"
-		and model.source_by_id(ids[2]).kind == "broadleaf", "stable allocation at the exact threshold")
+	_check(ids.size() == 4 and model.source_by_id(ids[0]).kind == "dew" and model.source_by_id(ids[1]).kind == "red"
+		and model.source_by_id(ids[2]).kind == "broadleaf" and model.source_by_id(ids[3]).kind == "moonbell",
+		"stable allocation at the exact threshold")
 	data["next_material_id"] = GardenModel.MAX_COUNTER
 	model = GardenSnapshot.restore(data, ground)
 	_check(not model.advance_step(false) and GardenSnapshot.capture(model) == data, "dark bead also needs an ID")
@@ -281,15 +340,15 @@ func _test_simultaneous_beads() -> void:
 		plant["condensation"] = 1.25
 		plant["renewal_steps"] = 47
 	data["recovery"]["broadleaf"] = 15
-	data["next_material_id"] = GardenModel.MAX_COUNTER - 4
+	data["next_material_id"] = GardenModel.MAX_COUNTER - 5
 	model = GardenSnapshot.restore(data, ground)
 	_check(not model.advance_step() and GardenSnapshot.capture(model) == data,
-		"one missing ID refuses both beads, both seeds and recovery together")
+		"one missing ID refuses both beads, both seeds, recovery and the sole bud together")
 	data["next_material_id"] -= 1
 	model = GardenSnapshot.restore(data, ground)
-	_check(model.advance_step() and model.source_ids().size() == 5, "exact simultaneous budget")
+	_check(model.advance_step() and model.source_ids().size() == 6, "exact simultaneous budget")
 	var expected := [["dew", "shore"], ["dew", "second"], ["red", "shore"], ["red", "second"],
-		["broadleaf", GardenModel.STARTER_ROOT]]
+		["broadleaf", GardenModel.STARTER_ROOT], ["moonbell", "shore"]]
 	for i in expected.size():
 		var source := model.source_by_id("grown/" + str(data["next_material_id"] + i))
 		_check(source != null and [source.kind, source.owner_id] == expected[i], "stable simultaneous IDs")
@@ -355,7 +414,8 @@ func _test_snapshot() -> void:
 	data["plants"][0]["condensation"] = 0.5
 	_check(GardenSnapshot.restore(data, ground) == null, "occupied bead cannot have credit")
 	data["plants"][0]["condensation"] = 0.0
-	var extra: Dictionary = data["sources"][0].duplicate(true)
+	var beads: Array = data["sources"].filter(func(source): return source["kind"] == "dew")
+	var extra: Dictionary = beads[0].duplicate(true)
 	extra["id"] = "extra"
 	data["sources"].append(extra)
 	_check(GardenSnapshot.restore(data, ground) == null, "reject two beads on one plant")

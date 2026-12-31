@@ -1,10 +1,13 @@
 # Reflection | Phase 3+ target
 
-**3B step 6.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
+**3B step 7.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
 highlights and directional broadleaf silhouettes with the existing Water polygon.
 Each bank owns its shader parameters and receives visual time from PondBank.
 The optional garden-space pointer drives one local ripple under the same clip.
-Vector2.INF suppresses it. Neither the ripple nor the tree anchor grants contact. Live v1 still uses
+Vector2.INF suppresses it. Neither the ripple nor the tree anchor grants contact.
+Each mature red in the model's contact map has a reflected shoot in a patch of
+night. A crescent marks the one with a physical moonbell bud. Spending the bud
+leaves the stars. The reflection has no hit target or saved state. Live v1 still uses
 `pond/pond_life.gd` and `pond/forest_lake.gd`.
 
 ## Owns

@@ -1,6 +1,6 @@
 # Flora | Phase 3+ target
 
-**3B step 6.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B step 7.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
 - [PlantLifecycle](plant_lifecycle.gd) counts full-light steps. Planting starts at zero.
   Step 32 completes growth. An empty mature place ripens one offspring in 48 steps.
@@ -22,6 +22,10 @@ For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` ret
 [FlowerView](flower_view.gd) derives each red socket's side and height from its parent's variation seed.
 The socket, resting seed and hit target share one centre through sway and inward turns at the edge.
 Red and moonbell seeds draw at 60% with a 15 px hit radius.
+A violet bud on a red stem has its own sepals and hit. On a moonbell the
+ordinary violet seed rests on the leaf. At a mature contact the two halves
+of the dew texture follow the fraction of actual discharge needed for a bead.
+Their drawing ends on commitment. Only a physical attachment enters picking.
 Call `focus` after `present`. Cosmetic lift and glints never change picking, footprints or ownership.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.

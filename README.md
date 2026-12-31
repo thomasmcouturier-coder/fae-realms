@@ -10,7 +10,7 @@ inventory and original save file.
 ### Play the isolated bank (F6)
 
 Open [pond_bank.tscn](pond_bank.tscn) and run the current scene. Touch the
-little crowned red seed on the leaf, then click open moss. The circle shows
+little crowned red seed in its cup, then click open moss. The circle shows
 where the roots will fit. A pale turquoise shoot towards the water means
 a grown bloom could reach the pond here. Try the sapling beside the sleeping
 tree, too. You can plant anywhere the roots fit.
@@ -24,7 +24,12 @@ tree, too. You can plant anywhere the roots fit.
   Escape to return to direct planting. Fold the guide to reach the moss behind it.
 - The bank runs in full light at 4 Hz. Flowers and trees grow in eight seconds.
   A parent ripens another seed or sapling in twelve. Mature flowers can link.
-  A bloom within reach of the pond can form a bead of dew.
+- Try planting the first red just above the pond where the turquoise shoot
+  appears. At maturity, look for a crescent in the reflection and a violet bud
+  on the flower. Click the bud, then open moss to grow a moonbell.
+- Watch the water and leaf each give up half a drop. Once the halves join
+  and settle on the leaf, click the bead to inspect it. A linked bloom can
+  fill the bead sooner than an isolated one.
 - Tend and Book are still sleeping. This [isolated playtest](PHASE_3.md) has
   no file saving. F5 still opens the original clearing. See the [offline art
   notes](tools/art/README.md) for sprite preparation.
@@ -378,6 +383,6 @@ renewal and starter recovery. `res://tests/garden_clock_test.gd` checks elapsed
 time and catch-up. `res://tests/pond_bank_test.gd` checks the scene, geometry
 and lifecycle across different frame rates. `res://tests/pond_bank_input_test.gd`
 drives real viewport events. `res://tests/circuit_solver_test.gd` and
-`res://tests/garden_circuit_test.gd` check flow, stability and condensation.
+`res://tests/garden_circuit_test.gd` check flow, stability, side buds and condensation.
 Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests)
 for all suites.
