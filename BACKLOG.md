@@ -50,8 +50,9 @@ earlier experiments and art references. They cannot override this work order.
 ### Agreed work order
 
 Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complete.
-**Next is a review of 3B, one illustrated bank.** The live game stays on v1.
-Implementation of 3B and 3C needs approval. The chapter names are working titles.
+**Next is 3B, one isolated illustrated bank.** Its [scope and initial settings](PHASE_3.md#bank-playtest-settings)
+are agreed. The live game stays on v1. The 3C switch needs separate approval.
+The chapter names are working titles.
 
 1. **Architecture round — complete.** GardenMessages, PlayerFocus, WorldQuery,
    LightWeb helpers, CreatureRoster, save validation helpers, module folders and
@@ -144,7 +145,8 @@ Make each feature readable at play scale before extending its art.
 
 ### Decisions still needed
 
-- Source renewal, handling permanent edits, the first shore contact and tuning.
+- Playtest the agreed bank settings. Check whether the player notices the violet
+  bud before dew, can select a walker and understands the cost of uprooting.
 - How phase, distance and grounding affect transfer, overload and wireless loss.
   Compare a triangle, quadrilateral, overlapping paths and a broken circuit.
 - What defines surplus without a stored quota, when a seed commits to passage,

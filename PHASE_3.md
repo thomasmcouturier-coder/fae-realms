@@ -1,11 +1,12 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A built in isolation.** Only the model and its tests were approved for implementation.
+**3A built in isolation. 3B scope and initial playtest settings agreed.**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player will click a ripe source and then valid ground.
 The guide will highlight real sources. The first moonbell grows from a red bloom
-in a patch of reflected night, even in daylight. Review 3B and 3C before implementing them.
+in a patch of reflected night, even in daylight. 3B implementation has not started.
+The 3C switch needs separate approval.
 
 ## First experience
 
@@ -14,25 +15,122 @@ ripe red seed, sees its parent brighten, then touches open ground. A root thread
 shows the path. A second bloom answers the first. At the shore a bead of water rises
 from the reflection to meet a leaf. Both halves of the bead come together in midair.
 
-This is a proposed test scene. The first interaction must work before the player has a
-closed loop, an awake tree, dew or a storm.
+The first interaction must work without a closed loop, an awake tree, dew or a storm.
 
-## First playable build and remaining proposals
+## Approved 3B scope
 
-| Question | Recommendation | Trade-off |
+Build a separate, playable northwestern bank. Keep `clearing.tscn` as the v1 main scene.
+Use the supplied flower and seed art. Frame the open water with a responsive broadleaf,
+a pool of warm light and a blinking hollow. Keep the reflected sky and garden map.
+Let only the reflected shoot find night in daylight. Leave the Sovereign and cloud for later.
+The circuit declares contact even when headless. Illustrations reveal it. No hidden
+wallet, magnetic collection or timed gift queue. Keep New Garden separate from editing.
+
+- **Plant.** Begin with a ripe red head and a mature sleeping broadleaf with a sapling.
+  Touch the physical source, then any valid ground. Check the footprint, water and
+  spacing again when committing. Create the plant and spend the seed together.
+  Preserve traits and variation. Routine electrical changes cannot invalidate a selection.
+- **Guide.** Observe, Plant, Tend and Book share a collapsible strip. Highlight actual
+  sources without totals. Keep dormant discoveries visible. Hover can light a nearby
+  thread or stir water. It never changes charge, harvests material or commits a preview.
+- **Renewal.** A parent has one ordinary seed place. An ordinary red seed can walk
+  and stays selectable. The walker owns it and the parent remembers its ID until
+  planting or transformation frees that place. Only then can light ripen another.
+  Saplings and violet side buds stay attached until deliberately used.
+- **Contact.** A mature shore red grows a violet side bud when no viable moonbell
+  exists. Plant it to grow a moonbell. A bud or a growing plant already counts.
+  Resolve simultaneous candidates in stable order and recheck viability before
+  creating a bud. Existing moonbells reproduce from their own ordinary sources.
+- **Dew.** Grounded flowers condense dew from actual discharge. Show two halves
+  joining at the contact. Hold one physical bead per source. While occupied, drain
+  excess without banking progress for another. Tend transfers the bead once to a
+  mature sleeping broadleaf. Light follows its roots as it becomes a relay.
+- **Edit.** Transplant moves the same plant with its history and attachments.
+  It stays put until a valid move commits. Uprooting requires confirmation and
+  composts the plant and listed attachments. Refresh confirmation if the losses
+  change. A departed walker survives.
+- **Recovery.** The starter root at the old store site checks red and broadleaf
+  independently. Offer the missing starter only when no viable plant, sprout,
+  seed or sapling of that lineage remains. A walker still counts. Moonbells return
+  through the shore. Discovery alone never counts as a living source.
+
+## Bank playtest settings
+
+Initial constants for the first isolated bank. Use full light and a 0.25 s step (4 Hz).
+Count active simulation steps. Growth uses light exposure, separate from live charge.
+The first bead depends on how much charge actually reached ground.
+
+| Setting | First trial | Meaning |
 |---|---|---|
-| How do I plant? | Start with one renewable red seed head and a mature broadleaf source. Select a ripe source in the garden, then click any valid ground. The guide can highlight a source by species. | Two deliberate actions preserve provenance. A palette of unlimited copies would make the source meaningless. |
-| How do I recover? | Keep a starter root at the old store site. It can sprout again from ambient light if the last viable source goes. | An explicit recovery route prevents a dead garden. It needs a distinct visual cue. |
-| How do I rearrange? | Offer transplanting with a preview. Separate it from deliberate uprooting. Keep the source in place until a valid transfer commits. | Moving is forgiving. Destructive pruning and its consequences need a separate decision. |
-| How do I discover a moonbell? | **Agreed.** Let a red bloom at the bank grow a moonbell seed when its reflection catches moonlight. Give that reflection a small patch of night even under a bright sky. | A red-only web warms the sky in v1. Requiring a dark pond could make the first moonbell depend on itself. A local difference hints at the Other Wood early. |
-| Where does dew come from? | A grounded shore contact between a living shoot and its reflected counterpart can condense a bead. Show the two halves joining. Touch the bead and then a tree or stone. | Ambient light must suffice for the first contact. Strong resonance can intensify it. A prerequisite of awakened trees would create a deadlock. |
-| How do seeds wake? | A ripe seed moves when there is a reachable potential difference. At equal potential it rests, available for planting. | Retain pathfinding. A blocked route must neither delete the seed nor consume its charge indefinitely. |
+| Maturity | 8 s, 32 steps | Flowers and broadleaves start growing on a successful planting. |
+| Ordinary renewal | 12 s, 48 steps | Begin at maturity with an empty place, or when the previous seed is used. |
+| Starter recovery | 4 s, 16 steps | Begin only after losing the last viable member of that lineage. |
+| Shore | 24 px of dry soil | The existing 12 px flower footprint must clear water. Require an outside root centre with nearest-edge distance greater than 12 px and at most 36 px. |
+| First bead | 5.5 s linked, 13 s isolated | Full-light reference cases from first grounded step, with empty storage in the new flower. |
+| Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
 
-Treat the first shore interaction as the smallest real circuit. Light supplies energy,
-a living node stores it and the water provides ground. The circuit declares the contact.
-The renderer depicts it. Harvest the bead once per discharge, without a timed reward queue.
-No per-species bank, hidden wallet or magnetic collection. Source readiness and discoveries
-are separate. A seed retains its identity when carried, walking or joining a procession.
+Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
+the current polygon gives eligible integer y positions 274–299 on the north bank
+before checking neighbours. Try a red head at (500, 222), a broadleaf at (392, 290)
+and a second red at (526, 292). Moving that red to (526, 266) keeps a thread
+but breaks contact. At (526, 306) the footprint overlaps water and placement fails.
+These are test positions, never planting sockets. Use the existing 40–140 px
+red thread range and 160 px broadleaf radius for these examples.
+
+### Circuit trial
+
+Use normalized storage of 0–1 for a stationary node. Potential equals stored charge
+at that capacity. Read all potentials from the previous step. Calculate flows
+before adding this step's light. Commit all changes together.
+
+- A mature flower receives 1/32 charge per step in full light. An awakened broadleaf
+  conducts through its root links and supplies no charge of its own.
+- For each link, request 1/8 of the potential difference from higher to lower.
+  A grounded bloom also requests 1/4 of its previous charge into the pond.
+  Limit the combined requests by available charge and receiving capacity.
+  Debit only actual flow. Spill excess light without crediting it to a bead.
+- With no held bead, accumulate only the actual discharge at this contact.
+  At or above 1.5 units, clear that progress and form one bead. This is cumulative flow
+  through the plant, so it can exceed what the flower stores at any instant.
+  Keep traits independent of charge. A held bead cannot prepay its replacement.
+
+The reference calculation starts the grounded flower empty with the broadleaf
+asleep. Isolated, it takes 52 steps. With one link to an inland flower starting
+full, it takes 22. A fully charged transplant with the same neighbour takes 12
+steps. These are predictions for those inputs. Do not schedule dew by elapsed time.
+A dry pair can exchange charge without creating dew.
+
+### Walker trial
+
+An ordinary ripe red seed can depart when a reachable neighbour is at least
+0.125 above the seed's current site. Continue toward that destination while the
+rise stays at or above 0.0625. This gap between starting and stopping keeps a
+small fluctuation from repeatedly turning the seed around. During the trip, compare
+the current destination potential with the potential at departure.
+
+Exclude blocked routes before choosing a destination. Recheck on an obstruction
+or loss of the target. A stranded seed stays selectable with its charge intact.
+Walking cannot dirty stationary links. A seed holds up to 0.25 charge.
+Its potential is stored charge divided by 0.25. While at the destination,
+request `max(0, destination_potential - seed_potential) / 16` per step.
+Include that request in the same transfer budget as the stationary links.
+The donor loses exactly what the seed receives.
+
+From (526, 292) to (500, 222), a clear 74.7 px trip takes 13 steps. A trunk at
+(488, 266) blocks that line. A clear detour via (540, 252) takes 16 steps.
+Test the whole swept footprint, including any shortcuts across grid corners.
+Use the existing 8 px walker radius for these reference trips.
+
+### First playtest
+
+Plant the starter red at the bank on a clear, fully lit patch. With a full inland
+neighbour and a sleeping tree, expect a mature bloom and violet bud at 8 s,
+a renewed parent at 12 s, dew at 13.5 s and the new bloom's first ripe ordinary
+seed at 20 s. Walking then depends on the field and a route. An isolated flower
+would instead produce its first bead at 21 s. Check that the player can tell
+which red head is ready and notice the bud before the bead. Keep renewal quiet.
+These predictions assume no further actions. Verify the results headless and
+playtest the artwork.
 
 ## Implementation order
 
@@ -42,12 +140,26 @@ preview becomes stale even if the seed returns. Discoveries are independent of U
 and current supplies. The [fixtures](tests/garden_model_test.gd) exercise the
 in-memory format, including a bead held at an altar. The live game is unchanged.
 
-**3B · One playable bank.** Build the pointer and guide against that model. Try Observe,
-Plant, Tend, Book and a separate edit control. Expand only the selected palette. Escape
-or a second click cancels. Menus block garden clicks and can uncover the ground. Keep
-New Garden separate. Test direct planting, a red-only sky, shore dew and one walker
-with the supplied seed art. Use a fixed 0.25 s step for the local source, storage and
-ground. The same contact must work headless. The graphic only reveals it.
+**3B · One playable bank.** Use the [playtest settings](#bank-playtest-settings).
+Keep the main scene and its producers untouched. Include tests and relevant
+contract changes in each small commit.
+
+1. Commit planting and material transformations atomically.
+2. Model ordinary renewal, recovery and the difference between ownership and origin.
+3. Isolate the bank scene and fixed clock. Preserve the remainder between steps.
+4. Implement bounded conduction, shore contact and discharge.
+5. Prepare the illustrated bank, responsive broadleaf and starter sprites.
+   Use edge-connected flood-fill alpha extraction. Start at the sheet edges
+   and remove only background connected to them.
+   Preserve pale eyes and highlights enclosed by the `#2B2630` outlines.
+   Inspect edges over dark moss and bright water at play scale. Keep transparent
+   sprites and animation layers outside the ignored inspiration directory.
+6. Add pointer feedback, guide and direct planting. Escape or selecting the same
+   source again cancels. Menus block garden clicks and can uncover the ground.
+7. Reveal the night patch, moonbell side bud and joining dew halves.
+8. Add awakening, transplanting and confirmed composting.
+9. Let ordinary red seeds follow reachable rises in potential.
+10. Verify the full bank experience and document its boundaries.
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
 inventory, the store, collision collection, triangle prizes, the ring unlock and the
@@ -65,8 +177,7 @@ Keep the old and new reward systems isolated. Use small commits with tests at ea
 | Saved position | Pointer focus lasts for the session only. |
 
 **Phase 4 boundary.** Extend the same solver to overlapping loops and wider fields.
-Wireless loss, overload, network resonance and Fulgurite formation can wait. Confirm
-handling of permanent edits, source renewal and any tuning before enabling them.
+Wireless loss, overload, network resonance and Fulgurite formation can wait.
 
 ## Fresh save boundary
 
@@ -100,6 +211,10 @@ Validate a staged file with the reader before rotating known-good backups.
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.
+- Check the reference discharges and routes above. Verify that an occupied bead
+  cannot accumulate a second one and that flat potentials keep a seed resting.
+  Run the same actions at different render rates. Track source input, storage,
+  ground discharge and losses, including charge received by walkers.
 - Demonstrate a first moonbell, dew, tree awakening and moving seed without a pond ring.
   A mixed triangle pays nothing. Removing a nexus gives no crystal. Reach the current
   cocoon, ending and book from a fresh clearing before switching off the old route.
