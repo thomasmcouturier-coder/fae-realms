@@ -16,11 +16,11 @@ Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
 returns the local view. Variation, shore and mature neighbours change the broadleaf
 pose. Roots stay fixed. `projections()` provides reflection anchors independently of contact.
 
-For [interaction](../ui_guide/CONTRACT.md), `source_anchor(id)` gives the unlifted
-garden position or Vector2.INF. `targets_at(point, retained_id)` supplies detached
-source, plant and starter hits. `visible_kinds()` reflects actual attachments.
-Call `focus` after `present`. Edge shoots turn inward using their resting pose.
-Lift, draw order and generous hit regions never alter footprints or ownership.
+For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.
+`source_anchor(id)` gives the unlifted garden position or Vector2.INF. `visible_kinds()` lists attachments.
+Edge shoots turn inward based on resting pose. Attached red and moonbell seeds draw at 60%
+with a 15 px hit radius. Call `focus` after `present`. Palette glints pulse on cosmetic time.
+Lift and glints never alter picking, footprints or ownership.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.
 

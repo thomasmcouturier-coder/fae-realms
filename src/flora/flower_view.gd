@@ -64,7 +64,7 @@ func _draw() -> void:
 		draw_texture_rect(PETALS, rect, false, Color(1.28, 1.38, 1.05, 0.7 * shown_charge))
 	# A cradle stays behind after the seed leaves. Its tip supports the seed's body.
 	var base := Vector2(0, -8) if _bell else Vector2(0, -22)
-	var tip := Vector2(40, -13) if _bell else Vector2(43, -33)
+	var tip := Vector2(40, -17) if _bell else Vector2(43, -36)
 	var curve := PackedVector2Array([base, tip + Vector2(-24, 4), tip + Vector2(-14, 3),
 		tip + Vector2(-6, 4), tip, tip + Vector2(-5, 8), tip + Vector2(-13, 12),
 		tip + Vector2(-23, 12), base + Vector2(0, 3)])

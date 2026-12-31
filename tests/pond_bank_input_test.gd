@@ -232,6 +232,21 @@ func _test_guide() -> void:
 	bank.free()
 
 
+func _check_attachment_sizes(bank: PondBank) -> void:
+	var widths := {"seed": 13.2, "bud": 12.0, "sapling": 26.0, "pearl": 15.0}
+	for id in widths:
+		var sprite := bank.flora.view_for(id) as Sprite2D
+		_check(sprite != null and is_equal_approx(sprite.get_rect().size.x * sprite.scale.x, widths[id]),
+			"attached width of " + id)
+	for id in ["seed", "bud"]:
+		var anchor := bank.flora.source_anchor(id)
+		# Approach from outside so the retention margin cannot mask a smaller hit radius.
+		_move(anchor + Vector2.UP * 15.1)
+		_check(bank.interaction.hovered != id, "outside the 15 px target of " + id)
+		_move(anchor + Vector2.UP * 14.9)
+		_check(bank.interaction.hovered == id, "forgiving 15 px target around " + id)
+
+
 func _test_observation() -> void:
 	var bank := _bank()
 	var model := bank.model
@@ -239,6 +254,7 @@ func _test_observation() -> void:
 	model.add_source("bud", "flower", "moonbell", traits, 0.25, 123)
 	model.add_source("pearl", "flower", "dew", traits, 0, 98)
 	bank._process(0.25)
+	_check_attachment_sizes(bank)
 	_click(bank.flora.source_anchor("pearl"))
 	_check(input.selected_id.is_empty() and input.observation.contains("dew") and model.knows("dew"),
 		"dew is inspectable, never plantable")

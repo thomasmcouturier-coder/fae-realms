@@ -8,6 +8,8 @@ const MATERIALS := {
 	"broadleaf": preload("res://art/materials/sapling.png"),
 	"dew": preload("res://art/materials/dew.png"),
 }
+# Keep full-size body widths available for detachment. Picking uses HIT_RADII throughout.
+const ATTACHED_SEED_SCALE := 0.60
 const WIDTHS := {"red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
 const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}
 const StarterRoot = preload("res://src/flora/starter_root_view.gd")
@@ -40,6 +42,7 @@ var _marks := Node2D.new()
 var _hovered := ""
 var _selected := ""
 var _highlight := ""
+var _visual_time := 0.0
 var _bounds: Rect2
 
 
@@ -97,7 +100,10 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		if not _materials.has(source.id):
 			var sprite := Sprite2D.new()
 			sprite.texture = MATERIALS[source.kind]
-			sprite.scale = Vector2.ONE * (WIDTHS[source.kind] / sprite.texture.get_width())
+			var width: float = WIDTHS[source.kind]
+			if source.kind in ["red", "moonbell"]:
+				width *= ATTACHED_SEED_SCALE
+			sprite.scale = Vector2.ONE * (width / sprite.texture.get_width())
 			sprite.z_index = 3
 			add_child(sprite)
 			_materials[source.id] = sprite
@@ -117,6 +123,7 @@ func projections() -> Array[Dictionary]:
 
 
 func present(time: float, fraction: float) -> void:
+	_visual_time = time
 	for view in _plants.values():
 		if view is BroadleafView:
 			view.present(time, fraction)
@@ -233,24 +240,33 @@ func _draw_marks() -> void:
 		var marked := _highlight in ["*", source.kind] and GardenGround.radius(source.kind) > 0
 		if not active and not marked:
 			continue
-		var foot := anchor + Vector2.DOWN * 9
-		var accent := Color("ffec9a") if active else Color("fff9c4")
+		var sprite := _materials[id]
+		var radius := sprite.texture.get_width() * sprite.scale.x * 0.5 + 4.0
 		if active:
-			var joint := Vector2(start.x, foot.y + 6)
-			if not owner is FlowerView:
-				joint = start
+			var foot := anchor + Vector2.DOWN * 8
+			var joint := Vector2(start.x, foot.y + 6) if owner is FlowerView else start
 			var branch := PackedVector2Array([joint, joint.lerp(foot, 0.5) + Vector2.DOWN * 2, foot])
-			_marks.draw_polyline(branch, Color("534632aa"), 3, true)
-			_marks.draw_polyline(branch, Color("ffe884d0"), 1.5, true)
-		var radius := float(WIDTHS[source.kind]) * 0.5 + 6
-		_marks.draw_circle(anchor, radius + 3, Color("ffda682c"), true, -1, true)
-		var sweep := 2.55 if id == _selected or marked else 1.25
-		for side: int in [-1, 1]:
-			var arc := side * PI / 2.0 - sweep * 0.5
-			_marks.draw_arc(anchor, radius, arc, arc + sweep, 24, Color("454733b0"), 3.5, true)
-			_marks.draw_arc(anchor, radius, arc, arc + sweep, 24, accent, 1.5, true)
-			if marked or id == _selected:
-				var glint := anchor + Vector2(radius * side, 0)
-				_marks.draw_circle(glint, 2, accent, true, -1, true)
-				if id == _selected:
-					_marks.draw_line(glint - Vector2.DOWN * 4, glint + Vector2.DOWN * 4, accent, 1.5, true)
+			_marks.draw_polyline(branch, Color("534632aa"), 2.5, true)
+			_marks.draw_polyline(branch, Color("ffe884d0"), 1.3, true)
+		_draw_glimmer(sprite.position, radius, source.variation_seed, active)
+		if id == _selected:
+			for side: int in [-1, 1]:
+				var angle := side * PI / 2.0
+				_marks.draw_arc(sprite.position, radius + 1, angle - 1.22, angle + 1.22,
+					24, Color("ffedac"), 1.3, true)
+
+
+# Each attachment catches the light at a different time. Only the chosen one gets arcs.
+func _draw_glimmer(center: Vector2, radius: float, variation: int, active: bool) -> void:
+	var pulse := 0.5 + 0.5 * sin(_visual_time * 2.3 + (variation % 251) * 0.39)
+	var light := 1.0 if active else 0.56 + 0.44 * pulse
+	for i in 3:
+		_marks.draw_circle(center, radius + 3 - i * 2, Color(1, 0.82, 0.32, light * 0.10), true, -1, true)
+	var glint := center + Vector2(0.8, -0.74) * radius
+	var gold := Color(1.0, 0.93, 0.61, light)
+	var size := 2.5 + 1.8 * pulse
+	_marks.draw_circle(glint, 3.5, Color(1.0, 0.77, 0.24, light * 0.26), true, -1, true)
+	_marks.draw_line(glint - Vector2.UP * size, glint + Vector2.UP * size, gold, 1.4, true)
+	_marks.draw_line(glint - Vector2.RIGHT * size * 0.76, glint + Vector2.RIGHT * size * 0.76, gold, 1.3, true)
+	_marks.draw_circle(glint, 1.1, Color(1, 1, 0.9, light), true, -1, true)
+	_marks.draw_circle(center - Vector2(0.85, -0.55) * radius, 1.3, gold, true, -1, true)
