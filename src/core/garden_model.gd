@@ -383,6 +383,19 @@ func _circuit() -> CircuitGraph:
 	return _graph
 
 
+## Consecutive pairs of garden positions. Keep the cached sites and edge indices private.
+func thread_segments() -> PackedVector2Array:
+	var graph := _circuit()
+	var points := PackedVector2Array()
+	for edge in graph.links:
+		var a := graph.sites[edge.x]
+		var b := graph.sites[edge.y]
+		if not a.relay and not b.relay:
+			points.append(a.position)
+			points.append(b.position)
+	return points
+
+
 ## A detached garden-space point for the current mature contact, or Vector2.INF.
 func shore_contact(id: String) -> Vector2:
 	for site in _circuit().sites:

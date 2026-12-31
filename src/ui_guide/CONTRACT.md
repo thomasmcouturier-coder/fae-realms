@@ -1,29 +1,38 @@
-# Field guide | Phase 3+ target
+# Field guide | Phase 3B step 6
 
-Proposed boundary. Today `ui/`, `garden/planting_preview.gd`, `player/fairy.gd` and
-parts of `core/clearing.gd` handle input and presentation.
+## Built in the isolated bank
+- [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
+  local mouse coordinates through the canvas. The focused bank handles Escape.
+  A hidden, paused or covered surface cannot accept a garden press.
+- [FieldGuide](field_guide.gd) draws above the garden. Its shell ignores input,
+  its panels and buttons stop it. Local signals request Observe, Plant, a species
+  filter or folding. Only one drawer opens. Folding keeps an active planting.
+- Neutral clicks select one visible ripe material or inspect a subject. Observe
+  inspects even ripe sources. Dew is solely inspectable. Plant highlights real
+  attachments. A filter never selects a seed. Tend and Book are disabled.
+- The palette combines visible plantable kinds with model discoveries. Inspection
+  and successful planting call `discover`. Known species stay dormant without a
+  source. Opening the guide, pointing and cancelling never record progress.
+- [Flora](../flora/CONTRACT.md) supplies detached hits. Filter by tool, then prefer
+  material, direct hit, nearest anchor, frontmost resting order and stable ID.
+  Give the current hit a small release margin. The wheel cycles overlapping sources.
+  Shift can target the ground underneath during placement. Keep both gestures quiet.
+- A nonempty `selected_id` means placement. Create exactly one `GardenModel.Planting`
+  on source selection. Change only its position. Never replan on movement or commit.
+  An explicit switch gets its own plan. Escape, a repeat click, an incompatible tool
+  or stale ownership discards it. A blocked destination keeps the original plan.
+- `preview` is advisory. `apply` validates again. Its synchronous publication
+  reconciles flora immediately. The pending action leaves the active slot during
+  apply so a successful spend cannot be mistaken for external invalidation.
+- [BankPreview](planting_preview.gd) draws the real radius and refusal. Only a valid
+  flower ghost can predict a shoot via `CircuitGraph.contact_at`. It grants nothing.
+- [BankFeedback](pointer_feedback.gd) brightens nearby committed segments and
+  disturbs moss. `planted(origin, root)` starts one short settling motion.
+  Water owns the clipped pointer ripple. All use the bank's pausable visual time.
+- [Input tests](../../tests/pond_bank_input_test.gd) drive the viewport directly.
+  The prototype still uses `ui/`, the fairy, inventory and `core/clearing.gd`.
 
-## Owns
-- Pointer focus, compact guide palette, placement preview, Observe, book and postcards.
-- Show discovered species and source readiness visually, without stock totals.
-  A hovering or moving cursor is never a collection command.
-- Wordless story, with short poetic fragments in the book. Keep accessible controls,
-  essential warnings and save errors legible.
-
-## Public data and operations
-- `PointerFocus` supplies a garden position and whether the cursor is over playable ground.
-- `GuideState(discoveries, selected_action, source_id)` reads discoveries from the model.
-- `show_preview(result)` and `present(frame)` use model results and the latest snapshots.
-- Core validates and commits GardenAction. Closing the palette cannot change progress.
-
-## Signals from the adapter
-- `preview_requested(action)`, `action_requested(action)`, `selection_cancelled()`.
-- `postcard_requested(subject_id)` asks for a frame without controls or previews.
-
-## Invariants
-- No fairy body, reach checks, magnetic pickups or gameplay stored as button visibility.
-- Observe, deliberate material transfer and removal must be distinguishable on the
-  same crowded patch. Invalid placement and cancellation leave the source intact.
-- No preview feedback while over UI. Keep a way to act on previously covered ground.
-- Test pointer transforms, menu click-through, keyboard cancellation, tool changes,
-  discovered but dormant sources, warning visibility and unobstructed postcards.
+## Later
+- Keep editing, deliberate transfers and observing distinct on crowded patches.
+  Retain readable warnings and a way to uncover the full garden.
+- Book and postcards can later request a frame without controls or previews.

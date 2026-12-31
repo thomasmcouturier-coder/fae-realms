@@ -15,8 +15,8 @@ shore dew, gradient walking and lightning-forged Fulgurite are not active yet.
 In the [isolated model](src/core/CONTRACT.md), planting turns a red seed, moonbell
 seed or broadleaf sapling into a rooted plant with the same identity, traits,
 variation and current charge. A blocked spot leaves the material with its owner.
-The separate [bank scene](pond_bank.tscn) runs the model. Tests supply planting
-actions until player controls arrive.
+The separate [bank scene](pond_bank.tscn) runs the model with direct planting
+and a compact [field guide](src/ui_guide/CONTRACT.md).
 
 The illustrated bank shows physical sources on their actual owners. A red seed
 rests beside its parent on a leaf. After a transfer to a walker the empty place
@@ -30,6 +30,13 @@ highlights of mature flowers have no ecological effect.
 | Condition | Result in full light at 4 Hz |
 |---|---|
 | The bank opens | A mature red holds one seed and a mature sleeping broadleaf holds one sapling. All four materials have zero charge and traits. The starter root is available for recovery. No discoveries are recorded. |
+| The spirit points | Moss motes stir, a pond ripple spreads or a nearby thread brightens. A ripe source lifts at its actual attachment. No action or discovery occurs. |
+| The spirit clicks a ripe source | The material stays attached while a preview follows the pointer. Click it again or press Escape to cancel. Clicking another ripe source switches explicitly. |
+| A placement is blocked | Water, occupied roots and bounds keep the original plan valid. Loss of ownership cancels it even if the material returns. |
+| The proposed flower could reach the pond | A broken shoot anticipates future contact. A growing plant has no electrical contact. Broadleaves have no such preview. |
+| Plant opens | Actual plantable sources are highlighted. An illustration filters them. Previously discovered species without a source appear dormant. |
+| The spirit inspects a subject or plants successfully | The guide remembers the kind. Observe can inspect a ripe source without selecting it. Dew can only be inspected. |
+| The pointer crosses a panel | Garden hover and previews stop. Folding keeps the selected source and uncovers the moss. |
 | The scene tree pauses | Progress and pending time stay put. Only active frames supply time on resume. |
 | A red, moonbell or broadleaf takes root | It matures on step 32. With an empty place, its first ordinary seed or sapling ripens on step 80. |
 | A mature plant spends its ordinary seed | A replacement takes 48 new steps. It copies the parent's traits at ripening, starts uncharged and gets its own stable ID and variation seed. |

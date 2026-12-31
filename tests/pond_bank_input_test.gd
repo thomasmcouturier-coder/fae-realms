@@ -1,0 +1,393 @@
+extends SceneTree
+## Real Viewport dispatch in a stationary bank. Supply active time only when needed.
+
+const BANK: PackedScene = preload("res://pond_bank.tscn")
+const INLAND := Vector2(526, 266)
+const SHORE := Vector2(526, 292)
+const WET := Vector2(526, 306)
+const OBSERVE := Vector2(820, 606)
+const PLANT := Vector2(925, 606)
+const FOLD := Vector2(1117, 606)
+const TAB := Vector2(1146, 606)
+const Tool := BankInteraction.Tool
+
+var failures: Array[String] = []
+var traits := TraitVector.new(0.25, 0.5, 0.75, 1.0)
+
+
+class EmptyBank extends PondBank:
+	func _register_starters(garden: GardenModel) -> bool:
+		return garden.add_starter_root()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_test_planting()
+	_test_ownership()
+	_test_guide()
+	_test_observation()
+	_test_overlap()
+	_test_edges()
+	_test_recovery()
+	_test_banks()
+	_test_canvas()
+	if failures.is_empty():
+		print("Pond bank input tests passed.")
+	quit(0 if failures.is_empty() else 1)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append(message)
+		push_error("FAIL: " + message)
+
+
+func _bank(offset := Vector2.ZERO, empty := false) -> PondBank:
+	var bank := BANK.instantiate() as PondBank
+	if empty:
+		bank.set_script(EmptyBank)
+	bank.position = offset
+	root.add_child(bank)
+	bank.set_process(false)
+	return bank
+
+
+func _move(spot: Vector2, through := false) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = spot
+	event.global_position = spot
+	event.shift_pressed = through
+	root.push_input(event, true)
+
+
+func _click(spot: Vector2, through := false, button := MOUSE_BUTTON_LEFT) -> void:
+	_move(spot, through)
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = spot
+		event.global_position = spot
+		event.button_index = button
+		event.shift_pressed = through
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _escape() -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ESCAPE
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _test_planting() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	var input := bank.interaction
+	var before := GardenSnapshot.capture(garden)
+	var anchor := bank.flora.source_anchor("seed")
+	var sprite := bank.flora.view_for("seed")
+	var graph := garden._circuit()
+	_move(anchor - Vector2(10, 0))
+	_check(input.hovered == "seed", "source wins over petals")
+	for i in 36:
+		bank.flora.present(i * 0.2, 0)
+		input.present(i * 0.2)
+		_check(input.hovered == "seed" and sprite.position.y < bank.flora.source_anchor("seed").y,
+			"motion and visual lift retain the same physical source")
+	_move(Vector2(600, 100))
+	_check(input.hovered.is_empty(), "open ground does not attract hits")
+	_click(bank.flora.source_anchor("seed"))
+	_check(input.selected_id == "seed", "neutral click immediately begins red placement")
+	var plan := input._plan
+	_move(INLAND)
+	_check(input.preview != null and input.preview.accepted and input.anticipated == Vector2.INF,
+		"inland ghost has no shore shoot")
+	_move(SHORE)
+	_check(input.preview != null and input.preview.accepted and input.anticipated == bank.ground.nearest_water(SHORE),
+		"shore ghost predicts the nearest bank")
+	_check(garden.shore_contact("seed") == Vector2.INF and garden.thread_segments().is_empty()
+		and garden._circuit() == graph, "prediction cannot create a live contact or dirty topology")
+	for pair in [[WET, &"water"], [PondBank.RED, &"occupied"], [Vector2(6, 110), &"outside_bounds"]]:
+		_move(pair[0])
+		_check(input.preview != null and input.preview.reason == pair[1]
+			and not input.anticipated.is_finite(), "model refusal shown for " + str(pair[1]))
+		_click(pair[0])
+		_check(input._plan == plan and input.selected_id == "seed", "refused click retains the original plan")
+	_check(GardenSnapshot.capture(garden) == before, "hover, selection, previews and refusals are read-only")
+	_move(Vector2(-20, -40))
+	_check(input.preview == null and input.hovered.is_empty() and input._plan == plan, "outside hides ghost")
+	_move(SHORE)
+	_check(plan != null and input._plan == plan and plan.position == SHORE, "motion updates one command")
+	garden.set_source_charge("seed", 0.1875)
+	_click(SHORE)
+	var plant := garden.plant_by_id("seed")
+	_check(plant != null and plant.position == SHORE and plant.variation_seed == 44
+		and plant.charge == 0.1875 and plant.planting_order == 2, "current charge and original identity at commit")
+	_check(input.selected_id.is_empty() and input.notice.is_empty() and input.preview == null
+		and input.tool == Tool.NEUTRAL, "own synchronous spend returns quietly to neutral")
+	_check(garden.source_ids() == ["sapling"] and garden.plant_by_id("flower").lifecycle.ordinary_source_id == ""
+		and garden.knows("red"), "one spend frees only the parent's ordinary place and records discovery")
+	_check(not is_instance_valid(sprite) and bank.flora.view_for("seed") is FlowerView,
+		"the same material is already a sprout")
+	for i in 4:
+		bank._process(2)
+	var segments := garden.thread_segments()
+	_check(segments == PackedVector2Array([PondBank.RED, SHORE]), "only committed mature link is drawn")
+	segments.clear()
+	_check(garden.thread_segments().size() == 2, "segment data detached from graph")
+	bank.free()
+
+
+func _test_ownership() -> void:
+	var bank := _bank()
+	var input := bank.interaction
+	var model := bank.model
+	var seed := bank.flora.source_anchor("seed")
+	_click(seed)
+	_click(seed)
+	_check(input.selected_id.is_empty(), "same physical source cancels")
+	_click(seed)
+	_click(bank.flora.source_anchor("sapling"))
+	_check(input.selected_id == "sapling", "explicit switch to a specific sapling")
+	_move(Vector2(526, 275))
+	_check(input.preview != null and input.preview.accepted and input.anticipated == Vector2.INF,
+		"a valid broadleaf in the flower strip has no shoot")
+	_escape()
+	_check(input.selected_id.is_empty() and model.discoveries().is_empty(), "Escape cancels without discovery")
+	_click(seed)
+	_move(INLAND)
+	var old := input._plan
+	model.add_walker("walker")
+	model.apply(model.plan_transfer("seed", "walker"))
+	_check(input.selected_id.is_empty() and input.preview == null and not input.notice.is_empty(),
+		"external transfer invalidates while parent remembers")
+	_check("red" not in bank.flora.visible_kinds() and bank.flora.targets_at(seed).is_empty(),
+		"departed seed cannot be highlighted or selected on the parent")
+	model.apply(model.plan_transfer("seed", "flower"))
+	_move(SHORE)
+	_click(SHORE)
+	_check(model.preview(old).reason == &"source_unavailable" and model.source_by_id("seed") != null
+		and input.selected_id.is_empty(), "return and motion cannot refresh the original token")
+	_click(seed)
+	_click(seed, true)
+	_check(model.plant_by_id("seed") != null and model.plant_by_id("seed").position.is_equal_approx(seed),
+		"deliberate ground targeting under the selected source")
+	bank.free()
+
+
+func _test_guide() -> void:
+	var bank := _bank()
+	var input := bank.interaction
+	var model := bank.model
+	var guide := bank.guide
+	var seed := bank.flora.source_anchor("seed")
+	_click(PLANT)
+	_check(input.tool == Tool.PLANT and input.selected_id.is_empty() and guide._drawer.visible,
+		"opening Plant highlights physical sources only")
+	_check(guide._species["red"].visible and guide._species["broadleaf"].visible
+		and not guide._species["moonbell"].visible and model.discoveries().is_empty(), "availability precedes history")
+	_click(Vector2(890, 535))
+	bank._process(0)
+	_check(input.filter_kind == "red" and input.selected_id.is_empty() and not input.pointer.is_finite()
+		and bank.flora._highlight == "red", "species filter only highlights, palette consumes input")
+	_click(seed)
+	_check(input.selected_id == "seed" and not guide._drawer.visible, "pick the highlighted ripe source")
+	_move(INLAND)
+	bank._process(0)
+	_check(bank.get_node("PlantingPreview").visible, "placement shows a ghost")
+	_move(OBSERVE)
+	bank._process(0)
+	_check(input.hovered.is_empty() and input.preview == null and not bank.get_node("PlantingPreview").visible,
+		"no hover or ghost over UI")
+	_click(Vector2(1006, 605))
+	_check(input.selected_id == "seed" and model.plant_ids().size() == 2, "disabled button absorbs clicks")
+	_click(OBSERVE)
+	_check(input.selected_id.is_empty() and input.tool == Tool.OBSERVE and model.plant_ids().size() == 2,
+		"Observe cancels placement without click-through")
+	_click(seed)
+	_check(model.knows("red") and input.selected_id.is_empty() and not input.observation.is_empty(),
+		"Observe deliberately inspects a seed")
+	_click(Vector2(870, 550))
+	_check(input.hovered.is_empty() and input.observation.contains("crown"), "reading consumes clicks")
+	_escape()
+	_click(seed)
+	_click(FOLD)
+	_check(guide.collapsed and input.selected_id == "seed" and model.plant_ids().size() == 2,
+		"folding uncovers ground without spending or cancelling")
+	_click(OBSERVE)
+	_check(model.plant_by_id("seed") != null and model.plant_by_id("seed").position == OBSERVE,
+		"plant at an uncovered former control")
+	_click(TAB)
+	_click(PLANT)
+	_check(not guide.collapsed and guide._species["red"].visible and guide._species["red"].disabled
+		and model.knows("red") and model.discoveries().size() == 1, "dormant species survives UI changes")
+	_click(bank.flora.source_anchor("sapling"))
+	_click(Vector2(120, 120))
+	_check(model.plant_by_id("sapling") != null and bank.flora.view_for("sapling") is BroadleafView,
+		"a real sapling becomes a young tree")
+	bank.free()
+
+
+func _test_observation() -> void:
+	var bank := _bank()
+	var model := bank.model
+	var input := bank.interaction
+	model.add_source("bud", "flower", "moonbell", traits, 0.25, 123)
+	model.add_source("pearl", "flower", "dew", traits, 0, 98)
+	bank._process(0.25)
+	_click(bank.flora.source_anchor("pearl"))
+	_check(input.selected_id.is_empty() and input.observation.contains("dew") and model.knows("dew"),
+		"dew is inspectable, never plantable")
+	_click(OBSERVE)
+	for sample in [[bank.flora.source_anchor("sapling"), "sapling"], [PondBank.BROADLEAF, "broadleaf"],
+			[PondBank.STARTER_SITE, "old root"], [PondBank.RED, "petals"],
+			[Vector2(620, 365), "pond"], [SHORE, "reflection"], [INLAND, "moss"]]:
+		_click(sample[0])
+		_check(input.observation.contains(sample[1]) and input.selected_id.is_empty(), "observe " + str(sample[1]))
+	_click(PLANT)
+	_check(not bank.guide._species.has("dew"), "no dew in planting palette")
+	_click(bank.flora.source_anchor("bud"))
+	_check(input.selected_id == "bud", "violet bud selectable beside dew and ordinary seed")
+	_click(SHORE)
+	var bell := model.plant_by_id("bud")
+	_check(bell != null and bell.kind == "moonbell" and bell.traits.to_array() == traits.to_array()
+		and bell.variation_seed == 123 and bell.charge == 0.25, "side bud provenance reaches the new moonbell")
+	_check(model.source_by_id("seed") != null and model.source_by_id("pearl") != null,
+		"ordinary seed and independent bead untouched")
+	_click(OBSERVE)
+	_click(SHORE)
+	_check(input.observation.contains("unfolding"), "observe growing sprout")
+	for i in 10:
+		bank._process(2)
+	_check(input.observation.contains("water"), "observation follows maturity and real shore contact")
+	var ordinary := model.plant_by_id("bud").lifecycle.ordinary_source_id
+	_escape()
+	_click(bank.flora.source_anchor(ordinary))
+	_click(Vector2(710, 200))
+	_check(model.plant_by_id(ordinary) != null, "plant a moonbell's own seed")
+	bank.free()
+
+
+func _test_overlap() -> void:
+	var bank := _bank()
+	var model := bank.model
+	var input := bank.interaction
+	model.add_plant("second", "red", traits, 0, 22, PondBank.RED + Vector2(50, -4))
+	model.add_source("other", "second", "moonbell", traits, 0, 77)
+	bank._process(0.25)
+	var seed := bank.flora.source_anchor("seed")
+	var bud := bank.flora.source_anchor("other")
+	_move((seed + bud) / 2)
+	_check(input.hovered == "other", "frontmost attachment wins an equidistant tie")
+	_click(input.pointer, false, MOUSE_BUTTON_WHEEL_DOWN)
+	_check(input.hovered == "seed", "wheel exposes the other overlapping material")
+	bank._process(0)
+	_check(bank.flora.view_for("seed").z_index > bank.flora.view_for("other").z_index,
+		"the indicated face is actually in front")
+	_click(input.pointer)
+	_check(input.selected_id == "seed", "click uses the indicated physical identity")
+	_escape()
+	_move(Vector2(640, 140))
+	_move(seed)
+	_check(input.hovered == "seed", "nearest material wins when approaching afresh")
+	bank.free()
+
+
+func _test_edges() -> void:
+	var bank := _bank()
+	var garden := bank.model
+	garden.add_plant("edge", "red", traits, 0, 22, Vector2(12, 12))
+	for kind in ["red", "moonbell", "dew"]:
+		garden.add_source(kind, "edge", kind, traits, 0, 9)
+	bank._process(0.25)
+	for kind in ["red", "moonbell", "dew"]:
+		var spot := bank.flora.source_anchor(kind)
+		_move(spot)
+		_check(PondBank.BOUNDS.grow(-12).has_point(spot) and bank.interaction.hovered == kind,
+			"edge attachment stays accessible " + kind)
+	garden.add_plant("border", "red", traits, 0, 22, Vector2(105, 61))
+	garden.add_source("sway", "border", "red", traits, 0, 15)
+	bank._process(0.25)
+	var anchor := bank.flora.source_anchor("sway")
+	for i in 16:
+		bank.flora.present(i * 0.4, 0)
+		_check(anchor.distance_to(bank.flora.source_anchor("sway")) < 4, "edge shoots do not flip during sway")
+	_check(garden.plant_by_id("edge").position == Vector2(12, 12), "visual correction preserves ecology")
+	bank.free()
+
+
+func _test_recovery() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	bank._process(2)
+	bank._process(2)
+	for id in ["grown/0", "grown/1"]:
+		var spot := bank.flora.source_anchor(id)
+		_click(spot)
+		_check(bank.interaction.selected_id == id, "select the correct recovery cup")
+		_click(INLAND if id == "grown/0" else Vector2(110, 100))
+		_check(bank.model.plant_by_id(id) != null, "root a physical recovery offer")
+	_check(bank.model.source_ids().is_empty(), "both offers spent exactly once")
+	bank.free()
+
+
+func _test_banks() -> void:
+	var first := _bank()
+	var offset := Vector2(90, 65)
+	var second := _bank(offset)
+	var point := second.flora.source_anchor("seed") + offset
+	_click(point)
+	_check(second.interaction.selected_id == "seed" and first.interaction.selected_id.is_empty(),
+		"frontmost translated bank alone receives the click")
+	_move(SHORE + offset)
+	_check(second.interaction.pointer == SHORE and second.interaction.anticipated.is_finite(),
+		"viewport to local garden coordinates")
+	paused = true
+	_click(SHORE + offset)
+	_check(second.model.plant_ids().size() == 2 and second.interaction.selected_id == "seed",
+		"paused input cannot plant or drop the plan")
+	paused = false
+	_click(SHORE + offset)
+	_check(second.model.plant_by_id("seed") != null and second.model.plant_by_id("seed").position == SHORE
+		and first.model.plant_ids().size() == 2, "resume commits to one garden")
+	_click(second.flora.source_anchor("sapling") + offset)
+	var refs := [weakref(second.interaction), weakref(second.model), weakref(second.guide),
+		weakref(second.interaction._plan)]
+	second.free()
+	for ref in refs:
+		_check(ref.get_ref() == null, "free an active bank without retaining a plan or model")
+	_click(first.flora.source_anchor("seed"))
+	_check(first.interaction.selected_id == "seed", "remaining garden still takes input")
+	first.free()
+
+
+func _test_canvas() -> void:
+	var layer := CanvasLayer.new()
+	layer.transform = Transform2D(0.0, Vector2(0.75, 0.75), 0.0, Vector2(50, 42))
+	root.add_child(layer)
+	var bank := BANK.instantiate() as PondBank
+	bank.position = Vector2(35, 17)
+	layer.add_child(bank)
+	bank.set_process(false)
+	var canvas := bank.get_global_transform_with_canvas()
+	_click(canvas * PLANT)
+	_check(bank.interaction.tool == Tool.PLANT, "guide follows its transformed canvas")
+	_click(canvas * bank.flora.source_anchor("seed"))
+	_move(canvas * SHORE)
+	_check(bank.interaction.pointer.is_equal_approx(SHORE) and bank.interaction.anticipated.is_finite(),
+		"nested scale and translation do not change contact")
+	var overlay := Panel.new()
+	overlay.position = bank.position + SHORE - Vector2(20, 20)
+	overlay.size = Vector2(40, 40)
+	layer.add_child(overlay)
+	_click(canvas * SHORE)
+	bank._process(0)
+	_check(bank.interaction.preview == null and bank.interaction.selected_id == "seed",
+		"an overlapping GUI panel suppresses a ghost and eats the click")
+	bank.model.apply(bank.model.plan_planting("seed", INLAND))
+	_check(bank.interaction.selected_id.is_empty() and not bank.interaction.notice.is_empty(),
+		"another spend is noticed under the panel")
+	layer.free()

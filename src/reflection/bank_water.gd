@@ -7,6 +7,8 @@ var _sky := ShaderMaterial.new()
 var _stars: Array[Vector3] = []
 var _trees: Array[Dictionary] = []
 var _time := 0.0
+var _touch := Vector2.INF
+var _ripple := -1.0
 @onready var _surface: Node2D = $Reflection
 
 
@@ -31,8 +33,13 @@ func sync(plants: Array[GardenModel.Plant], trees: Array[Dictionary]) -> void:
 			_trees.append(tree)
 
 
-func present(time: float) -> void:
+func present(time: float, pointer := Vector2.INF) -> void:
 	_time = time
+	if not pointer.is_finite():
+		_touch = Vector2.INF
+	elif not _touch.is_finite() or (_time - _ripple > 0.12 and _touch.distance_to(pointer) > 5):
+		_touch = pointer
+		_ripple = time
 	_sky.set_shader_parameter("seconds", time)
 	_surface.queue_redraw()
 
@@ -59,6 +66,12 @@ func _draw_surface() -> void:
 		_surface.draw_arc(Vector2.ZERO, phase * 38, 0, TAU, 42,
 			Color(0.86, 0.95, 1.0, 0.4 * sin(phase * PI)), 1.2, true)
 	_surface.draw_set_transform(Vector2.ZERO)
+	var age := (_time - _ripple) / 0.85
+	if _touch.is_finite() and age < 1.0:
+		_surface.draw_set_transform(transform.affine_inverse() * _touch, 0, Vector2(1, 0.43))
+		_surface.draw_arc(Vector2.ZERO, 5 + age * 23, 0, TAU, 36,
+			Color(0.95, 1, 1, 0.72 * (1 - age)), 1.3, true)
+		_surface.draw_set_transform(Vector2.ZERO)
 	for pad: Vector2 in [Vector2(-56, 30), Vector2(-35, 33), Vector2(80, -19), Vector2(94, -12)]:
 		_surface.draw_set_transform(pad, 0, Vector2(1, 0.46))
 		_surface.draw_circle(Vector2.ZERO, 10, Color("344a58"))

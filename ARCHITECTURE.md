@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Seven isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Eight isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -27,6 +27,8 @@ ownership, recovery, chronology and deterministic continuation.
 [garden_clock](tests/garden_clock_test.gd) checks boundaries, drift, catch-up and refusal.
 [pond_bank](tests/pond_bank_test.gd) checks terrain agreement, simultaneous banks, pause,
 cleanup and the same lifecycle and generated materials across frame rates.
+[pond_bank_input](tests/pond_bank_input_test.gd) routes viewport events through the guide,
+including overlapping sources, transformed canvases, ownership changes and cancellation.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, condensation, atomic refusal and v2 continuity.
@@ -225,7 +227,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–5 are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B steps 1–6 are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -308,6 +310,29 @@ accepted action sets both endpoints to the latest state. This skips intermediate
 pictures during catch-up without losing time or rewinding. Blinks, sway and
 water use a separate pausable clock local to the bank. Static atmosphere is
 baked into the [woodland art](tools/art/README.md).
+
+[BankInteraction](src/ui_guide/bank_interaction.gd) is a Control covering one bank.
+Its GUI events are already local, like mouse events on a Java Swing component.
+The [guide](src/ui_guide/field_guide.gd) shares that canvas. Its panels take
+precedence over the garden. The transparent shell ignores the mouse. Check
+the actual hovered control during presentation as well as on motion.
+Flora supplies the unlifted attachment positions and silhouette hits. The
+controller ranks candidates by intent and keeps the chosen ID across cosmetic
+motion. A departed seed has no hit on the parent that remembers it.
+
+Selection holds one planting command. Its token acts like an optimistic version
+on ownership alone. Update only the position, even after a refusal. Changing
+owners twice can leave the original ID and owner intact but invalidates the
+command. Only a new deliberate selection can obtain a fresh token. During
+`apply`, the controller keeps the command in a local variable while synchronous
+listeners reconcile the new plant. A blocked placement restores the same command.
+Inspection and successful planting record discoveries. The palette combines those
+with visible plantable materials. Its buttons only filter physical sources.
+
+`GardenModel.thread_segments()` projects committed flower edges in garden
+coordinates during sync. Pointer feedback reads the detached pairs. Only
+`CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
+root after planting is cosmetic. No pointer action runs a simulation step.
 
 Two clearing-local counters survive reload. Planting order advances on first
 rooting. The separate `grown/` sequence names new materials, including seeds

@@ -1,12 +1,11 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–5 built in isolation.** Bank settings are agreed.
+**3A complete. 3B steps 1–6 built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
-without a range limit. The player will click a ripe source and then valid ground.
-The guide will highlight real sources. The first moonbell grows from a red bloom
-in a patch of reflected night, even in daylight. The illustrated bank runs separately.
-Player controls are still ahead.
+without a range limit. The player clicks a ripe source and then valid ground.
+The guide highlights real sources. The illustrated bank runs separately.
+Step 7 will bring the first moonbell from a red bloom in a patch of reflected night, even in daylight.
 The 3C switch needs separate approval.
 
 ## First experience
@@ -183,8 +182,11 @@ contract changes in each small commit.
    [Offline preparation](tools/art/README.md) floods from the original sheet edges,
    protects pale enclosed features and masks shared artwork. Check over dark moss
    and bright water at 1152 × 648. Production PNGs live under `art/`.
-6. Add pointer feedback, guide and direct planting. Escape or selecting the same
-   source again cancels. Menus block garden clicks and can uncover the ground.
+6. **Built.** [Direct planting and observation](src/ui_guide/CONTRACT.md) with
+   a folding guide, source highlighting, real thread focus and a future shore
+   shoot. One plan follows the pointer. Escape or selecting the same source
+   cancels. Invalid ground keeps the selection. [Input tests](tests/pond_bank_input_test.gd)
+   exercise the viewport, translated banks, simultaneous attachments and stale plans.
 7. Reveal the night patch, moonbell side bud and joining dew halves.
 8. Add awakening, transplanting and confirmed composting.
 9. Let ordinary red seeds follow reachable rises in potential.
@@ -258,7 +260,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all seven isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all eight isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

@@ -6,6 +6,11 @@
 [ext_resource type="Script" path="res://src/reflection/bank_water.gd" id="3_water"]
 [ext_resource type="Script" path="res://src/core/bank_ground.gd" id="4_ground"]
 
+[ext_resource type="Script" path="res://src/ui_guide/bank_interaction.gd" id="5_input"]
+[ext_resource type="Script" path="res://src/ui_guide/field_guide.gd" id="6_guide"]
+[ext_resource type="Script" path="res://src/ui_guide/pointer_feedback.gd" id="7_feedback"]
+[ext_resource type="Script" path="res://src/ui_guide/planting_preview.gd" id="8_preview"]
+
 [node name="PondBank" type="Node2D"]
 process_mode = 1
 script = ExtResource("1_bank")
@@ -22,6 +27,31 @@ polygon = PackedVector2Array(-196.1, 1.3, -162.7, -19.7, -129.4, -24.6, -102.0, 
 
 [node name="Reflection" type="Node2D" parent="Water"]
 
+[node name="PointerFeedback" type="Node2D" parent="."]
+script = ExtResource("7_feedback")
+
 [node name="FloraRenderer" type="Node2D" parent="."]
 texture_filter = 4
 script = ExtResource("2_flora")
+
+[node name="PlantingPreview" type="Node2D" parent="."]
+z_index = 6
+texture_filter = 4
+script = ExtResource("8_preview")
+
+[node name="GardenInput" type="Control" parent="."]
+offset_right = 1152.0
+offset_bottom = 648.0
+focus_mode = 1
+mouse_force_pass_scroll_events = false
+script = ExtResource("5_input")
+
+[node name="FieldGuide" type="Control" parent="."]
+z_index = 7
+offset_left = 764.0
+offset_top = 584.0
+offset_right = 1134.0
+offset_bottom = 630.0
+mouse_filter = 2
+texture_filter = 4
+script = ExtResource("6_guide")

@@ -1,0 +1,44 @@
+extends RefCounted
+## Short readings of committed life. No discoveries are written here.
+
+static func subject(model: GardenModel, id: String) -> String:
+	if id == GardenModel.STARTER_ROOT:
+		return "The old root remembers the first bloom and the first tree.\nShould either vanish, it will cradle another."
+	var source := model.source_by_id(id)
+	if source != null:
+		if source.owner_id == GardenModel.STARTER_ROOT:
+			return "The old root has kept a little life safe for you."
+		match source.kind:
+			"red":
+				return "A ripe seed in a leafy crown.\nTwo bright eyes are watching for a patch of moss."
+			"broadleaf":
+				return "A sapling nestles among the roots.\nA whole wood sleeps between its leaves."
+			"moonbell":
+				return "A violet seed, round with dreams of little bells."
+			"dew":
+				return "A pearl of twilight dew.\nThe pond has left a little of its sky behind."
+	var plant := model.plant_by_id(id)
+	if plant == null:
+		return ""
+	if plant.kind == "broadleaf":
+		if not plant.lifecycle.is_mature():
+			return "A young broadleaf is stretching towards the light."
+		if plant.awake:
+			return "The old hollow is wide awake."
+		return "Something blinks inside the broadleaf.\nThe pale buds on its vines still sleep."
+	var name := "moonbell" if plant.kind == "moonbell" else "red flower"
+	if not plant.lifecycle.is_mature():
+		return "A little %s is unfolding in the light." % name
+	if model.shore_contact(id).is_finite():
+		return "The %s has reached the water.\nHere the light can turn to dew." % name
+	if plant.lifecycle.ordinary_source_id.is_empty():
+		return "The %s opens to the sun.\nAnother seed is ripening in its heart." % name
+	return "The %s gathers sunlight in its petals." % name
+
+
+static func terrain(ground: GardenGround, spot: Vector2) -> String:
+	if ground.nearest_water(spot) == spot:
+		return "The pond keeps a second sky beneath the leaves."
+	if CircuitGraph.contact_at(ground, spot).is_finite():
+		return "Here a flower could grow tall enough\nto touch its own reflection."
+	return "Soft moss lies waiting for roots."

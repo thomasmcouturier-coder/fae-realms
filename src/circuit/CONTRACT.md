@@ -1,6 +1,6 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B step 4
+## Built in isolation through 3B step 6
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
@@ -10,6 +10,9 @@
   link to mature flowers and other relays over dry roots up to 160 px.
 - A contact is the nearest pond point from a dry flower centre at distance
   greater than 12 px and at most 36 px. Renderers never create contacts.
+- A valid flower preview can call `CircuitGraph.contact_at` to anticipate the
+  nearest shore. Only a mature committed site has a real contact. Core exposes
+  detached flower segment pairs without sharing sites or link indices with UI.
 - [CircuitSolver.step](circuit_solver.gd) proposes a frame from graph, previous
   charge, light and vacant contacts. Each link requests its conductivity times
   the potential difference. Water requests 1/4 of grounded storage.

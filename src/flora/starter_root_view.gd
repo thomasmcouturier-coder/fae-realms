@@ -6,6 +6,10 @@ func attachment(kind: String) -> Vector2:
 	return Vector2(-16, -17) if kind == "red" else Vector2(16, -20)
 
 
+func hit_at(point: Vector2) -> bool:
+	return absf(point.x) <= 43 and absf(point.y + 4.0 + 0.009 * point.x * point.x) < 12
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.29))
 	draw_circle(Vector2.ZERO, 47, Color("13262e88"))

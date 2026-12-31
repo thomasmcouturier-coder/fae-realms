@@ -67,6 +67,15 @@ func present(time: float, fraction: float) -> void:
 	queue_redraw()
 
 
+func hit_at(point: Vector2) -> bool:
+	if _shown < 0.14:
+		return Rect2(-12, -30, 24, 34).has_point(point)
+	var local := point / lerpf(0.15, 1.0, _shown)
+	var crown := (local - Vector2(_lean + _sway, -169)) / Vector2(73 * _width, 57)
+	var trunk := Geometry2D.get_closest_point_to_segment(local, Vector2.ZERO, Vector2(_lean, -121))
+	return crown.length_squared() <= 1.0 or local.distance_to(trunk) < 19.0
+
+
 func _draw() -> void:
 	var size := lerpf(0.15, 1.0, _shown)
 	draw_set_transform(Vector2.ZERO, 0, Vector2(size, size * 0.25))

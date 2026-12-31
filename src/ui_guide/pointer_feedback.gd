@@ -1,0 +1,64 @@
+class_name BankFeedback
+extends Node2D
+## Under the flora. Each pair is a real dry thread. A settling root has no graph edge.
+
+var threads := PackedVector2Array()
+var _point := Vector2.INF
+var _moss := Vector2.INF
+var _time := 0.0
+var _moved := -1.0
+var _planted := -1.0
+var _origin := Vector2.ZERO
+var _root := Vector2.ZERO
+
+
+func present(time: float, point: Vector2, on_moss: bool) -> void:
+	_time = time
+	_point = point
+	if not on_moss:
+		_moss = Vector2.INF
+	elif point != _moss:
+		_moved = time
+		_moss = point
+	queue_redraw()
+
+
+func settle(origin: Vector2, root: Vector2) -> void:
+	_origin = origin
+	_root = root
+	_planted = _time
+
+
+func _draw() -> void:
+	for i in range(0, threads.size(), 2):
+		var a := threads[i]
+		var b := threads[i + 1]
+		draw_line(a, b, Color("31463570"), 2.5, true)
+		draw_line(a, b, Color("ededa299"), 1.15, true)
+		if not _point.is_finite():
+			continue
+		var nearest := Geometry2D.get_closest_point_to_segment(_point, a, b)
+		var glow := 1.0 - smoothstep(3, 30, _point.distance_to(nearest))
+		if glow > 0:
+			var length := a.distance_to(b)
+			var center := a.distance_to(nearest)
+			var start := a.lerp(b, maxf(0, center - 18) / length)
+			var end := a.lerp(b, minf(length, center + 18) / length)
+			draw_line(start, end, Color(1, 0.91, 0.45, 0.23 * glow), 5, true)
+			draw_line(start, end, Color(1, 1, 0.88, glow), 1.8, true)
+	var age := _time - _moved
+	if _moss.is_finite() and age < 0.68:
+		for i in 6:
+			var direction := Vector2.from_angle(i * 2.4 + _time * 0.36)
+			var at := _moss + direction * (10 + (i % 3) * 5 + age * 15) + Vector2.UP * age * 10
+			var light := Color(1, 0.94, 0.61, (0.7 - age) * (0.7 + 0.3 * sin(i + _time * 4)))
+			draw_circle(at, 1.1 + (i % 2) * 0.5, light, true, -1, true)
+	var phase := (_time - _planted) / 0.55
+	if phase < 1:
+		var path := PackedVector2Array()
+		var side := _origin.direction_to(_root).orthogonal()
+		for i in 29:
+			var t := i / 28.0
+			path.append(_origin.lerp(_root, t) + side * sin(t * PI) * (12 + sin(t * 16) * 4))
+		draw_polyline(path, Color(0.93, 0.68, 0.37, 0.88 * (1 - phase)), 2, true)
+		draw_arc(_root, 5 + phase * 14, 0, TAU, 32, Color(1, 0.89, 0.53, 1 - phase), 2, true)

@@ -1,5 +1,5 @@
 extends SceneTree
-## No live clearing, input, timers or save files. Drive the scene adapter synchronously.
+## Drive the scene adapter synchronously. Routed input has its own suite.
 
 const BANK: PackedScene = preload("res://pond_bank.tscn")
 const SHORE := Vector2(526, 292)
@@ -43,8 +43,11 @@ func _test_starters() -> void:
 		and bank.flora.view_for("tree") is BroadleafView, "illustrated water and both planted views")
 	_check(bank.flora.view_for("seed") is Sprite2D and bank.flora.view_for("sapling") is Sprite2D,
 		"both physical starters visible")
-	_check(not bank.is_processing_unhandled_input() and not bank.is_physics_processing()
-		and not "inventory" in bank and not bank.has_method("_save_garden"), "no live clearing services")
+	_check(bank.interaction is BankInteraction and bank.guide is FieldGuide
+		and bank.interaction.get_rect() == PondBank.BOUNDS, "local input covers the illustrated bank")
+	_check(not bank.is_physics_processing() and not "inventory" in bank and not "fairy" in bank
+		and not bank.has_method("_save_garden") and not bank.has_method("_open_garden"),
+		"no live clearing services")
 	_check(garden.owner_ids() == [GardenModel.STARTER_ROOT, "flower", "tree"], "only three owners")
 	_check(garden.plant_ids() == ["flower", "tree"] and garden.source_ids() == ["seed", "sapling"],
 		"no second red or extra material")
@@ -197,7 +200,8 @@ func _test_isolation() -> void:
 	_check(first.clock.pending_seconds() > 0.19 and second.clock.pending_seconds() == 0.1,
 		"each scene retains its own remainder")
 	var refs := [weakref(first), weakref(first.model), weakref(first.clock), weakref(first.ground),
-		weakref(first.flora), weakref(first.flora.view_for("tree")), weakref(first.water.material)]
+		weakref(first.flora), weakref(first.flora.view_for("tree")), weakref(first.water.material),
+		weakref(first.interaction), weakref(first.guide)]
 	first.free()
 	for ref in refs:
 		_check(ref.get_ref() == null, "freeing the bank releases its collaborators")

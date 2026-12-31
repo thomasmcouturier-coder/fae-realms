@@ -1,39 +1,39 @@
 # Flora | Phase 3+ target
 
-**3B step 5.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B step 6.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Red and moonbell roots use a 12 px footprint, broadleaves 32 px.
 - [PlantLifecycle](plant_lifecycle.gd) counts full-light steps. Planting starts at zero.
   Step 32 completes growth. An empty mature place ripens one offspring in 48 steps.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Only
   spending it clears the place. Ordinary offspring copy traits and start uncharged.
-- The starter root takes 16 light steps per absent lineage. Growing plants, mature
-  plants and physical sources count. Red and broadleaf offers have zero traits and
-  charge at creation. They stay attached until planted. See [tests](../../tests/garden_lifecycle_test.gd).
+- Without a plant or source for 16 light steps, the starter root [offers](../../tests/garden_lifecycle_test.gd)
+  that red or broadleaf lineage with zero traits and charge. Offers stay attached until planted.
+- Flowers join the [circuit](../circuit/CONTRACT.md) after maturity. Dew, ordinary seed and
+  side bud are independent. Sleeping trees retain charge. Only awake trees relay.
+  The awakening action is deferred to step 8.
 
-Mature flowers enter the [circuit](../circuit/CONTRACT.md) after their final growth
-step. An attached bead is separate from the ordinary seed and violet side bud.
-A sleeping broadleaf keeps its charge. Only awake trees relay. The awakening
-action is deferred to step 8.
+[FloraRenderer](flora_renderer.gd) reconciles by ID and actual owner. `view_for(id)`
+returns the local view. Variation, shore and mature neighbours change the broadleaf
+pose. Roots stay fixed. `projections()` provides reflection anchors independently of contact.
 
-[FloraRenderer](flora_renderer.gd) reconciles detached records by ID and actual owner.
-`view_for(id)` returns the local plant or attached material view. Broadleaf pose
-uses stable variation, shore direction and nearby mature trees. Position remains
-the model root. `projections()` supplies visual anchors independently of grounding.
+For [interaction](../ui_guide/CONTRACT.md), `source_anchor(id)` gives the unlifted
+garden position or Vector2.INF. `targets_at(point, retained_id)` supplies detached
+source, plant and starter hits. `visible_kinds()` reflects actual attachments.
+Call `focus` after `present`. Edge shoots turn inward using their resting pose.
+Lift, draw order and generous hit regions never alter footprints or ownership.
 
 Live v1 uses `garden/`, `trees/` and parts of `pond/forest_lake.gd`.
 
 ## Owns
 - Rooted growth, physical propagules, provenance, overload responses and habitat geometry.
-- Pure `GroveContext` computation from tree and shoreline snapshots. A
-  `GroveContextComponent` supplies the results to a tree’s sprite layers.
-- Compose circuit roles with species data. Mixed groves share one neighbour graph.
+- Compute `GroveContext` from tree and shore snapshots. `GroveContextComponent` supplies sprite layers.
+- Mix species in one neighbour graph. Compose circuit roles with species data.
 
 ## Public data and operations
 - `TreeFacts(id, species, position, maturity, radius, planting_order)` is a value snapshot.
 - `GroveContext` describes connected group, elder, gaps, enclosure, species mix and
   direction to shore. Derive hollows, perches and shared arches from these facts.
-- `HabitatSite(owner_id, kind, position, shelter)` lets wildlife use a place without
-  inspecting tree textures. One stable owner per shared feature.
+- Wildlife reads `HabitatSite(owner_id, kind, position, shelter)`. One owner per shared feature.
 - `growth_step(frame, context)` returns local changes and available harvest sources.
 - `TraitVector` comes from circuit. Keep inherited traits distinct from transient voltage.
 

@@ -7,18 +7,29 @@ and [Part I work order](BACKLOG.md#agreed-work-order) for the planned changes to
 movement, inventory and triangle rewards. The playable clearing still uses the fairy,
 inventory and original save file.
 
-To inspect the [isolated bank](PHASE_3.md), open `pond_bank.tscn` and run the
-current scene (F6). Look for a round red seed resting on a leaf beside the
-flower and a leafy sapling at the tree's roots. The hollow blinks. Pale crystal
-buds hang from the sleeping tree and mark the tips of its roots. The empty
-root cups at lower left can hold recovery offers. The water reflects daylight,
-the nearby tree and a small map of mature blooms.
+### Play the isolated bank (F6)
 
-The bank runs at 4 Hz in full light. The red flower gradually charges. Tests
-can plant its seed at the shore, where the illustrated sprout grows and holds
-a physical bead of dew after enough discharge. The bank has no controls or
-file saving yet. F5 still runs the original clearing. See the [offline art
-notes](tools/art/README.md) for sprite preparation.
+Open [pond_bank.tscn](pond_bank.tscn) and run the current scene. Touch the
+little crowned red seed on the leaf, then click open moss. The circle shows
+where the roots will fit. A pale turquoise shoot towards the water means
+a grown bloom could reach the pond here. Try the sapling beside the sleeping
+tree, too. You can plant anywhere the roots fit.
+
+- A broken circle means the spot is blocked. Try again with the same seed.
+  Escape or another click on that seed cancels. Click a different one to switch.
+- **Plant** points out ripe seeds and saplings. Choose an illustration to narrow
+  the search, then click the actual seed. A faded illustration remembers a
+  species whose next seed has yet to appear.
+- **Observe** lets you look closely even at ripe seeds. Click it again or press
+  Escape to return to direct planting. Fold the guide to reach the moss behind it.
+- The bank runs in full light at 4 Hz. Flowers and trees grow in eight seconds.
+  A parent ripens another seed or sapling in twelve. Mature flowers can link.
+  A bloom within reach of the pond can form a bead of dew.
+- Tend and Book are still sleeping. This [isolated playtest](PHASE_3.md) has
+  no file saving. F5 still opens the original clearing. See the [offline art
+  notes](tools/art/README.md) for sprite preparation.
+
+### Original clearing (F5)
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).
@@ -365,5 +376,8 @@ ownership and v2 validation, `res://tests/garden_planting_test.gd` for planting
 on the bank and `res://tests/garden_lifecycle_test.gd` for growth, ordinary
 renewal and starter recovery. `res://tests/garden_clock_test.gd` checks elapsed
 time and catch-up. `res://tests/pond_bank_test.gd` checks the scene, geometry
-and lifecycle across different frame rates. Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests)
+and lifecycle across different frame rates. `res://tests/pond_bank_input_test.gd`
+drives real viewport events. `res://tests/circuit_solver_test.gd` and
+`res://tests/garden_circuit_test.gd` check flow, stability and condensation.
+Use [isolated test data](ARCHITECTURE.md#1-purpose-and-tests)
 for all suites.

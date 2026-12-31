@@ -13,6 +13,10 @@ var clock: GardenClock
 
 @onready var flora: FloraRenderer = $FloraRenderer
 @onready var water: BankWater = $Water
+@onready var interaction: BankInteraction = $GardenInput
+@onready var guide: FieldGuide = $FieldGuide
+@onready var _feedback: BankFeedback = $PointerFeedback
+@onready var _preview: BankPreview = $PlantingPreview
 var _visual_time := 0.0
 
 
@@ -26,6 +30,8 @@ func _ready() -> void:
 	model = garden
 	clock = GardenClock.new(model)
 	$Ground.set_shore(water.transform * water.polygon)
+	interaction.bind(model, ground, flora, guide)
+	interaction.planted.connect(_feedback.settle)
 	model.action_resolved.connect(_on_action)
 	_sync(true)
 
@@ -55,12 +61,19 @@ func _sync(snap: bool) -> void:
 		sources.append(model.source_by_id(id))
 	flora.sync(plants, sources, ground, STARTER_SITE, snap)
 	water.sync(plants, flora.projections())
+	_feedback.threads = model.thread_segments()
+	interaction.sync()
 	_present()
 
 
 func _present() -> void:
 	flora.present(_visual_time, clock.step_fraction())
-	water.present(_visual_time)
+	interaction.present(_visual_time)
+	var point := interaction.pointer
+	var on_water := point.is_finite() and ground.nearest_water(point) == point
+	water.present(_visual_time, point if on_water else Vector2.INF)
+	_feedback.present(_visual_time, point, point.is_finite() and not on_water)
+	_preview.present(interaction)
 
 
 func _process(delta: float) -> void:

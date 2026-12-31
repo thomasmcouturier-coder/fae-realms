@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 5
+## Built in isolation through 3B step 6
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -20,6 +20,7 @@
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
 - `advance_step(full_light)` checks all IDs before committing [flow](../circuit/CONTRACT.md),
   dew, renewal and recovery. `shore_contact(id)` gives a local point or Vector2.INF.
+- `thread_segments()` copies mature flower endpoint pairs for [the guide](../ui_guide/CONTRACT.md).
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
   and `grown/` counters, wakefulness, charge and condensation. Use `to_json(model)`
   for exact electrical values. `restore(data, ground)` validates before publication.
@@ -33,8 +34,7 @@
 
 ## Target public data and operations
 - `EntityId` identifies one saved object. Never persist a NodePath or engine instance ID.
-- `GardenModel.Action` describes a transfer or planting intent.
-- `ActionResult(accepted, reason, changed_ids)` feeds preview feedback and tests.
+- `GardenModel.Action` previews and commits return `ActionResult(accepted, reason, changed_ids)`.
 - `WaterBody` supplies shoreline, containment and segment queries in garden coordinates.
   Begin with the current pond. Reflection receives a geometry snapshot.
 

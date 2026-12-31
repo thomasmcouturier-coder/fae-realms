@@ -33,11 +33,23 @@ func present(time: float, fraction: float) -> void:
 
 
 func attachment(kind: String) -> Vector2:
+	return _stem * resting_offset(kind)
+
+
+func resting_offset(kind: String) -> Vector2:
 	if kind == "dew":
-		return _stem * Vector2(-13, -19)
+		return Vector2(-13, -19)
 	if kind == "moonbell" and not _bell:
-		return _stem * Vector2(-21, -36)
-	return _stem * (Vector2(27, -22) if _bell else Vector2(29, -40))
+		return Vector2(-21, -36)
+	return Vector2(27, -22) if _bell else Vector2(29, -40)
+
+
+func hit_at(point: Vector2) -> bool:
+	var local := _stem.affine_inverse() * point
+	var head := Vector2(9, -40) if _bell else Vector2(4, -44)
+	return point.length() <= 10.0 or local.distance_to(head) <= 20.0 or (
+		absf(local.x) <= 8.0 and local.y >= -42.0 and local.y <= 0.0
+	)
 
 
 func _draw() -> void:

@@ -1,9 +1,10 @@
 # Reflection | Phase 3+ target
 
-**3B step 5.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
+**3B step 6.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
 highlights and directional broadleaf silhouettes with the existing Water polygon.
 Each bank owns its shader parameters and receives visual time from PondBank.
-The nearest tree anchor carries no electrical meaning. Live v1 still uses
+The optional garden-space pointer drives one local ripple under the same clip.
+Vector2.INF suppresses it. Neither the ripple nor the tree anchor grants contact. Live v1 still uses
 `pond/pond_life.gd` and `pond/forest_lake.gd`.
 
 ## Owns
