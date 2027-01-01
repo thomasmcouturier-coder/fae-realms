@@ -31,6 +31,19 @@ func is_clear(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+## Only awake broadleaves are relay sites. Graph order breaks equal distances.
+func pull_towards(graph: CircuitGraph, origin: Vector2) -> Vector2:
+	var target := Vector2.INF
+	var nearest := INF
+	for site in graph.sites:
+		if site.relay and CircuitGraph.root_can_link(_ground, origin, site.position):
+			var distance := origin.distance_squared_to(site.position)
+			if distance < nearest:
+				target = site.position
+				nearest = distance
+	return target
+
+
 func root_position(root: Vector2) -> Vector2:
 	var offset := root + ROOT_OFFSET
 	return offset if is_clear(offset, offset) else root

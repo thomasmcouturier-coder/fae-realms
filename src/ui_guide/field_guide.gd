@@ -5,6 +5,7 @@ extends Control
 
 signal observe
 signal plant
+signal book
 signal tend
 signal task_requested(task: Task)
 signal confirm
@@ -20,12 +21,19 @@ const NAMES := {"red": "Red flower", "broadleaf": "Broadleaf", "moonbell": "Moon
 const BAR := Rect2(0, 0, 370, 46)
 const DRAWER := Rect2(0, -99, 370, 92)
 const NOTE := Rect2(-38, -76, 408, 69)
-enum Tool { NEUTRAL, OBSERVE, PLANT, TEND }
+const BOOK := Rect2(-36, -354, 406, 347)
+const PAGE_SIZE := 4
+enum Tool { NEUTRAL, OBSERVE, PLANT, TEND, BOOK }
 enum Task { AWAKEN, TRANSPLANT, COMPOST }
 const TASKS := ["Awaken", "Transplant", "Compost"]
 
 var collapsed := false
 var _font := SystemFont.new()
+var _book := Panel.new()
+var _page := 0
+var _entries: Array[String] = []
+var _back := Button.new()
+var _next := Button.new()
 var _bar := Panel.new()
 var _drawer := Panel.new()
 var _note := Panel.new()
@@ -44,6 +52,11 @@ var _text := ""
 
 func _ready() -> void:
 	_font.font_names = PackedStringArray(["Georgia", "DejaVu Serif"])
+	_panel(_book, BOOK)
+	_button(_book, _back, Rect2(15, 301, 95, 34))
+	_button(_book, _next, Rect2(296, 301, 95, 34))
+	_back.pressed.connect(_turn_page.bind(-1))
+	_next.pressed.connect(_turn_page.bind(1))
 	_panel(_bar, BAR)
 	_panel(_drawer, DRAWER)
 	_panel(_note, NOTE)
@@ -56,6 +69,7 @@ func _ready() -> void:
 	_buttons[0].pressed.connect(observe.emit)
 	_buttons[1].pressed.connect(plant.emit)
 	_buttons[2].pressed.connect(tend.emit)
+	_buttons[3].pressed.connect(book.emit)
 	_buttons[4].pressed.connect(fold.emit)
 	_button(self, _tab, Rect2(376, -28, 12, 74))
 	_tab.pressed.connect(fold.emit)
@@ -97,6 +111,13 @@ func _button(panel: Control, button: Button, rect: Rect2) -> void:
 
 func show_state(tool: Tool, kind: String, available: Array[String], known: Array[String],
 		reading: String, task: Task, confirming: bool, review: bool) -> void:
+	_entries.clear()
+	for key in known:
+		if Botany.NAMES.has(key):
+			_entries.append(key)
+	_buttons[3].disabled = _entries.is_empty()
+	_book.visible = tool == Tool.BOOK and not collapsed
+	_turn_page(0 if _tool == tool else -_page)
 	_tool = tool
 	var choosing := tool == Tool.PLANT
 	var tending := tool == Tool.TEND
@@ -107,7 +128,7 @@ func show_state(tool: Tool, kind: String, available: Array[String], known: Array
 	_bar.visible = not collapsed
 	_tab.visible = collapsed
 	_drawer.visible = (choosing or tending) and not collapsed
-	_note.visible = not collapsed and not choosing and not tending and not _text.is_empty()
+	_note.visible = not collapsed and not _book.visible and not choosing and not tending and not _text.is_empty()
 	for button in _tasks:
 		button.visible = tending and not confirming
 	_cancel.visible = confirming
@@ -185,6 +206,41 @@ func _draw_tend() -> void:
 			_task_button(_tasks[i], TASKS[i], _task == i)
 
 
+func _turn_page(delta: int) -> void:
+	var last := maxi(0, ceili(float(_entries.size()) / PAGE_SIZE) - 1)
+	_page = clampi(_page + delta, 0, last)
+	_back.disabled = _page == 0
+	_next.disabled = _page == last
+	queue_redraw()
+
+
+func _draw_book() -> void:
+	_paper(BOOK)
+	_label(BOOK.position + Vector2(0, 33), "Woodland discoveries", BOOK.size.x, GOLD, 21)
+	for side: int in [-1, 1]:
+		_sprig(BOOK.get_center() + Vector2(side * 135, -138), side, GOLD)
+	for row in PAGE_SIZE:
+		var i := _page * PAGE_SIZE + row
+		if i >= _entries.size():
+			break
+		var kind := _entries[i]
+		var at := BOOK.position + Vector2(18, 49 + row * 61)
+		draw_line(at, at + Vector2(370, 0), Color("506d5c"))
+		draw_texture_rect_region(UndergrowthView.ATLAS, Rect2(at + Vector2(0, 3), Vector2(54, 54)),
+			UndergrowthView.illustration(kind))
+		var lines := Botany.reading(kind).split("\n")
+		draw_string(_font, at + Vector2(64, 25), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 305, 17, IVORY)
+		draw_string(_font, at + Vector2(64, 45), lines[1], HORIZONTAL_ALIGNMENT_LEFT, 305, 13, Color("bbd2bf"))
+	for turn in [_back, _next]:
+		var rect := Rect2(BOOK.position + turn.position, turn.size)
+		var color := QUIET if turn.disabled else GOLD
+		if not turn.disabled and turn.is_hovered():
+			_box(rect, Color("37584b"), color, 9)
+		_label(rect.position + Vector2(0, 22), "Previous" if turn == _back else "Next", rect.size.x, color, 15)
+	_label(BOOK.position + Vector2(0, 323), "%d / %d" % [_page + 1,
+		ceili(float(_entries.size()) / PAGE_SIZE)], BOOK.size.x, IVORY)
+
+
 func _draw() -> void:
 	if collapsed:
 		var rect := _tab.get_rect()
@@ -200,7 +256,7 @@ func _draw() -> void:
 			var button := _buttons[i]
 			var rect := button.get_rect().grow(-3)
 			var active := (_tool == Tool.OBSERVE and i == 0) or (_tool == Tool.PLANT and i == 1)
-			active = active or (_tool == Tool.TEND and i == 2)
+			active = active or (_tool == Tool.TEND and i == 2) or (_tool == Tool.BOOK and i == 3)
 			if active or (not button.disabled and button.is_hovered()):
 				_box(rect, Color("37584b"), GOLD if active else Color("688171"), 9)
 			var color := QUIET if button.disabled else IVORY
@@ -225,7 +281,9 @@ func _draw() -> void:
 						Vector2(x + 8, 29)]), GOLD, 1.6, true)
 			if i in [1, 3]:
 				draw_line(Vector2(x, 14), Vector2(x, 32), Color("758163"), 1, true)
-	if _drawer.visible and _tool == Tool.TEND:
+	if _book.visible:
+		_draw_book()
+	elif _drawer.visible and _tool == Tool.TEND:
 		_draw_tend()
 	elif _drawer.visible:
 		_paper(DRAWER)

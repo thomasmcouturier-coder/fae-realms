@@ -261,7 +261,8 @@ Both operations replace the root token so a competing edit or transfer to the
 old destination fails even after a round trip. Growth and charge leave tokens alone.
 
 Compost captures the root token and a map of attached source IDs to ownership
-tokens. The guide marks that root and names each loss. Changed ownership requires
+tokens, plus whether a climbing vine would be lost. The guide marks that root
+and names each loss. A first vine or a change of attachment ownership requires
 review and a new confirmation. The model compares the map again before erasing
 the root, its owner registration and those sources. A walker owns its own seed.
 All three edits invalidate the graph before one synchronous publication.
@@ -311,8 +312,11 @@ Spending or transferring dew frees the contact and explicitly zeros the
 donor's progress. A sprout can hold transferred material.
 
 [WalkerSteering](src/fauna/walker_steering.gd) reads the proposed circuit frame.
-An ordinary red seed considers linked flowers, taking the highest reachable
-rise of at least 0.125. Planting order breaks ties. Until arrival the threshold
+An ordinary red seed considers reachable linked flowers with a rise of at
+least 0.125. Score eligible destinations by potential with a 0.125 bonus for
+a dry awake relay link. Planting order breaks ties. Under an awake tree a
+saturated flower can also release its own seed as a local visitor. It pays
+the usual receipts starting next step. Until arrival the threshold
 is 0.0625 above the original departure potential. [WalkerNavigation](src/fauna/walker_navigation.gd)
 checks the whole 8 px disc against bounds, pond edges and broadleaf trunks.
 Direct paths skip the grid. Obstructed paths use a local A* grid with swept
@@ -323,7 +327,7 @@ the grid. Walking changes neither stationary links nor contacts.
 Like a detached Java value object, the copy returned by `walker_by_id(owner_id)`
 can be changed without moving the seed. The first departure replaces its ownership
 token. Further steps keep that token, including after a target disappears.
-Planting, autonomous rooting or return releases the automatic owner. A manually
+Planting, weaving or return releases the automatic owner. A manually
 registered walker remains reusable. The illustrated bank enables automatic departures.
 
 Only seeds already at a flower when the step begins enter the solver. Each
@@ -336,19 +340,33 @@ of the remaining gap. Eventually the increment rounds to zero in double precisio
 Only then does a full donor budget the final gap through the same transfer pass.
 A full seed requests zero and stays selectable while it rests.
 
-[WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid within 48 px
-of the visitor. After eight light steps begun at full charge, check a straight
-walker sweep and the normal flower footprint. Score each patch by the strongest
-potential it could link to as a mature flower in the proposed frame. A dry link
-at zero beats no link. Prefer shore contact at equal potential. The seed's variation
-indexes the tied patches in row order. No proposed sprout joins the current circuit.
+[WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid around
+the arrival flower after eight full light steps. Check a 12 px dry footprint,
+a straight walker sweep and 24 px spacing between patches. Search within
+48 px first, then expand by 24 px at a time up to 144 px. The nearest awake
+relay in dry reach pulls the seed toward its trunk. Otherwise rank shore
+contact first and then the strongest possible link. The variation seed breaks
+ties in row order. A pulled visitor or one going beyond 48 px walks 6 px per
+light step toward the reserved point. Recheck before moving. A blocked seed
+keeps its charge, full rest and planting token and retries in light.
 
-Like a Java transaction staging inserts, `GardenStep` reserves patches in seed ID
-order. It checks the whole batch against the remaining planting orders before
-anything commits. Each root reuses the manual planting operation after growth,
-so parent renewal and sprout growth start next step. A blocked seed keeps its
-place, charge and token and retries each light step. The guide clears a stale
-plan on publication. Each new root leaves a brief trail from its old anchor.
+`GardenStep` reserves patches in seed ID order. Both player planting and
+autonomous weaving use `_consume_source` to release the walker and the parent's
+ordinary place once. Only deliberate planting allocates a planting order.
+Think of a Java sealed hierarchy with separate Plant and Cluster records.
+Both retain material ID, traits, variation and charge. A Cluster has a habitat
+and permanent position but no lifecycle, ownership, circuit site or seed slot.
+It cannot prevent starter recovery. The guide closes a stale preview when the
+last walker anchor becomes the start of a brief trail.
+
+[Botany](src/flora/botany.gd) chooses the first matching habitat at the
+committed patch. Shore contact precedes dry awake shade, optional conifer
+proximity and finally open meadow. Both tree checks use the 160 px dry relay
+rule. Only the terrain supplies conifer centres. Index the habitat's fixed
+species table by seed variation modulo its length. Each nearby awake tree
+gains one of six lengths of its own variation-selected vine even if the shore
+won. Discoveries accumulate in first-seen order like a Java LinkedHashSet.
+Moving a tree preserves its vine and leaves past patches in their original habitat.
 
 [WalkerSnapshot](src/core/walker_snapshot.gd) validates the owner, seed reference,
 activity, position, last site, destination, rest and departure potential. Automatic
@@ -358,7 +376,11 @@ with the saved position. Trunk edits and destination moves replan from the
 current position before publication. A trunk cannot cover a walker. Losing a
 site clears the reference. Stranded seeds retain their positions and charge.
 An older occupied v2 walker ID requires a living parent to locate the seed.
-Empty registrations need no position.
+Empty registrations need no position. A weaving visitor stores its committed
+position, full rest and grid target. Trunks can move between ticks, so the next
+step checks the path again. Restore validates each cluster against the saved
+habitat, variation, fixed shoreline, spacing, material ID and discoveries.
+Earlier v2 records open with empty undergrowth and zero vine progress.
 
 The v2 dictionary keeps charge, condensation and departure potential numeric.
 For JSON text, `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
@@ -383,7 +405,12 @@ Only committed model state goes into v2. A fresh clock starts with no pending ti
 
 The isolated scene publishes detached plant, source and walker values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
-indexes local views by material ID. A seed becomes a sprout under that same ID.
+indexes local views by material ID. A seed becomes a sprout or cluster under that ID.
+The bank adds each [understory sprite](src/flora/undergrowth_view.gd) once
+on its own root-Y layer below all interactive flora. Like a Java2D source
+rectangle, one atlas region supplies both a swaying sprite and the Book image.
+The left moss patch and progressively revealed climber follow the trunk behind
+the hollow. The six cup poses remain independent of the burgundy flower texture.
 Godot sorts whole plants by root Y. Each root owns its attachments and glints
 at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
 position includes its lift and any gait offset. The [water surface](src/reflection/bank_water.gd)
@@ -427,6 +454,8 @@ advancing the model. The first frame snaps to the departed seed. For adjacent st
 keep any corners crossed between the previous and current positions. Sample distance
 along that path for root Y, the 15 px hit and the stride. A stationary pointer can meet
 a moving seed. The body bobs independently. Charge illuminates the roots at rest.
+A full visitor at a flower raises its arms and lights its eyes. The ordinary
+face returns during the outward walk. Both use the same pick radius.
 
 [BankInteraction](src/ui_guide/bank_interaction.gd) is a Control covering one bank.
 Its GUI events are already local, like mouse events on a Java Swing component.
@@ -446,6 +475,9 @@ command. Only a new deliberate selection can obtain a fresh token. During
 listeners reconcile the new plant. A blocked placement restores the same command.
 Inspection and successful planting record discoveries. The palette combines those
 with visible plantable materials. Its buttons only filter physical sources.
+Only Observe asks for a cluster after other hits miss. Book unlocks on the first
+botanical discovery, showing four entries per page. The view owns page state.
+Model discovery order survives reload and compost.
 
 `GardenModel.thread_segments()` projects committed flower edges in garden
 coordinates during sync. Pass `true` for dry relay links. Pointer feedback reads

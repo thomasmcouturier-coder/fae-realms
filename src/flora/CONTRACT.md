@@ -1,38 +1,38 @@
 # Flora | Phase 3+ target
 
-**3B Commit 9E.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B Commit 10B.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/` and `pond/forest_lake.gd`.
 - [PlantLifecycle](plant_lifecycle.gd) counts 32 light steps to maturity, then 48 per empty place.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Only
-  manual or autonomous planting clears it. The sprout keeps the seed's ID, traits, variation and charge.
+  planting or weaving clears it. Both preserve the seed's ID, traits, variation and charge.
 - Without a plant or source for 16 light steps, the starter root [offers](../../tests/garden_lifecycle_test.gd)
   that red or broadleaf lineage with zero traits and charge. Offers stay attached until planted.
 - Flowers join the [circuit](../circuit/CONTRACT.md) after maturity. Dew, ordinary seed and
   side bud are independent. Sleeping trees retain charge. Only awake trees relay.
   Awakening lights root veins and crystals. Moving a tree updates poses and projections.
 
-[FloraRenderer](flora_renderer.gd) sorts by root Y. `view_for(id)` returns a plant or its local face.
+[FloraRenderer](flora_renderer.gd) sorts by root Y. `view_for(id)` returns a plant, face or cluster.
 [Attachments](attachment_view.gd) and glints follow their real owner at the same depth.
 [WalkerView](walker_view.gd) replaces the pod face at full width. Interpolated position sets
-depth and picking. Distance along the committed path drives the legs, even across corners.
+depth and picking. At full rest it raises its arms. Burgundy petals keep the red kind and six cups.
+[Botany](botany.gd) ranks marsh, dry awake shade, conifer beds and meadow in order.
+[Undergrowth](undergrowth_view.gd) sways on a separate sorted layer. Only Observe calls `cluster_at`.
+Left moss and six vine stages follow the awake trunk. The tree seed determines its climber.
 [BroadleafContext](broadleaf_context.gd) derives poses from layout and shore. `projections()` supplies reflections.
 
 For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.
 `source_anchor(id)` gives the unlifted garden position or Vector2.INF. `visible_kinds()` includes walkers.
 [FlowerView](flower_view.gd) derives lotus cups and open moonbell husks from the parent's variation seed.
 The socket, resting seed and hit target share one centre through sway and inward turns at the edge.
-Seeds draw at 60% while attached. All seeds use 15 px hits, dew 11 px. All six mature shore forms
-clear both radii plus the 3 px hover margin between resting anchors at native scale.
-Violet buds have sepals on red stems. All six moonbell husks clear dew by at least 29 px.
-Interpolate discharge progress between adjacent steps. The halves shimmer once as they
-merge. Snap on catch-up or restore. Only the finished bead replaces them and accepts hits.
+Draw attached seeds at 60%. Keep 15 px seed hits and 11 px dew hits plus 3 px hover clearance
+on all six cups and six husks. Violet buds have sepals. Interpolate the joining halves between
+steps and snap on catch-up. Shimmer once on merging. Only the finished bead accepts hits.
 Call `focus` after `present`. Lift, gait and glints never change picking, footprints or ownership.
 
 ## Target responsibilities and operations
-- Rooted growth, physical propagules, provenance, overload responses and habitat geometry.
-- Compute `GroveContext` from tree and shore snapshots. `GroveContextComponent` supplies sprite layers.
-- Mix species in one neighbour graph. Compose circuit roles with species data.
-- `TreeFacts(id, species, position, maturity, radius, planting_order)` is a value snapshot.
+- Own growth, provenance, propagules, overload and habitat geometry. Compute `GroveContext` from trees
+  and shore. `GroveContextComponent` supplies sprite layers.
+- Mix species in one graph using `TreeFacts(id, species, position, maturity, radius, planting_order)` values.
 - `GroveContext` describes connected group, elder, gaps, enclosure, species mix and
   direction to shore. Derive hollows, perches and shared arches from these facts.
 - Wildlife reads `HabitatSite(owner_id, kind, position, shelter)`. One owner per shared feature.

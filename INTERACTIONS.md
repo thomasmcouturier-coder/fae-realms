@@ -11,7 +11,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 
 The [Part I work order](BACKLOG.md#agreed-work-order) supersedes earlier plans.
 The main scene still runs the prototype. Shore dew and gradient walking work in
-the [isolated bank](PHASE_3.md#commit-10-acceptance). Lightning-forged Fulgurite is deferred.
+the [isolated bank](PHASE_3.md#commit-10b-acceptance). Lightning-forged Fulgurite is deferred.
 In the [isolated model](src/core/CONTRACT.md), planting turns a red seed, moonbell
 seed or broadleaf sapling into a rooted plant with the same identity, traits,
 variation and current charge. A blocked spot leaves the material with its owner.
@@ -19,7 +19,7 @@ The separate [bank scene](pond_bank.tscn) runs the model with direct planting
 and a compact [field guide](src/ui_guide/CONTRACT.md).
 
 The illustrated bank shows physical sources on their actual owners. A red seed
-rests in a lotus cup on its parent. After a transfer to a walker the empty place
+rests in one of six lotus cups on its burgundy parent. After a transfer to a walker the empty place
 stays reserved. The seed unfolds its root-legs and walks at full size.
 Held dew has its own attachment.
 The broadleaf responds to shore direction and nearby mature trees. Its hollow
@@ -49,15 +49,21 @@ highlights of mature flowers have no ecological effect.
 | A moonbell closes a triangle with two reds | The three dry links conduct normally. The triangle gives no seed or dew. No pond ring is needed to walk, condense dew or wake a tree. |
 | The spirit plants the violet bud | The bud becomes a moonbell sprout. The crescent disappears and the stars remain. Dew and ordinary seeds keep their places. The moonbell ripens its own seed in an open husk. |
 | A mature plant spends its ordinary seed | A replacement takes 48 new steps. It copies the parent's traits at ripening, starts uncharged and gets its own stable ID and variation seed. |
-| A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. A walker can hold at most 0.25 charge. |
-| A linked flower is at least 0.125 above the current site | An ordinary ripe red follows the strongest reachable rise at 6 px per step. Earlier planting breaks ties. A sapling, side bud or recovery offer stays attached. |
+| A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting or weaving frees that place. A walker can hold at most 0.25 charge. |
+| A linked flower is at least 0.125 above the current site | An ordinary ripe red moves 6 px per step. Among reachable rises, a flower in awake shade gets a 0.125 preference. Earlier planting breaks ties. A sapling, side bud or recovery offer stays attached. |
 | The spirit points at a walker | Its 15 px target follows the displayed position. Use the wheel to cycle overlapping seeds. Hold Shift or open Plant to reach through foliage. Shift during placement targets the ground instead. |
 | The spirit clicks a walker | Observe follows the seed as it walks, waits or charges. Neutral and Plant select it for planting. A successful placement carries its current charge into the sprout and frees the parent’s place. |
 | The route changes or the target fades | Recheck the swept path. Continue at 0.0625 or more above the departure potential. Without a reachable rise the walker waits in place with its seed. Motion preserves charge and any planting plan made after departure. |
 | A walker reaches a flower | Starting on the next step the seed requests 1/16 of any positive potential difference. The flower shares its previous charge across links, pond discharge and visitors. The seed keeps its planting token. |
-| A visitor reaches 0.25 charge | It requests zero and rests for eight light steps. Neither arrival nor the final receipt counts. The player can still plant it. A stronger neighbour cannot lure it away. |
-| A full visitor finishes resting | It seeks dry soil within 48 px, favouring the strongest possible link and then shore contact. A root trail leads to the sprout. Planting previews for that seed close. Its charge, traits and variation survive, and its parent can renew. |
-| No local patch is free | The charged seed stays selectable and retries each light step. It can still be planted farther away. Losing the flower or dropping below capacity clears rest. |
+| An awake broadleaf has a dry link to a saturated flower | The flower can feed its own ordinary red visitor even on level potential. The tree supplies no free energy. Moss covers the left trunk and root flare. |
+| A visitor reaches 0.25 charge | It raises its arms, lights its eyes and rests for eight light steps. Neither arrival nor the final receipt counts. The player can still plant it. |
+| A full visitor finishes resting | Seek reachable dry soil within 48 px. An awake tree pulls the visitor toward its trunk. Otherwise favour shore contact, then the strongest link. A pulled seed walks to its patch. |
+| Local soil is crowded | Leave 24 px between patches. Walk out to the first available 24 px band through 144 px. If blocked, stay selectable and retry in light. Losing the flower or charge clears progress. |
+| A walker weaves | The seed becomes one permanent cluster with its ID, traits, variation and charge. A short trail marks the handoff. Its parent can renew. A pending placement closes. A cluster never reproduces, conducts or reserves planting space. |
+| A patch qualifies for multiple habitats | Shore contact wins, then awake broadleaf shade, then a conifer needle bed, then open meadow. Tree reach is 160 px over dry ground. Pine positions are an optional terrain input for tests and future pines. |
+| A patch is within dry reach of an awake broadleaf | Each such tree adds a length of its climber up to six. Moving it carries the vine. Compost lists the vine and leaves ground cover in place. A newly appearing vine requires review. |
+| The first patch or vine of a kind appears | The model remembers it. Book opens once there is an entry and lists four discoveries per page. No entry becomes planting stock. |
+| Observe points at exposed ground cover | Show the botanical name and habitat. Click to pin the reading. Walkers, attachments and plants keep priority. Inspect a vine on its tree. |
 | The spirit plants or moves a broadleaf | Its trunk must leave the full walker footprint clear. Affected routes restart from the last committed position. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
 

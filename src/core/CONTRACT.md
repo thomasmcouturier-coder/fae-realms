@@ -1,11 +1,11 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 10
+## Built in isolation through 3B Commit 10B
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
 - [GardenModel](garden_model.gd) takes [GardenGround](garden_ground.gd) with bounds and
-  a pond polygon in garden coordinates. Without terrain only unrooted data can load.
+  a pond polygon and optional conifer centres. Without terrain only unrooted data can load.
 - Register stable IDs with `add_owner`, `add_plant` and `add_source`. Plants are owners.
   Each source has one owner. Material records carry kind, traits, charge and a 32-bit
   unsigned variation seed. `source_by_id` and `plant_by_id` return detached values.
@@ -19,20 +19,20 @@
 - `add_plant` registers an established plant. `add_walker` registers an empty owner for
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
 - [GardenStep](garden_step.gd) preflights flow, dew, growth, recovery, buds, walking and settling.
-  Reserve sprout footprints in seed ID order. Check planting orders separately from material IDs.
-  `advance_step(full_light)` shares the planting transaction and emits no player action.
+  Reserve patches by seed ID. Weaving shares the release path with planting, without allocating an order.
+  `cluster_ids()` and detached `cluster_by_id(id)` expose terminal records. They never block a root.
+  Each weave discovers a species and advances nearby awake vines. It emits no player action.
 - The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
   Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
-  returns a detached map of all current contacts keyed by plant ID.
-- `thread_segments()` copies flower endpoint pairs. Pass `true` for dry relay links.
+  copies the current map by ID. `thread_segments(roots)` copies flower or relay endpoint pairs.
 - [Tending](../../tests/garden_tending_test.gd) replaces root tokens on moves and awakening.
   `aim_awakening` keeps the bead token. `preview_relay` returns dry neighbours for `plan_awakening`.
   `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
-  `plan_compost` requires confirmation and identical ownership of all attached sources.
+  `plan_compost` requires confirmation and unchanged attachments and vine presence.
 - [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
-  charge, condensation and [walker motion and rest](walker_snapshot.gd). Use `to_json(model)` for
-  exact electrical values. `restore(data, ground)` validates before publication.
+  charge, condensation, [motion and weave targets](walker_snapshot.gd), undergrowth, vine progress
+  and ordered discoveries. Use `to_json` for exact charge. `restore` validates before publication.
 
 ## Target responsibilities
 - Clearing-local commands, weather inputs, strike candidates, stable identity and saves.

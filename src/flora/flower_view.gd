@@ -1,8 +1,7 @@
 class_name FlowerView
 extends Node2D
 
-const RED := preload("res://art/flora/red.png")
-const PETALS := preload("res://art/flora/petals.png")
+const RED := preload("res://art/flora/burgundy.png")
 const MOONBELL := preload("res://art/flora/moonbell.png")
 
 const MERGE_SECONDS := 0.42
@@ -142,8 +141,7 @@ func _draw() -> void:
 		_draw_bell()
 	else:
 		var rect := Rect2(-19, -62, 44, 62)
-		draw_texture_rect(RED, rect, false)
-		draw_texture_rect(PETALS, rect, false, Color(1.28, 1.38, 1.05, 0.7 * shown_charge))
+		draw_texture_rect(RED, rect, false, Color.WHITE.lerp(Color(1.13, 1.08, 1.06), shown_charge))
 		_draw_socket()
 	if shown_dew > 0 and contact.is_finite():
 		draw_set_transform(Vector2.ZERO)

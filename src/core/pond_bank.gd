@@ -62,10 +62,15 @@ func _sync(snap: bool, from_step := false) -> void:
 	for id in model.plant_ids():
 		var plant := model.plant_by_id(id)
 		plants.append(plant)
-		# During simulation only a settling seed changes from source to root.
-		# Capture the old anchor before flora replaces its face with the sprout.
-		if from_step and flora.source_anchor(id).is_finite():
-			_feedback.settle(flora.source_anchor(id), plant.position, _visual_time)
+	# A cluster keeps the seed ID. Capture its last visible anchor before removing the walker.
+	var additions: Array[GardenModel.Cluster] = []
+	for id in model.cluster_ids():
+		if not flora.has_cluster(id):
+			var cluster := model.cluster_by_id(id)
+			additions.append(cluster)
+			if from_step and flora.source_anchor(id).is_finite():
+				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time)
+	flora.add_clusters($Undergrowth, additions)
 	for id in model.source_ids():
 		var source := model.source_by_id(id)
 		sources.append(source)

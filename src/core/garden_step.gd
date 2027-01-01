@@ -9,7 +9,10 @@ var recovery: Dictionary[String, int] = {}
 var offers: Array[String] = []
 var bud_parent := ""
 var motion: Dictionary[String, WalkerState] = {}  # Keyed by physical seed ID.
-var sprouts: Dictionary[String, Vector2] = {}  # Same IDs, new planting orders.
+var clusters: Dictionary[String, Vector2] = {}
+var _reserved := PackedVector2Array()
+var _nearby := PackedVector2Array()
+var _weaving: Array[String] = []
 
 
 static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
@@ -26,8 +29,6 @@ static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
 	step._propose_walkers(model, graph)
 	if full_light:
 		step._propose_settling(model, graph)
-		if step.sprouts.size() > GardenModel.MAX_COUNTER - model._next_planting_order:
-			return null
 	return step
 
 
@@ -90,6 +91,9 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		var source := model._sources[id]
 		var owner := source.owner_id
 		var current: WalkerState = model._walkers.get(owner)
+		if current != null and current.activity == WalkerState.Activity.WEAVING:
+			_weaving.append(id)
+			continue
 		if frame.mobile_receipts.has(id) and source.charge + frame.mobile_receipts[id] >= WalkerState.CAPACITY:
 			continue  # A full visitor stays at its flower, even if another rise appears.
 		if current == null:
@@ -99,35 +103,57 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		if steering == null:
 			steering = WalkerSteering.new(graph, frame.charge, model._walker_navigation())
 		var next := steering.propose(current)
-		if model.is_walker(owner) or next.activity == WalkerState.Activity.WALKING:
+		if model.is_walker(owner) or next.activity == WalkerState.Activity.WALKING or steering.draws_visitor(owner):
 			motion[id] = next
 
 
 func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
-	# Only visitors already present at step start have a receipt entry. Read
-	# their old charge so neither arrival nor the final receipt earns rest.
-	var seeds := frame.mobile_receipts.keys()
-	seeds.sort()
-	for id in seeds:
+	# Neither an arrival nor a final receipt earns rest on this step.
+	for id in frame.mobile_receipts:
+		if model._sources[id].charge == WalkerState.CAPACITY:
+			_weaving.append(id)
+	_weaving.sort()
+	var nav := model._walker_navigation() if not _weaving.is_empty() else null
+	for id in _weaving:
 		var source := model._sources[id]
-		if source.charge != WalkerState.CAPACITY:
-			continue
-		var state := model._walkers[source.owner_id]
+		var state := model._walkers[source.owner_id].copy()
 		if state.rest_steps < WalkerState.REST_STEPS:
-			state = state.copy()
 			state.rest_steps += 1
 			motion[id] = state
-		if state.rest_steps == WalkerState.REST_STEPS:
-			var spot := WalkerSettling.choose(state.position, source.variation_seed, model._ground,
-				graph, frame.charge, _can_settle_at.bind(model, state.position))
-			if spot.is_finite():
-				sprouts[id] = spot
-				motion.erase(id)
+			if state.rest_steps < WalkerState.REST_STEPS:
+				continue
+		var origin := model._plants[state.site_id].position
+		var pull := nav.pull_towards(graph, origin)
+		# Filter once per visitor, outside the grid search.
+		_nearby.clear()
+		for cluster in model._undergrowth.values():
+			if origin.distance_to(cluster.position) < WalkerSettling.FRINGE + WalkerSettling.SEPARATION:
+				_nearby.append(cluster.position)
+		var spot := state.weave_target
+		if not spot.is_finite() or not _can_weave(spot, model, state.position):
+			spot = WalkerSettling.choose(origin, source.variation_seed, model._ground, graph, frame.charge,
+				_can_weave.bind(model, state.position), pull)
+		if not spot.is_finite():
+			continue  # A closed patch holds its seed, including its full rest.
+		_reserved.append(spot)
+		var walking := (state.activity == WalkerState.Activity.WEAVING or pull.is_finite()
+			or origin.distance_to(spot) > WalkerSettling.REACH)
+		if walking and state.position.distance_to(spot) > WalkerSteering.STEP_DISTANCE:
+			state.activity = WalkerState.Activity.WEAVING
+			state.weave_target = spot
+			state.position = state.position.move_toward(spot, WalkerSteering.STEP_DISTANCE)
+			motion[id] = state
+		else:
+			clusters[id] = spot
+			motion.erase(id)
 
 
-func _can_settle_at(spot: Vector2, model: GardenModel, origin: Vector2) -> bool:
-	for id in sprouts:
-		if spot.distance_to(sprouts[id]) < 2 * GardenGround.FLOWER_RADIUS:
+func _can_weave(spot: Vector2, model: GardenModel, current: Vector2) -> bool:
+	for point in _reserved:
+		if spot.distance_to(point) < WalkerSettling.SEPARATION:
+			return false
+	for point in _nearby:
+		if spot.distance_to(point) < WalkerSettling.SEPARATION:
 			return false
 	return (model._placement_refusal(spot, GardenGround.FLOWER_RADIUS).is_empty()
-		and model._walker_navigation().is_clear(origin, spot))
+		and model._walker_navigation().is_clear(current, spot))

@@ -7,9 +7,11 @@ const FLOWER_RADIUS := 12.0
 var _bounds: Rect2
 var _pond: PackedVector2Array
 var _pond_bounds: Rect2
+var _conifers: PackedVector2Array
 
 
-func _init(bounds: Rect2, pond: PackedVector2Array) -> void:
+func _init(bounds: Rect2, pond: PackedVector2Array, conifers := PackedVector2Array()) -> void:
+	_conifers = conifers.duplicate()
 	if not bounds.is_finite() or not bounds.has_area() or pond.size() < 3:
 		return
 	for point in pond:
@@ -22,6 +24,14 @@ func _init(bounds: Rect2, pond: PackedVector2Array) -> void:
 	_pond_bounds = Rect2(pond[0], Vector2.ZERO)
 	for point in pond:
 		_pond_bounds = _pond_bounds.expand(point)
+
+
+## Terrain input for future pines. No dependency on live v1 trees or scene groups.
+func has_needles(spot: Vector2) -> bool:
+	for tree in _conifers:
+		if CircuitGraph.root_can_link(self, spot, tree):
+			return true
+	return false
 
 
 func bounds() -> Rect2:

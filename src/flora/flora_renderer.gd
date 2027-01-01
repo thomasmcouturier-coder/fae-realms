@@ -39,6 +39,7 @@ class Target:
 		return Vector3(plant.position.y, plant.get_index(), slot)
 
 
+var _clusters: Dictionary[String, UndergrowthView] = {}
 var _plants: Dictionary[String, Node2D] = {}
 var _materials: Dictionary[String, AttachmentView] = {}
 var _sources: Dictionary[String, GardenModel.Source] = {}
@@ -57,7 +58,34 @@ func _ready() -> void:
 	add_child(_starter)
 
 
+func has_cluster(id: String) -> bool:
+	return _clusters.has(id)
+
+
+func add_clusters(layer: Node2D, additions: Array[GardenModel.Cluster]) -> void:
+	for cluster in additions:
+		var view := UndergrowthView.new()
+		view.setup(cluster)
+		layer.add_child(view)
+		_clusters[cluster.id] = view
+
+
+## Only Observe asks, after testing all regular subjects.
+func cluster_at(point: Vector2) -> String:
+	var picked := ""
+	var distance := INF
+	for id in _clusters:
+		var local := point - _clusters[id].position
+		var d := (local + Vector2(0, 9)).length_squared()
+		if absf(local.x) <= 14 and local.y >= -26 and local.y <= 4 and d < distance:
+			picked = id
+			distance = d
+	return picked
+
+
 func view_for(id: String) -> Node2D:
+	if _clusters.has(id):
+		return _clusters[id]
 	return _materials[id].face if _materials.has(id) else _plants.get(id)
 
 
@@ -166,6 +194,8 @@ func projections() -> Array[Dictionary]:
 
 func present(time: float, fraction: float) -> void:
 	_visual_time = time
+	for cluster in _clusters.values():
+		cluster.sway(time)
 	for view in _plants.values():
 		if view is BroadleafView:
 			view.present(time, fraction)
@@ -261,6 +291,10 @@ func has_sleeping_tree() -> bool:
 
 ## Compute hits before lifting. These offsets never feed back into the attachment query.
 func focus(hovered: String, selected: String, highlight: String) -> void:
+	if _clusters.has(_hovered):
+		_clusters[_hovered].self_modulate = Color.WHITE
+	if _clusters.has(hovered):
+		_clusters[hovered].self_modulate = Color(1.32, 1.28, 1.12)
 	if _plants.has(_hovered):
 		_plants[_hovered].self_modulate = Color.WHITE
 	_starter.self_modulate = Color.WHITE

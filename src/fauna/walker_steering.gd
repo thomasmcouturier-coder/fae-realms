@@ -10,6 +10,7 @@ var _sites: Array[CircuitGraph.Site]
 var _potential: PackedFloat64Array
 var _navigation: WalkerNavigation
 var _index: Dictionary[String, int] = {}
+var _shaded: Dictionary[String, bool] = {}
 var _neighbours: Dictionary[String, Array] = {}
 
 
@@ -25,9 +26,17 @@ func _init(graph: CircuitGraph, potential: PackedFloat64Array, navigation: Walke
 	for edge in graph.links:
 		var a := _sites[edge.x]
 		var b := _sites[edge.y]
-		if not a.relay and not b.relay:
+		if a.relay != b.relay:
+			_shaded[b.id if a.relay else a.id] = true
+		elif not a.relay:
 			_neighbours[a.id].append(edge.y)
 			_neighbours[b.id].append(edge.x)
+
+
+## A saturated bloom under an awake tree can feed its own departing visitor.
+## This is a local load on the next frame, never a free charge from the tree.
+func draws_visitor(site: String) -> bool:
+	return _shaded.has(site) and _potential[_index[site]] == CircuitSolver.CAPACITY
 
 
 ## A detached proposal. A stranded walker retries from its actual position.
@@ -50,16 +59,19 @@ func propose(current: WalkerState) -> WalkerState:
 
 func _choose_destination(state: WalkerState) -> void:
 	var best := -1
+	var best_score := -INF
 	var best_route := PackedVector2Array()
 	for i: int in _neighbours.get(state.site_id, []):
 		if _potential[i] - state.departure_potential < DEPARTURE_RISE:
 			continue
-		# Highest reachable potential, then earliest planting order (graph index).
-		if best >= 0 and (_potential[i] < _potential[best] or (_potential[i] == _potential[best] and i > best)):
+		# Prefer a dry root link by one departure threshold, only among real rises.
+		var score := _potential[i] + (DEPARTURE_RISE if _shaded.has(_sites[i].id) else 0.0)
+		if score < best_score or (score == best_score and i > best):
 			continue
 		var route := _navigation.route(state.position, _sites[i].position)
 		if not route.is_empty():
 			best = i
+			best_score = score
 			best_route = route
 	if best >= 0:
 		state.follow(_sites[best].id, best_route)

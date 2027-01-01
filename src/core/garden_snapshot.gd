@@ -8,6 +8,7 @@ const LISTS := ["owners", "walkers", "plants", "sources", "discoveries"]
 const FIELDS := LISTS + ["version", "next_planting_order", "next_material_id", "recovery"]
 const MATERIAL_FIELDS := ["id", "kind", "traits", "charge", "variation_seed"]
 const SOURCE_FIELDS := MATERIAL_FIELDS + ["owner_id"]
+const CLUSTER_FIELDS := MATERIAL_FIELDS + ["zone", "position"]
 const PLANT_FIELDS := MATERIAL_FIELDS + [
 	"position", "planting_order", "growth_steps", "renewal_steps", "ordinary_source_id", "awake", "condensation",
 ]
@@ -39,13 +40,22 @@ static func capture(model: GardenModel) -> Dictionary:
 			entry["position"] = [plant.position.x, plant.position.y]
 			entry["planting_order"] = plant.planting_order
 			entry["awake"] = plant.awake
+			entry["vine_steps"] = plant.vine_steps
 			entry["condensation"] = plant.condensation
 			entry["growth_steps"] = plant.lifecycle.growth_steps
 			entry["renewal_steps"] = plant.lifecycle.renewal_steps
 			entry["ordinary_source_id"] = plant.lifecycle.ordinary_source_id
 			plants.append(entry)
+	var undergrowth := []
+	for id in model.cluster_ids():
+		var cluster := model.cluster_by_id(id)
+		var entry := _material(cluster)
+		entry["position"] = [cluster.position.x, cluster.position.y]
+		entry["zone"] = cluster.zone
+		undergrowth.append(entry)
 	return {
 		"version": VERSION,
+		"undergrowth": undergrowth,
 		"owners": owners,
 		"walkers": walkers,
 		"plants": plants,
@@ -74,7 +84,7 @@ static func to_json(model: GardenModel) -> String:
 	for entry in data["plants"]:
 		entry["charge"] = _exact(entry["charge"])
 		entry["condensation"] = _exact(entry["condensation"])
-	for entry in data["sources"]:
+	for entry in data["sources"] + data["undergrowth"]:
 		entry["charge"] = _exact(entry["charge"])
 	for entry in data["walkers"]:
 		if entry.has("departure_potential"):
@@ -103,7 +113,11 @@ static func _electrical(value: Variant) -> float:
 
 ## Build a private candidate. Check cross-references before returning it to the caller.
 static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
-	if not _matches(data, FIELDS) or not _number(data["version"]) or data["version"] != VERSION:
+	# Earlier v2 dictionaries predate both the cluster list and tree counters.
+	var legacy := _matches(data, FIELDS)
+	if not legacy and not _matches(data, FIELDS + ["undergrowth"]):
+		return null
+	if not _number(data["version"]) or data["version"] != VERSION:
 		return null
 	for key in LISTS:
 		if not data[key] is Array:
@@ -127,13 +141,13 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 		if not id is String or not model.add_walker(id):
 			return null
 	for entry in data["plants"]:
-		if not _restore_material(model, entry, true):
+		if not _restore_material(model, entry, PLANT_FIELDS if legacy else PLANT_FIELDS + ["vine_steps"]):
 			return null
 	if data["next_planting_order"] < model._next_planting_order:
 		return null
 	model._next_planting_order = int(data["next_planting_order"])
 	for entry in data["sources"]:
-		if not _restore_material(model, entry, false):
+		if not _restore_material(model, entry, SOURCE_FIELDS):
 			return null
 	if not _restore_origins(model, data["walkers"]):
 		return null
@@ -147,11 +161,21 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	for kind in data["discoveries"]:
 		if not kind is String or not model.discover(kind):
 			return null
+	var clusters: Variant = data.get("undergrowth", [])
+	if not clusters is Array:
+		return null
+	for entry in clusters:
+		if not _restore_material(model, entry, CLUSTER_FIELDS) or not model.knows(entry["kind"]):
+			return null
+	for tree in model._plants.values():
+		if tree.vine_steps > 0 and (tree.vine_steps > clusters.size()
+				or not model.knows(Botany.species(Botany.VINES, tree.variation_seed))):
+			return null
 	return model
 
 
-static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) -> bool:
-	if not _matches(entry, PLANT_FIELDS if rooted else SOURCE_FIELDS):
+static func _restore_material(model: GardenModel, entry: Variant, fields: Array) -> bool:
+	if not _matches(entry, fields):
 		return false
 	if not entry["id"] is String or not entry["kind"] is String:
 		return false
@@ -170,7 +194,27 @@ static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) 
 	var variation := int(entry["variation_seed"])
 	if not model._valid_material(id, entry["kind"], traits, charge, variation):
 		return false
-	if rooted:
+	if fields == CLUSTER_FIELDS:
+		var zone: Variant = entry["zone"]
+		var spot := _point(entry["position"])
+		if not zone is String or zone == Botany.VINES or not Botany.SPECIES.has(zone):
+			return false
+		if charge != WalkerState.CAPACITY or Botany.species(zone, variation) != entry["kind"]:
+			return false
+		# Trees may move after weaving. Only the fixed shoreline is still authoritative.
+		if model._ground == null or not model._ground.refusal(spot, GardenGround.FLOWER_RADIUS).is_empty():
+			return false
+		if CircuitGraph.contact_at(model._ground, spot).is_finite() != (zone == Botany.MARSH):
+			return false
+		for other in model._undergrowth.values():
+			if spot.distance_to(other.position) < WalkerSettling.SEPARATION:
+				return false
+		var cluster := GardenModel.Cluster.new(id, entry["kind"], traits, charge, variation)
+		cluster.position = spot
+		cluster.zone = zone
+		model._undergrowth[id] = cluster
+		return true
+	if fields != SOURCE_FIELDS:
 		var plant := GardenModel.Plant.new(id, entry["kind"], traits, charge, variation)
 		return _restore_plant(model, entry, plant)
 	if not entry["owner_id"] is String or not model._owners.has(entry["owner_id"]):
@@ -211,6 +255,10 @@ static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenM
 	if not entry["awake"] is bool:
 		return false
 	plant.awake = entry["awake"]
+	var vines: Variant = entry.get("vine_steps", 0)
+	if not _uint(vines, Botany.VINE_STAGES) or (vines > 0 and not plant.awake):
+		return false
+	plant.vine_steps = int(vines)
 	plant.condensation = _electrical(entry["condensation"])
 	if plant.awake and (plant.kind != "broadleaf" or not plant.lifecycle.is_mature()):
 		return false

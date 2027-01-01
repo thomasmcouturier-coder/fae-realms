@@ -599,6 +599,8 @@ func _test_settling() -> void:
 		bank._process(0.25)
 	_check(model.source_by_id(id).charge == 0.25 and bank.flora.source_anchor(id) == high,
 		"ordinary bank planting and sunlight fully charge a visitor")
+	var walker := bank.flora.view_for(id).get_parent() as FloraRenderer.WalkerView
+	_check(walker.celebrating and walker.face.texture == walker.CHARGED, "full visitor raises its arms")
 	_click(OBSERVE)
 	_click(high)
 	_check(input.observation.contains("soft soil"), "Observe explains the brief rest")
@@ -615,17 +617,42 @@ func _test_settling() -> void:
 	var copy := GardenSnapshot.restore(JSON.parse_string(GardenSnapshot.to_json(model)), bank.ground)
 	bank._process(0.25)
 	_check(copy != null and copy.advance_step() and GardenSnapshot.to_json(copy) == GardenSnapshot.to_json(model),
-		"reopening on the last rest step gives both roots identical patches, charges and orders")
+		"reopening on the last rest step gives both clusters identical patches, species and charges")
 	_check(input.selected_id.is_empty() and input.preview == null and not bank._preview.visible
-		and input.notice.contains("taken root") and model.preview(plan).reason == &"source_unavailable",
-		"rooting retires the command and hides its ghost on the same publication")
-	_check(bank.flora.view_for(id) is FlowerView and not bank.flora.source_anchor(id).is_finite()
-		and bank._feedback._trails.size() == 2 and not model.is_walker(owner),
-		"both visitors become separate sprouts with a trail from the original site")
+		and input.notice.contains("woven") and model.preview(plan).reason == &"source_unavailable",
+		"weaving retires the command and hides its ghost on the same publication")
+	_check(bank.flora.view_for(id) is UndergrowthView and not bank.flora.source_anchor(id).is_finite()
+		and bank._feedback._trails.size() == 2 and not model.is_walker(owner)
+		and model.plant_ids().size() == 4 and model.cluster_ids().size() == 2,
+		"both visitors weave separate patches with a trail from the original site")
+	var cluster := model.cluster_by_id(id)
 	_click(INLAND)
 	bank._process(0.6)
-	_check(model.plant_by_id(id).position != INLAND and bank._feedback._trails.is_empty(),
-		"a stale click cannot move the sprout and trails fade")
+	_check(model.cluster_by_id(id).position != INLAND and bank._feedback._trails.is_empty(),
+		"a stale click cannot move the cluster and trails fade")
+	_click(OBSERVE)
+	_move(cluster.position)
+	_check(input.hovered == id and bank.guide._text == Botany.reading(cluster.kind), "hover names the habitat")
+	_click(cluster.position)
+	_move(INLAND)
+	_check(input.observation == Botany.reading(cluster.kind), "pin the reading without a planting command")
+	_click(Vector2(1072, 605))
+	_check(input.tool == Tool.BOOK and bank.guide._book.visible and cluster.kind in bank.guide._entries,
+		"first woven discovery opens the botanical book")
+	_click(Vector2(940, 340))
+	_check(input.tool == Tool.BOOK and input.selected_id.is_empty(), "book absorbs garden clicks")
+	_click(PLANT)
+	_check(not bank.guide._book.visible and not bank.guide._species.has(cluster.kind),
+		"discoveries do not become stock")
+	_click(bank.flora.source_anchor("grown/0"))
+	_click(cluster.position)
+	_check(model.plant_by_id("grown/0") != null and model.cluster_by_id(id) != null,
+		"ground cover cannot block a planting hit")
+	_click(OBSERVE)
+	_move(cluster.position)
+	_check(input.hovered == "grown/0", "a planted bloom takes priority over the underlying cluster")
+	_check(GardenSnapshot.restore(GardenSnapshot.capture(model), bank.ground) != null,
+		"a saved flower may share a patch with established cover")
 	bank.free()
 
 

@@ -1,6 +1,6 @@
 class_name GardenModel
 extends RefCounted
-## Physical materials for one clearing. A seed becomes a rooted owner with the same ID.
+## Physical materials for one clearing. Planting and weaving both preserve the seed ID.
 
 signal action_resolved(result: ActionResult)
 
@@ -13,6 +13,7 @@ const GENERATED_PREFIX := "grown/"
 const MAX_COUNTER := 9007199254740991
 
 var _ground: GardenGround
+var _undergrowth: Dictionary[String, Cluster] = {}
 var _graph: CircuitGraph
 var _navigation: WalkerNavigation
 var _automatic_departures: bool
@@ -57,7 +58,20 @@ class Source extends PhysicalMaterial:
 		return next
 
 
+## A terminal material. It keeps the seed's history but has no ordinary place or circuit node.
+class Cluster extends PhysicalMaterial:
+	var position: Vector2
+	var zone: String
+
+	func copy() -> Cluster:
+		var result := Cluster.new(id, kind, traits, charge, variation_seed)
+		result.position = position
+		result.zone = zone
+		return result
+
+
 class Plant extends PhysicalMaterial:
+	var vine_steps := 0
 	var position: Vector2
 	var planting_order: int
 	var lifecycle := PlantLifecycle.new()
@@ -73,6 +87,7 @@ class Plant extends PhysicalMaterial:
 		plant.planting_order = planting_order
 		plant.lifecycle = lifecycle.copy()
 		plant.awake = awake
+		plant.vine_steps = vine_steps
 		plant.condensation = condensation
 		return plant
 
@@ -110,6 +125,7 @@ class Transplant extends Placement:
 
 class Compost extends Action:
 	var attachments: Dictionary[String, RefCounted] = {}
+	var loses_vine := false
 	var confirmed := false
 
 
@@ -245,7 +261,8 @@ func _root(plant: Plant, spot: Vector2) -> void:
 
 
 func _available_id(id: String) -> bool:
-	return id != STARTER_ROOT and not id.strip_edges().is_empty() and not _owners.has(id) and not _sources.has(id)
+	return (id != STARTER_ROOT and not id.strip_edges().is_empty() and not _owners.has(id)
+		and not _sources.has(id) and not _undergrowth.has(id))
 
 
 func _valid_material(id: String, kind: String, traits: TraitVector, charge: float, variation_seed: int) -> bool:
@@ -274,12 +291,22 @@ func set_source_charge(id: String, charge: float) -> bool:
 	var walker: WalkerState = _walkers.get(source.owner_id)
 	if walker != null and charge < WalkerState.CAPACITY:
 		walker.rest_steps = 0
+		if walker.activity == WalkerState.Activity.WEAVING:
+			walker.strand()
 	return true
 
 
 func source_by_id(id: String) -> Source:
 	var source: Source = _sources.get(id)
 	return source.with_owner(source.owner_id) if source != null else null
+
+
+func cluster_by_id(id: String) -> Cluster:
+	return _undergrowth[id].copy() if _undergrowth.has(id) else null
+
+
+func cluster_ids() -> Array[String]:
+	return _undergrowth.keys()
 
 
 func plant_by_id(id: String) -> Plant:
@@ -362,6 +389,7 @@ func plan_compost(id: String) -> Compost:
 	var action := Compost.new(id, null)
 	action._ownership = _owners.get(id)
 	action.attachments = _attachments(id)
+	action.loses_vine = _plants.has(id) and _plants[id].vine_steps > 0
 	return action
 
 
@@ -404,7 +432,7 @@ func _preview_edit(action: Action) -> ActionResult:
 	if plant == null or _owners[plant.id] != action._ownership:
 		return ActionResult.new(&"source_unavailable")
 	if action is Compost:
-		if action.attachments != _attachments(plant.id):
+		if action.attachments != _attachments(plant.id) or action.loses_vine != (plant.vine_steps > 0):
 			return ActionResult.new(&"losses_changed")
 		return ActionResult.new() if action.confirmed else ActionResult.new(&"confirmation_required")
 	var move := action as Transplant
@@ -525,9 +553,32 @@ func _changed_root(id: String) -> void:
 	_graph = null
 
 
-## Shared by validated player actions and preflighted settlements. No publication here.
 func _plant_source(source: Source, spot: Vector2) -> Array[String]:
 	var plant := Plant.new(source.id, source.kind, source.traits, source.charge, source.variation_seed)
+	var changed := _consume_source(source)
+	_root(plant, spot)
+	return changed
+
+
+func _weave(source: Source, spot: Vector2, graph: CircuitGraph) -> void:
+	var zone := Botany.habitat(_ground, graph, spot)
+	var kind := Botany.species(zone, source.variation_seed)
+	var cluster := Cluster.new(source.id, kind, source.traits, source.charge, source.variation_seed)
+	cluster.position = spot
+	cluster.zone = zone
+	_consume_source(source)
+	_undergrowth[cluster.id] = cluster
+	discover(kind)
+	# Shore takes priority for species, but every dry relay in reach gains a shoot.
+	for site in graph.sites:
+		if site.relay and CircuitGraph.root_can_link(_ground, spot, site.position):
+			var tree := _plants[site.id]
+			tree.vine_steps = mini(Botany.VINE_STAGES, tree.vine_steps + 1)
+			discover(Botany.species(Botany.VINES, tree.variation_seed))
+
+
+## One release path for a deliberate planting and a visitor finishing its weave.
+func _consume_source(source: Source) -> Array[String]:
 	var changed: Array[String] = [source.id, source.owner_id]
 	_sources.erase(source.id)
 	var parent: Plant = _plants.get(source.owner_id)
@@ -541,7 +592,6 @@ func _plant_source(source: Source, spot: Vector2) -> Array[String]:
 				break
 	if parent != null and parent.lifecycle.ordinary_source_id == source.id:
 		parent.lifecycle.ordinary_source_id = ""
-	_root(plant, spot)
 	return changed
 
 
@@ -563,7 +613,7 @@ func _refresh_walkers(changed: Plant) -> void:
 		if state == null:
 			continue
 		if state.site_id == changed.id:
-			if state.activity == WalkerState.Activity.AT_SITE:
+			if state.activity in [WalkerState.Activity.AT_SITE, WalkerState.Activity.WEAVING]:
 				state.strand()
 			state.site_id = ""
 		if state.activity != WalkerState.Activity.WALKING:
@@ -639,8 +689,8 @@ func advance_step(full_light: bool = true) -> bool:
 		_commit_growth(step)
 	for id in step.motion:
 		_commit_motion(_sources[id], step.motion[id])
-	for id in step.sprouts:
-		_plant_source(_sources[id], step.sprouts[id])
+	for id in step.clusters:
+		_weave(_sources[id], step.clusters[id], _circuit())
 	return true
 
 

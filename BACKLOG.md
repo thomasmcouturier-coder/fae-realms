@@ -67,6 +67,12 @@ or plant the seed while it walks or charges. Commit 9E added a two-second
 rest in light for full visitors, followed by local rooting when soil is free.
 [Commit 10](PHASE_3.md#commit-10-acceptance) verified the full bank, fixed direct
 switching between a seed and dew, and cached the fixed shoreline layers.
+[Commit 10B](PHASE_3.md#commit-10b-acceptance) replaced autonomous red sprouts
+with 29 ground species across four habitats. Full walkers raise their arms,
+seek awake shade and spread outward on crowded banks. Four progressive climbers,
+left-side moss and burgundy petals use the supplied studies. Observe and Book
+show the species that walkers have woven. Pine proximity is a terrain hook.
+The isolated bank still has no plantable pine.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

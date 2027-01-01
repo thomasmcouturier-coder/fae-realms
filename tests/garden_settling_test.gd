@@ -1,5 +1,5 @@
 extends SceneTree
-## One physical seed through arrival, rest, local competition and rooting.
+## One physical seed through arrival, rest, local competition and weaving.
 
 const ORIGIN := Vector2(160, 160)
 const DEST := Vector2(280, 160)
@@ -69,33 +69,30 @@ func _test_window() -> void:
 	_advance(copy, 4)
 	var before := GardenSnapshot.capture(model)
 	var step := GardenStep.preflight(model, true)
-	_check(step.sprouts.has("seed") and not step.motion.has("seed") and model.preview(plan).accepted
+	_check(step.clusters.has("seed") and not step.motion.has("seed") and model.preview(plan).accepted
 		and GardenSnapshot.capture(model) == before, "a proposed patch does not spend the seed")
 	var events := []
 	model.action_resolved.connect(func(result): events.append(result))
 	model.advance_step()
 	copy.advance_step()
-	var sprout := model.plant_by_id("seed")
-	_check(events.is_empty() and sprout != null and sprout.position == step.sprouts["seed"]
-		and sprout.charge == 0.25 and sprout.variation_seed == 13 and sprout.kind == "red"
-		and sprout.traits.to_array() == traits.to_array() and sprout.lifecycle.growth_steps == 0,
-		"eighth light step converts the actual seed without a player event or early growth")
+	var patch := model.cluster_by_id("seed")
+	_check(events.is_empty() and patch != null and patch.position == step.clusters["seed"]
+		and patch.charge == 0.25 and patch.variation_seed == 13 and patch.kind == "forget_me_not"
+		and patch.traits.to_array() == traits.to_array() and patch.zone == Botany.MARSH,
+		"eighth light step weaves the actual seed without a player event")
 	_check(model.source_by_id("seed") == null and not model.is_walker(owner)
 		and model.plant_by_id("parent").lifecycle.ordinary_source_id.is_empty()
 		and model.plant_by_id("parent").lifecycle.renewal_steps == 0
-		and model.discoveries().is_empty() and model.preview(plan).reason == &"source_unavailable",
-		"one release, no discovery and no stale authority")
+		and model.discoveries() == [patch.kind] and model.preview(plan).reason == &"source_unavailable",
+		"one release, one discovery and no stale authority")
 	var after := GardenSnapshot.capture(model)
 	_check(GardenSnapshot.capture(copy) == after and after["next_material_id"] == before["next_material_id"]
-		and after["next_planting_order"] == before["next_planting_order"] + 1 and _reopen(model) != null,
-		"reloaded choice uses one order and no new material ID")
-	_advance(model, 31)
-	_check(not model.plant_by_id("seed").lifecycle.is_mature()
-		and not model.shore_contact("seed").is_finite(), "sprout has no early contact")
-	_advance(model, 1)
-	_check(model.plant_by_id("seed").lifecycle.is_mature() and model.shore_contact("seed").is_finite(),
-		"normal growth reaches the preferred shore patch")
-	_advance(model, 15)
+		and after["next_planting_order"] == before["next_planting_order"] and _reopen(model) != null,
+		"reloaded choice needs neither a planting order nor a new material ID")
+	_advance(model, 47)
+	_check(model.plant_by_id("seed") == null and model.cluster_ids() == ["seed"]
+		and not model.shore_contact("seed").is_finite() and not model.add_owner("seed"),
+		"terminal cluster reserves its ID but cannot grow, conduct or reproduce")
 	_check(model.plant_by_id("parent").lifecycle.renewal_steps == 47, "no renewal credit during rest")
 	_advance(model, 1)
 	_check(not model.plant_by_id("parent").lifecycle.ordinary_source_id.is_empty(), "renew on step 48")
@@ -128,7 +125,7 @@ func _test_choice() -> void:
 		_advance(model, 20, false)
 		_advance(model, 7)
 		var step := GardenStep.preflight(model, true)
-		var spot := step.sprouts["seed"]
+		var spot := step.clusters["seed"]
 		spots.append(spot)
 		_check(step.frame.charge[1] > step.frame.charge[0]
 			and spot.distance_to(DEST) <= 48 and spot.distance_to(DEST) >= CircuitGraph.THREAD_MIN
@@ -156,7 +153,7 @@ func _test_narrow_bank() -> void:
 		and model.add_walker("visitor") and model.apply(model.plan_transfer("seed", "visitor")).accepted,
 		"visitor on a narrow bank")
 	_advance(model, 8)
-	_check(model.plant_by_id("seed").position == Vector2(36, 12)
+	_check(model.cluster_by_id("seed").position == Vector2(36, 12)
 		and GardenSnapshot.restore(GardenSnapshot.capture(model), strip) != null,
 		"accept exactly touching flower footprints when no link is possible")
 
@@ -167,21 +164,17 @@ func _test_competition() -> void:
 		and model.add_source("another", "right", "red", traits, 0.25, 13), "second full walker")
 	_advance(model, 27)
 	var saved := GardenSnapshot.capture(model)
-	saved["next_planting_order"] = GardenModel.MAX_COUNTER - 1
-	var short := GardenSnapshot.restore(saved, ground)
-	_check(not short.advance_step() and GardenSnapshot.capture(short) == saved,
-		"insufficient planting orders refuse the entire step including rest and charge")
-	saved["next_planting_order"] -= 1
+	saved["next_planting_order"] = GardenModel.MAX_COUNTER
 	saved["next_material_id"] = GardenModel.MAX_COUNTER
 	model = GardenSnapshot.restore(saved, ground)
 	saved["sources"].reverse()
 	var reversed := GardenSnapshot.restore(saved, ground)
 	_check(model.advance_step() and reversed.advance_step()
 		and GardenSnapshot.capture(model) == GardenSnapshot.capture(reversed),
-		"simultaneous proposals ignore source order and need no free material IDs")
-	var a := model.plant_by_id("another")
-	var b := model.plant_by_id("seed")
-	_check(a.planting_order < b.planting_order and a.position.distance_to(b.position) >= 24
+		"simultaneous proposals ignore source order even with both counters exhausted")
+	var a := model.cluster_by_id("another")
+	var b := model.cluster_by_id("seed")
+	_check(model.cluster_ids() == ["another", "seed"] and a.position.distance_to(b.position) >= 24
 		and _reopen(model) != null, "reserve distinct valid spots in seed ID order")
 
 
@@ -207,7 +200,7 @@ func _test_blocked() -> void:
 	model.advance_step(false)
 	_check(model.source_by_id("seed") != null, "no retry in darkness")
 	model.advance_step()
-	_check(model.plant_by_id("seed").position.x > center.x and model.is_walker("carrier")
+	_check(model.cluster_by_id("seed").position.x > center.x and model.is_walker("carrier")
 		and model.walker_by_id("carrier") == null and _reopen(model) != null,
 		"retry in light uses the opening and leaves a reusable owner")
 
@@ -229,7 +222,7 @@ func _test_interruption() -> void:
 	_advance(model, 27)
 	var remove := model.plan_compost("parent")
 	remove.confirmed = true
-	_check(model.apply(remove).accepted and model.advance_step() and model.plant_by_id("seed") != null
+	_check(model.apply(remove).accepted and model.advance_step() and model.cluster_by_id("seed") != null
 		and _reopen(model) != null, "a visitor can finish resting even if its parent is gone")
 
 
@@ -262,7 +255,7 @@ func _test_clock() -> void:
 		var clock := GardenClock.new(model)
 		for frame in int(fps * 7.5):
 			clock.advance(1.0 / fps)
-		_check(GardenSnapshot.capture(model) == expected, "identical rooting and growth at %d FPS" % fps)
+		_check(GardenSnapshot.capture(model) == expected, "identical weaving at %d FPS" % fps)
 	var hitched := _garden()
 	var clock := GardenClock.new(hitched)
 	clock.advance(7.5)

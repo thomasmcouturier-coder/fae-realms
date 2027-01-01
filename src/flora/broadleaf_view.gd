@@ -1,6 +1,7 @@
 class_name BroadleafView
 extends Node2D
 
+const CLIMBERS := preload("res://art/flora/climbers.png")
 const CROWN := preload("res://art/flora/crown.png")
 const TRUNK := preload("res://art/flora/trunk.png")
 const ROOTS := preload("res://art/flora/roots.png")
@@ -12,6 +13,8 @@ const SAPLING := preload("res://art/materials/sapling.png")
 const FORK_GROWTH := BroadleafContext.FORK_GROWTH
 const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
+var vine_steps := 0
+var _variation := 0
 var mature := false
 var awake := false
 var offering := false
@@ -38,6 +41,8 @@ func sync(plant: GardenModel.Plant, snap: bool) -> void:
 	if plant.awake and not awake and not _id.is_empty():
 		_awakened = _time
 	awake = plant.awake
+	_variation = plant.variation_seed
+	vine_steps = plant.vine_steps
 	_id = plant.id
 	mature = plant.lifecycle.is_mature()
 	_previous = _growth
@@ -120,6 +125,8 @@ func _draw() -> void:
 	var trunk := Transform2D(Vector2.RIGHT, (joint - _fork) / 82.0, joint)
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size))
 	draw_texture_rect(TRUNK, Rect2(-50, -103, 90, 104), false)
+	if awake:
+		_dress_trunk(trunk, size)
 	# Keep the eyes round even where the trunk is squat.
 	var center: Vector2 = trunk * Vector2(1.25, -23.75) + Vector2.DOWN * 7 * _pose.low
 	draw_set_transform(center * size, _fork.x * 0.006, Vector2.ONE * size)
@@ -136,6 +143,24 @@ func _draw() -> void:
 		draw_line(Vector2(0, 14), end + Vector2.UP * 9, Color("916f56"), 4, true)
 		_draw_crown(_bough, size)
 	_draw_crown(_crown, size)
+
+
+# Anchor moss at the left root flare. Paint each new length upwards, behind the hollow.
+func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
+	var moss := _variation % 3
+	var patch := Rect2(320 * moss, 448, 320, 448)
+	var twist := sin(_variation % 97) * 0.09
+	draw_set_transform(Vector2(-17, -21) * size_factor, twist, Vector2.ONE * size_factor)
+	draw_texture_rect_region(CLIMBERS, Rect2(-22, -35, 44, 70), patch)
+	if vine_steps == 0:
+		return
+	var fraction := float(vine_steps) / Botany.VINE_STAGES
+	var variety := _variation % Botany.SPECIES[Botany.VINES].size()
+	var crop := Rect2(320 * variety, 448 * (1 - fraction), 320, 448 * fraction)
+	# The painted tangle follows the actual leaning trunk, including low shoreline poses.
+	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
+	var height := 115 * fraction
+	draw_texture_rect_region(CLIMBERS, Rect2(-43, 18 - height, 86, height), crop)
 
 
 func _draw_crown(pose: Transform2D, size: float) -> void:

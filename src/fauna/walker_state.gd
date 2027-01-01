@@ -2,7 +2,7 @@ class_name WalkerState
 extends RefCounted
 ## Motion only. The owner's physical seed remains the sole record of charge and traits.
 
-enum Activity { AT_SITE, WALKING, STRANDED }
+enum Activity { AT_SITE, WALKING, STRANDED, WEAVING }
 
 const CAPACITY := CircuitSolver.MOBILE_CAPACITY
 const REST_STEPS := 8
@@ -11,6 +11,7 @@ var position: Vector2
 var activity := Activity.AT_SITE
 var site_id: String  # Last site reached, retained while away.
 var rest_steps := 0  # Whole light steps spent full at this site.
+var weave_target := Vector2.INF
 var destination_id := ""
 var departure_potential := 0.0
 var route := PackedVector2Array()  # Remaining corners, including the destination.
@@ -30,6 +31,7 @@ func copy() -> WalkerState:
 	var state := WalkerState.new(site_id, position)
 	state.activity = activity
 	state.rest_steps = rest_steps
+	state.weave_target = weave_target
 	state.destination_id = destination_id
 	state.departure_potential = departure_potential
 	state.route = route.duplicate()
@@ -61,6 +63,7 @@ func replan(navigation: WalkerNavigation, target: Vector2) -> bool:
 
 
 func strand() -> void:
+	weave_target = Vector2.INF
 	rest_steps = 0
 	destination_id = ""
 	route.clear()

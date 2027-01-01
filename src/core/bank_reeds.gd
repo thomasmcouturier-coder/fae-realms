@@ -70,7 +70,10 @@ func _stone(at: Vector2, r: float, rng: RandomNumberGenerator) -> void:
 	draw_colored_polygon(PackedVector2Array([facet[0], facet[3], facet[4], facet[5], facet[6]]),
 		Color("1f2b4057"))
 	draw_polyline(facet, Color("303736"), 1.2, true)
-	if r > 4.0:
+	if r > 5.0:
+		draw_texture_rect_region(UndergrowthView.ATLAS, Rect2(-r * 1.8, -r * 2.4, r * 3.6, r * 3.6),
+			UndergrowthView.region(UndergrowthView.STONE))
+	elif r > 4.0:
 		draw_circle(Vector2(-0.28, -0.54) * r, 2.1, Color("879a4d"), true, -1, true)
 		draw_circle(Vector2(0.22, -0.64) * r, 1.6, Color("94a852"), true, -1, true)
 	draw_line(facet[1], facet[2], Color("d8d68c"), 1.1, true)

@@ -1,8 +1,10 @@
 extends "res://src/flora/attachment_view.gd"
 ## A mobile seed is its own sorting root. Only the face bobs or lifts off the hit.
 
+const CHARGED := preload("res://art/materials/charged.png")
 const STRIDE := 14.0  # Garden pixels per complete left/right cycle.
 
+var celebrating := false
 var _current: WalkerState
 var _path := PackedVector2Array()
 var _length := 0.0
@@ -23,6 +25,9 @@ func sync(state: WalkerState, charge: float, snap: bool) -> void:
 	_current = state
 	_previous_charge = _charge
 	_charge = charge
+	celebrating = charge >= WalkerState.CAPACITY and state.activity == WalkerState.Activity.AT_SITE
+	face.texture = CHARGED if celebrating else FloraRenderer.MATERIALS["red"]
+	face.scale = Vector2.ONE * (28.0 if celebrating else 22.0) / face.texture.get_width()
 	_path.clear()
 	_length = 0.0
 	_start_distance = state.trip_distance
@@ -50,7 +55,11 @@ func present(fraction: float) -> void:
 	var distance := fraction * _length
 	var remaining := distance
 	position = _current.position
-	var forward := Vector2.ZERO if _current.route.is_empty() else position.direction_to(_current.route[0])
+	var forward := Vector2.ZERO
+	if _current.activity == WalkerState.Activity.WEAVING:
+		forward = position.direction_to(_current.weave_target)
+	elif not _current.route.is_empty():
+		forward = position.direction_to(_current.route[0])
 	for i in range(1, _path.size()):
 		var start := _path[i - 1]
 		var length := start.distance_to(_path[i])
@@ -61,7 +70,8 @@ func present(fraction: float) -> void:
 		remaining -= length
 	shown_charge = lerpf(_previous_charge, _charge, fraction)
 	var phase := TAU * (_start_distance + distance) / STRIDE
-	var weight := 1.0 if _current.activity == WalkerState.Activity.WALKING else 0.0
+	var walking := _current.activity in [WalkerState.Activity.WALKING, WalkerState.Activity.WEAVING]
+	var weight := 1.0 if walking else 0.0
 	if weight == 0.0 and _length > 0:
 		weight = 1.0 - fraction
 	var rock := cos(phase) * weight
@@ -84,6 +94,15 @@ func _draw() -> void:
 			draw_circle(face.position, 21 - i * 2, Color(1, 0.78, 0.22, light * 0.18), true, -1, true)
 		draw_arc(face.position + Vector2.DOWN * 1.5, 11.5, 0.1, PI - 0.1, 24,
 			Color(1, 0.96, 0.65, light), 2, true)
+	if celebrating:
+		for side: int in [-1, 1]:
+			var hand := face.position + Vector2(side * 13, -4)
+			var tip := face.position + Vector2(side * 17, -13 - sin(_time * 4 + _phase))
+			var arm := PackedVector2Array([hand, hand + Vector2(side * 2.8, -2.5), tip])
+			draw_polyline(arm, Color("3b3532"), 3.5, true)
+			draw_polyline(arm, Color("b6c65b"), 1.4, true)
+			draw_circle(tip, 5, Color("ffda5655"), true, -1, true)
+			draw_circle(tip, 1.5, Color("fff1b6"), true, -1, true)
 	# The outer and inner root on each side plant on opposite beats.
 	for side: int in [-1, 1]:
 		_root_leg(side, true, side * _step, side * _swing, light)

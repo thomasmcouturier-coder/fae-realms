@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B passed [isolated bank acceptance](#commit-10-acceptance).**
+**3A complete. 3B passed [Commit 10B acceptance](#commit-10b-acceptance).**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -38,6 +38,10 @@ wallet, magnetic collection or timed gift queue. Keep New Garden separate from e
   and stays selectable. The walker owns it and the parent remembers its ID until
   planting or transformation frees that place. Only then can light ripen another.
   Saplings and violet side buds stay attached until deliberately used.
+- **Weaving.** A full walker can weave one lasting cluster. It keeps its identity
+  and charge and gives its parent room to renew. Only deliberate planting produces
+  another centerpiece. Observe reads exposed clusters. Book lists ground cover
+  and climbers in discovery order, separately from planting.
 - **Contact.** A mature shore red grows a violet side bud when no viable moonbell
   exists. Plant it to grow a moonbell. A bud or a growing plant already counts.
   Resolve simultaneous candidates in stable order and recheck viability before
@@ -70,7 +74,7 @@ The first bead depends on how much charge actually reached ground.
 | Shore | 24 px of dry soil | The existing 12 px flower footprint must clear water. Require an outside root centre with nearest-edge distance greater than 12 px and at most 36 px. |
 | First bead | 5.5 s linked, 13 s isolated | Full-light reference cases from first grounded step, with empty storage in the new flower. |
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
-| Settling | 8 light steps at full charge | Rest for 2 s, then sample a 6 px grid within 48 px of the visitor. |
+| Settling | 8 light steps at full charge | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
 the current polygon gives eligible integer y positions 274–299 on the north bank
@@ -139,9 +143,15 @@ This lets a seed reach exactly 0.25 even with double precision.
 
 Begin counting on the next light step after both arrival and full charge.
 Darkness pauses rest. Losing the site or falling below capacity resets it.
-At eight steps, choose a reachable planting spot by strongest possible mature
-link, then shore contact and then the seed's variation. A blocked seed keeps
-its full rest and retries in light. Manual planting remains available throughout.
+Among eligible rises, a dry link to an awakened broadleaf adds 0.125 to
+the destination score. Even on a flat field, a saturated bloom with this
+link can feed its own visitor. The flower pays for the transferred charge.
+
+At eight steps the visitor seeks dry soil. Within 160 px of an awake tree,
+prefer the nearest linked trunk. Otherwise prefer shore contact and then
+the strongest possible link. Walk toward the tree or out to the fringe
+at 6 px per light step. A blocked seed keeps its full rest and retries
+in light. Player planting remains available until the weave commits.
 
 To try it in F6, plant at (526, 292), then plant the inland flower's renewed
 seed at (595, 143) at 12 s. This third, dry flower can reach full potential.
@@ -239,6 +249,8 @@ contract changes in each small commit.
    take root together. The same planting operation preserves their charge,
    releases each parent's place and starts each new sprout at zero growth.
 10. **Verified.** See [Commit 10 acceptance](#commit-10-acceptance).
+    **10B** supersedes the autonomous planting part of 9E. See
+    [woodland acceptance](#commit-10b-acceptance).
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
 inventory, the store, collision collection, triangle prizes, the ring unlock and the
@@ -290,7 +302,13 @@ without a parent. An empty registration carries no position.
 
 Step 9E adds `rest_steps` to visitors at a site. Accept integers from 0 through 8.
 Only a full visitor may carry positive rest. Older records start at zero.
-Patch choices and cosmetic trails are transient.
+Step 10B stores the `weave_target` while a full visitor is heading for a
+patch. Save the final `undergrowth` as material records with position and
+habitat, plus each tree's `vine_steps` and the ordered discoveries. The
+variation seed selects the species within that habitat. Later tree edits
+cannot change it. A cluster occupies its original material ID indefinitely
+and uses no planting order. Older v2 records without undergrowth and vine
+fields still open. Trials, trails, wind and the open Book page are transient.
 
 Plants store positions and strictly increasing planting orders. Gaps survive
 reload, including after the last remaining plant. Save `next_planting_order`
@@ -323,7 +341,48 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
+### Commit 10B acceptance
+
+On 1 January 2027 the isolated bank based on `d72fb5d` passed Godot 4.8
+headless import and all 22 suites with fresh APPDATA and LOCALAPPDATA.
+The [walker suite](tests/seed_walker_test.gd) exercises 29 ground species
+and four vines, overlapping zones, the 160 px boundary, outward walking,
+compost review, legacy data and malformed snapshots. The [settling tests](tests/garden_settling_test.gd)
+cover simultaneous claims, manual intervention and exhausted counters.
+
+The [bank suite](tests/bank_acceptance_test.gd) reopens each of 287 steps
+through both first weaves and checks charge balance within 1e−12. The
+clusters retain 0.5 together outside the active circuit. The first 72 s
+match at 30, 60 and 120 simulated FPS and after catch-up, followed by
+another 120 s with identical renewal after reload. The [input suite](tests/pond_bank_input_test.gd)
+checks Observe, an obsolete placement, planting over cover and hit priority.
+
+The local review folder `playtest/commit10b/` contains 1152 × 648 viewport
+frames. See `overview.png` for enlarged details and `book.png` for the two
+sets of Book pages. The numbered fixtures use real settlement with chosen full visitors.
+The terrain accepts optional conifer centres so the pine species can be
+reviewed before any pine becomes plantable.
+
+| Frames | Reproduction and observation |
+|---|---|
+| 01–05 | Follow the walker trial. The six lotus sockets still use the red kind. At 70.5 s the full visitors hold up glowing hands. At 71.75 s they weave lavender and a plum poppy. Observe reads the patch and Book opens with two illustrations. |
+| 06–08 | Plant at (526, 292), awaken the tree with the first bead at 13.5 s and transplant that flower to (454, 196). After 244 s inland the tree carries full climbing ivy, and multiple shade species appear in Book. |
+| 10–11 | Compare a mossy trunk at awakening with porcelain berry after one, three and six weaves. |
+| 12–14 | In the four-habitat fixture look left for shade, along the north bank for marsh, upper right for needles and below the pond for meadow. The eight Book pages show the 29 ground species and one climber. Observe identifies woodland cyclamen. |
+| 15–16 | Compare porcelain berry, ivy, bittersweet nightshade and honeysuckle from left to right and inspect their illustrated entries. |
+
+In Java terms, a terminal Cluster record has no lifecycle methods to call on
+the next tick. A LinkedHashSet preserves first discovery order across pages
+and JSON. An atlas works like choosing a source rectangle in Graphics2D.
+Only the view animates those regions. No new file access or v1 scene wiring
+was introduced. F6 still opens the bank fresh. Two coincident visitors can
+look like one until cycled, and canopy or flower hits take precedence over
+covered clusters. The Book retains each discovery even when hidden.
+
 ### Commit 10 acceptance
+
+The following results describe the bank before 10B. The current walker
+outcome and Book behaviour are documented above.
 
 **Pass for the isolated bank.** On 1 January 2027, Godot 4.8 stable ran all
 12 isolated and 8 prototype suites from the working tree based on `7346224`.
@@ -389,12 +448,12 @@ retirement and a fresh route to the ending require separate approval.
 
 ### Phase 3 checklist
 
-- Run all twelve isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all fourteen isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.
 - Check the reference discharges and routes above. Verify that an occupied bead
-  cannot accumulate a second one and that flat potentials keep a seed resting.
+  cannot accumulate a second one. A flat field without a linked awake tree keeps a seed resting.
   Run the same actions at different render rates. Track source input, storage,
   ground discharge and losses, including charge received by walkers.
 - Demonstrate a first moonbell, dew, tree awakening and moving seed without a pond ring.

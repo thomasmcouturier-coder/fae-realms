@@ -23,12 +23,17 @@ static func subject(model: GardenModel, id: String) -> String:
 				return "A violet seed, round with dreams of little bells."
 			"dew":
 				return "A pearl of twilight dew.\nThe pond has left a little of its sky behind."
+	var cluster := model.cluster_by_id(id)
+	if cluster != null:
+		return Botany.reading(cluster.kind)
 	var plant := model.plant_by_id(id)
 	if plant == null:
 		return ""
 	if plant.kind == "broadleaf":
 		if not plant.lifecycle.is_mature():
 			return "A young broadleaf is stretching towards the light."
+		if plant.vine_steps > 0:
+			return Botany.reading(Botany.species(Botany.VINES, plant.variation_seed))
 		if plant.awake:
 			return "The broadleaf relays light through dry roots.\nIts leaves make no light of their own."
 		return "Something blinks inside the broadleaf.\nThe pale buds on its vines still sleep."
@@ -45,13 +50,15 @@ static func subject(model: GardenModel, id: String) -> String:
 
 
 static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> String:
+	if walker.activity == WalkerState.Activity.WEAVING:
+		return "The seed carries light across the moss.\nIt seeks a place to weave new growth."
 	if walker.activity == WalkerState.Activity.WALKING:
 		return "A red seed is walking on little roots.\nIt follows the light of a brighter flower."
 	if walker.activity == WalkerState.Activity.STRANDED:
 		return "A red seed waits on the moss.\nYou can still choose where it takes root."
 	if charge >= WalkerState.CAPACITY:
 		if walker.rest_steps == WalkerState.REST_STEPS:
-			return "The red seed has no room to take root.\nYou can choose a patch of moss for it."
+			return "The red seed has no room to weave.\nYou can choose a patch of moss for it."
 		return "The red seed holds all the light it can carry.\nIts roots are feeling for soft soil."
 	var flower := model.plant_by_id(walker.site_id)
 	if flower != null and flower.charge > charge / WalkerState.CAPACITY:
@@ -69,6 +76,8 @@ static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) 
 		items.append(names.get(source.kind, source.kind))
 	var title := "Losses changed" if review else "Compost"
 	var kind: String = FieldGuide.NAMES[plant.kind]
+	if plan.loses_vine:
+		items.append("climbing vine")
 	if plant.awake:
 		kind = "Awake broadleaf"
 	return "%s · %s #%d\n%s" % [title, kind, plant.planting_order + 1,

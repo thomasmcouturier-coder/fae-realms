@@ -1,26 +1,26 @@
 # Fauna | Phase 3+ target
 
-## Built in isolation through 3B Commit 9E
+## Built in isolation through 3B Commit 10B
 - [Core](../core/CONTRACT.md) owns each seed. `walker_by_id(source.owner_id)` returns
   detached [motion](walker_state.gd) or null. The parent's place stays occupied.
-- [WalkerSteering](walker_steering.gd) proposes one step against the stationary
-  frame, including in darkness. Pick the highest reachable linked flower at
-  least 0.125 above the current site. Earlier planting wins ties. Continue at
-  0.0625 above the departure potential. Replan from the current position if
-  blocked. A lost destination can leave a stranded, plantable seed.
-- [WalkerNavigation](walker_navigation.gd) sweeps an 8 px disc against terrain
-  and trunks, including shortcuts and endpoint connections. Spend 6 px per
-  step across corners. Reuse the stationary circuit through the entire walk.
+- [WalkerSteering](walker_steering.gd) ranks reachable rises of at least 0.125.
+  A dry awake link adds 0.125 to the score and lets a saturated flower feed its
+  own visitor. Earlier planting wins ties. Continue 0.0625 above departure potential.
+  Replan from the current point if blocked. A stranded walker stays plantable.
+- [WalkerNavigation](walker_navigation.gd) sweeps an 8 px disc against terrain and trunks,
+  including shortcuts and endpoints. Spend 6 px per step across corners. Reuse the graph.
 - [Trips](../../tests/garden_walker_test.gd) preserve ownership and charge during motion.
   [Charging](../../tests/garden_mobile_test.gd) can begin on the next step after arrival.
   A full visitor requests zero. Count eight light steps starting after arrival and filling.
 - [Settling](walker_settling.gd) tries reachable patches within 48 px on a 6 px grid.
-  Prefer the strongest future link, then shore contact, then seed variation. Retry blocked sites in light.
+  Prefer the nearest dry awake trunk within 160 px, otherwise shore then strong links.
+  Seed variation breaks ties. Expand in 24 px bands through 144 px. Keep patches 24 px apart.
+  Walk toward shade or the outer patch at 6 px per light step. Retry blocked patches in light.
 - [WalkerSnapshot](../core/walker_snapshot.gd) rebuilds routes from the trip start
   and distance walked. Only legacy occupied IDs with living parents can recover
   missing positions. Only full visitors can retain positive rest. Losing the site or charge clears it.
 - [WalkerView](../flora/walker_view.gd) samples committed travel for drawing and picking.
-  Motion and charge preserve a planting plan. Rooting spends the seed and retires the plan.
+  Motion and charge preserve a planting plan. Weaving spends the seed and retires the plan.
 
 Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 
@@ -42,7 +42,7 @@ Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 - `cocoon_ready(tree_id, parent_ids)` hands three lanternwings to the Sovereign life cycle.
 
 ## Invariants
-- Start movement from a readable potential difference. No pond ring or store quota.
+- Start travel on a real rise or follow awake shade after charging. No pond ring or store quota.
 - Ordinary walkers, ritual participants and pilgrims have distinct ownership.
   Only a confirmed crossing consumes a pilgrim. A blocked route keeps the seed accessible.
 - Test flat fields, competing gradients, interrupted chants, save mid-crossing,

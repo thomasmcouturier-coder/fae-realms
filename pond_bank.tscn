@@ -82,6 +82,10 @@ script = ExtResource("9_reeds")
 [node name="PointerFeedback" type="Node2D" parent="."]
 script = ExtResource("7_feedback")
 
+[node name="Undergrowth" type="Node2D" parent="."]
+texture_filter = 4
+y_sort_enabled = true
+
 [node name="FloraRenderer" type="Node2D" parent="."]
 texture_filter = 4
 script = ExtResource("2_flora")

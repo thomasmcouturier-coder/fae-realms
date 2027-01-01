@@ -8,6 +8,7 @@ const OCCUPIED := EMPTY + [
 ]
 const MOVING := OCCUPIED + ["trip_start", "trip_distance"]
 const RESTING := OCCUPIED + ["rest_steps"]
+const WEAVING := RESTING + ["weave_target"]
 
 var automatic := false
 var motion: WalkerState
@@ -30,6 +31,9 @@ static func capture(model: GardenModel, id: String, seed: String) -> Dictionary:
 	if state.activity == WalkerState.Activity.WALKING:
 		entry["trip_start"] = [state.trip_start.x, state.trip_start.y]
 		entry["trip_distance"] = state.trip_distance
+	elif state.activity == WalkerState.Activity.WEAVING:
+		entry["weave_target"] = [state.weave_target.x, state.weave_target.y]
+		entry["rest_steps"] = state.rest_steps
 	elif state.activity == WalkerState.Activity.AT_SITE:
 		entry["rest_steps"] = state.rest_steps
 	return entry
@@ -56,7 +60,11 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 		return walker if GardenSnapshot._matches(entry, EMPTY) and entry["activity"] == "empty" else null
 	var fields := MOVING if entry["activity"] == "walking" else OCCUPIED
 	# Older v2 visitors begin with no credited rest.
-	if entry["activity"] == "at_site" and entry.has("rest_steps"):
+	if entry["activity"] == "weaving":
+		fields = WEAVING
+		if model._sources[seed].charge != WalkerState.CAPACITY:
+			return null
+	elif entry["activity"] == "at_site" and entry.has("rest_steps"):
 		fields = RESTING
 		if not GardenSnapshot._uint(entry["rest_steps"], WalkerState.REST_STEPS):
 			return null
@@ -102,6 +110,24 @@ static func _motion(model: GardenModel, entry: Dictionary, parent: GardenModel.P
 			return null
 	elif not destination.is_empty():
 		return null
+	elif entry["activity"] == "weaving" and not site.is_empty():
+		if not GardenSnapshot._uint(entry["rest_steps"]) or entry["rest_steps"] != WalkerState.REST_STEPS:
+			return null
+		var origin := model._plants[site].position
+		var target := GardenSnapshot._point(entry["weave_target"])
+		if not model._ground.refusal(target, GardenGround.FLOWER_RADIUS).is_empty():
+			return null
+		# A later edit can obstruct the target. Recheck reachability on the next light step.
+		var offset := target - origin
+		if offset.distance_to(offset.snapped(Vector2.ONE * WalkerSettling.SPACING)) > 0.001:
+			return null
+		if offset.length() < GardenGround.FLOWER_RADIUS * 2 or spot == target:
+			return null
+		if maxf(offset.length(), origin.distance_to(spot)) > WalkerSettling.FRINGE + 0.001:
+			return null
+		state.activity = WalkerState.Activity.WEAVING
+		state.rest_steps = WalkerState.REST_STEPS
+		state.weave_target = target
 	elif entry["activity"] == "stranded":
 		state.strand()
 	elif entry["activity"] == "at_site" and not site.is_empty():

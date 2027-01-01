@@ -48,6 +48,7 @@ func bind(model: GardenModel, ground: GardenGround, flora: FloraRenderer, guide:
 	_guide = guide
 	guide.observe.connect(choose.bind(Tool.OBSERVE))
 	guide.plant.connect(choose.bind(Tool.PLANT))
+	guide.book.connect(choose.bind(Tool.BOOK))
 	guide.tend.connect(choose.bind(Tool.TEND))
 	guide.task_requested.connect(_choose_task)
 	guide.confirm.connect(_confirm_compost)
@@ -114,7 +115,7 @@ func _before(a: FloraRenderer.Target, b: FloraRenderer.Target) -> bool:
 
 func _candidates() -> Array[FloraRenderer.Target]:
 	var hits: Array[FloraRenderer.Target] = []
-	if not pointer.is_finite() or (_through and _plan is GardenModel.Placement):
+	if tool == Tool.BOOK or not pointer.is_finite() or (_through and _plan is GardenModel.Placement):
 		return hits
 	if _plan is GardenModel.Transplant or _plan is GardenModel.Compost:
 		return hits
@@ -158,7 +159,7 @@ func cycle(direction: int) -> void:
 func _pick() -> String:
 	var hits := _candidates()
 	if hits.is_empty():
-		return ""
+		return _flora.cluster_at(pointer) if tool == Tool.OBSERVE else ""
 	var best := hits[0]
 	for hit in hits:
 		if hit.id == _cycled:
@@ -171,7 +172,10 @@ func _pick() -> String:
 
 
 func _resolve() -> void:
+	var old := hovered
 	hovered = _pick()
+	if tool == Tool.OBSERVE and hovered != old and (_flora.has_cluster(hovered) or _flora.has_cluster(old)):
+		_update_guide()
 	preview = null
 	anticipated = Vector2.INF
 	if _plan is GardenModel.Awakening:
@@ -245,6 +249,8 @@ func _update_guide() -> void:
 	if filter_kind not in available:
 		filter_kind = ""
 	var reading := _tend_text() if tool == Tool.TEND else observation
+	if tool == Tool.OBSERVE and _flora.has_cluster(hovered):
+		reading = Observation.subject(_model, hovered)
 	if tool == Tool.NEUTRAL and _plan is GardenModel.Awakening and not _guide.collapsed:
 		reading = "Spend this bead to wake a broadleaf.\nTouch the golden roots of a sleeping tree."
 		if not _flora.has_sleeping_tree():
@@ -297,7 +303,7 @@ func _fold() -> void:
 	grab_focus()
 	leave()
 	_guide.collapsed = not _guide.collapsed
-	if tool == Tool.PLANT:
+	if tool in [Tool.PLANT, Tool.BOOK]:
 		tool = Tool.NEUTRAL
 	filter_kind = ""
 	observation = ""
@@ -306,15 +312,20 @@ func _fold() -> void:
 
 
 func _lost_source() -> void:
-	var rooted := _plan is GardenModel.Planting and selected_kind == "red" and _model.plant_by_id(selected_id) != null
+	var cluster := _model.cluster_by_id(selected_id)
 	_reset()
-	notice = "The red seed has taken root." if rooted else "It has left its resting place."
+	notice = "It has left its resting place."
+	if cluster != null:
+		notice = "The seed has woven " + Botany.NAMES[cluster.kind] + "."
 	_notice_until = _time + 2.25
 	_update_guide()
 
 
 func press() -> void:
 	if not pointer.is_finite() or not can_process():
+		return
+	if tool == Tool.BOOK:
+		cancel()
 		return
 	if _stale():
 		_lost_source()

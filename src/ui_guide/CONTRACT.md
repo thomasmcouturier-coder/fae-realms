@@ -1,21 +1,23 @@
-# Field guide | Phase 3B Commit 10
+# Field guide | Phase 3B Commit 10B
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
   local mouse coordinates through the canvas. The focused bank handles Escape.
   A hidden, paused or covered surface cannot accept a garden press.
 - [FieldGuide](field_guide.gd) draws above the garden. Its shell ignores input,
-  its panels and buttons stop it. Local signals request Observe, Plant, Tend,
+  its panels and buttons stop it. Local signals request Observe, Plant, Tend, Book,
   a species filter or folding. Folding hides drawers and notices and keeps the plan.
 - Neutral clicks select one visible ripe material or inspect a subject. Observe
-  follows travel, charging, rest, blocked soil and sprouting. Plant includes mobile seeds.
-  Book is disabled.
+  follows travel, charge, rest and weaving. Plant includes mobile seeds.
+  Only Observe picks exposed clusters after normal hits miss. Hover to read, click to pin.
+  Book unlocks on the first woven discovery. Page through four entries at a time.
+  Climbers and ground cover never appear in Plant. The page index stays local.
 - Neutral selects dew directly. Tend also highlights beads. Keep the original
   token while aiming. Hover predicts dry relay links. Click the golden roots
   to spend the bead. A whisper explains the relay. Observe only inspects.
   Transplant marks the old root. Warn before losing unfinished dew inland.
   Compost lists actual attachments and marks one plant. Changes require review
-  and explicit confirmation. A garden press cannot confirm.
+  and explicit confirmation, including the first vine. A garden press cannot confirm.
 - The real violet side bud is plantable beside ordinary seeds and dew.
   Observe distinguishes a bud on a red flower from a moonbell's ordinary
   seed. The crescent and joining halves are purely visual.
@@ -30,7 +32,7 @@
   Shift can target the ground underneath during placement. Keep both gestures quiet.
 - A nonempty `selected_id` identifies one pending model command. Only update
   the destination on pointer movement. Keep the original token through commit.
-  Motion, charging and rest preserve the plan. Departure, return or rooting invalidates it.
+  Motion, charging and rest preserve the plan. Departure, return or weaving invalidates it.
   Planting feedback starts at the interpolated anchor at the instant of the click.
   Neutral switches between planting and dew with a fresh plan. Blocked ground keeps the plan.
   Escape, a repeat click, an incompatible tool or stale ownership discards it.
@@ -44,6 +46,4 @@
   Water owns the clipped pointer ripple. All use the bank's pausable visual time.
 - [Input tests](../../tests/pond_bank_input_test.gd) drive the viewport directly.
   The prototype still uses `ui/`, the fairy, inventory and `core/clearing.gd`.
-
-## Later
-- Book and postcards can later request a frame without controls or previews.
+- Later, Book and postcards can request a frame without controls or previews.
