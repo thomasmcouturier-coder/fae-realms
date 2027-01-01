@@ -25,7 +25,7 @@ func _reset() -> void:
 	if world != null:
 		world.queue_free()
 		await process_frame
-	world = load("res://clearing.tscn").instantiate()
+	world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(world)
 	web = world.get_node("LightWeb")
 	await process_frame

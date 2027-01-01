@@ -32,18 +32,27 @@ func _ready() -> void:
 	# The two woodland margins can shelter a needle bed. A dry connection
 	# to a live circuit is needed for ghost-pipes, even beneath a pine.
 	ground = GardenGround.new(BOUNDS, boundary, PackedVector2Array([Vector2(132, 214), Vector2(1008, 259)]))
-	var garden := GardenModel.new(ground, true, weather_seed)
-	if not _register_starters(garden):
+	var garden := _initial_garden()
+	if garden == null:
 		set_process(false)
 		push_error("Could not establish the pond bank starters.")
 		return
-	model = garden
-	clock = GardenClock.new(model)
 	# Paint the fixed shoreline once on either side of the live water.
 	$Ground/Canvas/Paint.set_shore(boundary)
 	$Reeds/Canvas/Paint.set_shore(boundary)
-	interaction.bind(model, ground, flora, guide)
 	interaction.planted.connect(_feedback.settle)
+	_install(garden)
+
+
+func _initial_garden() -> GardenModel:
+	var garden := GardenModel.new(ground, true, weather_seed)
+	return garden if _register_starters(garden) else null
+
+
+func _install(garden: GardenModel) -> void:
+	model = garden
+	clock = GardenClock.new(model)
+	interaction.bind(model, ground, flora, guide)
 	model.action_resolved.connect(_on_action)
 	model.sublimated.connect(_on_sublimation)
 	_sync(true)

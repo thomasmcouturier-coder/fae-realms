@@ -20,11 +20,11 @@ class Lifecycle:
 	var woodland_seed: ResourcePickup
 
 
-var world: GardenClearing
+var world: LegacyGardenClearing
 var lifecycles: Array[Lifecycle] = []
 
 
-func _init(clearing: GardenClearing) -> void:
+func _init(clearing: LegacyGardenClearing) -> void:
 	world = clearing
 
 

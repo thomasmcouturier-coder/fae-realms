@@ -5,7 +5,7 @@ const Gardening := preload("res://garden/gardening.gd")
 const SeedRing := preload("res://seeds/seed_ring.gd")
 
 
-static func apply(world: GardenClearing, garden: Dictionary) -> bool:
+static func apply(world: LegacyGardenClearing, garden: Dictionary) -> bool:
 	if not GardenSave.valid(garden):
 		world._report_error("The saved garden has invalid data and was not opened.")
 		return false

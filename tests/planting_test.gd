@@ -59,7 +59,7 @@ func _check_flower_swap(flower_scene: PackedScene) -> void:
 
 
 func _check_adaptive_trees() -> void:
-	var garden = load("res://clearing.tscn").instantiate()
+	var garden = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(garden)
 	var elder: SanctuaryTree = garden.get_node("Tree")
 	elder.global_position = Vector2(189, 410)
@@ -93,7 +93,7 @@ func _check_adaptive_trees() -> void:
 	garden.queue_free()
 	await process_frame
 
-	garden = load("res://clearing.tscn").instantiate()
+	garden = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(garden)
 	_check(garden.restore_garden(saved), "the grove reopens")
 	elder = garden.get_node("Tree")
@@ -112,7 +112,7 @@ func _check_adaptive_trees() -> void:
 
 
 func _check_mixed_grove() -> void:
-	var garden = load("res://clearing.tscn").instantiate()
+	var garden = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(garden)
 	var broadleaf: SanctuaryTree = garden.get_node("Tree")
 	broadleaf.global_position = Vector2(200, 200)
@@ -157,7 +157,7 @@ func _check_tree_art_proportions() -> void:
 
 
 func _check_dense_pines() -> void:
-	var garden = load("res://clearing.tscn").instantiate()
+	var garden = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(garden)
 	var pines: Array[SanctuaryTree] = []
 	for spot in [Vector2(200, 200), Vector2(280, 200), Vector2(200, 280), Vector2(280, 280)]:
@@ -180,7 +180,7 @@ func _check_dense_pines() -> void:
 
 func _check_grove_size() -> void:
 	_check(TreeGroves.depth_for(2) == 0.0 and is_equal_approx(TreeGroves.depth_for(3), 0.2) and TreeGroves.depth_for(7) == 1.0 and TreeGroves.depth_for(9) == 1.0, "groves deepen evenly from three to seven trees")
-	var garden = load("res://clearing.tscn").instantiate()
+	var garden = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(garden)
 	var trees: Array[SanctuaryTree] = [garden.get_node("Tree")]
 	trees[0].global_position = Vector2(100, 150)
@@ -248,7 +248,7 @@ func _run() -> void:
 	await _check_mixed_grove()
 	await _check_dense_pines()
 	await _check_grove_size()
-	var world = load("res://clearing.tscn").instantiate()
+	var world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	if world.get_script() == null:
 		push_error("Clearing script did not load.")
 		quit(1)

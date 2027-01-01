@@ -1,8 +1,16 @@
 extends Node2D
-## The old store site has two bare root cups until a lineage needs recovery.
+## Two low recovery cups and a raised fork for the clearing's pine sapling.
+
+var has_pine := false:
+	set(value):
+		if value != has_pine:
+			has_pine = value
+			queue_redraw()
 
 
 func attachment(kind: String) -> Vector2:
+	if kind == "pine":
+		return Vector2(0, -46)
 	return Vector2(-16, -17) if kind == "red" else Vector2(16, -20)
 
 
@@ -20,6 +28,14 @@ func _draw() -> void:
 		for radius in range(26, 8, -3):
 			draw_circle(Vector2.ZERO, radius, Color("0c181e20"), true, -1, true)
 	draw_set_transform(Vector2.ZERO)
+	if has_pine:
+		var fork := PackedVector2Array([Vector2(-4, 0), Vector2(2, -12), Vector2(-2, -25), Vector2(0, -34)])
+		draw_polyline(fork, Color("2b332e"), 10, true)
+		draw_polyline(fork, Color("725846"), 7, true)
+		draw_polyline(fork, Color("ae8963"), 2, true)
+		draw_arc(Vector2(0, -42), 12, 0.34, PI - 0.34, 16, Color("43312b"), 5, true)
+		draw_arc(Vector2(0, -42), 12, 0.34, PI - 0.34, 16, Color("c2a873"), 1.8, true)
+		_draw_tuft(Vector2(-5, -25), -1)
 	for side: int in [-1, 1]:
 		var arc := PackedVector2Array()
 		for i in 15:

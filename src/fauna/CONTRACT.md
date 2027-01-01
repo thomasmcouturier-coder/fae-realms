@@ -35,7 +35,7 @@
 - [WalkerView](../flora/walker_view.gd) samples committed travel for drawing and picking.
   Motion and charge preserve a planting plan. Weaving spends the seed and retires the plan.
 
-Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
+The legacy fixture uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 
 ## Owns
 - Walking seeds as mobile capacitors, route choice, gatherings, pilgrimage and processions.

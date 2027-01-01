@@ -88,7 +88,7 @@ func _test_starters() -> void:
 
 # Loading the packed data belongs only in this consistency test. Never instantiate v1.
 func _check_geometry(bank: PondBank) -> void:
-	var live: SceneState = load("res://clearing.tscn").get_state()
+	var live: SceneState = load("res://tests/legacy/clearing_v1.tscn").get_state()
 	var pond := _properties(live, "Pond")
 	var shape := _properties(live, "Pond/WaterShape")
 	var store := _properties(live, "SeedStore")

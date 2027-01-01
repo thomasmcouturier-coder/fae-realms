@@ -4,12 +4,12 @@ extends RefCounted
 const PlantGrowth := preload("res://garden/plant_growth.gd")
 const SeedRing := preload("res://seeds/seed_ring.gd")
 
-var world: GardenClearing
+var world: LegacyGardenClearing
 ## The grown tree or altar that was clicked once and awaits a second click.
 var remove_asked: Node2D
 
 
-func _init(clearing: GardenClearing) -> void:
+func _init(clearing: LegacyGardenClearing) -> void:
 	world = clearing
 
 

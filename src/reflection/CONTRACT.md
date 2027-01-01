@@ -26,7 +26,7 @@ the shore for 1.8 seconds. Keep at most twelve live returns. Discard expired eff
 Each mature red in the model's contact map has a reflected shoot in a patch of
 night. A soft 1.35× halo blends neighbouring patches without changing daylight.
 A crescent marks the shoot with a physical moonbell bud. Spending the bud
-leaves the stars. The reflection has no hit target or saved state. Live v1 still uses
+leaves the stars. The reflection has no hit target or saved state. The legacy fixture uses
 `pond/pond_life.gd` and `pond/forest_lake.gd`.
 
 ## Owns

@@ -38,10 +38,16 @@ var _notice_until := 0.0
 
 
 func bind(model: GardenModel, ground: GardenGround, flora: FloraRenderer, guide: FieldGuide) -> void:
+	var rebound := _model != null
 	_model = model
 	_ground = ground
 	_flora = flora
 	_guide = guide
+	if rebound:
+		_reset()
+		pointer = Vector2.INF
+		hovered = ""
+		return
 	guide.action.connect(choose)
 	guide.confirm.connect(_confirm_compost)
 	guide.cancel.connect(cancel)
@@ -229,7 +235,7 @@ func present(time: float) -> void:
 	elif tool in [Tool.MOVE, Tool.COMPOST]:
 		var editing := _plan is GardenModel.Transplant or _plan is GardenModel.Compost
 		var view := _flora.view_for(selected_id if editing else hovered)
-		if view is FlowerView or view is BroadleafView:
+		if view is FlowerView or view is BroadleafView or view is PineView:
 			marked_root = view.position
 	_flora.focus(hovered, selected_id)
 

@@ -5,10 +5,10 @@ const ReachRipple := preload("res://ui/reach_ripple.gd")
 const WingPattern := preload("res://creatures/wing_pattern.gd")
 const SeedRing := preload("res://seeds/seed_ring.gd")
 
-var world: GardenClearing
+var world: LegacyGardenClearing
 
 
-func _init(clearing: GardenClearing) -> void:
+func _init(clearing: LegacyGardenClearing) -> void:
 	world = clearing
 
 

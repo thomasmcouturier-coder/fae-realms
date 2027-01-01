@@ -5,10 +5,10 @@
 class_name FairyFocus
 extends PlayerFocus
 
-var _clearing: GardenClearing
+var _clearing: LegacyGardenClearing
 
 
-func _init(clearing: GardenClearing) -> void:
+func _init(clearing: LegacyGardenClearing) -> void:
 	_clearing = clearing
 
 

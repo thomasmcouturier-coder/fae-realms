@@ -31,7 +31,7 @@ const COCOON_SIZE: int = 3
 ## Seconds that the moths circle together before they spin.
 const GATHER_TIME: float = 6.0
 const GATHER_REACH: float = 45.0
-var clearing: GardenClearing
+var clearing: LegacyGardenClearing
 var moths: Array = []
 var cocoons: Array = []
 var storms: Array = []

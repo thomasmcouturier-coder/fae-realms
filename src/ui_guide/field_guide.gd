@@ -12,7 +12,7 @@ const INK := Color("163633")
 const GOLD := Color("e5c587")
 const IVORY := Color("fff1ca")
 const QUIET := Color("8ea89a")
-const NAMES := {"red": "Burgundy flower", "broadleaf": "Broadleaf", "moonbell": "Moonbell"}
+const NAMES := {"red": "Burgundy flower", "broadleaf": "Broadleaf", "pine": "Pine", "moonbell": "Moonbell"}
 const MYTHIC_NOTES := {
 	Botany.IRIS: "Iris ‘Star-Mirror’ · dew and paired blooms",
 	Botany.WATERLILY: "Nymphaea ‘Opal-Nocturne’ · ice clouds or night",
@@ -30,6 +30,7 @@ enum Tool { NEUTRAL, MOVE, COMPOST, BOOK }
 const LABELS := ["Move", "Compost", "Book"]
 
 var collapsed := false
+var chronicle: ChronicleView
 var _font := SystemFont.new()
 var _book := Panel.new()
 var _page := 0
@@ -47,6 +48,13 @@ var _cancel := Button.new()
 var _tool := Tool.NEUTRAL
 var _review := false
 var _text := ""
+
+
+func enable_chronicle() -> void:
+	chronicle = ChronicleView.new()
+	chronicle.name = "Chronicle"
+	chronicle.position = -position
+	add_child(chronicle)
 
 
 func _ready() -> void:
@@ -109,6 +117,8 @@ func show_state(tool: Tool, known: Array[String], reading: String, confirming: b
 	_tool = tool
 	_review = review
 	_text = reading
+	if chronicle != null:
+		chronicle.new_button.visible = not collapsed
 	_bar.visible = not collapsed
 	_tab.visible = collapsed
 	_drawer.visible = confirming and not collapsed

@@ -27,7 +27,7 @@ func _state_for(world: Node, plant: Node2D):
 
 
 func _run() -> void:
-	var world = load("res://clearing.tscn").instantiate()
+	var world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	if world.get_script() == null:
 		push_error("Clearing script did not load.")
 		quit(1)

@@ -24,6 +24,7 @@ var _nacreous := false
 var nacreous_clouds_active: bool:
 	get: return _nacreous
 
+var chronicle: GardenChronicle
 var _ground: GardenGround
 var _undergrowth: Dictionary[String, Cluster] = {}
 var _patches := Botany.GroundIndex.new()
@@ -212,12 +213,25 @@ func walker_by_id(id: String) -> WalkerState:
 	return state.copy() if state != null else null
 
 
-func add_starter_root() -> bool:
+func add_starter_root(pines := false) -> bool:
 	if _owners.has(STARTER_ROOT):
 		return false
 	_owners[STARTER_ROOT] = RefCounted.new()
 	_recovery = {"red": 0, "broadleaf": 0}
+	if pines:
+		_recovery["pine"] = 0
 	return true
+
+
+## F5 also supports earlier v2 banks whose starter had only two lineages.
+func enable_pines() -> void:
+	if _recovery.has("pine"):
+		return
+	if not _owners.has(STARTER_ROOT):
+		add_starter_root(true)
+	_recovery.get_or_add("pine", 0)
+	if not has_viable_lineage("pine") and _next_material_id < MAX_COUNTER:
+		_produce("pine", STARTER_ROOT, null)
 
 
 func remove_owner(id: String) -> bool:
@@ -300,7 +314,7 @@ func _root(plant: Plant, spot: Vector2) -> void:
 	_plants[plant.id] = plant
 	_owners[plant.id] = RefCounted.new()
 	_graph = null
-	if plant.kind == "broadleaf":
+	if plant.kind in ["broadleaf", "pine"]:
 		_refresh_walkers(plant)
 
 
@@ -377,10 +391,12 @@ func plant_ids() -> Array[String]:
 	return _plants.keys()
 
 
-func discover(kind: String) -> bool:
+func discover(kind: String, spot := Vector2.INF) -> bool:
 	if kind.strip_edges().is_empty() or knows(kind):
 		return false
 	_discoveries[kind] = true
+	if chronicle != null:
+		chronicle.discovery(kind, spot)
 	return true
 
 
@@ -568,16 +584,22 @@ func apply(action: Action) -> ActionResult:
 			_owners.erase(id)
 			_graph = null
 			_refresh_walkers(removed)
+			if chronicle != null:
+				chronicle.append("compost/" + removed.kind)
 		elif action is Transplant:
 			if _plants[id].position != action.position:
 				_plants[id].position = action.position
 				_refresh_walkers(_plants[id])
+				if chronicle != null:
+					chronicle.append("move/" + _plants[id].kind)
 			if result.dissipates:
 				_plants[id].condensation = 0.0
 			_changed_root(id)
 			result.changed_ids = [id]
 		elif action is Planting:
 			result.changed_ids = _plant_source(_sources[id], action.position)
+			if chronicle != null:
+				chronicle.append("plant/" + _plants[id].kind)
 		elif action is Transfer:
 			var source := _sources[id]
 			result.changed_ids = [source.id, source.owner_id, action.target_id]
@@ -588,10 +610,17 @@ func apply(action: Action) -> ActionResult:
 				_sources.erase(id)
 				_plants[action.target_id].awake = true
 				_changed_root(action.target_id)
+				if chronicle != null:
+					if "awake" in chronicle.seen:
+						chronicle.append("awaken")
+					else:
+						chronicle.first("awake", _plants[action.target_id].position)
 			else:
 				if is_walker(action.target_id):
 					var parent := _plants[source.owner_id]
 					_walkers[action.target_id] = WalkerState.new(parent.id, parent.position)
+					if chronicle != null:
+						chronicle.first("walk", parent.position, source.id)
 				elif is_walker(source.owner_id):
 					_release_walker(source.owner_id)
 				_sources[id] = source.with_owner(action.target_id)
@@ -696,7 +725,7 @@ func _weave(source: Source, spot: Vector2, night_phase := false) -> void:
 	_consume_source(source)
 	_record_cluster(cluster)
 	if kind != Botany.CARPET:
-		discover(kind)
+		discover(kind, cluster.water_anchor if cluster.water_anchor.is_finite() else spot)
 
 
 ## One release path for a deliberate planting and a visitor finishing its weave.
@@ -728,7 +757,7 @@ func _release_walker(id: String) -> void:
 # A snapshot can be taken immediately after an edit. Retire lost references
 # and rebuild affected routes from the current position without taking a step.
 func _refresh_walkers(changed: Plant) -> void:
-	var trunk := changed.kind == "broadleaf"
+	var trunk := changed.kind in ["broadleaf", "pine"]
 	if trunk:
 		_navigation = null
 	for state: WalkerState in _walkers.values():
@@ -757,7 +786,7 @@ func _walker_navigation() -> WalkerNavigation:
 	if _navigation == null:
 		var trunks := PackedVector2Array()
 		for id in _plants:
-			if _plants[id].kind == "broadleaf":
+			if _plants[id].kind in ["broadleaf", "pine"]:
 				trunks.append(_plants[id].position)
 		_navigation = WalkerNavigation.new(_ground, trunks)
 	return _navigation
@@ -767,13 +796,17 @@ func _circuit() -> CircuitGraph:
 	if _graph == null:
 		_closed_sites.clear()
 		_graph = CircuitGraph.new()
+		var pines := PackedVector2Array()
 		for id in _plants:
 			var plant := _plants[id]
 			if not plant.lifecycle.is_mature() or (plant.kind == "broadleaf" and not plant.awake):
 				continue
+			if plant.kind == "pine":
+				pines.append(plant.position)
+				continue
 			_graph.sites.append(CircuitGraph.Site.new(id, plant.position, plant.awake,
 				GardenGround.radius(plant.kind)))
-		_graph.rebuild(_ground)
+		_graph.rebuild(_ground, pines)
 		_flow.clear()
 	return _graph
 
@@ -912,7 +945,7 @@ func _commit_growth(step: GardenStep, night_phase: bool) -> void:
 		tree.berry_origin = tree.position
 		tree.has_berries = Botany.berry_wins(tree.position, tree.variation_seed)
 		if tree.has_berries:
-			discover(Botany.BERRY)
+			discover(Botany.BERRY, tree.position)
 	for id in step.lifecycle:
 		if not _plants[id].lifecycle.is_mature() and step.lifecycle[id].is_mature():
 			_graph = null
@@ -930,6 +963,8 @@ func _commit_growth(step: GardenStep, night_phase: bool) -> void:
 func _commit_motion(source: Source, state: WalkerState) -> void:
 	var owner := source.owner_id
 	if not is_walker(owner):
+		if chronicle != null:
+			chronicle.first("walk", _plants[owner].position, source.id)
 		# Preserve the grown/ sequence and any existing registration.
 		owner = "walker/" + source.id
 		var suffix := 0
@@ -962,6 +997,11 @@ func _produce(kind: String, owner_id: String, parent: Plant) -> String:
 	var traits := parent.traits if parent != null else TraitVector.new(0, 0, 0, 0)
 	var variation := _variation(id, kind, parent)
 	_store_source(Source.new(id, kind, traits, 0.0, variation), owner_id)
+	if chronicle != null and parent != null:
+		if kind == "dew":
+			chronicle.first("dew", parent.position, id)
+		elif kind == "moonbell" and parent.kind == "red":
+			chronicle.first("bud", parent.position, id)
 	return id
 
 

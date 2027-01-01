@@ -53,6 +53,12 @@ func _draw_wash() -> void:
 		_paint.draw_rect(Rect2(wash.center - extent, extent * 2.0), wash.tint)
 
 
+func clear_garden() -> void:
+	_patches.clear()
+	_dirty = false
+	visible = false
+
+
 func flush() -> void:
 	if _dirty:
 		_paint.queue_redraw()

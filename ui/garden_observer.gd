@@ -2,7 +2,7 @@ extends RefCounted
 ## Puts into words what the Observe tool sees at a spot.
 
 
-static func describe(world: GardenClearing, target_position: Vector2) -> String:
+static func describe(world: LegacyGardenClearing, target_position: Vector2) -> String:
 	var creature: String = world._lanternwings.describe_at(target_position)
 	if not creature.is_empty():
 		return creature
@@ -36,7 +36,7 @@ static func describe(world: GardenClearing, target_position: Vector2) -> String:
 	return "Select Observe, then click a flower, tree or pond."
 
 
-static func _describe_flower(world: GardenClearing, flower: SacredPlant) -> String:
+static func _describe_flower(world: LegacyGardenClearing, flower: SacredPlant) -> String:
 	var pond_water: float = world.query.pond_influence().get(flower, 0.0)
 	var rain: float = world._web.rain
 	var moisture := "dry"

@@ -1,12 +1,12 @@
 # Flora | Phase 3+ target
 
 **3B Commit 10G.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
-Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/` and `pond/forest_lake.gd`.
+Flower footprints are 12 px. Broadleaves and [pines](pine_view.gd) use 32 px.
 - [PlantLifecycle](plant_lifecycle.gd) counts 32 light steps to maturity, then 48 per empty place.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Planting,
   weaving or dissolution clears it. Planting and weaving preserve the seed's ID, traits, variation and charge.
 - Without a plant or source for 16 light steps, the starter root [offers](../../tests/garden_lifecycle_test.gd)
-  that red or broadleaf lineage with zero traits and charge. Offers stay attached until planted.
+  that red, broadleaf or F5 pine lineage with zero traits and charge. Offers stay attached until planted.
 - Flowers join the [circuit](../circuit/CONTRACT.md) after maturity. Dew, ordinary seed and
   side bud are independent. Sleeping trees retain charge. Only awake trees relay.
   Awakening lights root veins and crystals. Moving a tree updates poses and projections.

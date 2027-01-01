@@ -34,5 +34,8 @@
   Link brightness tracks mean potential. Signed flow directs the travelling pulse.
   Water owns the clipped ripple. The bank supplies pausable presentation time.
 - [Input tests](../../tests/pond_bank_input_test.gd) drive real viewport events.
-  The prototype still uses `ui/`, the fairy, inventory and `core/clearing.gd`.
+  [Clearing tests](../../tests/clearing_v2_test.gd) also check F5 and its
+  [Chronicle](chronicle_view.gd). Show four of 25 saved entries. Fold, scroll,
+  page and fade locally. A new first uses the same colour for ink and sparkle.
+  Only a confirmed New Garden can ask the clearing to replace the model.
 - Later, Book and postcards can request a frame without controls or previews.

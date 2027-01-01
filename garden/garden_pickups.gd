@@ -1,9 +1,9 @@
 extends RefCounted
 
-var world: GardenClearing
+var world: LegacyGardenClearing
 
 
-func _init(clearing: GardenClearing) -> void:
+func _init(clearing: LegacyGardenClearing) -> void:
 	world = clearing
 
 

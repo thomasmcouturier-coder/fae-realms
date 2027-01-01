@@ -64,7 +64,19 @@
   write replaces the primary and keeps the recovered backup. A future schema
   or I/O error in either slot blocks writing, even on a fresh adapter.
 - Only the three [v2 paths](../../PHASE_3.md#fresh-save-boundary) belong to this adapter.
-  No clearing startup, autosave timer, v1 lookup or migration is connected.
+  V1 lookup and migration are excluded.
+
+## Phase 3C Commit 2 · Clearing
+
+- [GardenClearing](garden_clearing.gd) extends PondBank, reads v2 before binding,
+  and saves every five active seconds and on close. Refuse New Garden if either
+  the outgoing or replacement state fails to save. Reset all transient views on success.
+- `enable_pines()` adds the third recovery lineage once. Rebuild conifer positions
+  from mature pines alongside the fixed woodland margins. Keep the terrain shared
+  by validation and the live model immutable.
+- [GardenChronicle](garden_chronicle.gd) stores 25 event keys and independent firsts.
+  Attach it after restoring discoveries. The clearing consumes transient moments
+  after view synchronization and emits `audio_cue(AudioCueEvent)` once per first.
 
 ## Target responsibilities
 - Clearing-local commands, weather inputs, strike candidates, stable identity and saves.

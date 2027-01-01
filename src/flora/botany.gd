@@ -319,7 +319,7 @@ static func habitat(ground: GardenGround, graph: CircuitGraph, spot: Vector2) ->
 	for site in graph.sites:
 		if site.relay and CircuitGraph.root_can_link(ground, spot, site.position):
 			return SHADE
-	return NEEDLES if ground.has_needles(spot) else MEADOW
+	return NEEDLES if graph.has_needles(ground, spot) else MEADOW
 
 
 static func reading(kind: String) -> String:

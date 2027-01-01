@@ -53,8 +53,8 @@ func _draw() -> void:
 	if _kind == "moonbell":
 		texture = FlowerView.MOONBELL
 		rect = Rect2(-12, -39, 32, 39)
-	elif _kind == "broadleaf":
-		texture = BroadleafView.SAPLING
+	elif _kind in ["broadleaf", "pine"]:
+		texture = PineView.SAPLING if _kind == "pine" else BroadleafView.SAPLING
 		rect = Rect2(-18, -45, 36, 45)
 	rect.position += _point
 	draw_circle(_point, radius, Color(DARK, 0.24), true, -1, true)

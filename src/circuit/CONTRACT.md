@@ -8,7 +8,7 @@
 - Cache adjacency and component membership alongside the links. `connected(a, b)`
   compares site indices. `circuit_count(host)` counts independent loops through the
   host as degree minus neighbour groups reachable with the host removed.
-  Each fixed conifer taps the closest linked site within dry reach. `pine_link`
+  Each fixed conifer or mature planted pine taps the closest linked site within dry reach. `pine_link`
   requires that same component and a patch beneath that pine. A passive tap
   adds no solver site, current or connection between otherwise separate groups.
 - Mature flowers link over 40–140 px of dry ground. Another mature flower closer
@@ -43,7 +43,7 @@
   At 1.5 accumulated progress, clear progress and
   propose a bead. Held beads block credit. Spending or detaching resets progress.
   [Core](../core/CONTRACT.md) commits the frame and owns all physical sources.
-  See [garden tests](../../tests/garden_circuit_test.gd). Live v1 still uses `light/`.
+  See [garden tests](../../tests/garden_circuit_test.gd). The legacy fixture uses `light/`.
 
 ## Later responsibilities
 - Extend the frame with phase and local resonance. Every closed path may

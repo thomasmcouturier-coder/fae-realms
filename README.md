@@ -1,27 +1,33 @@
 # Fae Realms
 
-## Clearing prototype
+## Play the clearing (F5)
 
-These instructions cover the current playable build. See the [game summary](CONCEPT.md#game-summary)
-and [Part I work order](BACKLOG.md#agreed-work-order) for the planned changes to fairy
-movement, inventory and triangle rewards. The playable clearing still uses the fairy,
-inventory and original save file.
+Open the project in Godot 4.8 and press F5. [The clearing](clearing.tscn)
+saves to `user://garden_v2.json` every five seconds and when the window closes.
+It can recover from its own backup. Your original v1 garden stays untouched.
+New Garden asks for confirmation and saves the current garden before starting over.
+The next autosave can replace that backup.
 
-### Play the isolated bank (F6)
+The old root at lower left offers a pine. Plant it near linked flowers to make
+a needle bed where Ghost-Pipes can grow. First discoveries, awakenings and
+other milestones sparkle in the garden. Read the matching lines in the Chronicle.
+Click its title to fold it. Scroll or use the arrows to browse the latest 25 entries.
 
-Open [pond_bank.tscn](pond_bank.tscn) and run the current scene. Touch the
-little crowned red seed in its cup, then click open moss. The circle shows
+For a fresh practice session, open [pond_bank.tscn](pond_bank.tscn) and press F6.
+The practice bank has no disk saves, pine starter or Chronicle.
+
+### Plant and tend
+
+Touch the little crowned red seed in its cup, then click open moss. The circle shows
 where the roots will fit. A pale turquoise shoot towards the water means
 a grown bloom could reach the pond here. Try the sapling beside the sleeping
 tree, too. You can plant anywhere the roots fit.
 
 - A broken circle means the spot is blocked. Try again with the same seed.
   Escape or another click on that seed cancels. Click a different one to switch.
-- **Plant** points out ripe seeds and saplings. Choose an illustration to narrow
-  the search, then click the actual seed. A faded illustration remembers a
-  species whose next seed has yet to appear.
-- **Observe** lets you look closely even at ripe seeds. Click it again or press
-  Escape to return to direct planting. Fold the guide to reach the moss behind it.
+- Hover to inspect a flower, walker, seed, tree or patch. Shift reaches through
+  foliage and the wheel cycles overlapping sources. Fold the guide to reach
+  the moss behind it.
 - The bank runs in full light at 4 Hz. Flowers and trees grow in eight seconds.
   A parent ripens another seed or sapling in twelve. Mature flowers can link.
 - Try planting the first red just above the pond where the turquoise shoot
@@ -34,19 +40,20 @@ tree, too. You can plant anywhere the roots fit.
   which neighbours its roots can reach over dry ground.
 - Touch the golden roots to spend the bead. Watch the light reach the crystals.
   The flower needs fresh discharge into the pond to grow another bead.
-  **Observe** still inspects dew. **Tend** opens on **Awaken** and helps find beads.
-- **Transplant** moves a plant with everything it holds. Pick the plant, then
+- **Move** carries the plant and everything it holds. Pick the plant, then
   open soil. A finished bead travels with it. Unfinished dew evaporates if the
   flower leaves the shore. A warning appears before you move it.
 - **Compost** marks one root and lists what will go with it. Choose **Keep**
   or **Confirm compost**. If the list changes, review it again. Escape cancels
   a pending action. The old root offers a replacement after four seconds of
-  light without a living red or broadleaf. Moonbells return through shore reds.
-- Book is still sleeping. This [isolated playtest](PHASE_3.md) has
-  no file saving. F5 still opens the original clearing. See the [offline art
-  notes](tools/art/README.md) for sprite preparation.
+  light without a living red, broadleaf or F5 pine. Moonbells return through shore reds.
+- **Book** opens after your first botanical or atmospheric discovery.
+  See [Garden interactions](INTERACTIONS.md) and [the Phase 3 notes](PHASE_3.md).
 
-### Original clearing (F5)
+<details>
+<summary>Original v1 experiments, retained for the legacy test fixture</summary>
+
+### Original clearing
 
 For a working catalogue of objects, effects and open interaction questions,
 see [Garden interactions](INTERACTIONS.md).
@@ -361,7 +368,7 @@ types on both flowers and providing a petal mask; light links and other
 interactions do not depend on colour compatibility.
 
 See [the architecture map](ARCHITECTURE.md) for module contracts and save rules.
-For development, `clearing.gd` coordinates the garden; `plant_growth.gd`,
+For the legacy fixture, `tests/legacy/clearing_v1.gd` coordinates the garden. `plant_growth.gd`,
 `garden_rewards.gd` and `garden_interface.gd` handle growth, rewards and the
 planting bar. `garden_pickups.gd` handles loose resources, and
 `garden_events.gd` connects and handles garden events. `lanternwings.gd`
@@ -388,7 +395,13 @@ covers pine discovery, natural ground cover and saving.
 `res://tests/lanternwing_test.gd` covers altar gifts, lanternwings, the cocoon,
 the Drizzelknot and the ending.
 
-The isolated suites run in memory. Use `res://tests/garden_model_test.gd` for
+</details>
+
+## Phase 3 regression tests
+
+After `godot --headless --path . --import`, run the F5 integration suite with
+`godot --headless --path . -s res://tests/clearing_v2_test.gd`. It and the
+`garden_save_v2` suite use disposable profiles. Use `res://tests/garden_model_test.gd` for
 ownership and v2 validation, `res://tests/garden_planting_test.gd` for planting
 on the bank and `res://tests/garden_lifecycle_test.gd` for growth, ordinary
 renewal and starter recovery. `res://tests/garden_clock_test.gd` checks elapsed

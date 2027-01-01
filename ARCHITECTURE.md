@@ -1,13 +1,14 @@
 # Fae Realms: architecture map
 
 Read this instead of the whole code. It describes the code as it is (Godot 4.8, GDScript).
-[Phase 3 slice contracts](#11-phase-3-slice-contracts) describe the target. Grep a name before you rely on it.
+[Phase 3 slice contracts](#11-phase-3-slice-contracts) describe the shared model. Grep a name before you rely on it.
 
 ## 1. Purpose and tests
 
-The main scene, `clearing.tscn`, runs the v1 garden where flowers link with light, trees
-wake, storms pass, seeds walk and creatures hatch. Scripts live in folders, scenes (`*.tscn`)
-in the project root, tests in `tests/`. The [10G verification scripts](playtest/commit10g/README.md)
+F5 runs [GardenClearing](src/core/garden_clearing.gd) with the Phase 3 model and v2 files.
+F6 on [PondBank](pond_bank.tscn) uses the same rendering and input without persistence.
+The eight v1 suites below use [a legacy fixture](tests/legacy/clearing_v1.tscn) whose
+startup never opens a garden. The [10G verification scripts](playtest/commit10g/README.md)
 are tracked. Local screenshots, logs and other playtest sessions stay ignored.
 
 Run one suite and check both the exit code and output. `godot --headless --path . -s res://tests/<name>_test.gd`
@@ -19,7 +20,12 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Fourteen isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+[clearing_v2](tests/clearing_v2_test.gd) follows the F5 route through real input, pine maturity,
+discovery, Chronicle rollover, reload, failed resets and recovery. [garden_save_v2](tests/garden_save_v2_test.gd)
+exercises exact JSON, rotation, staged failures and future versions. Both run in
+[disposable child profiles](tests/isolated_profile.gd) with synthetic v1 files.
+
+Fourteen more suites exercise the shared domain and bank. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -67,10 +73,46 @@ covers partial charge, all four habitats, sparse accents, vine growth and v2 mig
 | `res://`, `user://`, `queue_free()` | classpath root, per-user data folder, deferred dispose |
 | autoload | app-wide singleton. **Not used** (decision F7: no event bus) |
 
-## 3. Scene tree of `clearing.tscn` (main nodes)
+## 3. F5 composition root
+
+[clearing.tscn](clearing.tscn) inherits [pond_bank.tscn](pond_bank.tscn). The original main scene
+UID stays stable. One transformed Water polygon at (608, 362) defines the pond for
+the ground, reflection, dry links, placement and shoreline contacts.
+
+| Owner | Responsibilities |
+|---|---|
+| `GardenClearing` | Read v2 before binding. Install a validated model or establish starters. Save every five active seconds and on a window close request. Confirm New Garden. |
+| `PondBank` | Create terrain, bind one GardenClock and GardenModel, then publish detached changes to the scene. |
+| `FloraRenderer`, `GroundCarpet`, `BankWater` | Index plant faces, attachments and walkers. Rebuild UndergrowthView instances, cached washes, pads, projections and reflected night. |
+| `BankInteraction`, `BankPreview`, `BankFeedback` | Capture physical ownership, validate commands, show placement, connections, root trails and milestone effects. |
+| `FieldGuide` | Inspect, move, compost, read the Book and browse the Chronicle. The current page, folded state and fade are transient. |
+
+[GardenSaveV2](src/core/garden_save_v2.gd) alone accesses the three [v2 files](PHASE_3.md#fresh-save-boundary).
+A missing or malformed primary can open from backup. A newer primary, an I/O error
+or two unusable generations leave the session unsaved with a visible warning.
+New Garden writes the current state and then the replacement. Only after both succeed
+does it disconnect the old signals, clear the view caches and install a new clock.
+The former garden is the rotating backup until the next successful save.
+
+[GardenChronicle](src/core/garden_chronicle.gd) records accepted actions and firsts
+inside the model. The optional v2 record stores up to 25 keys and separate first-time
+flags. Queued origins and source IDs live only until the next presentation.
+After the renderer resolves attachments, the clearing sends each moment to pointer
+feedback and emits `audio_cue(AudioCueEvent)` with its category and local position.
+Restoration never replays an effect. No sound assets or global bus are required.
+
+A pine uses the same 32 px footprint and lifecycle as a broadleaf. Its trunk blocks
+walking. On each topology rebuild the graph combines mature planted pines with fixed
+conifer centres for needle habitat and passive component queries. No current flows
+through a pine. The graph belongs to one model, including during staged validation.
+
+<details>
+<summary>Historical v1 fixture and module reference (sections 4–10)</summary>
+
+### Scene tree of tests/legacy/clearing_v1.tscn
 
 ```
-Clearing          Node2D, core/clearing.gd (GardenClearing): composition root
+Clearing          Node2D, tests/legacy/clearing_v1.gd (LegacyGardenClearing): composition root
 ├ WalkingSeeds    seeds/walking_seeds.gd (WalkingSeeds): walking seeds, rings, altars
 ├ Lanternwings    creatures/lanternwings.gd (CreatureRoster): moths, cocoons, Drizzelknots
 ├ SeedStore       where delivered seeds walk to
@@ -91,7 +133,7 @@ Drizzelknots, PlantingPreview, Ending, ReachRipple; a "Book" button in Actions.
 
 | Folder | Script (`class_name`): job |
 |---|---|
-| core | `clearing.gd` (GardenClearing): builds and owns everything, input queue, save timer. `garden_events.gd`: wires all signals once. `garden_messages.gd` (GardenMessages): only status-line writer. `player_focus.gd` (PlayerFocus, abstract) and `fairy_focus.gd` (FairyFocus): "where is the player". `world_query.gd` (WorldQuery): water, free ground, shade, awake trees, groves |
+| core | `tests/legacy/clearing_v1.gd` (LegacyGardenClearing): builds and owns everything, input queue, save timer. `garden_events.gd`: wires all signals once. `garden_messages.gd` (GardenMessages): only status-line writer. `player_focus.gd` (PlayerFocus, abstract) and `fairy_focus.gd` (FairyFocus): "where is the player". `world_query.gd` (WorldQuery): water, free ground, shade, awake trees, groves |
 | garden | `plant_growth.gd`: `Lifecycle` records, growing, ripening, seed drops. `gardening.gd`: plant and remove. `garden_rewards.gd`: dew, waking trees, sigil gifts, altar answers. `garden_pickups.gd`: create, place, collect pickups. `garden_inventory.gd` (GardenInventory): counts, inventory save keys. `plant.gd` (SacredPlant): one flower. `seed.gd` (ResourcePickup): one pickup, `ResourceType` enum. `planting_preview.gd`: ghost under the mouse |
 | light | `light_member.gd` (LightMember): position, light colour, sky warmth and charge shared by SacredPlant and SeedRing. `light_web.gd` (LightWeb): thread graph, sigils, signals, public API. Helpers get the web passed in: `pond_ring.gd` (PondRing): ring search and growth; `light_flow.gd` (LightFlow): charge, water, warmth; `light_web_art.gd` (LightWebArt): all drawing; `light_web_save.gd` (LightWebSave): capture, restore, grove-history check |
 | trees | `tree.gd` (SanctuaryTree): one tree or pine. `tree_shape.gd`: artwork from grove facts, shadows, eyes, bat. `tree_groves.gd` (TreeGroves): cached grove membership. `undergrowth.gd` (Undergrowth): ferns, lilies, vines. `pine_ground.gd`: berries, mushrooms. `grove_ground.gd` (GroveGround): moss inside light patterns |
@@ -104,7 +146,7 @@ Drizzelknots, PlantingPreview, Ending, ReachRipple; a "Book" button in Actions.
 Two meanings of "grove": a **tree grove** (TreeGroves: mature trees in each other's shade) and
 a **light pattern** (`LightWeb.LightLoop`: a sigil or the pond ring, mossed by GroveGround).
 
-## 5. Composition root (GardenClearing)
+## 5. Legacy composition root (LegacyGardenClearing)
 
 | Field | Meaning |
 |---|---|
@@ -133,7 +175,7 @@ Rules:
   `excluded_bodies() -> Array[RID]`, `is_collector(body)`, `save_point() -> Variant`,
   `restore_save_point(point)`. Callers keep their offsets (`(0,-40)` gathering, `(-60,10)` dawdle).
 - **WorldQuery**: `var pond`; `static of(node)`; `is_water(spot)`, `crosses_water(a, b)`,
-  `is_clear(spot, radius, block_player)` (physics only; plant spacing is `GardenClearing._is_clear`);
+  `is_clear(spot, radius, block_player)` (physics only; plant spacing is `LegacyGardenClearing._is_clear`);
   `shade_trees()`, `shading_trees(spot)`, `is_shaded(spot)`, `tree_reaches(tree, spot)`;
   `awake_trees()` (this clearing), `awake_trees_anywhere()`; `groves() -> TreeGroves`; `pond_influence()`.
 - **GardenMessages**: `say(text)`, `keep_visible()`, `advance(delta)`; `SHOW_TIME` 8 s.
@@ -178,7 +220,7 @@ Rules:
 | `CreatureRoster.storm_hatched` | message; after `ENDING_DELAY` (11 s) `Ending.show_moment` |
 
 Also set there: `web.pond`, `query.pond`, `web.focus`, `pond_life.web`, `walking_seeds.clearing/store`,
-`lanternwings.clearing`, `weather.lanternwings`. In `clearing.tscn`: buttons → `_on_*_pressed`,
+`lanternwings.clearing`, `weather.lanternwings`. In the legacy fixture, buttons → `_on_*_pressed`,
 pickups' `fairy_entered_pickup` → `_on_seed_fairy_entered_pickup` (GardenPickups connects new ones).
 Polled each physics frame, not signalled: `weather.cloud_cover()` and `weather.rain`.
 
@@ -236,11 +278,13 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 | Pond | ForestLake `_near_trees`, `_ray_tree`, `_floor`, `_critters`, `_amount`, `_overlaps_water`, `_deer_visibility`, `_bird_visibility`, `_wildlife_strength`, `_time`; critters `_antic`, `_frog_present`, `_wait`, `_was_active`; frame `_art_placement`; PondLife `_lilies`, `_lily_scales` |
 | Weather | `_strike`, `_start_phase`, `_phase_left`, `_strike_left`, `_bolt` |
 | Plant, trees | `_stem`, `_flower`, `_charged_form`, `_company_scale`, `_borrowed_color`, `_shown_charge`; tree `_shape`, `_is_filling`, `_lake_frame`; TreeShape `_depth`, `_grove_size`, `_neighbour_count`, `_next_texture`, `_eyes`, `_bat`, `_ground`; GroveGround `_tufts`; PineGround `_sprouts`, `_connected`, `_web`, `_amount`; pickup `_on_body_entered` |
-| Paths | `res://clearing.tscn`, `plant.tscn`, `tree.tscn`, `pine.tscn`, `seeds/seed_ring.gd`, `seeds/walker.gd`, `creatures/wing_pattern.gd`, `trees/tree_shape.gd`; node `Fairy` / `world.fairy` |
+| Paths | `res://tests/legacy/clearing_v1.tscn`, `plant.tscn`, `tree.tscn`, `pine.tscn`, `seeds/seed_ring.gd`, `seeds/walker.gd`, `creatures/wing_pattern.gd`, `trees/tree_shape.gd`; node `Fairy` / `world.fairy` |
+
+</details>
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B are complete in isolation.** [GardenModel](src/core/garden_model.gd)
+**Shared by F5 and F6 since 3C.2.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -518,8 +562,7 @@ Graph edges, shoreline points and proposed frames are transient.
 [PondBank](src/core/pond_bank.gd) is a pausable Node2D. Each instance builds its own
 ground, model and [GardenClock](src/core/garden_clock.gd). Its Water polygon supplies
 both the reflection mask and the garden-space vertices, using its local transform.
-A test compares every vertex with the packed v1 scene. Sharing the shape would require
-editing v1, while reading that scene at runtime would load legacy dependencies.
+A test compares every vertex with the packed v1 fixture. F5 inherits the bank polygon directly.
 
 `_process(delta)` passes active seconds to the clock. No physics queries are needed.
 The clock commits up to eight `GardenModel.STEP_SECONDS` steps per frame. A hitch
@@ -529,7 +572,7 @@ deltas leave pending time unchanged. A refusal retains that step and stops scene
 processing with an error. The clock can retry with zero additional time.
 Only committed model state goes into v2. A fresh clock starts with no pending time.
 
-The isolated scene publishes detached plant, source and walker values on startup,
+The shared adapter publishes detached plant, source and walker values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
 indexes local views by material ID. A seed becomes a sprout or cluster under that ID.
 [GroundCarpet](src/flora/ground_carpet.gd) caches one forest-floor wash below
@@ -741,7 +784,7 @@ same change. No blanket move or duplicate source of truth.
   costs, 4 Hz spikes, topology rebuild counts and texture cache growth. A 60 FPS
   target allows about 16.7 ms per frame. Headless tests cannot prove it.
 
-## 12. Current boundaries and known debts
+## 12. Historical v1 boundaries and debts
 
 Phase 1 kept the current validation, drawing and helper boundaries stable.
 Preserve strict validation and the single signal wiring site while replacing a

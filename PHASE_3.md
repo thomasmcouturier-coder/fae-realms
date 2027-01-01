@@ -1,12 +1,12 @@
 # Phase 3 review | The Awakening Spirit
 
-**3C has begun with [Commit 1 · V2 disk persistence](#3c1-v2-disk-persistence).**
-The [current prototype](ARCHITECTURE.md) runs on version 1.
+**[3C.2](#3c2-clearing-and-chronicle) switches F5 to the Phase 3 garden and v2 saves.**
+The [composition root](ARCHITECTURE.md#3-f5-composition-root) inherits the illustrated bank.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
 Hovering reads the subject beside the pointer. The illustrated bank runs separately.
 A mature red at the shore can grow a moonbell bud in reflected night, even in daylight.
-The clearing switch still needs separate approval.
+F6 on the bank remains a disposable playtest. The original v1 files stay untouched.
 
 ## First experience
 
@@ -17,7 +17,7 @@ from the reflection to meet a leaf. A midnight star appears inside the finished 
 
 The first interaction must work without a closed loop, an awake tree, dew or a storm.
 
-## Approved 3B scope
+## Historical 3B scope
 
 Build a separate, playable northwestern bank. Keep `clearing.tscn` as the v1 main scene.
 Use the supplied flower and seed art. Frame the open water with a responsive broadleaf,
@@ -278,12 +278,12 @@ contract changes in each small commit.
     flora and climbers and tunes relay conductivity. See
     [botanical and circuit acceptance](#commit-10d-acceptance).
 
-**3C · Switch the clearing.** Commit 1 adds the standalone disk adapter.
-In a later step, wire the validated actions into the main scene. Retire
-inventory, the store, collision collection, triangle prizes, the ring unlock and the
-dismantling crystal when switching producers and consumers. Check every return path,
-including pine discovery, interrupted offerings and dismantled altars, before the switch.
-Keep the old and new reward systems isolated. Use small commits with tests at each step.
+**3C · Switch the clearing.** Commit 1 added the standalone disk adapter.
+Commit 2 uses the shared bank controls, renderer and fixed-step simulation in F5.
+The legacy fixture keeps collision collection, the inventory, fairy, store, reach
+upgrade, ring unlock, triangle prizes and dismantling rewards out of the active game.
+The former altar, creature, cocoon and ending routes remain in that fixture.
+The table includes future responsibilities for the Sovereign and ending.
 
 | Former fairy responsibility | Proposed replacement |
 |---|---|
@@ -317,7 +317,11 @@ Reopen the staged JSON with `GardenSnapshot.restore` and the model's terrain.
 Only a validated primary replaces the backup. Then rename the stage into place.
 An interruption between renames leaves the previous primary available as the backup.
 After recovery, keep that backup through the next successful write. Resume rotation
-on the following write. No scene calls this adapter yet.
+on the following write. F5 saves every five active seconds and on a window close
+request. A newer primary or an unreadable garden with no usable fallback starts
+an unsaved session with a visible warning. New Garden requires confirmation and
+successful writes of both the current and fresh states before replacing the live model.
+A later autosave can replace the backup of the old garden.
 
 | Save | Rebuild on load |
 |---|---|
@@ -364,8 +368,7 @@ reload, including after the last remaining plant. Save `next_planting_order`
 separately from `next_material_id`, which allocates IDs under `grown/`.
 Each counter must exceed every corresponding assigned number. Both use exact
 nonnegative JSON integers through 2^53 − 1. A transplant keeps its order.
-Restore checks terrain and references before publication. Startup integration
-and New Garden remain separate from disk persistence.
+Restore checks terrain and references before publication. Startup and New Garden use the same validation.
 
 Step 4 also saves broadleaf wakefulness, partial condensation and held dew.
 Step 7 uses the existing source record for a bud. Its owner is the red plant.
@@ -389,6 +392,33 @@ Validate identifiers, ownership, trait bounds and references before mutating a s
 Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
+
+### 3C.2 Clearing and Chronicle
+
+Run [clearing.tscn](clearing.tscn) with F5. The mature Solar Burgundy at
+(500, 222), sleeping broadleaf at (392, 290) and recovery root at (108, 480)
+share the bank polygon and all shoreline rules. Plant the red seed at (526, 292).
+After eight seconds the violet bud appears. At 13.5 seconds the first pearl
+can wake the tree. Watch the travelling seed and the line explaining its departure.
+The initial pine comes from the root. A mature pine adds a passive terminal
+and a needle bed. Moving or composting it changes future eligibility only.
+
+The [Chronicle](src/core/garden_chronicle.gd) keeps up to 25 ordered event keys
+in the optional v2 `chronicle.entries` list. The separate `seen` list remembers
+the first bud, pearl, awakening, departure, Rare and Mythic discoveries. On a
+pre-Chronicle v2 save, infer completed firsts from surviving evidence without
+inventing log entries. Selection, idle fade, ripple, sparkle and audio cues
+are transient. The old two-lineage recovery record remains readable.
+
+[Clearing tests](tests/clearing_v2_test.gd) use synthetic v1 files in a disposable
+profile. They check real pointer input, five-second and close saves, exact replay,
+backup and future-version handling, both failed writes in New Garden, successful
+reset, pine habitat, renewal, recovery, Ghost-Pipes and Chronicle history.
+Godot 4.8 stable passed headless import and all 26 suites with isolated app data.
+These included 24 test scripts (eight against the [legacy fixture](tests/legacy/clearing_v1.tscn))
+and the [10G ecology and headless visual checks](playtest/commit10g/README.md).
+A rendered 1152 × 648 check covered the fresh scene, milestone effects, grown
+pine and fading Chronicle.
 
 ### 3C.1 V2 disk persistence
 
@@ -689,8 +719,8 @@ retirement and a fresh route to the ending require separate approval.
   Run the same actions at different render rates. Track source input, storage,
   ground discharge and losses, including charge received by walkers.
 - Demonstrate a first moonbell, dew, tree awakening and moving seed without a pond ring.
-  A mixed triangle pays nothing. Removing a nexus gives no crystal. Reach the current
-  cocoon, ending and book from a fresh clearing before switching off the old route.
+  A mixed triangle pays nothing. Removing a nexus gives no crystal. Verify the Book
+  in F5. Keep legacy cocoon and ending coverage until their successors arrive.
 - Round-trip v2 with a pending ritual. Reject duplicate owners, dangling IDs and invalid
   traits. Verify backup recovery, failed writes, New Garden and isolation of the v1 path.
 - Run headless tests with isolated APPDATA and LOCALAPPDATA. Check every suite for

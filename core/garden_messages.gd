@@ -6,12 +6,12 @@ extends RefCounted
 
 const SHOW_TIME: float = 8.0
 
-var _world: GardenClearing
+var _world: LegacyGardenClearing
 var _shown: String = ""
 var _left: float = 0.0
 
 
-func _init(clearing: GardenClearing) -> void:
+func _init(clearing: LegacyGardenClearing) -> void:
 	_world = clearing
 
 

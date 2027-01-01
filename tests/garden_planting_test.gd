@@ -30,9 +30,9 @@ func _test_ground() -> void:
 
 
 func _test_bank() -> void:
-	var scene: SceneState = load("res://clearing.tscn").get_state()
-	var pond: Vector2 = _property(scene, &"Pond", &"position")
-	var polygon: PackedVector2Array = _property(scene, &"WaterShape", &"polygon")
+	var scene: SceneState = load("res://pond_bank.tscn").get_state()
+	var pond: Vector2 = _property(scene, &"Water", &"position")
+	var polygon: PackedVector2Array = _property(scene, &"Water", &"polygon")
 	ground = GardenGround.new(Rect2(0, 0, 1152, 648), Transform2D(0.0, pond) * polygon)
 	_test_placement()
 	_test_commit()

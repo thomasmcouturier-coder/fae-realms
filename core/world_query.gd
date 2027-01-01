@@ -22,16 +22,16 @@ extends RefCounted
 ## The water; assigned by the clearing when it wires its parts together.
 var pond: Area2D
 var _anchor: Node2D
-var _clearing: GardenClearing
+var _clearing: LegacyGardenClearing
 
 
 func _init(anchor: Node2D) -> void:
 	_anchor = anchor
-	_clearing = anchor as GardenClearing
+	_clearing = anchor as LegacyGardenClearing
 
 
 static func of(node: Node2D) -> WorldQuery:
-	var clearing := node.get_parent() as GardenClearing
+	var clearing := node.get_parent() as LegacyGardenClearing
 	return clearing.query if clearing != null else WorldQuery.new(node)
 
 

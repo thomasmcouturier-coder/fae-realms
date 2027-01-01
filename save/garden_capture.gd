@@ -3,7 +3,7 @@ extends RefCounted
 
 
 ## Only what cannot be worked out again. Moss, colours and the sky follow from this.
-static func capture(world: GardenClearing) -> Dictionary:
+static func capture(world: LegacyGardenClearing) -> Dictionary:
 	var nodes: Array[Node2D] = []
 	var plants := []
 	var pickups := []
@@ -116,7 +116,7 @@ static func capture(world: GardenClearing) -> Dictionary:
 
 
 ## Ring pickups use a ring index so detached altars remain saveable.
-static func _save_membership(world: GardenClearing, entry: Dictionary, pickup: ResourcePickup, ring_nodes: Array) -> void:
+static func _save_membership(world: LegacyGardenClearing, entry: Dictionary, pickup: ResourcePickup, ring_nodes: Array) -> void:
 	var ring := world._walking_seeds.ring_of(pickup)
 	if ring != null and ring_nodes.has(ring):
 		entry["ring_index"] = ring_nodes.find(ring)

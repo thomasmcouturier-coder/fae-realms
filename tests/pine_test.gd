@@ -15,7 +15,7 @@ func _check(condition: bool, description: String) -> void:
 
 
 func _open_world() -> Node:
-	var world: Node = load("res://clearing.tscn").instantiate()
+	var world: Node = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(world)
 	world.set_physics_process(false)
 	return world

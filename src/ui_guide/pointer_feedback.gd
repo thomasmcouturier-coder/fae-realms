@@ -3,6 +3,13 @@ extends Node2D
 ## Under the flora. Each pair is a real dry thread. A settling root has no graph edge.
 
 const TRAIL_SECONDS := 0.55
+const MOMENT_SECONDS := 1.45
+
+class Spark:
+	var root: Vector2
+	var target: Vector2
+	var color: Color
+	var started: float
 
 class RootTrail:
 	var origin: Vector2
@@ -24,6 +31,49 @@ var _moss := Vector2.INF
 var _time := 0.0
 var _moved := -1.0
 var _trails: Array[RootTrail] = []
+var _sparks: Array[Spark] = []
+var _glints := Node2D.new()
+
+
+func _ready() -> void:
+	# Ripple beneath the subject, glints above the flower and below the guide.
+	_glints.z_index = 5
+	add_child(_glints)
+	_glints.draw.connect(_draw_sparks)
+
+
+func clear_garden() -> void:
+	_trails.clear()
+	_sparks.clear()
+	_glints.queue_redraw()
+
+
+func celebrate(root: Vector2, target: Vector2, color: Color) -> void:
+	var spark := Spark.new()
+	spark.root = root
+	spark.target = target
+	spark.color = color
+	spark.started = _time
+	_sparks.append(spark)
+	_glints.queue_redraw()
+
+
+func _draw_sparks() -> void:
+	for spark in _sparks:
+		var phase := (_time - spark.started) / MOMENT_SECONDS
+		for i in 7:
+			var t := clampf(phase * 1.55 - i * 0.085, 0.0, 1.0)
+			if t <= 0 or t >= 1:
+				continue
+			var arc := sin(PI * t)
+			var at := spark.root.lerp(spark.target, t) + Vector2(12 * cos(i * 2.4), -29 - i) * arc
+			var ink := Color(spark.color, arc * 0.9)
+			_glints.draw_circle(at, 5.0, Color(ink, arc * 0.18), true, -1, true)
+			var tip := Vector2.UP * (2 + 2 * arc)
+			_glints.draw_line(at - tip, at + tip, ink, 1.5, true)
+			tip = tip.orthogonal() * 0.72
+			_glints.draw_line(at - tip, at + tip, ink, 1.5, true)
+			_glints.draw_circle(at, 1.35, Color(Color.WHITE, arc), true, -1, true)
 
 
 func sync_links(model: GardenModel, snap: bool) -> void:
@@ -48,6 +98,10 @@ func present(time: float, fraction: float, point: Vector2, on_moss: bool, relay_
 	for i in range(_trails.size() - 1, -1, -1):
 		if time - _trails[i].started >= TRAIL_SECONDS:
 			_trails.remove_at(i)
+	if not _sparks.is_empty():
+		while not _sparks.is_empty() and time - _sparks[0].started >= MOMENT_SECONDS:
+			_sparks.pop_front()
+		_glints.queue_redraw()
 	_point = point
 	if not on_moss:
 		_moss = Vector2.INF
@@ -121,6 +175,13 @@ func _draw() -> void:
 		_draw_relay_preview()
 	_links(roots, _old_roots, root_signals, true)
 	_links(threads, _old_threads, thread_signals, false)
+	for spark in _sparks:
+		var t := (_time - spark.started) / MOMENT_SECONDS
+		var radius := 9.0 + 53.0 * (1.0 - pow(1.0 - t, 2))
+		draw_set_transform(spark.root, 0, Vector2(1.0, 0.57))
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 56, Color(spark.color, 0.7 * (1 - t)), 2.2, true)
+		draw_arc(Vector2.ZERO, radius * 0.76, 0, TAU, 56, Color(spark.color, 0.38 * (1 - t)), 1.3, true)
+		draw_set_transform(Vector2.ZERO)
 	var age := _time - _moved
 	if _moss.is_finite() and age < 0.68:
 		for i in 6:

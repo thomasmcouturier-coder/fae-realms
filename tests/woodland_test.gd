@@ -22,7 +22,7 @@ func _state_for(world: Node, plant: Node2D):
 
 
 func _run() -> void:
-	var world = load("res://clearing.tscn").instantiate()
+	var world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
 	_check(not world._is_saving, "test cannot autosave the player's garden")
@@ -78,7 +78,7 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 
-	world = load("res://clearing.tscn").instantiate()
+	world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(world)
 	_check(world.restore_garden(ripe_save), "garden with ripe woodland seed opens")
 	flower = world._placements[0]
@@ -104,7 +104,7 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 
-	world = load("res://clearing.tscn").instantiate()
+	world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(world)
 	_check(world.restore_garden(partial_save), "garden with partial progress opens")
 	flower = world._placements[0]
@@ -122,7 +122,7 @@ func _run() -> void:
 		entry.erase("woodland_progress")
 	world.queue_free()
 	await process_frame
-	world = load("res://clearing.tscn").instantiate()
+	world = load("res://tests/legacy/clearing_v1.tscn").instantiate()
 	root.add_child(world)
 	_check(world.restore_garden(older) and world.inventory.count(ResourcePickup.ResourceType.WOODLAND_SEED) == 0, "older saves without woodland fields open")
 	world.seeds_walk = true

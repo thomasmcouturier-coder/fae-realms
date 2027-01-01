@@ -1,4 +1,4 @@
-class_name GardenClearing
+class_name LegacyGardenClearing
 extends Node2D
 
 const ResourceType = ResourcePickup.ResourceType
@@ -15,7 +15,7 @@ const PICKUP_RADIUS: float = PlantGrowth.PICKUP_RADIUS
 const PICKUP_PLACEMENT_ATTEMPTS: int = 16
 const REMOVE_PLANT: int = -1
 const OBSERVE: int = -2
-const SAVE_PATH: String = "user://garden.json"
+const SAVE_PATH: String = "user://saving_test.json"
 ## Short, because stopping the game from the Godot editor gives no chance to save.
 const SAVE_INTERVAL: float = 5.0
 
@@ -143,10 +143,7 @@ func _ready() -> void:
 		elif child is SacredPlant:
 			_register_plant(child, child.seed_type, false)
 			_web.add_flower(child)
-	# Tests add the clearing by hand, so they can never touch the player's garden.
-	if get_tree().current_scene == self:
-		_new_garden_button.show()
-		_open_garden()
+	# The legacy fixture never opens a save at startup.
 
 
 func _notification(what: int) -> void:

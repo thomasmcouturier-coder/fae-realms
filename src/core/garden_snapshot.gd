@@ -71,7 +71,7 @@ static func capture(model: GardenModel) -> Dictionary:
 			if cluster.water_anchor.is_finite():
 				entry["water_anchor"] = [cluster.water_anchor.x, cluster.water_anchor.y]
 		undergrowth.append(entry)
-	return {
+	var data := {
 		"version": VERSION,
 		"weather": {"seed": model._weather_seed, "tick": model._weather_tick, "nacreous": model.nacreous_clouds_active},
 		"undergrowth": undergrowth,
@@ -84,6 +84,9 @@ static func capture(model: GardenModel) -> Dictionary:
 		"next_material_id": model._next_material_id,
 		"recovery": {}.merged(model._recovery),
 	}
+	if model.chronicle != null:
+		data["chronicle"] = model.chronicle.capture()
+	return data
 
 
 static func _material(material: GardenModel.PhysicalMaterial) -> Dictionary:
@@ -140,6 +143,8 @@ static func _electrical(value: Variant) -> float:
 static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	# Earlier v2 dictionaries predate both the cluster list and tree counters.
 	var fields_root := FIELDS + ["weather"] if data is Dictionary and data.has("weather") else FIELDS
+	if data is Dictionary and data.has("chronicle"):
+		fields_root = fields_root + ["chronicle"]
 	var legacy := _matches(data, fields_root)
 	if not legacy and not _matches(data, fields_root + ["undergrowth"]):
 		return null
@@ -170,7 +175,7 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	if not recovery is Dictionary:
 		return null
 	if not recovery.is_empty():
-		model.add_starter_root()
+		model.add_starter_root(recovery.has("pine"))
 		if not _matches(recovery, model._recovery.keys()):
 			return null
 	for id in data["owners"]:
@@ -219,6 +224,11 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 		if tree.vine_steps > 0 and not model.knows(tree.vine_kind):
 			return null
 		if tree.has_berries and not model.knows(Botany.BERRY):
+			return null
+	# Rebuilding discoveries must never enqueue a historical cue.
+	if data.has("chronicle"):
+		model.chronicle = GardenChronicle.restore(data.chronicle)
+		if model.chronicle == null:
 			return null
 	return model
 
@@ -448,7 +458,7 @@ static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenM
 		return false
 	if not is_finite(plant.condensation) or plant.condensation < 0.0 or plant.condensation >= CircuitSolver.DEW_THRESHOLD:
 		return false
-	if plant.condensation > 0.0 and (not plant.lifecycle.is_mature() or plant.kind == "broadleaf"
+	if plant.condensation > 0.0 and (not plant.lifecycle.is_mature() or plant.kind in ["broadleaf", "pine"]
 			or not CircuitGraph.contact_at(model._ground, spot, GardenGround.radius(plant.kind)).is_finite()):
 		return false
 	model._next_planting_order = int(entry["planting_order"])

@@ -5,13 +5,14 @@ extends Node2D
 const MATERIALS := {
 	"red": preload("res://art/materials/red.png"),
 	"moonbell": preload("res://art/materials/moonbell.png"),
+	"pine": PineView.SAPLING,
 	"broadleaf": preload("res://art/materials/sapling.png"),
 	"dew": preload("res://art/materials/dew.png"),
 }
 # Socket and walker poses scale independently. Picking uses HIT_RADII throughout.
 const ATTACHED_SEED_SCALE := 0.60
-const WIDTHS := {"red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
-const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}
+const WIDTHS := {"red": 22.0, "moonbell": 20.0, "pine": 25.0, "broadleaf": 26.0, "dew": 15.0}
+const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "pine": 16.0, "broadleaf": 17.0, "dew": 11.0}
 const AttachmentView = preload("res://src/flora/attachment_view.gd")
 const WalkerView = preload("res://src/flora/walker_view.gd")
 const StarterRoot = preload("res://src/flora/starter_root_view.gd")
@@ -58,6 +59,23 @@ var _bounds: Rect2
 func _ready() -> void:
 	y_sort_enabled = true
 	add_child(_starter)
+
+
+func clear_garden() -> void:
+	# Release attachments before their parent trees and flowers.
+	for item in _materials.values():
+		item.free()
+	for plant in _plants.values():
+		plant.free()
+	for patch in _clusters.values():
+		patch.free()
+	_materials.clear()
+	_anchors.clear()
+	_plants.clear()
+	_clusters.clear()
+	_unfurling.clear()
+	_structure.clear()
+	_hovered = ""
 
 
 func has_cluster(id: String) -> bool:
@@ -110,7 +128,11 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		present[plant.id] = true
 		var fresh := not _plants.has(plant.id)
 		if fresh:
-			var node: Node2D = BroadleafView.new() if plant.kind == "broadleaf" else FlowerView.new()
+			var node: Node2D
+			match plant.kind:
+				"broadleaf": node = BroadleafView.new()
+				"pine": node = PineView.new()
+				_: node = FlowerView.new()
 			_plants[plant.id] = node
 			add_child(node)
 		var view := _plants[plant.id]
@@ -119,6 +141,8 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 			_trees.append(view)
 			view.sync(plant, snap or fresh)
 			structure[plant.id] = [plant.position, plant.planting_order, plant.variation_seed]
+		elif view is PineView:
+			view.sync(plant, snap or fresh)
 		elif view is FlowerView:
 			view.sync(plant, snap or fresh, contacts.get(plant.id, Vector2.INF))
 			view.socket_edge = _edge_offset(view, plant.kind)
@@ -130,6 +154,7 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 	# An ordinary place stays occupied while a walker carries its seed away.
 	# Resolve the actual owner once per source, including independent dew and recovery.
 	_sources.clear()
+	var pine_offer := false
 	for source in sources:
 		if not MATERIALS.has(source.kind):
 			continue
@@ -137,8 +162,11 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		var motion: WalkerState = walkers.get(owner)
 		if motion == null and owner != GardenModel.STARTER_ROOT and not present.has(owner):
 			continue
+		if owner == GardenModel.STARTER_ROOT and source.kind == "pine":
+			pine_offer = true
 		_sources[source.id] = source
 		_sync_source(source, motion, snap)
+	_starter.has_pine = pine_offer
 	for id in _materials.keys():
 		if not _sources.has(id):
 			_materials[id].free()
@@ -220,6 +248,8 @@ func present(time: float, fraction: float) -> void:
 			view.present(time, fraction)
 		elif view is FlowerView:
 			view.present(time, fraction)
+		elif view is PineView:
+			view.present(fraction)
 	for id in _sources:
 		var source := _sources[id]
 		var item := _materials[id]
@@ -293,7 +323,7 @@ func targets_at(point: Vector2, retained_id := "", offering := false) -> Array[T
 			var hit := Target.new(id, view.position, point, view)
 			if not offering or view is BroadleafView:
 				hits.append(hit)
-			if view is BroadleafView and (foreground == null or hit.depth > foreground.depth):
+			if (view is BroadleafView or view is PineView) and (foreground == null or hit.depth > foreground.depth):
 				foreground = hit
 	if _starter.hit_at(point - _starter.position):
 		hits.append(Target.new(GardenModel.STARTER_ROOT, _starter.position, point, _starter))
@@ -340,7 +370,7 @@ func focus(hovered: String, selected: String) -> void:
 	for id in _plants:
 		var plant := _plants[id]
 		plant.self_modulate.a = 1.0
-		if not spot.is_finite() or not (plant is BroadleafView or item_in_focus is WalkerView):
+		if not spot.is_finite() or not (plant is BroadleafView or plant is PineView or item_in_focus is WalkerView):
 			continue
 		if Target.depth_of(plant) > depth and plant.hit_at(spot - plant.position):
 			plant.self_modulate.a = 0.30

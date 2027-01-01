@@ -12,6 +12,8 @@ static func subject(model: GardenModel, id: String) -> String:
 		match source.kind:
 			"dew":
 				return "Twilight dew pearl\nReady to awaken a sleeping broadleaf."
+			"pine":
+				return "Pine sapling\nPlant near linked flowers to shelter Ghost-Pipes."
 			"broadleaf":
 				return "Broadleaf sapling\nA young tree ready for planting."
 			"moonbell":
@@ -33,6 +35,10 @@ static func subject(model: GardenModel, id: String) -> String:
 	var plant := model.plant_by_id(id)
 	if plant == null:
 		return ""
+	if plant.kind == "pine":
+		if plant.lifecycle.is_mature():
+			return "Pine\nIts needles shelter flowers near connected roots."
+		return "Young pine\nIts needle bed will form at maturity."
 	if plant.kind == "broadleaf":
 		if not plant.lifecycle.is_mature():
 			return "Broadleaf\nA young tree reaching for light."
@@ -84,7 +90,7 @@ static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> S
 
 static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) -> String:
 	var plant := model.plant_by_id(plan.source_id)
-	var names := {"red": "red seed", "dew": "dew bead", "broadleaf": "sapling",
+	var names := {"red": "red seed", "dew": "dew bead", "broadleaf": "sapling", "pine": "pine sapling",
 		"moonbell": "moonbell bud" if plant.kind == "red" else "moonbell seed"}
 	var items := PackedStringArray()
 	for id in plan.attachments:

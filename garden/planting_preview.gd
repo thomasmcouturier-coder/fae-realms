@@ -3,7 +3,7 @@ extends Node2D
 
 const SHADER := preload("res://garden/ghost.gdshader")
 
-var clearing: GardenClearing
+var clearing: LegacyGardenClearing
 var _ghosts: Dictionary = {}
 
 

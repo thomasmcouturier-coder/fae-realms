@@ -171,4 +171,4 @@ static func _motion(model: GardenModel, entry: Dictionary, parent: GardenModel.P
 
 static func _flower(model: GardenModel, id: String) -> bool:
 	var plant: GardenModel.Plant = model._plants.get(id)
-	return plant != null and plant.kind != "broadleaf" and plant.lifecycle.is_mature()
+	return plant != null and plant.kind in ["red", "moonbell"] and plant.lifecycle.is_mature()

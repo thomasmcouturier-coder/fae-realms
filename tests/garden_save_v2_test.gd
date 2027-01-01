@@ -29,13 +29,7 @@ class TracedSave extends GardenSaveV2:
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() != 2 or args[0] != "--isolated-v2":
-		_run_isolated()
-		return
-	if not args[1].get_file().begins_with("garden-save-v2") or not OS.get_user_data_dir().begins_with(args[1] + "/"):
-		push_error("FAIL: user:// is outside the disposable test directory")
-		quit(1)
+	if not preload("res://tests/isolated_profile.gd").ready(self):
 		return
 	for path: String in LEGACY:
 		_put(path, "untouched " + path)
@@ -50,25 +44,6 @@ func _initialize() -> void:
 	if failures.is_empty():
 		print("Garden v2 disk tests passed.")
 	quit(int(not failures.is_empty()))
-
-
-func _run_isolated() -> void:
-	var sandbox := DirAccess.create_temp("garden-save-v2")
-	if sandbox == null:
-		push_error("FAIL: could not create an isolated user directory")
-		quit(1)
-		return
-	var directory := sandbox.get_current_dir()
-	for variable in ["APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"]:
-		OS.set_environment(variable, directory)
-	var output := []
-	var code := OS.execute(OS.get_executable_path(), [
-		"--headless", "--path", ProjectSettings.globalize_path("res://").trim_suffix("/"),
-		"--script", get_script().resource_path, "--", "--isolated-v2", directory,
-	], output, true)
-	for line in output:
-		print(line)
-	quit(int(code != 0))
 
 
 func _check(ok: bool, description: String) -> void:

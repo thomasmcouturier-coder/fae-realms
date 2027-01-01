@@ -44,7 +44,7 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 	_stars.clear()
 	_nights.clear()
 	for plant in plants:
-		if plant.kind == "broadleaf" or not plant.lifecycle.is_mature():
+		if plant.kind in ["broadleaf", "pine"] or not plant.lifecycle.is_mature():
 			continue
 		if plant.kind == "red" and contacts.has(plant.id):
 			_nights[plant.id] = contacts[plant.id]
@@ -166,6 +166,13 @@ func _draw_returns() -> void:
 		_surface.draw_circle(center, 1.6 * r, Color(0.67, 0.8, 1.0, 0.18 * (1 - t)))
 		_surface.draw_line(center - Vector2.UP * r, center + Vector2.UP * r, silver, 1.5, true)
 		_surface.draw_line(center - Vector2.RIGHT * r, center + Vector2.RIGHT * r, silver, 1.5, true)
+
+
+func clear_garden() -> void:
+	_returns.clear()
+	_iris_marks.clear()
+	_touch = Vector2.INF
+	_ripple = -1.0
 
 
 func reflect_iris(shore: Vector2) -> void:

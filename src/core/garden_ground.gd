@@ -45,7 +45,7 @@ static func radius(kind: String) -> float:
 	match kind:
 		"red", "moonbell":
 			return FLOWER_RADIUS
-		"broadleaf":
+		"broadleaf", "pine":
 			return 32.0
 		_:
 			return 0.0

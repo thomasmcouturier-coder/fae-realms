@@ -1,8 +1,7 @@
 # Garden interactions
 
-This is a working reference for the current prototype, not a promise that every
-object must affect every other object. Each row describes a directional
-interaction: a source or condition, a recipient, and what happens. A response
+The first section covers F5 and the isolated bank. The historical v1 tables below
+record the old experiments. Each row describes the condition, subject and effect. A response
 can require more than one condition. Ideas and unknowns are marked separately.
 
 When adding an object or effect, check what it offers, what it responds to,
@@ -10,13 +9,38 @@ whether the result can be seen, what happens when conditions change, and whether
 its state needs saving and tests. Record an intentional lack of interaction too.
 
 The [Part I work order](BACKLOG.md#agreed-work-order) supersedes earlier plans.
-The main scene still runs the prototype. Shore dew and gradient walking work in
-the [isolated bank](PHASE_3.md#commit-10d-acceptance). Lightning-forged Fulgurite is deferred.
-In the [isolated model](src/core/CONTRACT.md), planting turns a red seed, moonbell
-seed or broadleaf sapling into a rooted plant with the same identity, traits,
-variation and current charge. A blocked spot leaves the material with its owner.
-The separate [bank scene](pond_bank.tscn) runs the model with direct planting
-and a compact [field guide](src/ui_guide/CONTRACT.md).
+## F5 clearing
+
+Click an attached seed, walking seed or sapling, then dry ground anywhere it fits.
+A failed placement keeps the selection. Shift reaches through a canopy or targets
+bare soil. The wheel cycles overlapping sources. Right-click or Escape cancels.
+Hover for a reading. Use Move or Compost to tend a plant. Confirm the actual losses.
+The old wallet, fairy, magnetic pickup, reach upgrade, store and triangle rewards
+have no role in this scene.
+
+| Trigger | What the player sees |
+|---|---|
+| First shore bud | A violet arc rises to the Moonbell bud. The Chronicle names reflected night. |
+| First complete Night-Dew pearl | A blue ripple and glints point from the bloom to the finished bead. |
+| First dew offered at sleeping roots | Green light spreads from the tree. Its dry links now relay charge. |
+| First ordinary seed to set out | A gold ripple marks the parent as the walker unfolds. |
+| First Rare and first Mythic discoveries | Coral and gold respectively mark the new plant. The Book keeps the species and the Chronicle names the discovery. |
+| Plant, move, confirm compost or wake another tree | One line records each commitment. Inspection and unsuccessful actions leave no entry. |
+
+The Chronicle at lower left holds the latest 25 lines. Click the heading to fold
+or reopen it. Scroll or use the arrows for history. Hover brings the ink back
+after it fades. A gold dot marks new activity while folded. Milestones stay
+remembered after their lines expire. F5 restores the garden, Book and Chronicle
+from v2. New Garden asks for confirmation and keeps this garden open if saving fails.
+
+Find the first pine on the raised fork of the old root at (108, 480). Plant it
+near two linked blooms. At maturity its needles shelter pine-bed flora. Ghost-Pipes
+require a connection to the sampled component and at least 0.65 local charge.
+A pine cannot awaken or make dew. Mature pines supply new saplings. Removing
+the last pine and sapling starts a four-second recovery at the old root.
+
+The [bank scene](pond_bank.tscn) shares direct planting and the [field guide](src/ui_guide/CONTRACT.md).
+Its F6 session starts fresh without the Chronicle or a pine offer.
 
 The illustrated bank shows physical sources on their actual owners. A red seed
 rests in one of six lotus cups on its burgundy parent. After a transfer to a walker the empty place
@@ -26,7 +50,7 @@ The broadleaf responds to shore direction and nearby mature trees. Its hollow
 can blink while asleep. Awakened roots and crystals glow. The tree's reflection and the mapped
 highlights of mature flowers have no ecological effect.
 
-### Isolated bank model
+### Shared bank model
 
 | Condition | Result in full light at 4 Hz |
 |---|---|
@@ -104,7 +128,9 @@ Dark steps stop light input and biological progress. Transfer, discharge and
 condensation continue. A moonbell sprout, mature plant or seed blocks
 new side buds. Discovery alone leaves the shore free to supply a new bud.
 
-## What exists in the playable prototype
+## Historical v1 experiments
+
+The remaining tables describe [the v1 test fixture](tests/legacy/clearing_v1.tscn).
 
 | Source or condition | Recipient | Current response |
 |---|---|---|
