@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B through 9C built in isolation.** Bank settings are agreed.
+**3A complete. 3B through 9D built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -214,12 +214,13 @@ contract changes in each small commit.
    in this bank. Full time-of-day cycling is deferred to Chapter IV.
    **9B built.** [Ordinary red seeds](tests/garden_walker_test.gd) follow reachable
    rises in the pure model. A step checks the full route and material budget
-   before committing movement. The illustrated bank keeps departures off until
-   it can show and select walkers. **9C built.** [Mobile loads](tests/garden_mobile_test.gd)
+   before committing movement. **9C built.** [Mobile loads](tests/garden_mobile_test.gd)
    join the shared donor budget on the step after arrival. At capacity a
    walker stays selectable at its destination with zero request. The v2 model
-   restores motion and charge. **9D next.** Add rendering and picking during a
-   walk. **9E** addresses autonomous settling and sprouting.
+   restores motion and charge. **9D built.** The bank enables departures.
+   [Walkers](src/flora/walker_view.gd) unfold their roots at full size. Observe
+   or select the moving seed, then plant it even if it has since arrived and
+   charged. **9E** addresses autonomous settling and sprouting.
 10. Verify the full bank experience and document its boundaries.
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire

@@ -10,6 +10,9 @@ static func subject(model: GardenModel, id: String) -> String:
 			return "The old root has kept a little life safe for you."
 		match source.kind:
 			"red":
+				var walker := model.walker_by_id(source.owner_id)
+				if walker != null:
+					return _walker(model, walker, source.charge)
 				return "A ripe seed in a leafy crown.\nTwo bright eyes are watching for a patch of moss."
 			"broadleaf":
 				return "A sapling nestles among the roots.\nA whole wood sleeps between its leaves."
@@ -39,6 +42,19 @@ static func subject(model: GardenModel, id: String) -> String:
 	if plant.lifecycle.ordinary_source_id.is_empty():
 		return "The %s opens to the sun.\nAnother seed is ripening in its heart." % name
 	return "The %s gathers sunlight in its petals." % name
+
+
+static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> String:
+	if walker.activity == WalkerState.Activity.WALKING:
+		return "A red seed is walking on little roots.\nIt follows the light of a brighter flower."
+	if walker.activity == WalkerState.Activity.STRANDED:
+		return "A red seed waits on the moss.\nYou can still choose where it takes root."
+	if charge >= WalkerState.CAPACITY:
+		return "The red seed rests by the flower.\nIt holds all the light it can carry."
+	var flower := model.plant_by_id(walker.site_id)
+	if flower != null and flower.charge > charge / WalkerState.CAPACITY:
+		return "A red seed is charging at the flower.\nLight trickles into its little roots."
+	return "A red seed rests among the roots.\nIt waits for a brighter flower."
 
 
 static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) -> String:

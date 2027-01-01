@@ -1,0 +1,102 @@
+extends "res://src/flora/attachment_view.gd"
+## A mobile seed is its own sorting root. Only the face bobs or lifts off the hit.
+
+const STRIDE := 14.0  # Garden pixels per complete left/right cycle.
+
+var _current: WalkerState
+var _path := PackedVector2Array()
+var _length := 0.0
+var _start_distance := 0.0
+var _previous_charge := 0.0
+var _charge := 0.0
+var shown_charge := 0.0
+var _swing := Vector2.ZERO
+var _step := 0.0
+
+
+func depth_root() -> Node2D:
+	return self
+
+
+func sync(state: WalkerState, charge: float, snap: bool) -> void:
+	var previous := _current
+	_current = state
+	_previous_charge = _charge
+	_charge = charge
+	_path.clear()
+	_length = 0.0
+	_start_distance = state.trip_distance
+	if snap or previous == null:
+		_previous_charge = charge
+		return
+	_path.append(previous.position)
+	# Preserve corners crossed by this step, including the final approach.
+	# Arrival clears trip_distance and the remaining route in the model.
+	var destination := previous.destination_id
+	if not destination.is_empty() and (destination == state.destination_id
+			or (state.activity == WalkerState.Activity.AT_SITE and destination == state.site_id)):
+		_start_distance = previous.trip_distance
+		var crossed := previous.route.size() - maxi(1, state.route.size())
+		for i in crossed:
+			_path.append(previous.route[i])
+	else:
+		_start_distance = 0.0
+	_path.append(state.position)
+	for i in range(1, _path.size()):
+		_length += _path[i - 1].distance_to(_path[i])
+
+
+func present(fraction: float) -> void:
+	var distance := fraction * _length
+	var remaining := distance
+	position = _current.position
+	var forward := Vector2.ZERO if _current.route.is_empty() else position.direction_to(_current.route[0])
+	for i in range(1, _path.size()):
+		var start := _path[i - 1]
+		var length := start.distance_to(_path[i])
+		if remaining < length:
+			position = start.move_toward(_path[i], remaining)
+			forward = start.direction_to(_path[i])
+			break
+		remaining -= length
+	shown_charge = lerpf(_previous_charge, _charge, fraction)
+	var phase := TAU * (_start_distance + distance) / STRIDE
+	var weight := 1.0 if _current.activity == WalkerState.Activity.WALKING else 0.0
+	if weight == 0.0 and _length > 0:
+		weight = 1.0 - fraction
+	var rock := cos(phase) * weight
+	_step = sin(phase) * weight
+	# The planted foot sweeps backwards. Foreshorten travel into the bank.
+	_swing = -forward * Vector2(3.5, 2.0) * rock
+	_rest = Vector2(0.6 * rock, -1.4 * absf(_step))
+	face.position = _rest
+	face.rotation = 0.085 * rock
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_set_transform(Vector2(0, 17), 0, Vector2(1, 0.28))
+	draw_circle(Vector2.ZERO, 14, Color("172d3480"), true, -1, true)
+	draw_set_transform(Vector2.ZERO)
+	var light := shown_charge / WalkerState.CAPACITY
+	if light > 0:
+		for i in 4:
+			draw_circle(face.position, 21 - i * 2, Color(1, 0.78, 0.22, light * 0.18), true, -1, true)
+		draw_arc(face.position + Vector2.DOWN * 1.5, 11.5, 0.1, PI - 0.1, 24,
+			Color(1, 0.96, 0.65, light), 2, true)
+	# The outer and inner root on each side plant on opposite beats.
+	for side: int in [-1, 1]:
+		_root_leg(side, true, side * _step, side * _swing, light)
+		_root_leg(side, false, -side * _step, -side * _swing, light)
+	_draw_focus()
+
+
+func _root_leg(side: int, outer: bool, beat: float, swing: Vector2, light: float) -> void:
+	var hip := face.position + Vector2(side * (7 if outer else 3), 6)
+	var knee := Vector2(side * (13 if outer else 6), (9 if outer else 13) - beat * 2) + swing * 0.6
+	var foot := Vector2(side * (12 if outer else 4), (15 if outer else 19) - maxf(beat, 0) * 5) + swing
+	var toe := foot + Vector2(side * 3, -1)
+	var leg := PackedVector2Array([hip, knee, foot, toe])
+	draw_polyline(leg, Color("402832"), 3.4, true)
+	draw_polyline(leg, Color("c99259").lerp(Color("fff09c"), light), 1.6, true)
+	draw_line(foot, toe, Color("ffe4a2"), 1.5, true)

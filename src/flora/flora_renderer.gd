@@ -8,11 +8,12 @@ const MATERIALS := {
 	"broadleaf": preload("res://art/materials/sapling.png"),
 	"dew": preload("res://art/materials/dew.png"),
 }
-# Keep full-size body widths available for detachment. Picking uses HIT_RADII throughout.
+# Root-legs unfold at full size. Picking uses HIT_RADII throughout.
 const ATTACHED_SEED_SCALE := 0.60
 const WIDTHS := {"red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
 const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}
 const AttachmentView = preload("res://src/flora/attachment_view.gd")
+const WalkerView = preload("res://src/flora/walker_view.gd")
 const StarterRoot = preload("res://src/flora/starter_root_view.gd")
 
 ## A detached hit in garden space. An empty owner identifies a plant or the starter root.
@@ -40,7 +41,7 @@ class Target:
 
 var _plants: Dictionary[String, Node2D] = {}
 var _materials: Dictionary[String, AttachmentView] = {}
-var _attached: Dictionary[String, GardenModel.Source] = {}
+var _sources: Dictionary[String, GardenModel.Source] = {}
 var _trees: Array[BroadleafView] = []
 var _structure: Dictionary = {}
 var _starter := StarterRoot.new()
@@ -62,7 +63,7 @@ func view_for(id: String) -> Node2D:
 
 func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		ground: GardenGround, starter_site: Vector2, snap: bool, bounds := PondBank.BOUNDS,
-		contacts: Dictionary[String, Vector2] = {}) -> void:
+		contacts: Dictionary[String, Vector2] = {}, walkers: Dictionary[String, WalkerState] = {}) -> void:
 	_bounds = bounds
 	_starter.position = starter_site
 	var present := {}
@@ -90,25 +91,18 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 
 	# An ordinary place stays occupied while a walker carries its seed away.
 	# Resolve the actual owner once per source, including independent dew and recovery.
-	_attached.clear()
+	_sources.clear()
 	for source in sources:
-		if source.owner_id != GardenModel.STARTER_ROOT and not present.has(source.owner_id):
-			continue
 		if not MATERIALS.has(source.kind):
 			continue
-		_attached[source.id] = source
-		var parent: Node2D = _starter if source.owner_id == GardenModel.STARTER_ROOT else _plants[source.owner_id]
-		if not _materials.has(source.id):
-			var width: float = WIDTHS[source.kind]
-			if source.kind in ["red", "moonbell"]:
-				width *= ATTACHED_SEED_SCALE
-			var item := AttachmentView.new(MATERIALS[source.kind], width, source.variation_seed)
-			parent.add_child(item)
-			_materials[source.id] = item
-		elif _materials[source.id].get_parent() != parent:
-			_materials[source.id].reparent(parent, false)
+		var owner := source.owner_id
+		var motion: WalkerState = walkers.get(owner)
+		if motion == null and owner != GardenModel.STARTER_ROOT and not present.has(owner):
+			continue
+		_sources[source.id] = source
+		_sync_source(source, motion, snap)
 	for id in _materials.keys():
-		if not _attached.has(id):
+		if not _sources.has(id):
 			_materials[id].free()
 			_materials.erase(id)
 			_anchors.erase(id)
@@ -117,6 +111,32 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		if not present.has(id):
 			_plants[id].free()
 			_plants.erase(id)
+
+
+func _sync_source(source: GardenModel.Source, motion: WalkerState, snap: bool) -> void:
+	var item: AttachmentView = _materials.get(source.id)
+	var mobile := motion != null
+	# A handoff replaces the face once. The empty socket stays with its flower.
+	if item != null and (item is WalkerView) != mobile:
+		item.free()
+		item = null
+	var parent: Node2D = self
+	if not mobile:
+		parent = _starter if source.owner_id == GardenModel.STARTER_ROOT else _plants[source.owner_id]
+	if item == null:
+		var width: float = WIDTHS[source.kind]
+		if mobile:
+			item = WalkerView.new(MATERIALS[source.kind], width, source.variation_seed)
+		else:
+			if source.kind in ["red", "moonbell"]:
+				width *= ATTACHED_SEED_SCALE
+			item = AttachmentView.new(MATERIALS[source.kind], width, source.variation_seed)
+		parent.add_child(item)
+		_materials[source.id] = item
+	elif item.get_parent() != parent:
+		item.reparent(parent, false)
+	if item is WalkerView:
+		item.sync(motion, source.charge, snap)
 
 
 # Growth and charge never invalidate the layout. Pass only detached garden facts.
@@ -151,9 +171,13 @@ func present(time: float, fraction: float) -> void:
 			view.present(time, fraction)
 		elif view is FlowerView:
 			view.present(time, fraction)
-	for id in _attached:
-		var source := _attached[id]
+	for id in _sources:
+		var source := _sources[id]
 		var item := _materials[id]
+		if item is WalkerView:
+			item.present(fraction)
+			_anchors[id] = item.position
+			continue
 		var parent := item.get_parent() as Node2D
 		# The socket includes its edge correction, even between ordinary seeds.
 		var in_socket: bool = parent is FlowerView and parent.in_socket(source.kind)
@@ -188,8 +212,8 @@ func source_anchor(id: String) -> Vector2:
 
 func visible_kinds() -> Array[String]:
 	var kinds: Array[String] = []
-	for id in _attached:
-		var kind := _attached[id].kind
+	for id in _sources:
+		var kind := _sources[id].kind
 		if kind not in kinds:
 			kinds.append(kind)
 	return kinds
@@ -197,14 +221,14 @@ func visible_kinds() -> Array[String]:
 
 func targets_at(point: Vector2, retained_id := "", offering := false) -> Array[Target]:
 	var hits: Array[Target] = []
-	for id in _attached:
-		var source := _attached[id]
+	for id in _sources:
+		var source := _sources[id]
 		var center := source_anchor(id)
 		var radius: float = HIT_RADII[source.kind]
 		var reach := radius + (3.0 if id == retained_id else 0.0)
 		if center.distance_squared_to(point) <= reach * reach:
 			var item := _materials[id]
-			var hit := Target.new(id, center, point, item.get_parent(), item.get_index())
+			var hit := Target.new(id, center, point, item.depth_root(), item.get_index())
 			hit.owner_id = source.owner_id
 			hit.kind = source.kind
 			hit.direct = hit.distance <= radius - 4.0
@@ -247,20 +271,26 @@ func focus(hovered: String, selected: String, highlight: String) -> void:
 		_plants[hovered].self_modulate = warmth
 	if hovered == GardenModel.STARTER_ROOT:
 		_starter.self_modulate = warmth
-	var focus_id := hovered if _attached.has(hovered) else selected
+	var focus_id := hovered if _sources.has(hovered) else selected
 	var spot := source_anchor(focus_id)
+	var offering := _sources.has(selected) and _sources[selected].kind == "dew"
 	for tree in _trees:
-		tree.offering = _attached.has(selected) and _attached[selected].kind == "dew"
-		tree.aimed = tree.offering and _plants.get(hovered) == tree
-		# Plant can look through a covering crown. Leave every root in its normal draw order.
-		tree.self_modulate.a = 1.0
-		if spot.is_finite() and tree.hit_at(spot - tree.position):
-			var parent := _materials[focus_id].get_parent() as Node2D
-			if Target.depth_of(tree) > Target.depth_of(parent):
-				tree.self_modulate.a = 0.30
-	for id in _attached:
+		tree.offering = offering
+		tree.aimed = offering and _plants.get(hovered) == tree
+	# A walker often passes behind its own bloom. Reveal the focused face
+	# through foreground foliage without changing draw order or hit geometry.
+	var item_in_focus: AttachmentView = _materials.get(focus_id)
+	var depth := Target.depth_of(item_in_focus.depth_root()) if item_in_focus != null else Vector3.INF
+	for id in _plants:
+		var plant := _plants[id]
+		plant.self_modulate.a = 1.0
+		if not spot.is_finite() or not (plant is BroadleafView or item_in_focus is WalkerView):
+			continue
+		if Target.depth_of(plant) > depth and plant.hit_at(spot - plant.position):
+			plant.self_modulate.a = 0.30
+	for id in _sources:
 		var item := _materials[id]
-		var kind := _attached[id].kind
+		var kind := _sources[id].kind
 		var marked := highlight == kind or (highlight == "*" and GardenGround.radius(kind) > 0)
 		item.focus(_visual_time, id == selected or id == hovered, id == selected, marked)
 		# Let the wheel expose overlapping faces without lifting a rear plant above a nearer one.

@@ -1,4 +1,4 @@
-# Field guide | Phase 3B Commit 9A
+# Field guide | Phase 3B Commit 9D
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
@@ -8,7 +8,8 @@
   its panels and buttons stop it. Local signals request Observe, Plant, Tend,
   a species filter or folding. Only one drawer opens. Folding keeps the plan.
 - Neutral clicks select one visible ripe material or inspect a subject. Observe
-  inspects even ripe sources. Plant highlights real attachments. Book is disabled.
+  follows a seed through travel, stranding and charging. Plant includes mobile seeds.
+  Book is disabled.
 - Neutral selects dew directly. Tend also highlights beads. Keep the original
   token while aiming. Hover predicts dry relay links. Click the golden roots
   to spend the bead. A whisper explains the relay. Observe only inspects.
@@ -22,13 +23,15 @@
   planting and awakening call `discover`. Known species stay dormant without a
   source. Opening the guide, pointing and cancelling never record progress.
 - [Flora](../flora/CONTRACT.md) supplies detached hits. A foreground tree shields
-  covered sources in Neutral and Observe. Plant can reveal them through the tree.
+  covered sources in Neutral and Observe. Shift or Plant reveals them through the tree.
   Rank eligible materials by direct hit, distance, root Y, local order and stable ID.
   Plants use root depth. Give the current hit a small release margin.
   The wheel cycles overlapping sources. Other faces recede without reordering roots.
   Shift can target the ground underneath during placement. Keep both gestures quiet.
 - A nonempty `selected_id` identifies one pending model command. Only update
   the destination on pointer movement. Keep the original token through commit.
+  Walking and charging preserve that plan. Departure or return invalidates it.
+  Planting feedback starts at the interpolated anchor at the instant of the click.
   An explicit switch gets its own plan. Escape, a repeat click, an incompatible tool
   or stale ownership discards it. A blocked destination keeps the original plan.
 - `preview` is advisory. `apply` validates again. Its synchronous publication

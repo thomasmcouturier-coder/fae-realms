@@ -63,8 +63,9 @@ and confirmed composting. Commit 9A added direct dew selection, a dry root
 preview, moonbell husks and softer night reflections. Commit 9B added ordinary
 red seed movement and navigation in the pure model. Commit 9C added shared
 donor budgets for charging and structured walker state in the v2 model.
-Step 9 continues with walker presentation and selection, then autonomous
-settling and sprouting.
+Commit 9D enabled departures in the illustrated bank. The player can observe
+or plant the seed while it walks or charges. Autonomous settling and sprouting
+remain for 9E.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

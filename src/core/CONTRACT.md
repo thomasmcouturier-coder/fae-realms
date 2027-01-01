@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 9C
+## Built in isolation through 3B Commit 9D
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -21,8 +21,8 @@
 - `advance_step(full_light)` uses [GardenStep](garden_step.gd) to preflight [flow](../circuit/CONTRACT.md),
   dew, renewal, recovery, the first moonbell bud and [walking](../fauna/CONTRACT.md) together.
   Recheck viability before the first eligible red bears a bud, including at maturity.
-- `walker_by_id(owner_id)` returns detached motion. Only departure replaces the seed token
-  during a walk. Reject over 0.25 on walkers. Recovery offers keep zero traits and charge.
+- The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
+  Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
   returns a detached map of all current contacts keyed by plant ID.
 - `thread_segments()` copies flower endpoint pairs. Pass `true` for dry relay links.

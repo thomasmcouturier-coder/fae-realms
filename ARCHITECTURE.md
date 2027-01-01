@@ -26,9 +26,9 @@ actions, provenance and restoration of rooted owners.
 ownership, recovery, chronology and deterministic continuation.
 [garden_clock](tests/garden_clock_test.gd) checks boundaries, drift, catch-up and refusal.
 [pond_bank](tests/pond_bank_test.gd) checks terrain agreement, simultaneous banks, pause,
-cleanup and the same lifecycle and generated materials across frame rates.
+cleanup, route interpolation and the same lifecycle and charging across frame rates.
 [pond_bank_input](tests/pond_bank_input_test.gd) routes viewport events through the guide,
-including overlapping sources, transformed canvases, ownership changes and cancellation.
+including moving and overlapping sources, transformed canvases, ownership changes and cancellation.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
@@ -233,7 +233,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B through 9C are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B through 9D are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -320,8 +320,7 @@ Like a detached Java value object, the copy returned by `walker_by_id(owner_id)`
 can be changed without moving the seed. The first departure replaces its ownership
 token. Further steps keep that token, including after a target disappears.
 Only explicit planting or return releases the automatic owner. A manually
-registered walker remains reusable. The bank keeps automatic departures off
-until walkers can be drawn and picked.
+registered walker remains reusable. The illustrated bank enables automatic departures.
 
 Only seeds already at a flower when the step begins enter the solver. Each
 request is the positive potential difference divided by 16. The seed's
@@ -361,12 +360,12 @@ deltas leave pending time unchanged. A refusal retains that step and stops scene
 processing with an error. The clock can retry with zero additional time.
 Only committed model state goes into v2. A fresh clock starts with no pending time.
 
-The isolated scene publishes detached plant and source values on startup,
+The isolated scene publishes detached plant, source and walker values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
 indexes local views by material ID. A seed becomes a sprout under that same ID.
 Godot sorts whole plants by root Y. Each root owns its attachments and glints
 at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
-position includes only its lift. The [water surface](src/reflection/bank_water.gd)
+position includes its lift and any gait offset. The [water surface](src/reflection/bank_water.gd)
 projects tree proportions from the nearest bank and maps blooms separately.
 The model publishes a detached map of mature contacts to both flora and water.
 A red contact anchors a night patch. Its bud adds a crescent until spent.
@@ -384,12 +383,19 @@ planting order and variation seeds at publication. Only a changed layout rebuild
 poses. Growth, maturity, blinking and charge leave them intact. Future grove
 facts can replace this local neighbour calculation without changing the views.
 
-`step_fraction()` excludes whole steps. Interpolate growth, charge and dew only between
+`step_fraction()` excludes whole steps. Interpolate motion, growth, charge and dew only between
 adjacent committed values. A batch of several steps, a remaining backlog or an
 accepted action sets both endpoints to the latest state. This skips intermediate
 pictures during catch-up without losing time or rewinding. Blinks, sway and
 water use a separate pausable clock local to the bank. Static atmosphere is
 baked into the [woodland art](tools/art/README.md).
+
+[WalkerView](src/flora/walker_view.gd) replaces the attached face under the same seed ID.
+Like a Java Swing view painting from detached records, it can draw many frames without
+advancing the model. The first frame snaps to the departed seed. For adjacent steps,
+keep any corners crossed between the previous and current positions. Sample distance
+along that path for root Y, the 15 px hit and the stride. A stationary pointer can meet
+a moving seed. The body bobs independently. Charge illuminates the roots at rest.
 
 [BankInteraction](src/ui_guide/bank_interaction.gd) is a Control covering one bank.
 Its GUI events are already local, like mouse events on a Java Swing component.
@@ -398,7 +404,8 @@ precedence over the garden. The transparent shell ignores the mouse. Check
 the actual hovered control during presentation as well as on motion.
 Flora supplies the unlifted attachment positions and silhouette hits. The
 controller ranks candidates by intent and keeps the chosen ID across cosmetic
-motion. A departed seed has no hit on the parent that remembers it.
+motion. A departed seed has no hit on the parent that remembers it. Shift reaches
+through a crown before selection and targets the soil during placement.
 
 Selection holds one command. Its token acts like an optimistic version
 on the source or root. Update only the placement or awakening target. Changing

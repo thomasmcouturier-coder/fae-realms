@@ -20,8 +20,8 @@ and a compact [field guide](src/ui_guide/CONTRACT.md).
 
 The illustrated bank shows physical sources on their actual owners. A red seed
 rests in a lotus cup on its parent. After a transfer to a walker the empty place
-stays reserved. Automatic walking runs in the pure model only until the bank
-can draw and pick walkers. Held dew has its own attachment.
+stays reserved. The seed unfolds its root-legs and walks at full size.
+Held dew has its own attachment.
 The broadleaf responds to shore direction and nearby mature trees. Its hollow
 can blink while asleep. Awakened roots and crystals glow. The tree's reflection and the mapped
 highlights of mature flowers have no ecological effect.
@@ -32,7 +32,7 @@ highlights of mature flowers have no ecological effect.
 |---|---|
 | The bank opens | A mature red holds one seed and a mature sleeping broadleaf holds one sapling. All four materials have zero charge and traits. The starter root is available for recovery. No discoveries are recorded. |
 | The spirit points | Moss motes stir, a pond ripple spreads or a nearby thread brightens. A ripe source lifts at its actual attachment. No action or discovery occurs. |
-| The spirit clicks a ripe source | The material stays attached while a preview follows the pointer. Click it again or press Escape to cancel. Clicking another ripe source switches explicitly. |
+| The spirit clicks a ripe source | Its owner keeps the material while a preview follows the pointer. Click it again or press Escape to cancel. Clicking another ripe source switches explicitly. |
 | A placement is blocked | Water, occupied roots and bounds keep the original plan valid. Loss of ownership cancels it even if the material returns. |
 | The proposed flower could reach the pond | A broken shoot anticipates future contact. A growing plant has no electrical contact. Broadleaves have no such preview. |
 | Plant opens | Actual plantable sources are highlighted. An illustration filters them. Previously discovered species without a source appear dormant. |
@@ -48,7 +48,9 @@ highlights of mature flowers have no ecological effect.
 | The spirit plants the violet bud | The bud becomes a moonbell sprout. The crescent disappears and the stars remain. Dew and ordinary seeds keep their places. The moonbell ripens its own seed in an open husk. |
 | A mature plant spends its ordinary seed | A replacement takes 48 new steps. It copies the parent's traits at ripening, starts uncharged and gets its own stable ID and variation seed. |
 | A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. A walker can hold at most 0.25 charge. |
-| A linked flower is at least 0.125 above the current site | In the pure model an ordinary ripe red follows the strongest reachable rise at 6 px per step. Earlier planting breaks ties. A sapling, side bud or recovery offer stays attached. |
+| A linked flower is at least 0.125 above the current site | An ordinary ripe red follows the strongest reachable rise at 6 px per step. Earlier planting breaks ties. A sapling, side bud or recovery offer stays attached. |
+| The spirit points at a walker | Its 15 px target follows the displayed position. Use the wheel to cycle overlapping seeds. Hold Shift or open Plant to reach through foliage. Shift during placement targets the ground instead. |
+| The spirit clicks a walker | Observe follows the seed as it walks, waits or charges. Neutral and Plant select it for planting. A successful placement carries its current charge into the sprout and frees the parent’s place. |
 | The route changes or the target fades | Recheck the swept path. Continue at 0.0625 or more above the departure potential. Without a reachable rise the walker waits in place with its seed. Motion preserves charge and any planting plan made after departure. |
 | A walker reaches a flower | Starting on the next step the seed requests 1/16 of any positive potential difference. The flower shares its previous charge across links, pond discharge and visitors. The seed keeps its planting token. |
 | A walker holds 0.25 charge | It requests zero and stays at its destination, available for planting. A stronger neighbour cannot lure it away. |

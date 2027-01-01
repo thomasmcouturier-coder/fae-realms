@@ -3,6 +3,7 @@ extends Node2D
 ## lotus socket without changing the depth of the plant or its other attachments.
 
 var face := Sprite2D.new()
+var _rest := Vector2.ZERO
 var _radius: float
 var _phase: float
 var _time: float
@@ -22,6 +23,10 @@ func _init(texture: Texture2D, width: float, variation: int) -> void:
 	_phase = (variation % 251) * 0.39
 
 
+func depth_root() -> Node2D:
+	return get_parent()
+
+
 func place(offset: Vector2, turned: bool, kind: String) -> void:
 	position = offset
 	_turned = turned
@@ -38,7 +43,7 @@ func focus(time: float, lifted: bool, selected: bool, marked: bool) -> void:
 	_marked = marked
 	# At rest the socket lip crosses the base of the seed.
 	face.show_behind_parent = _socket != null and not lifted
-	face.position = Vector2.UP * 3 if lifted else Vector2.ZERO
+	face.position = _rest + (Vector2.UP * 3 if lifted else Vector2.ZERO)
 	face.self_modulate = Color(1.12, 1.09, 1.01) if lifted else Color.WHITE
 	queue_redraw()
 
@@ -52,14 +57,18 @@ func _draw() -> void:
 		draw_line(start, Vector2.ZERO, Color("97b462"), 2, true)
 	if _socket != null:
 		_socket.draw_socket_front(self, _lifted)
-	if not _lifted and not _marked:
-		return
 	if _lifted and _socket == null and not _bud:
 		var foot := Vector2.DOWN * 8
 		var joint := Vector2(start.x, foot.y + 6) if get_parent() is FlowerView else start
 		var branch := PackedVector2Array([joint, joint.lerp(foot, 0.5) + Vector2.DOWN * 2, foot])
 		draw_polyline(branch, Color("534632aa"), 2.5, true)
 		draw_polyline(branch, Color("ffe884d0"), 1.3, true)
+	_draw_focus()
+
+
+func _draw_focus() -> void:
+	if not _lifted and not _marked:
+		return
 	_draw_glimmer(face.position, _radius)
 	if _selected:
 		for side: int in [-1, 1]:

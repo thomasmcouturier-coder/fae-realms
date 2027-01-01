@@ -35,6 +35,10 @@ func _run() -> void:
 	_test_husks()
 	_test_shore_clearance()
 	_test_ownership()
+	_test_walking_seed()
+	_test_charging_seed()
+	_test_stranded_seed()
+	_test_sheltered_walkers()
 	_test_guide()
 	_test_observation()
 	_test_awaken()
@@ -320,7 +324,8 @@ func _test_husks() -> void:
 
 func _test_shore_clearance() -> void:
 	for form in FlowerView.FORMS.size():
-		var bank := _bank()
+		# Without a brighter neighbour the ordinary seed stays in its cup.
+		var bank := _bank(Vector2.ZERO, true)
 		var flora := bank.flora
 		_check(bank.model.add_plant("shore", "red", traits, 0, form, SHORE), "shore form %d" % form)
 		for i in 14:
@@ -377,8 +382,9 @@ func _test_ownership() -> void:
 	model.apply(model.plan_transfer("seed", "walker"))
 	_check(input.selected_id.is_empty() and input.preview == null and not input.notice.is_empty(),
 		"external transfer invalidates while parent remembers")
-	_check("red" not in bank.flora.visible_kinds() and bank.flora.targets_at(seed).is_empty(),
-		"departed seed cannot be highlighted or selected on the parent")
+	_check("red" in bank.flora.visible_kinds() and bank.flora.targets_at(seed).is_empty()
+		and bank.flora.source_anchor("seed") == PondBank.RED,
+		"the departing seed stays in Plant but leaves no target in the pod")
 	model.apply(model.plan_transfer("seed", "flower"))
 	_move(SHORE)
 	_click(SHORE)
@@ -388,6 +394,177 @@ func _test_ownership() -> void:
 	_click(seed, true)
 	_check(model.plant_by_id("seed") != null and model.plant_by_id("seed").position.is_equal_approx(seed),
 		"deliberate ground targeting under the selected source")
+	bank.free()
+
+
+func _walk_bank() -> PondBank:
+	var bank := _bank(Vector2.ZERO, true)
+	var garden := bank.model
+	_check(garden.add_plant("low", "red", traits, 0, 22, Vector2(650, 212))
+		and garden.add_source("child", "low", "red", traits, 0, 77)
+		and garden.add_plant("high", "red", traits, 1, 1, Vector2(750, 212)), "walking fixture")
+	bank._sync(true)
+	return bank
+
+
+func _test_walking_seed() -> void:
+	var bank := _walk_bank()
+	var model := bank.model
+	var input := bank.interaction
+	var flora := bank.flora
+	_click(flora.source_anchor("child"))
+	var attached := input._plan
+	_move(SHORE)
+	bank._process(0.25)
+	_check(input.selected_id.is_empty() and input.preview == null and not input.notice.is_empty()
+		and model.preview(attached).reason == &"source_unavailable", "automatic departure cancels the pod plan")
+	_click(OBSERVE)
+	bank._process(0.25)
+	_move(Vector2(673, 212))
+	_check(input.hovered != "child", "committed position cannot lead the picture")
+	bank._process(0.125)
+	var point := flora.source_anchor("child")
+	_check(input.hovered == "child" and point == Vector2(659, 212), "walker enters a still pointer between steps")
+	_move(point - Vector2(30, 0))
+	_move(point - Vector2(15.1, 0))
+	_check(input.hovered != "child", "outside the unlifted 15 px moving hit")
+	_click(point - Vector2(14.9, 0))
+	_check(input.selected_id.is_empty() and input.observation.contains("walking") and model.knows("red"),
+		"Observe finds the moving face even outside the committed hit")
+	_click(PLANT)
+	_check(not bank.guide._species["red"].disabled, "the only red seed is mobile and available")
+	_click(point)
+	var plan := input._plan
+	var owner := model.source_by_id("child").owner_id
+	_click(WET)
+	_move(SHORE)
+	bank._process(0.25)
+	var origin := flora.source_anchor("child")
+	_check(input.selected_id == "child" and input._plan == plan and input.preview.accepted
+		and origin != point and origin != model.walker_by_id(owner).position,
+		"Plant captures one seed through refusal and continued travel")
+	_click(SHORE)
+	var sprout := model.plant_by_id("child")
+	_check(sprout != null and sprout.position == SHORE and sprout.variation_seed == 77
+		and sprout.traits.to_array() == traits.to_array() and not model.is_walker(owner)
+		and model.plant_by_id("low").lifecycle.ordinary_source_id.is_empty()
+		and flora.view_for("child") is FlowerView and not flora.source_anchor("child").is_finite()
+		and bank._feedback._origin == origin and input.notice.is_empty(),
+		"mid-walk planting starts at the displayed point and spends the actual seed once")
+	bank.free()
+
+
+func _test_charging_seed() -> void:
+	var bank := _walk_bank()
+	var model := bank.model
+	var input := bank.interaction
+	bank._process(1.375)
+	_click(bank.flora.source_anchor("child"))
+	var plan := input._plan
+	_move(SHORE)
+	bank._process(2)
+	bank._process(1.5)
+	var charge := model.source_by_id("child").charge
+	_check(input.selected_id == "child" and input._plan == plan and input.preview.accepted and charge > 0,
+		"neutral selection survives travel, arrival and charging")
+	_click(SHORE)
+	_check(model.plant_by_id("child").charge == charge and model.preview(plan).reason == &"source_unavailable",
+		"plant with the latest charge after arrival")
+	bank.free()
+
+	bank = _walk_bank()
+	model = bank.model
+	input = bank.interaction
+	_click(OBSERVE)
+	bank._process(2)
+	_click(bank.flora.source_anchor("child"))
+	bank._process(2)
+	bank._process(1)
+	_check(input.observation.contains("charging") and input.selected_id.is_empty(),
+		"the reading follows the same seed to its donor")
+	model.set_source_charge("child", WalkerState.CAPACITY)
+	bank._process(0.25)
+	_check(input.observation.contains("all the light") and bank.flora.source_anchor("child") == Vector2(750, 212),
+		"a full visitor stays in place with an updated reading")
+	_escape()
+	_click(bank.flora.source_anchor("child"))
+	plan = input._plan
+	_move(PLANT)
+	_check(input.selected_id == "child" and model.apply(model.plan_transfer("child", "low")).accepted
+		and input.selected_id.is_empty() and input.preview == null and not input.notice.is_empty()
+		and model.preview(plan).reason == &"source_unavailable", "external return cancels even under a panel")
+	bank.free()
+
+
+func _test_stranded_seed() -> void:
+	var bank := _walk_bank()
+	var model := bank.model
+	var input := bank.interaction
+	bank._process(1.25)
+	var point := bank.flora.source_anchor("child")
+	_click(point)
+	var plan := input._plan
+	_move(SHORE)
+	for id in ["low", "high"]:
+		var loss := model.plan_compost(id)
+		loss.confirmed = true
+		_check(model.apply(loss).accepted, "remove a flower during travel")
+	bank._process(0.75)
+	_check(plan != null and input._plan == plan and input.preview.accepted
+		and bank.flora.source_anchor("child") == point, "a stranded orphan keeps its plan and position")
+	_click(OBSERVE)
+	_click(point)
+	_check(input.observation.contains("waits"), "inspect a stranded seed")
+	_escape()
+	_click(point)
+	_click(point, true)
+	_check(model.plant_by_id("child").position == point, "Shift plants in the soil beneath a walker")
+	bank.free()
+
+
+func _test_sheltered_walkers() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var model := bank.model
+	var input := bank.interaction
+	var target := Vector2(900, 295)
+	_check(model.add_plant("oak", "broadleaf", traits, 0, 58, Vector2(902, 421))
+		and model.add_plant("bright", "red", traits, 1, 22, target), "sheltered donor")
+	for side in [-1, 1]:
+		var id := str(side)
+		_check(model.add_plant(id, "red", traits, 0, 1, target + Vector2(50 * side, 0))
+			and model.add_source(id + "s", id, "red", traits, 0, 3), "sheltered visitor")
+	bank._process(2)
+	var point := bank.flora.source_anchor("1s")
+	var tree := bank.flora.view_for("oak")
+	_move(point)
+	_check(input.hovered == "oak" and tree.self_modulate.a == 1, "a nearer canopy shields the walkers")
+	_move(point, true)
+	bank._process(0)
+	_check(input.hovered == "1s" and tree.self_modulate.a < 1, "Shift reveals a covered walker")
+	_click(point, true, MOUSE_BUTTON_WHEEL_DOWN)
+	_check(input.hovered == "-1s", "cycle moving seeds through the crown")
+	_click(point, true, MOUSE_BUTTON_WHEEL_UP)
+	_click(point, true)
+	_check(input.selected_id == "1s", "Shift reaches the sheltered seed in neutral")
+	_click(OBSERVE)
+	bank._process(0.5)
+	_click(target, true)
+	_check(input.observation.contains("charging") and input.selected_id.is_empty(),
+		"Shift also inspects through foliage")
+	_click(PLANT)
+	_move(target)
+	var top := input.hovered
+	_click(target, false, MOUSE_BUTTON_WHEEL_DOWN)
+	var other := input.hovered
+	bank._process(0.125)
+	_check(top in ["-1s", "1s"] and other in ["-1s", "1s"] and top != other
+		and input.hovered == other and bank.flora.view_for(top).get_parent().modulate.a < 1,
+		"wheel exposes either coincident walker without changing its depth")
+	_click(target)
+	_check(input.selected_id == other, "select the indicated visitor at its destination")
+	_escape()
+	bank._process(0)
+	_check(tree.self_modulate.a == 1, "releasing the selection closes the crown")
 	bank.free()
 
 

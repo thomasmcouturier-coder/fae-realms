@@ -129,7 +129,9 @@ func _candidates() -> Array[FloraRenderer.Target]:
 			elif hit.owner_id.is_empty() and hit.id != GardenModel.STARTER_ROOT:
 				hits.append(hit)
 			continue
-		if hit.covered and tool != Tool.PLANT and hit.id != selected_id:
+		# Before placement Shift can reach a physical source through the canopy.
+		# With a planting plan it already means bare ground, even under that seed.
+		if hit.covered and tool != Tool.PLANT and hit.id != selected_id and not _through:
 			continue
 		if tool == Tool.PLANT or _plan != null:
 			if GardenGround.radius(hit.kind) <= 0 or (filter_kind != "" and hit.kind != filter_kind):

@@ -16,6 +16,8 @@ func _run() -> void:
 	_test_context()
 	_test_tree_poses()
 	_test_attachments()
+	_test_walk()
+	_test_corner()
 	_test_contacts()
 	_test_isolated_dew()
 	_test_dew_motion()
@@ -249,11 +251,14 @@ func _test_attachments() -> void:
 	var seed: WeakRef = weakref(bank.flora.view_for("seed"))
 	_check(garden.add_walker("visitor") and garden.apply(garden.plan_transfer("seed", "visitor")).accepted,
 		"walker takes the starter seed")
-	_check(seed.get_ref() == null and bank.flora.view_for("seed") == null
+	var mobile := bank.flora.view_for("seed") as Sprite2D
+	_check(seed.get_ref() == null and mobile != null and mobile.get_parent().get_parent() == bank.flora
+		and bank.flora.source_anchor("seed") == PondBank.RED
 		and garden.plant_by_id("flower").lifecycle.ordinary_source_id == "seed",
 		"departed seed has no duplicate attached sprite")
 	_check(garden.apply(garden.plan_transfer("seed", "flower")).accepted
-		and bank.flora.view_for("seed") is Sprite2D, "return restores the attachment immediately")
+		and not is_instance_valid(mobile) and bank.flora.view_for("flower").is_ancestor_of(bank.flora.view_for("seed")),
+		"return restores only the attachment immediately")
 	_check(garden.apply(garden.plan_planting("seed", SHORE)).accepted
 		and bank.flora.view_for("seed") is FlowerView and bank.flora.view_for("seed").position == SHORE,
 		"same ID switches from seed to rooted sprout without waiting for a tick")
@@ -278,6 +283,87 @@ func _test_attachments() -> void:
 	_check(bank.flora.source_anchor("grown/0").x < PondBank.STARTER_SITE.x
 		and bank.flora.source_anchor("grown/1").x > PondBank.STARTER_SITE.x,
 		"two independent recovery offers on the starter root")
+	bank.free()
+
+
+func _test_walk() -> void:
+	var bank := _bank(Vector2(21, 36))
+	var garden := bank.model
+	var flora := bank.flora
+	garden.apply(garden.plan_planting("seed", SHORE))
+	for i in 10:
+		bank._process(2)
+	var id := garden.plant_by_id("seed").lifecycle.ordinary_source_id
+	var pod := flora.view_for(id)
+	bank._process(0.25)
+	var owner := garden.source_by_id(id).owner_id
+	var first := garden.walker_by_id(owner)
+	var face := flora.view_for(id) as Sprite2D
+	_check(first != null and not is_instance_valid(pod) and face != null
+		and is_equal_approx(face.get_rect().size.x * face.scale.x, 22.0)
+		and flora.source_anchor(id) == first.position, "automatic departure snaps to a full-size ground seed")
+	var walker := face.get_parent() as FloraRenderer.WalkerView
+	_check(walker.get_parent() == flora and walker.z_index == 0 and not walker.y_sort_enabled,
+		"walker sorts as one independent root")
+	flora.focus(id, "", "")
+	_check(flora.view_for("seed").self_modulate.a < 1 and flora.source_anchor(id) == first.position,
+		"the foreground stem reveals a focused walker without moving its hit")
+	bank._process(0.25)
+	_check(flora.view_for("seed").self_modulate.a == 1, "the bloom recovers when focus leaves")
+	var second := garden.walker_by_id(owner)
+	var before := GardenSnapshot.capture(garden)
+	var start := face.rotation
+	for i in 4:
+		var point := first.position.lerp(second.position, i * 0.25)
+		_check(point.is_equal_approx(flora.source_anchor(id)) and walker.position == flora.source_anchor(id),
+			"root and hit follow the same substep in local space")
+		if i < 3:
+			bank._process(0.0625)
+	var pose := face.transform
+	flora.present(990, 0.75)
+	_check(start != face.rotation and face.transform == pose and GardenSnapshot.capture(garden) == before,
+		"distance drives the gait independently of time and without model writes")
+	var restored := GardenSnapshot.restore(before, bank.ground)
+	var motion: Dictionary[String, WalkerState] = {owner: restored.walker_by_id(owner)}
+	flora.sync([], [restored.source_by_id(id)], bank.ground, PondBank.STARTER_SITE, true,
+		PondBank.BOUNDS, {}, motion)
+	flora.present(0, 0)
+	_check(flora.source_anchor(id) == second.position, "restore drops the fractional pose even with the same ID")
+	bank._sync(true)
+	bank._process(2.25)
+	var latest := garden.walker_by_id(owner).position
+	_check(bank.clock.has_backlog() and flora.source_anchor(id) == latest, "backlog snaps to last commit")
+	bank._process(0)
+	_check(not bank.clock.has_backlog() and flora.source_anchor(id).distance_to(PondBank.RED)
+		< latest.distance_to(PondBank.RED), "draining the final step cannot rewind a walker")
+	bank._process(0.3125)
+	_check(flora.source_anchor(id) == PondBank.RED and garden.source_by_id(id).charge == 0,
+		"arrival has no early charge")
+	bank._process(0.375)
+	var receipt := garden.source_by_id(id).charge
+	_check(receipt > 0 and is_equal_approx(walker.shown_charge, receipt / 2) and face.rotation == 0,
+		"legs rest and the first real receipt interpolates")
+	bank.free()
+
+
+func _test_corner() -> void:
+	var bank := _bank()
+	for i in 4:
+		bank._process(2)
+	var garden := bank.model
+	var traits := garden.plant_by_id("flower").traits
+	_check(garden.add_plant("shore", "red", traits, 0, 2, SHORE)
+		and garden.add_source("child", "shore", "red", traits, 0, 3)
+		and garden.add_plant("trunk", "broadleaf", traits, 0, 4, Vector2(488, 266)), "detour fixture")
+	for i in 8:
+		bank._process(0.25)
+	var corner := Vector2(540, 252)
+	bank._process((SHORE.distance_to(corner) - 42.0) / 24.0)
+	_check(bank.flora.source_anchor("child").is_equal_approx(corner),
+		"interpolation spends the first part of a step reaching the actual bend")
+	bank._process(0.125)
+	_check(bank.flora.source_anchor("child").is_equal_approx(corner.move_toward(PondBank.RED, 3)),
+		"distance after the bend belongs to the next segment")
 	bank.free()
 
 
@@ -448,19 +534,22 @@ func _test_lifecycle() -> void:
 	_check(garden.plant_by_id("seed").lifecycle.renewal_steps == 47, "new plant still renewing")
 	bank._process(0.01)
 	_check(garden.plant_by_id("seed").lifecycle.ordinary_source_id == "grown/3", "first offspring at 20 seconds")
+	for i in 5:
+		bank._process(1)
+	_check(garden.source_by_id("grown/3").charge > 0, "history includes travel and charging")
 	var expected := GardenSnapshot.capture(garden)
 	bank.free()
 
 	if restored != null:
 		var clock := GardenClock.new(restored)
 		_check(clock.pending_seconds() == 0, "reopen starts at the last completed step")
-		for i in 49:
+		for i in 69:
 			clock.advance(GardenModel.STEP_SECONDS)
 		_check(GardenSnapshot.capture(restored) == expected, "same outcome after reopening on step 31")
 	for fps: int in [30, 60, 120]:
 		var other := _bank()
 		other.model.apply(other.model.plan_planting("seed", SHORE))
-		for frame in 20 * fps:
+		for frame in 25 * fps:
 			other._process(1.0 / fps)
 		_check(GardenSnapshot.capture(other.model) == expected, "identical history at %d FPS" % fps)
 		other.free()
@@ -468,5 +557,8 @@ func _test_lifecycle() -> void:
 	hitched.model.apply(hitched.model.plan_planting("seed", SHORE))
 	for delta in [0.125, 15.75, 0.025, 0.1, 1, 1, 1, 1, 0, 0, 0, 0]:
 		hitched._process(delta)
+	hitched._process(5)
+	while hitched.clock.has_backlog():
+		hitched._process(0)
 	_check(GardenSnapshot.capture(hitched.model) == expected, "catch-up preserves order, IDs and variation")
 	hitched.free()

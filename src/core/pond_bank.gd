@@ -23,8 +23,7 @@ var _visual_time := 0.0
 func _ready() -> void:
 	var boundary := water.transform * water.polygon
 	ground = GardenGround.new(BOUNDS, boundary)
-	# Keep ripe seeds accessible until the bank can draw and pick walkers (9D).
-	var garden := GardenModel.new(ground, false)
+	var garden := GardenModel.new(ground)
 	if not _register_starters(garden):
 		set_process(false)
 		push_error("Could not establish the pond bank starters.")
@@ -58,12 +57,16 @@ func _on_action(result: GardenModel.ActionResult) -> void:
 func _sync(snap: bool) -> void:
 	var plants: Array[GardenModel.Plant] = []
 	var sources: Array[GardenModel.Source] = []
+	var walkers: Dictionary[String, WalkerState] = {}
 	for id in model.plant_ids():
 		plants.append(model.plant_by_id(id))
 	for id in model.source_ids():
-		sources.append(model.source_by_id(id))
+		var source := model.source_by_id(id)
+		sources.append(source)
+		if model.is_walker(source.owner_id):
+			walkers[source.owner_id] = model.walker_by_id(source.owner_id)
 	var contacts := model.shore_contacts()
-	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts)
+	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts, walkers)
 	water.sync(plants, sources, contacts, flora.projections())
 	_feedback.threads = model.thread_segments()
 	_feedback.roots = model.thread_segments(true)
