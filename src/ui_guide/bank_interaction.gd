@@ -291,6 +291,12 @@ func _fold() -> void:
 	_update_guide()
 
 
+func seed_returned() -> void:
+	_reset()
+	notice = "The seed returned to the pond."
+	_notice_until = _time + 2.25
+
+
 func _lost_source() -> void:
 	var cluster := _model.cluster_by_id(selected_id)
 	_reset()

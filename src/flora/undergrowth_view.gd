@@ -1,6 +1,6 @@
 class_name UndergrowthView
 extends Node2D
-## The carpet is cached separately. Retain one local drawing per living accent.
+## One inspectable patch. Its atlas sprites share the bank's wind material.
 
 const GARDEN_SCALE := 1.18
 
@@ -13,9 +13,12 @@ var _width: float
 var _mirror: float
 var _previous: int
 var _steps: int
+var roots := PackedVector3Array()
+var _stamps: Array[Sprite2D] = []
+var _scales := PackedVector2Array()
 
 
-func setup(cluster: GardenModel.Cluster) -> void:
+func setup(cluster: GardenModel.Cluster, ground: GardenGround = null) -> void:
 	kind = cluster.kind
 	position = cluster.position
 	use_parent_material = true
@@ -27,12 +30,38 @@ func setup(cluster: GardenModel.Cluster) -> void:
 		blueprint = BotanicalBlueprint.lookup(kind)
 		assert(blueprint != null, "Unregistered ground flora: " + kind)
 	visible = blueprint != null
+	if accent and visible and blueprint.sprite != null:
+		y_sort_enabled = true
+		roots = Botany.rhizomes(cluster.variation_seed, position, ground)
+		for i in roots.size():
+			var root := roots[i]
+			var point := Vector2(root.x, root.y)
+			var side := _mirror if i % 2 == 0 else -_mirror
+			var factor := root.z * _width / 30.0
+			_stamp(cluster.zone, point + Vector2(-6 * side, -2), 16, 12, side, factor)
+			_stamp("shadow", point + Vector2.UP, 33, 10, 1, factor)
+			_stamp(kind, point, 34, 34, side, factor)
+			_stamp(cluster.zone, point + Vector2(4 * side, 2), 13, 8, -side, factor)
 	sync_growth(cluster.growth_steps, true)
 	present(1.0)
 
 
+func _stamp(key: String, point: Vector2, width: float, height: float, side: float, factor: float) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = BotanicalAtlas.tile(key)
+	sprite.use_parent_material = true
+	sprite.position = point
+	sprite.flip_h = side < 0
+	var size := sprite.texture.get_size()
+	if key != "shadow":
+		sprite.offset.y = -0.41 * size.y
+	_stamps.append(sprite)
+	_scales.append(Vector2(width, height) * factor / size)
+	add_child(sprite)
+
+
 func _draw() -> void:
-	if blueprint != null:
+	if blueprint != null and roots.is_empty():
 		BotanicalPainter.new(self, blueprint).paint()
 
 
@@ -45,7 +74,10 @@ func sync_growth(steps: int, snap: bool) -> void:
 func present(fraction: float) -> void:
 	var age := lerpf(_previous, _steps, fraction)
 	unfurl = 0.2 + 0.8 * smoothstep(0, Botany.UNFURL_STEPS, age)
-	scale = Vector2(_mirror, 1) * (_width / 30.0) * unfurl
+	if roots.is_empty():
+		scale = Vector2(_mirror, 1) * (_width / 30.0) * unfurl
+	for i in _stamps.size():
+		_stamps[i].scale = _scales[i] * unfurl
 
 
 func hit_at(local: Vector2) -> bool:
@@ -57,6 +89,9 @@ func hit_at(local: Vector2) -> bool:
 	var size_factor := _width / 30.0 * unfurl
 	if blueprint.sprite != null:
 		var box := BotanicalPainter.STUDY.grow(-2.0)
-		return box.has_point(local / size_factor)
+		for root in roots:
+			if box.has_point((local - Vector2(root.x, root.y)) / (size_factor * root.z)):
+				return true
+		return roots.is_empty() and box.has_point(local / size_factor)
 	return absf(local.x) < maxf(7, (blueprint.spread + 2) * size_factor) and local.y <= 0 \
 		and local.y >= -(blueprint.height + 5) * size_factor

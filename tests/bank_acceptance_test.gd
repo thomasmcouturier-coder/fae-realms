@@ -93,8 +93,16 @@ func _meadow_replay() -> void:
 				continue
 			var phase := (patch.variation_seed % 991) * 0.41
 			var old_width := 29.0 + 2 * sin(phase) if patch.accent else 19.0 + 2 * cos(phase)
-			_check(is_equal_approx(absf(view.scale.y) * 30, old_width * 1.18), "larger garden illustration")
-			_check(view.hit_at(Vector2.UP * view.blueprint.height * absf(view.scale.y)), "inspect enlarged crown")
+			if patch.accent:
+				_check(view.roots.size() in [2, 3, 4] and view._stamps.size() == view.roots.size() * 4,
+					"each colony shares atlas plants, two tufts and one shadow per root")
+				for item in view._stamps:
+					_check(item.use_parent_material and item.texture.atlas == BotanicalAtlas.SHEET, "one batch")
+				for root in view.roots:
+					_check(view.hit_at(Vector2(root.x, root.y) + Vector2.UP * 14 * root.z), "inspect every shoot")
+			else:
+				_check(is_equal_approx(absf(view.scale.y) * 30, old_width * 1.18), "larger garden illustration")
+				_check(view.hit_at(Vector2.UP * view.blueprint.height * absf(view.scale.y)), "inspect enlarged crown")
 		var recent := 0
 		for id in model.cluster_ids():
 			if model.cluster_growth(id) * GardenModel.STEP_SECONDS < BankFeedback.TRAIL_SECONDS:

@@ -196,7 +196,13 @@ func _test_blocked() -> void:
 		and model.walker_by_id("carrier").rest_steps == 8
 		and model.plant_by_id("red").lifecycle.ordinary_source_id == "seed",
 		"blocked rest saturates without spending, moving or releasing the parent")
-	model = _reopen(model)
+	_check(not model.walker_by_id("carrier").glowing() and model.walker_by_id("carrier").dormant_steps > 0,
+		"closed soil tucks the arms even at full charge")
+	_check(model._closed_sites.has("red"), "exhausted root records its unsuccessful search")
+	var reopened := _reopen(model)
+	_advance(model, 2)
+	_advance(reopened, 2)
+	_check(GardenSnapshot.capture(reopened) == GardenSnapshot.capture(model), "rebuilding the cached failure is exact")
 	var move := model.plan_transplant(str(Vector2.RIGHT), Vector2(420, 70))
 	_check(model.apply(move).accepted, "open one dry patch")
 	model.advance_step(false)

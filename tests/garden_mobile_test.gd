@@ -22,6 +22,9 @@ func _initialize() -> void:
 	_test_continuation()
 	_test_edits()
 	_test_displaced_visitor()
+	_test_pond_return()
+	_test_shore_detour()
+	_test_pulse_budget()
 	_test_legacy()
 	_test_validation()
 	if failures.is_empty():
@@ -235,6 +238,80 @@ func _test_displaced_visitor() -> void:
 				return
 	_check(model.walker_by_id(seed.owner_id).site_id == "bell" and model.advance_step()
 		and model.source_by_id("seed").charge > seed.charge, "resume charging only after reaching the new root")
+
+
+func _test_pond_return() -> void:
+	# 1/32 light exactly balances 1/4 discharge here. This seed cannot reach
+	# the minimum weave charge, but still holds the parent's ordinary place.
+	var model := GardenModel.new(ground, false)
+	_check(model.add_plant("red", "red", traits, 0.125, 1, SHORE)
+		and model.add_source("seed", "red", "red", traits, 0.05, 2), "steady shore")
+	_carrier(model)
+	var held := model.plan_planting("seed", OPEN)
+	for tick in 128:
+		model.advance_step()
+	var quiet := model.walker_by_id("carrier")
+	_check(quiet.dormant_steps == 128 and not quiet.glowing() and quiet.position == SHORE
+		and model.preview(held).accepted, "128 quiet steps keep a dormant, plantable seed")
+	var data := GardenSnapshot.capture(model)
+	for key in ["pulse_steps", "dormant_steps"]:
+		var bad := data.duplicate(true)
+		bad.walkers[0][key] = 129
+		_check(GardenSnapshot.restore(bad, ground) == null, "reject inconsistent " + key)
+	var copy := _reopen(model)
+	model.advance_step()
+	copy.advance_step()
+	var trip := model.walker_by_id("carrier")
+	_check(trip.activity == WalkerState.Activity.TO_POND and not trip.glowing()
+		and trip.position == SHORE + Vector2.DOWN * 6 and model.preview(held).accepted
+		and GardenSnapshot.capture(copy) == GardenSnapshot.capture(model), "step 129 heads to the closest shore")
+	var planted := _reopen(model)
+	_check(planted.apply(planted.plan_planting("seed", OPEN)).accepted and planted.advance_step()
+		and planted.plant_by_id("seed").charge == 0.05, "planting wins before dissolution")
+	model.advance_step(false)
+	_check(model.walker_by_id("carrier").position == trip.position, "night pauses the last approach")
+	copy = _reopen(model)
+	var events := []
+	model.sublimated.connect(func(id, point): events.append([id, point]))
+	var proposal := GardenStep.preflight(model, true)
+	_check(proposal.sublimations.has("seed") and events.is_empty() and model.preview(held).accepted,
+		"preflight cannot send a ripple or release a seed")
+	for i in 2:
+		model.advance_step()
+		copy.advance_step()
+	_check(events == [["seed", Vector2(180,260)]] and model.walker_by_id("carrier") == null
+		and model.source_by_id("seed") == null and not model.preview(held).accepted
+		and model.cluster_ids().is_empty() and model.plant_by_id("red").lifecycle.ordinary_source_id.is_empty()
+		and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy), "one ripple, release, replay and renewal")
+
+
+func _test_shore_detour() -> void:
+	var origin := Vector2(300, 90)
+	var trunk := Vector2(300, 218)
+	var nav := WalkerNavigation.new(ground, PackedVector2Array([trunk]))
+	var path := nav.shore_route(origin)
+	_check(not path.is_empty() and path[-1].distance_to(trunk) > 40, "try another reachable landing")
+	var prior := origin
+	for point in path:
+		_check(nav.is_clear(prior, point), "keep the dry footprint along the shore route")
+		prior = point
+	_check(prior.distance_to(ground.nearest_water(prior)) < 9, "arrive at the edge of the pond")
+
+
+func _test_pulse_budget() -> void:
+	var model := _garden()
+	var pulses := 0
+	for i in 90:
+		model.advance_step()
+		if model.source_by_id("seed") == null:
+			break
+		var state := model.walker_by_id(model.source_by_id("seed").owner_id)
+		if state.glowing():
+			pulses += 1
+			_check(state.dormant_steps == 0 and state.activity in [WalkerState.Activity.AT_SITE,
+				WalkerState.Activity.WEAVING], "only active visits can glow")
+	_check(pulses > 8 and pulses <= 16 and model.cluster_by_id("seed") != null,
+		"the combined charge and weave pulse stays within sixteen light steps")
 
 
 func _test_legacy() -> void:

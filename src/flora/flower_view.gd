@@ -4,7 +4,8 @@ extends Node2D
 const RED := preload("res://art/flora/burgundy.png")
 const MOONBELL := preload("res://art/flora/moonbell.png")
 
-const MERGE_SECONDS := 0.42
+const NIGHT_DEW := preload("res://src/flora/night_dew.gdshader")
+static var pearl := _dew_material()
 const INK := Color("2b2630c4")
 # Each shoot has its own node on the stem, bend and socket. Keep the flower art upright.
 enum Shoot { SPUR, PENDANT, NEST, SPIRE, LEAF, BASAL }
@@ -55,8 +56,8 @@ var _current := Vector3.ZERO
 var _stem := Transform2D.IDENTITY
 var shown_charge := 0.0
 var shown_dew := 0.0
-var _merge_start := -INF
-var _merge_age := INF
+var _drop: Sprite2D
+var dew_edge := Vector2.INF
 var contact := Vector2.INF
 
 # The renderer can turn the whole socket inward, including while it is empty.
@@ -75,22 +76,17 @@ func sync(plant: GardenModel.Plant, snap: bool, shore: Vector2) -> void:
 	_phase = (plant.variation_seed % 127) * 0.37
 	_previous = _current
 	_current = Vector3(plant.lifecycle.growth_steps, plant.charge, plant.condensation / CircuitSolver.DEW_THRESHOLD)
-	# A physical bead replaces the two halves on the committing step.
+	# The physical pearl replaces the cosmetic drop on the committing step.
 	if _current.z == 0:
 		_previous.z = 0
 	if snap:
 		_previous = _current
 		shown_dew = _current.z
-	if snap or _current.z == 0:
-		_merge_start = -INF
 
 
 func present(time: float, fraction: float) -> void:
 	var shown := _previous.lerp(_current, fraction)
 	shown_charge = shown.y
-	if _approach(shown_dew) < 0.95 and _approach(shown.z) >= 0.95:
-		_merge_start = time
-	_merge_age = time - _merge_start
 	shown_dew = shown.z
 	var growth := lerpf(0.24, 1.0, shown.x / PlantLifecycle.MATURITY_STEPS)
 	var lean := 0.033 * sin(_phase + time * 1.6) + 0.038 * cos(_phase)
@@ -98,6 +94,7 @@ func present(time: float, fraction: float) -> void:
 	socket_pose = _stem * _pod
 	if socket_edge.is_finite():
 		socket_pose.origin = socket_edge * growth
+	_present_drop()
 	queue_redraw()
 
 
@@ -143,65 +140,50 @@ func _draw() -> void:
 		var rect := Rect2(-19, -62, 44, 62)
 		draw_texture_rect(RED, rect, false, Color.WHITE.lerp(Color(1.13, 1.08, 1.06), shown_charge))
 		_draw_socket()
-	if shown_dew > 0 and contact.is_finite():
-		draw_set_transform(Vector2.ZERO)
-		_draw_condensation()
 
 
 func _draw_runner() -> void:
 	var side := contact.orthogonal().normalized()
-	var bend := contact * 0.53 + side * 3
-	var runner := PackedVector2Array([Vector2.ZERO, bend, contact])
+	var runner := _curve(contact, contact * 0.72 + side * 3, contact * 0.3 + side * 2, Vector2.ZERO)
 	draw_polyline(runner, Color("314336"), 3.0, true)
 	draw_polyline(runner, Color("9bc895"), 1.4, true)
 	_leaf(contact, side * 8 - contact.normalized() * 5)
 	_leaf(contact, -side * 7 - contact.normalized() * 4)
 
 
-func _approach(progress: float) -> float:
-	return smoothstep(0.23, 0.77, progress)
+static func _dew_material() -> ShaderMaterial:
+	var glass := ShaderMaterial.new()
+	glass.shader = NIGHT_DEW
+	return glass
 
 
-# Both pieces are crops of the physical bead. Only committed discharge moves them.
-func _draw_condensation() -> void:
-	var leaf := attachment("dew")
-	var meeting := contact.lerp(leaf, 0.5) + Vector2(signf(leaf.x) * 12, -4)
-	var approach := _approach(shown_dew)
-	var settle := smoothstep(0.77, 1.0, shown_dew)
-	var joined := meeting.lerp(leaf, settle)
-	var top := leaf.lerp(joined, approach)
-	var bottom := contact.lerp(joined, approach)
-	# A single ripple as the halves meet. Simulated progress owns the drop,
-	# cosmetic time only fades the light.
-	if _merge_age < MERGE_SECONDS:
-		var phase := _merge_age / MERGE_SECONDS
-		var radius := 7.0 + 10.0 * phase
-		var light := Color(0.82, 1.0, 0.94, 0.82 * sin(PI * phase))
-		draw_arc(meeting, radius, -2.7, 0.2, 24, light, 1.2, true)
-		draw_arc(meeting, radius, 0.65, 2.78, 20, light, 1.2, true)
-	var texture: Texture2D = FloraRenderer.MATERIALS["dew"]
-	var size := texture.get_size()
-	var width: float = FloraRenderer.WIDTHS["dew"]
-	var scale_factor := (width / size.x) * smoothstep(0.0, 0.58, shown_dew)
-	var half := Vector2(size.x, size.y * 0.6)
-	var glow := smoothstep(0.0, 0.6, shown_dew) * (1.0 - settle)
-	var lower := Vector2(0, size.y - half.y)
-	for point: Vector2 in [top, bottom]:
-		draw_circle(point, 10, Color(0.60, 0.93, 1, 0.14 * glow), true, -1, true)
-	# Overlap the two crops at the waist. Round the cut edges while apart.
-	draw_texture_rect_region(texture, Rect2(top - size * 0.5 * scale_factor, half * scale_factor),
-		Rect2(Vector2.ZERO, half))
-	draw_texture_rect_region(texture, Rect2(bottom + (lower - size * 0.5) * scale_factor, half * scale_factor),
-		Rect2(lower, half))
-	var gap := top.distance_to(bottom)
-	if gap > 3:
-		var rim := size.y * 0.1 * scale_factor
-		var radius := size.x * 0.39 * scale_factor
-		for edge: Vector2 in [top + Vector2.DOWN * rim, bottom + Vector2.UP * rim]:
-			draw_set_transform(edge, 0, Vector2(1, 0.48))
-			draw_circle(Vector2.ZERO, radius, Color("695da1"), true, -1, true)
-			draw_circle(Vector2.ZERO, radius * 0.79, Color("a1efff"), true, -1, true)
-			draw_circle(Vector2.LEFT * radius * 0.43, radius * 0.25, Color.WHITE, true, -1, true)
+func dew_position(progress: float) -> Vector2:
+	if progress < 0.25:
+		var side := contact.orthogonal().normalized()
+		return contact.bezier_interpolate(contact * 0.72 + side * 3, contact * 0.3 + side * 2,
+			Vector2.ZERO, smoothstep(0, 0.25, progress))
+	var leaf := dew_edge if dew_edge.is_finite() else attachment("dew")
+	var joint := _stem * Vector2(-1, -9)
+	return Vector2.ZERO.bezier_interpolate(joint, joint + leaf * 0.18, leaf,
+		smoothstep(0.25, 0.68, progress))
+
+
+func _present_drop() -> void:
+	if shown_dew <= 0 or not contact.is_finite():
+		if _drop != null:
+			_drop.hide()
+		return
+	if _drop == null:
+		_drop = Sprite2D.new()
+		_drop.texture = FloraRenderer.MATERIALS["dew"]
+		_drop.material = _dew_material()
+		add_child(_drop)
+	_drop.show()
+	_drop.position = dew_position(shown_dew)
+	var size := 8.0 + 7.0 * smoothstep(0, 0.91, shown_dew)
+	var stretch := smoothstep(0.17, 0.38, shown_dew) * (1.0 - smoothstep(0.51, 0.72, shown_dew))
+	_drop.scale = Vector2(size, size + 6 * stretch) / _drop.texture.get_size()
+	_drop.material.set_shader_parameter(&"progress", shown_dew)
 
 
 func _draw_bell() -> void:

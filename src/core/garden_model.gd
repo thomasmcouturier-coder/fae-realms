@@ -3,6 +3,7 @@ extends RefCounted
 ## Physical materials for one clearing. Planting and weaving both preserve the seed ID.
 
 signal action_resolved(result: ActionResult)
+signal sublimated(seed_id: String, shore: Vector2)
 
 const MAX_VARIATION_SEED := 0xffffffff
 const STATIONARY_CAPACITY := CircuitSolver.CAPACITY
@@ -14,6 +15,8 @@ const MAX_COUNTER := 9007199254740991
 
 var _ground: GardenGround
 var _undergrowth: Dictionary[String, Cluster] = {}
+var _patches := Botany.GroundIndex.new()
+var _closed_sites: Dictionary[String, bool] = {}  # No reachable patch from this root.
 var _graph: CircuitGraph
 var _flow := PackedFloat64Array()  # Signed, in graph order. Only used by the bank view.
 var _navigation: WalkerNavigation
@@ -302,6 +305,8 @@ func set_source_charge(id: String, charge: float) -> bool:
 	var walker: WalkerState = _walkers.get(source.owner_id)
 	if walker != null and lost_charge:
 		walker.rest_steps = 0
+		walker.pulse_steps = 0
+		walker.dormant_steps = 0
 		if walker.activity == WalkerState.Activity.WEAVING:
 			walker.strand()
 	return true
@@ -577,15 +582,12 @@ func _plant_source(source: Source, spot: Vector2) -> Array[String]:
 
 # Stable weave order includes any earlier claim in this same step.
 func _ground_kind(zone: String, spot: Vector2, variation: int, charge: float) -> String:
-	var nearby := {}
-	var room := true
-	for other in _undergrowth.values():
-		var distance := spot.distance_to(other.position)
-		if distance < Botany.SPECIES_DISTANCE:
-			nearby[other.kind] = true
-		if other.accent and distance < Botany.ACCENT_DISTANCE:
-			room = false
-	return Botany.ground_species(zone, variation, charge, room, nearby)
+	return _patches.choose(zone, spot, variation, charge)
+
+
+func _record_cluster(cluster: Cluster) -> void:
+	_undergrowth[cluster.id] = cluster
+	_patches.add(cluster.position, cluster.kind, cluster.accent)
 
 
 func _weave(source: Source, spot: Vector2) -> void:
@@ -596,7 +598,7 @@ func _weave(source: Source, spot: Vector2) -> void:
 	cluster.zone = zone
 	cluster.accent = kind != Botany.CARPET and kind not in Botany.COVER[zone]
 	_consume_source(source)
-	_undergrowth[cluster.id] = cluster
+	_record_cluster(cluster)
 	if kind != Botany.CARPET:
 		discover(kind)
 
@@ -636,6 +638,11 @@ func _refresh_walkers(changed: Plant) -> void:
 	for state: WalkerState in _walkers.values():
 		if state == null:
 			continue
+		if state.activity == WalkerState.Activity.TO_POND:
+			if trunk and not state.to_pond(_walker_navigation()):
+				state.strand()
+				state.dormant_steps = WalkerState.DORMANT_LIMIT
+			continue
 		if state.site_id == changed.id:
 			if state.activity in [WalkerState.Activity.AT_SITE, WalkerState.Activity.WEAVING]:
 				state.strand()
@@ -662,6 +669,7 @@ func _walker_navigation() -> WalkerNavigation:
 
 func _circuit() -> CircuitGraph:
 	if _graph == null:
+		_closed_sites.clear()
 		_graph = CircuitGraph.new()
 		for id in _plants:
 			var plant := _plants[id]
@@ -726,10 +734,16 @@ func advance_step(full_light: bool = true) -> bool:
 	_commit_circuit(step.frame)
 	if full_light:
 		_commit_growth(step)
+	for site in step.closed_sites:
+		_closed_sites[site] = true
 	for id in step.motion:
 		_commit_motion(_sources[id], step.motion[id])
 	for id in step.clusters:
 		_weave(_sources[id], step.clusters[id])
+	for id in step.sublimations:
+		_consume_source(_sources[id])
+	for id in step.sublimations:
+		sublimated.emit(id, step.sublimations[id])
 	return true
 
 

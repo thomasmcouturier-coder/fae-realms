@@ -64,9 +64,9 @@ func has_cluster(id: String) -> bool:
 	return _clusters.has(id)
 
 
-func add_cluster(carpet: GroundCarpet, layer: Node2D, cluster: GardenModel.Cluster) -> void:
+func add_cluster(carpet: GroundCarpet, layer: Node2D, cluster: GardenModel.Cluster, ground: GardenGround) -> void:
 	var view := UndergrowthView.new()
-	view.setup(cluster)
+	view.setup(cluster, ground)
 	carpet.add_patch(cluster)
 	if view.visible and view.unfurl < 1.0:
 		_unfurling.append(view)
@@ -121,6 +121,7 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		elif view is FlowerView:
 			view.sync(plant, snap or fresh, contacts.get(plant.id, Vector2.INF))
 			view.socket_edge = _edge_offset(view, plant.kind)
+			view.dew_edge = _edge_offset(view, "dew")
 	if structure != _structure:
 		_structure = structure
 		_adapt_trees(plants, ground)
@@ -167,6 +168,9 @@ func _sync_source(source: GardenModel.Source, motion: WalkerState, snap: bool) -
 			if source.kind in ["red", "moonbell"]:
 				width *= ATTACHED_SEED_SCALE
 			item = AttachmentView.new(MATERIALS[source.kind], width, source.variation_seed)
+			if source.kind == "dew":
+				item.face.material = FlowerView.pearl
+				item.face.scale = Vector2.ONE * width / item.face.texture.get_size()
 		parent.add_child(item)
 		_materials[source.id] = item
 	elif item.get_parent() != parent:

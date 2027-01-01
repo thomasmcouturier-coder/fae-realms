@@ -1,7 +1,7 @@
 """Prepare bank sheets at 4–5x game size. Run from any directory with Pillow and NumPy."""
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 import numpy as np
-from prepare_bank_art import SHEETS, cut, save
+from prepare_bank_art import ART, SHEETS, cut, save
 
 INK = "#3b3532"
 
@@ -225,7 +225,34 @@ def ground_studies(meadow, moss):
             yield plant, tuft
 
 
+def ground_stamps(atlas):
+    """The last two slots share the existing mip chain with every colony."""
+    y, x = np.indices((160, 160))
+    shadow = Image.new("RGBA", (160, 160), "#162423")
+    shadow.putalpha(Image.fromarray((np.exp(-((x-80)/41)**2 - ((y-80)/28)**2) * 139).astype("uint8")))
+    atlas.alpha_composite(shadow, (640, 800))
+    for zone in range(4):
+        tuft = grass_studies(zone)[3]
+        tuft.thumbnail((70, 68), Image.Resampling.LANCZOS)
+        feather(tuft, 5)
+        atlas.alpha_composite(tuft, (800 + (zone % 2)*80 + (80-tuft.width)//2,
+                                     800 + (zone // 2)*80 + 74-tuft.height))
+
+
+def tucked_seed():
+    """Lowered eyelids with just a trace of ember underneath."""
+    seed = ImageEnhance.Color(Image.open(ART / "materials/red.png").convert("RGBA")).enhance(.72)
+    brush = ImageDraw.Draw(seed)
+    for x in (31, 57):
+        brush.ellipse((x-5, 42, x+5, 52), "#622937")
+        brush.ellipse((x-4, 46, x+4, 50), "#ee9563")
+        brush.line((x-5, 45, x+5, 45), "#462533", 2)
+        brush.ellipse((x-2, 47, x+1, 49), "#ffd7a0")
+    save("materials/tucked", seed)
+
+
 def main():
+    tucked_seed()
     meadow = paper("red-and-meadow.png")
     bloom(meadow)
     moss = paper("moss-study.jpg")
@@ -236,6 +263,7 @@ def main():
     subjects += [tile(im) for im in climbers(moss) + [moss.crop((58, 442, 442, 718))]]
     for i, subject in enumerate(subjects):
         atlas.alpha_composite(subject, (160*(i%6), 160*(i//6)))
+    ground_stamps(atlas)
     save("flora/botany", atlas)
     charged = paper("seeds-cultist-mode.jpg").crop((512, 243, 832, 540))
     charged.paste((0, 0, 0, 0), (0, 0, 93, 100))

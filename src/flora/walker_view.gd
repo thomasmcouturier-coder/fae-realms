@@ -2,9 +2,11 @@ extends "res://src/flora/attachment_view.gd"
 ## A mobile seed is its own sorting root. Only the face bobs or lifts off the hit.
 
 const CHARGED := preload("res://art/materials/charged.png")
+const TUCKED := preload("res://art/materials/tucked.png")
 const STRIDE := 14.0  # Garden pixels per complete left/right cycle.
 
 var celebrating := false
+var tucked := false
 var _current: WalkerState
 var _path := PackedVector2Array()
 var _length := 0.0
@@ -27,9 +29,11 @@ func sync(state: WalkerState, charge: float, snap: bool) -> void:
 	_current = state
 	_previous_charge = _charge
 	_charge = charge
-	celebrating = state.activity == WalkerState.Activity.AT_SITE and (charge >= WalkerState.CAPACITY or state.rest_steps > 0)
-	face.texture = CHARGED if celebrating else FloraRenderer.MATERIALS["red"]
-	face.scale = Vector2.ONE * (28.0 if celebrating else 22.0) / face.texture.get_width()
+	celebrating = state.glowing()
+	tucked = state.dormant_steps > 0
+	face.texture = TUCKED if tucked else CHARGED if celebrating else FloraRenderer.MATERIALS["red"]
+	var width := 20.0 if tucked else 28.0 if celebrating else 22.0
+	face.scale = Vector2(width, width * (0.82 if tucked else 1.0)) / face.texture.get_width()
 	_path.clear()
 	_length = 0.0
 	_start_distance = state.trip_distance
@@ -40,7 +44,8 @@ func sync(state: WalkerState, charge: float, snap: bool) -> void:
 	# Preserve corners crossed by this step, including the final approach.
 	# Arrival clears trip_distance and the remaining route in the model.
 	var destination := previous.destination_id
-	if not destination.is_empty() and (destination == state.destination_id
+	var shore_trip := state.activity == WalkerState.Activity.TO_POND and previous.activity == state.activity
+	if shore_trip or not destination.is_empty() and (destination == state.destination_id
 			or (state.activity == WalkerState.Activity.AT_SITE and destination == state.site_id)):
 		_start_distance = previous.trip_distance
 		var crossed := previous.route.size() - maxi(1, state.route.size())
@@ -72,7 +77,12 @@ func present(fraction: float) -> void:
 		remaining -= length
 	shown_charge = lerpf(_previous_charge, _charge, fraction)
 	var phase := TAU * (_start_distance + distance) / STRIDE
-	var walking := _current.activity in [WalkerState.Activity.WALKING, WalkerState.Activity.WEAVING]
+	var pond := _current.activity == WalkerState.Activity.TO_POND
+	var walking := not tucked and (pond or _current.activity in [WalkerState.Activity.WALKING, WalkerState.Activity.WEAVING])
+	var fade := 1.0
+	if pond:
+		fade = smoothstep(0, 18, position.distance_to(_current.route[-1]))
+	scale = Vector2.ONE * lerpf(0.35, 1.0, fade)
 	var weight := 1.0 if walking else 0.0
 	if weight == 0.0 and _length > 0:
 		weight = 1.0 - fraction
@@ -80,7 +90,7 @@ func present(fraction: float) -> void:
 	_step = sin(phase) * weight
 	# The planted foot sweeps backwards. Foreshorten travel into the bank.
 	_swing = -forward * Vector2(3.5, 2.0) * rock
-	_rest = Vector2(0.6 * rock, -1.4 * absf(_step))
+	_rest = Vector2(0, 6) if tucked else Vector2(0.6 * rock, -1.4 * absf(_step))
 	face.position = _rest
 	face.rotation = 0.085 * rock
 	queue_redraw()
@@ -116,7 +126,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 17), 0, Vector2(1, 0.28))
 	draw_circle(Vector2.ZERO, 14, Color("172d3480"), true, -1, true)
 	draw_set_transform(Vector2.ZERO)
-	var light := shown_charge / WalkerState.CAPACITY
+	var light := shown_charge / WalkerState.CAPACITY if celebrating else 0.0
 	if light > 0:
 		for i in 4:
 			draw_circle(face.position, 21 - i * 2, Color(1, 0.78, 0.22, light * 0.18), true, -1, true)
@@ -131,10 +141,13 @@ func _draw() -> void:
 			draw_polyline(arm, Color("b6c65b"), 1.4, true)
 			draw_circle(tip, 5, Color("ffda5655"), true, -1, true)
 			draw_circle(tip, 1.5, Color("fff1b6"), true, -1, true)
+	if tucked:
+		draw_set_transform(Vector2(0, 8), 0, Vector2(0.72, 0.49))
 	# The outer and inner root on each side plant on opposite beats.
 	for side: int in [-1, 1]:
 		_root_leg(side, true, side * _step, side * _swing, light)
 		_root_leg(side, false, -side * _step, -side * _swing, light)
+	draw_set_transform(Vector2.ZERO)
 	_draw_focus()
 
 

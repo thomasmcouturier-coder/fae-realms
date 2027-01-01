@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_species()
 	_partial_visitors()
 	_carpet()
+	_colonies()
 	_vines()
 	_awakening()
 	_fringe()
@@ -155,12 +156,12 @@ func _carpet() -> void:
 	if model.cluster_by_id("seed-2").accent:
 		accents.append(model.cluster_by_id("seed-2").position)
 	var cover := 0
-	for number in range(3, 18):
+	for number in range(3, 38):
 		var patch := _finish(model, _visitor(model, number))
 		_finish(copy, _visitor(copy, number))
 		if patch.accent:
 			for prior: Vector2 in accents:
-				_check(patch.position.distance_to(prior) >= 52, "sparse accent spacing")
+				_check(patch.position.distance_to(prior) >= 110, "colony spacing")
 			accents.append(patch.position)
 		else:
 			cover += 1
@@ -180,14 +181,53 @@ func _carpet() -> void:
 	var original := GardenModel.Cluster.new("first", "lavender", traits, 0.25, 1)
 	original.position = DONOR
 	original.accent = true
-	border._undergrowth[original.id] = original
+	border._record_cluster(original)
 	_check(border._ground_kind(Botany.MEADOW, DONOR + Vector2(51,0), 1, 0.25) == "flower_grass"
-		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(52,0), 1, 0.25) == "poppy"
-		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(95,0), 1, 0.25) == "poppy"
-		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(96,0), 1, 0.25) == "lavender",
+		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(109,0), 1, 0.25) == "flower_grass"
+		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(110,0), 1, 0.25) == "lavender"
+		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(0,-109), 1, 0.25) == "flower_grass",
 		"exact spacing boundaries and deterministic alternative")
 	_check(cover > 0 and accents.size() > 1 and model.cluster_by_id(first.id).growth_steps == 96
 		and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy), "carpet and accents replay after reload")
+
+
+func _colonies() -> void:
+	var sizes := {}
+	for variation in 256:
+		var center := Vector2(350, 337)
+		var roots := Botany.rhizomes(variation, center, ground)
+		_check(roots.size() in [2, 3, 4] and roots == Botany.rhizomes(variation, center, ground),
+			"stable near-shore layout")
+		sizes[roots.size()] = true
+		for i in roots.size():
+			var point := Vector2(roots[i].x, roots[i].y)
+			_check(roots[i].z >= 0.65 and roots[i].z <= 1.10 and ground.refusal(center + point, 2).is_empty(),
+				"scaled root stays dry")
+			for j in i:
+				var distance := point.distance_to(Vector2(roots[j].x, roots[j].y))
+				_check(distance >= 18 and distance <= 34, "each pair has room")
+	_check(sizes.size() == 3, "all colony sizes occur")
+	var grid := Botany.GroundIndex.new()
+	grid.add(Vector2(63, 63), "lavender", true)
+	_check(grid.choose(Botany.MEADOW, Vector2(172, 63), 1, 0.25) == "flower_grass"
+		and grid.choose(Botany.MEADOW, Vector2(173, 63), 1, 0.25) == "lavender",
+		"two cells away and exact 110 px boundary")
+	var old := GardenModel.new(ground)
+	for i in 2:
+		var patch := GardenModel.Cluster.new("old%d" % i, "lavender", traits, 0.25, 1)
+		patch.position = DONOR + Vector2(100 * i, 0)
+		patch.zone = Botany.MEADOW
+		patch.accent = true
+		old._record_cluster(patch)
+	old.discover("lavender")
+	var data := GardenSnapshot.capture(old)
+	_check(GardenSnapshot.restore(data, ground) == null, "reject overlapping new colonies")
+	for patch in data.undergrowth:
+		patch.erase("colony")
+		patch.accent = true
+	var migrated := GardenSnapshot.restore(data, ground)
+	_check(migrated != null and migrated.cluster_by_id("old0").accent and not migrated.cluster_by_id("old1").accent
+		and _copy(migrated).knows("lavender"), "validate old spacing, then preserve material and discovery")
 
 
 func _vines() -> void:
@@ -365,7 +405,7 @@ func _validation() -> void:
 	for i in 2:
 		var patch: Dictionary = GardenSnapshot.capture(model).undergrowth[0]
 		patch.erase("growth_steps")
-		patch.erase("accent")
+		patch.erase("colony")
 		patch.id = "old-%d" % i
 		patch.position = [300, 150 + 24 * i]
 		patch.variation_seed = i + 2
@@ -383,7 +423,7 @@ func _validation() -> void:
 	_check(GardenSnapshot.restore(wrong_vine, ground) == null, "climber must match the tree variation")
 	# A formerly detached 10C vine retains its material and charge but never paints a scrap.
 	saved = GardenSnapshot.capture(model)
-	saved.undergrowth[0].erase("accent")
+	saved.undergrowth[0].erase("colony")
 	saved.undergrowth[0].kind = "ampelopsis"
 	saved.discoveries = ["ampelopsis"]
 	for plant in saved.plants:
@@ -392,7 +432,7 @@ func _validation() -> void:
 	_check(migrated != null and migrated.cluster_by_id(id).kind == "wood_sorrel"
 		and _copy(migrated).cluster_by_id(id).charge == 0.25, "migrate 10C scraps to real ground flora")
 	for pair in [["kind", "red"], ["id", "tree"], ["charge", 0.06], ["growth_steps", 97], ["zone", "vines"],
-			["variation_seed", 4], ["accent", true], ["position", [300, 320]]]:
+			["variation_seed", 4], ["colony", true], ["position", [300, 320]]]:
 		saved = GardenSnapshot.capture(model)
 		saved.undergrowth[0][pair[0]] = pair[1]
 		_check(GardenSnapshot.restore(saved, ground) == null, "bad patch " + pair[0])

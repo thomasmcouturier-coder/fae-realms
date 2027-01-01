@@ -361,7 +361,7 @@ ties in row order. A pulled visitor or one going beyond 48 px walks 6 px per
 light step toward the reserved point. Recheck before moving. A blocked seed
 keeps its charge, full rest and planting token and retries in light.
 
-`GardenStep` reserves patches in seed ID order. Both player planting and
+`GardenStep` reserves patches in seed ID order. Player planting, pond return and
 autonomous weaving use `_consume_source` to release the walker and the parent's
 ordinary place once. Only deliberate planting allocates a planting order.
 Think of a Java sealed hierarchy with separate Plant and Cluster records.
@@ -376,13 +376,23 @@ committed patch. Shore contact precedes dry awake shade, optional conifer
 proximity and finally open meadow. Both tree checks use the 160 px dry relay
 rule. Only the terrain supplies conifer centres. Index a fixed habitat
 table by seed variation modulo its length. Charge below 0.15625 (62.5% of
-mobile capacity) or an existing accent closer than 52 px restricts the
+mobile capacity) or an existing colony center closer than 110 px restricts the
 choice to low cover. Higher charge with room opens the full species table.
 Starting at the seeded index, try each eligible species once. Skip any
 kind already within 96 px. Count earlier weaves in the same step. A full
 neighbourhood still accepts a terminal material of kind `carpet`, carrying
 its charge and identity without a sprig or discovery. Woodland moss and
 wood sorrel occupy the two former runner slots.
+
+[Botany.GroundIndex](src/flora/botany.gd) is a per-garden spatial hash.
+Like a Java HashMap keyed by cell coordinates, it holds compact patch records.
+Register patches on weave and rebuild in weave order on restore. The 64 px
+grid visits at most 25 cells for the 110 px exclusion. The 24 px patch gap
+bounds occupancy, so the expected query cost is constant in garden size.
+Probe only the buckets around each candidate for the 24 px gap. Cache an
+exhausted search at a donor root only if no temporary reservation influenced
+it. Permanent patches cannot reopen a site. Structural edits clear the cache
+on graph rebuild. The hash and cached misses have no snapshot identity.
 
 Only awake trees with a dry link gain connected age in light. Each step adds
 1/4096 of a lifetime, boosted by 12.5% each for a second flower, a third
@@ -413,14 +423,31 @@ charging or start a fresh rest only after arrival. Interrupted trips with a
 surviving origin still use that site's neighbours and the old trip voltage.
 The same rule repairs stranded visitors in existing v2 snapshots.
 
+Light steps also count consecutive inactivity. A payment above 0.000001,
+walking, rest progress or a successful weave breaks dormancy. Smaller payments
+still count in the electrical budget. Charge and weave each have eight bright
+steps. Pausing hides the pulse without refilling it. Blocked soil tucks the
+walker immediately. After 128 dormant steps, retry regular movement or weaving
+before seeking the nearest shore. Route the dry disc to within 8.25 px,
+trying alternative edge samples if blocked. A sealed walker stays plantable.
+Trunk edits invalidate cached navigation and replan pond trips.
+
+Save the nonzero pulse and dormant counters. A `to_pond` trip rebuilds
+its route from the saved start and validates distance, position and clearance.
+The seed remains the single source until arrival. Release it through
+`_consume_source`, then emit `sublimated` after all commits. A bank-local
+ripple and star fade over 1.8 seconds. No charge, dew or new plant results.
+
 An older occupied v2 walker ID requires a living parent to locate the seed.
 Empty registrations need no position. A weaving visitor stores its committed
 position, full rest and grid target. Trunks can move between ticks, so the next
 step checks the path again. Restore validates each cluster against the saved
 habitat, variation, fixed shoreline, spacing, material ID and discoveries.
 Positive rest must match the saved qualifying voltage. Store cluster ages
-as 0–96 light steps. Validate the accent flag and chosen species in weave
-order. Records from 10B and 10C lack the flag. Validate their old table
+as 0–96 light steps. Validate the `colony` flag and chosen species in weave
+order. Check older `accent` records against a separate 52 px index, then
+reselect at 110 px without losing IDs, charge, growth or prior discoveries.
+Records from 10B and 10C lack either flag. Validate their old table
 entries, then reselect with the new spacing and ground table. Retain earlier
 discoveries in order and add newly visible kinds. Only registered flora enter
 Book. Assume mature cover for 10B. Round its six vine lengths up to quarters.
@@ -465,6 +492,14 @@ over 24 light steps. It then leaves the CPU animation list. A single
 and the bank's pausable clock to bend the tips. Hover, wind and unfurling
 preserve the root coordinates and the cached carpet.
 
+A focal patch has two to four shoots generated once from its variation
+seed. Pairwise spacing is 18–34 px and relative scales range from 0.65 to 1.10.
+Dry terrain can shift the group inland. Each root has a back tuft at Y − 2,
+a shadow at Y − 1, the plant at Y and a front tuft at Y + 2. The shared
+atlas and inherited UndergrowthWind material allow Godot to batch all four
+sprites. The gallery and garden still share one species record. Every shoot
+inspects the same patch. None becomes an independent seed or physical target.
+
 In Java terms each [BotanicalBlueprint](src/flora/botanical_blueprint.gd) is a
 shared Flyweight. All 29 ground species have a transparent [atlas region](src/flora/botanical_atlas.gd).
 Think of it as a shared BufferedImage with a source rectangle per species.
@@ -490,9 +525,11 @@ The [water surface](src/reflection/bank_water.gd)
 projects tree proportions from the nearest bank and maps blooms separately.
 The model publishes a detached map of mature contacts to both flora and water.
 A red contact anchors a night patch. Its bud adds a crescent until spent.
-Two crops of the dew texture approach each other with committed condensation.
-On the threshold step the renderer clears both crops and picks the real bead
-at the leaf. All three effects can be reconstructed after a skipped frame.
+One [night-dew shader](src/flora/night_dew.gdshader) shapes the tear from
+interpolated discharge divided by 1.5. Two cubic segments follow the contact
+runner, stem and swaying leaf. A turned leaf and its preview use the same edge
+correction. At commitment the partial sprite hides and the actual attachment
+uses the same shader at full progress. All three effects can be reconstructed after a skipped frame.
 
 [BroadleafContext](src/flora/broadleaf_context.gd) takes detached facts and returns
 a read-only pose containing only values. A tree with no earlier neighbour within
@@ -526,9 +563,9 @@ Like a Java Swing view painting from detached records, it can draw many frames w
 advancing the model. The first frame snaps to the departed seed. For adjacent steps,
 keep any corners crossed between the previous and current positions. Sample distance
 along that path for root Y, the 15 px hit and the stride. A stationary pointer can meet
-a moving seed. The body bobs independently. Charge illuminates the roots at rest.
-A resting visitor at a flower raises its arms and lights its eyes. The ordinary
-face returns during the outward walk. Both use the same pick radius.
+a moving seed. The body bobs independently. Only active charging and weaving
+raise the arms and light the roots. Dormant eyes hold a small ember. The
+pond approach shrinks the walker near its destination. Both use the same pick radius.
 
 [BankInteraction](src/ui_guide/bank_interaction.gd) is a Control covering one bank.
 Its GUI events are already local, like mouse events on a Java Swing component.

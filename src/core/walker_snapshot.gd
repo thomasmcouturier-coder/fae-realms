@@ -28,7 +28,11 @@ static func capture(model: GardenModel, id: String, seed: String) -> Dictionary:
 		"destination_id": state.destination_id,
 		"departure_potential": state.departure_potential,
 	}
-	if state.activity == WalkerState.Activity.WALKING:
+	if state.pulse_steps > 0:
+		entry["pulse_steps"] = state.pulse_steps
+	if state.dormant_steps > 0:
+		entry["dormant_steps"] = state.dormant_steps
+	if state.activity in [WalkerState.Activity.WALKING, WalkerState.Activity.TO_POND]:
 		entry["trip_start"] = [state.trip_start.x, state.trip_start.y]
 		entry["trip_distance"] = state.trip_distance
 	elif state.activity == WalkerState.Activity.WEAVING:
@@ -58,7 +62,7 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 		return null
 	if seed.is_empty():
 		return walker if GardenSnapshot._matches(entry, EMPTY) and entry["activity"] == "empty" else null
-	var fields := MOVING if entry["activity"] == "walking" else OCCUPIED
+	var fields := MOVING if entry["activity"] in ["walking", "to_pond"] else OCCUPIED
 	# Older v2 visitors begin with no credited rest.
 	if entry["activity"] == "weaving":
 		fields = WEAVING
@@ -70,6 +74,18 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 			return null
 		if entry["rest_steps"] > 0 and model._sources[seed].charge < WalkerState.MIN_CHARGE:
 			return null
+	if entry.has("dormant_steps"):
+		if entry["activity"] not in ["at_site", "weaving", "stranded"]:
+			return null
+		if not GardenSnapshot._uint(entry["dormant_steps"], WalkerState.DORMANT_LIMIT) or entry["dormant_steps"] == 0:
+			return null
+		fields = fields + ["dormant_steps"]
+	if entry.has("pulse_steps"):
+		if entry["activity"] not in ["at_site", "weaving"]:
+			return null
+		if not GardenSnapshot._uint(entry["pulse_steps"], WalkerState.PULSE_STEPS + 1) or entry["pulse_steps"] == 0:
+			return null
+		fields = fields + ["pulse_steps"]
 	if not GardenSnapshot._matches(entry, fields):
 		return null
 	if not entry["seed_id"] is String or entry["seed_id"] != seed:
@@ -83,6 +99,8 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 	if walker.motion.rest_steps > 0 and not WalkerState.matches_flower(
 			model._sources[seed].charge, walker.motion.departure_potential):
 		return null
+	walker.motion.dormant_steps = int(entry.get("dormant_steps", 0))
+	walker.motion.pulse_steps = int(entry.get("pulse_steps", 0))
 	return walker
 
 
@@ -100,18 +118,24 @@ static func _motion(model: GardenModel, entry: Dictionary, parent: GardenModel.P
 		return null
 	var state := WalkerState.new(site, spot)
 	state.departure_potential = potential
-	if entry["activity"] == "walking":
-		if destination == site or not _flower(model, destination):
+	if entry["activity"] in ["walking", "to_pond"]:
+		var pond: bool = entry["activity"] == "to_pond"
+		if pond and (not site.is_empty() or not destination.is_empty() or potential != 0.0):
+			return null
+		if not pond and (destination == site or not _flower(model, destination)):
 			return null
 		var distance: Variant = entry["trip_distance"]
 		if not GardenSnapshot._uint(distance) or fmod(distance, WalkerSteering.STEP_DISTANCE) != 0.0:
 			return null
 		state.position = GardenSnapshot._point(entry["trip_start"])
 		state.destination_id = destination
-		if not state.replan(nav, model._plants[destination].position):
+		if pond:
+			if not state.to_pond(nav):
+				return null
+		elif not state.replan(nav, model._plants[destination].position):
 			return null
 		state.advance(distance)
-		if state.position != spot or state.activity != WalkerState.Activity.WALKING:
+		if state.position != spot or state.route.is_empty():
 			return null
 	elif not destination.is_empty():
 		return null

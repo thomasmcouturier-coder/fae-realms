@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 10D
+## Built in isolation through 3B Commit 10E
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -21,7 +21,10 @@
 - [GardenStep](garden_step.gd) preflights flow, dew, growth, recovery, buds, walking and settling.
   Reserve patches by seed ID. Weaving shares the release path with planting, without allocating an order.
   `cluster_ids()` and detached `cluster_by_id(id)` expose terminal records. They never block a root.
-  Weaves respect accent and species distances. Surplus seeds make carpet only. Lit steps age linked trees.
+  A derived 64 px spatial index records patches at weave and restore. Colony centers
+  stay 110 px apart. Reopen older accent records under their original rules first.
+  Pond arrival spends the same seed and emits `sublimated(seed_id, shore)` after commit.
+  Weaves respect colony and species distances. Surplus seeds make carpet only. Lit steps age linked trees.
 - The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
   Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`

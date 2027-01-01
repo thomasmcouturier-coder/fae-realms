@@ -13,6 +13,8 @@ var _ground: GardenGround
 var _trunks: PackedVector2Array
 var _grid: AStar2D
 var _size: Vector2i
+# Terrain and trunks are immutable over this navigator's lifetime.
+var _enclosed: Dictionary[Vector2, bool] = {}
 
 
 func _init(ground: GardenGround, trunks := PackedVector2Array()) -> void:
@@ -51,6 +53,31 @@ func root_position(root: Vector2) -> Vector2:
 
 func at_root(spot: Vector2, root: Vector2) -> bool:
 	return spot == root or spot == root_position(root)
+
+
+# Keep the final footprint on the dry side of the ripple. Try the exact
+# nearest point first. Only search the rest of the shore if it is blocked.
+func shore_route(from: Vector2) -> PackedVector2Array:
+	if _enclosed.has(from):
+		return PackedVector2Array()
+	var nearest := _ground.nearest_water(from)
+	if not nearest.is_finite():
+		return PackedVector2Array()
+	var path := route(from, nearest.move_toward(from, RADIUS + 0.25))
+	if not path.is_empty():
+		return path
+	var closest := INF
+	for landing in _ground.shore_landings(RADIUS + 0.25):
+		var distance := from.distance_squared_to(_ground.nearest_water(landing))
+		if distance >= closest:
+			continue
+		var alternative := route(from, landing)
+		if not alternative.is_empty():
+			path = alternative
+			closest = distance
+	if path.is_empty():
+		_enclosed[from] = true
+	return path
 
 
 ## Omit the starting point. Never snap an endpoint across a bank or trunk.

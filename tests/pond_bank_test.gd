@@ -435,18 +435,15 @@ func _test_dew_motion() -> void:
 		bank._process(0.0625)
 		_check(is_equal_approx(flower.shown_dew, lerpf(start, finish, frame / 4.0)),
 			"dew interpolates between committed values each display frame")
-	var flashes := 0
-	var active := false
+	_check(flower.dew_position(0) == flower.contact and flower.dew_position(0.25) == Vector2.ZERO
+		and flower.dew_position(0.85).is_equal_approx(flower.attachment("dew")), "contact, stem and leaf")
 	for frame in 36:
 		bank._process(0.0625)
-		var glowing := flower._merge_age < FlowerView.MERGE_SECONDS
-		if glowing and not active:
-			flashes += 1
-			_check(flower.shown_dew > 0.68 and not bank.model.has_viable_lineage("dew"),
-				"shimmer starts at convergence without an early bead")
-		active = glowing
-	_check(flashes == 1 and not active and flower.shown_dew == 0 and bank.model.has_viable_lineage("dew"),
-		"one brief shimmer and a clean switch to the held bead")
+		if flower.shown_dew > 0:
+			_check(flower._drop.visible and flower._drop.position == flower.dew_position(flower.shown_dew)
+				and not bank.model.has_viable_lineage("dew"), "only the cosmetic drop creeps up the stem")
+	_check(not flower._drop.visible and flower.shown_dew == 0 and bank.model.has_viable_lineage("dew")
+		and bank.flora.view_for("grown/2").material == FlowerView.pearl, "one clean handoff to the night pearl")
 	bank.free()
 
 

@@ -13,6 +13,8 @@ var _night_sky := GradientTexture2D.new()
 var _time := 0.0
 var _touch := Vector2.INF
 var _ripple := -1.0
+const STAR_SECONDS := 1.8
+var _returns: Array[Vector3] = []
 @onready var _shallows: Node2D = $Shallows/Canvas/Paint
 @onready var _surface: Node2D = $Reflection
 
@@ -56,8 +58,19 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 			_trees.append(tree)
 
 
+# A short-lived reflection only. Never store energy or unbounded star history.
+func receive_seed(shore: Vector2, started: float) -> void:
+	if _returns.size() >= 12:
+		_returns.pop_front()
+	var p := transform.affine_inverse() * shore
+	_returns.append(Vector3(p.x, p.y, started))
+
+
 func present(time: float, pointer := Vector2.INF) -> void:
 	_time = time
+	for i in range(_returns.size() - 1, -1, -1):
+		if time - _returns[i].z >= STAR_SECONDS:
+			_returns.remove_at(i)
 	if not pointer.is_finite():
 		_touch = Vector2.INF
 	elif not _touch.is_finite() or (_time - _ripple > 0.12 and _touch.distance_to(pointer) > 5):
@@ -133,6 +146,23 @@ func _draw_night(anchor: Vector2, budding: bool) -> void:
 		_surface.draw_line(glint - Vector2(5, 0), glint + Vector2(4, 0), Color("bee8ff88"), 1, true)
 
 
+func _draw_returns() -> void:
+	for wave in _returns:
+		var anchor := Vector2(wave.x, wave.y)
+		var t := clampf((_time - wave.z) / STAR_SECONDS, 0, 1)
+		var inward := (-anchor * Vector2(0.28, 1)).normalized()
+		var center := anchor + inward * (2 + t * 17)
+		var silver := Color(0.75, 0.97, 1.0, 0.85 * (1 - t))
+		_surface.draw_set_transform(center, 0, Vector2(1, 0.48))
+		_surface.draw_arc(Vector2.ZERO, 3 + 28 * t, 0, TAU, 36, silver, 1.5, true)
+		_surface.draw_arc(Vector2.ZERO, 1 + 17 * t, 0, TAU, 28, Color(silver, silver.a * 0.65), 1, true)
+		_surface.draw_set_transform(Vector2.ZERO)
+		var r := (3 + 5 * sin(t * PI)) * (1 - t)
+		_surface.draw_circle(center, 1.6 * r, Color(0.67, 0.8, 1.0, 0.18 * (1 - t)))
+		_surface.draw_line(center - Vector2.UP * r, center + Vector2.UP * r, silver, 1.5, true)
+		_surface.draw_line(center - Vector2.RIGHT * r, center + Vector2.RIGHT * r, silver, 1.5, true)
+
+
 func _draw_surface() -> void:
 	for id in _nights:
 		if id != _crescent:
@@ -172,6 +202,7 @@ func _draw_surface() -> void:
 		_surface.draw_circle(Vector2(0, -1), 8.5, Color("78a975"))
 		_surface.draw_line(Vector2.ZERO, Vector2(8, -4), Color("435867"), 1.5, true)
 	_surface.draw_set_transform(Vector2.ZERO)
+	_draw_returns()
 	for star in _stars:
 		var center := Vector2(star.x, star.y)
 		var radius := 1.7 + star.z + 0.4 * sin(_time + star.x)

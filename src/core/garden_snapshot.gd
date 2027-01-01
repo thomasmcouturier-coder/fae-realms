@@ -55,7 +55,7 @@ static func capture(model: GardenModel) -> Dictionary:
 		entry["position"] = [cluster.position.x, cluster.position.y]
 		entry["zone"] = cluster.zone
 		entry["growth_steps"] = cluster.growth_steps
-		entry["accent"] = cluster.accent
+		entry["colony"] = cluster.accent
 		undergrowth.append(entry)
 	return {
 		"version": VERSION,
@@ -174,8 +174,9 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	var clusters: Variant = data.get("undergrowth", [])
 	if not clusters is Array:
 		return null
+	var previous_layout := Botany.GroundIndex.new()
 	for entry in clusters:
-		if not _restore_material(model, entry, CLUSTER_FIELDS):
+		if not _restore_material(model, entry, CLUSTER_FIELDS, previous_layout):
 			return null
 	for tree in model._plants.values():
 		if tree.vine_steps > 0 and not model.knows(tree.vine_kind):
@@ -183,11 +184,14 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	return model
 
 
-static func _restore_material(model: GardenModel, entry: Variant, fields: Array) -> bool:
+static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
+		previous_layout: Botany.GroundIndex = null) -> bool:
 	var patch := fields == CLUSTER_FIELDS
 	if patch and entry is Dictionary and entry.has("growth_steps"):
 		fields = fields + ["growth_steps"]
-		if entry.has("accent"):
+		if entry.has("colony"):
+			fields = fields + ["colony"]
+		elif entry.has("accent"):
 			fields = fields + ["accent"]
 	if not _matches(entry, fields):
 		return false
@@ -216,13 +220,26 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array)
 		var age: Variant = entry.get("growth_steps", Botany.CARPET_STEPS)
 		if not _uint(age, Botany.CARPET_STEPS) or charge < WalkerState.MIN_CHARGE or charge > WalkerState.CAPACITY:
 			return false
+		if model._ground == null or not model._ground.refusal(spot, GardenGround.FLOWER_RADIUS).is_empty():
+			return false
 		var kind := model._ground_kind(zone, spot, variation, charge)
 		var accent: bool = kind != Botany.CARPET and kind not in Botany.COVER[zone]
-		if entry.has("accent"):
-			if entry["kind"] != kind or not entry["accent"] is bool or entry["accent"] != accent:
+		if entry.has("colony"):
+			if entry["kind"] != kind or not entry["colony"] is bool or entry["colony"] != accent:
 				return false
 			if kind != Botany.CARPET and not model.knows(kind):
 				return false
+		elif entry.has("accent"):
+			# Validate 10D in its original 52 px layout before applying colony spacing.
+			var prior := previous_layout.choose(zone, spot, variation, charge, 52.0)
+			var focal: bool = prior != Botany.CARPET and prior not in Botany.COVER[zone]
+			if entry["kind"] != prior or not entry["accent"] is bool or entry["accent"] != focal:
+				return false
+			if prior != Botany.CARPET and not model.knows(prior):
+				return false
+			previous_layout.add(spot, prior, focal)
+			if kind != Botany.CARPET and not model.knows(kind):
+				model.discover(kind)
 		else:
 			# Validate the original table before migrating retired scraps and
 			# crowded 10B/10C species in their original weave order.
@@ -238,19 +255,16 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array)
 			if kind != Botany.CARPET and not model.knows(kind):
 				model.discover(kind)
 		# Trees may move after weaving. Only the fixed shoreline is still authoritative.
-		if model._ground == null or not model._ground.refusal(spot, GardenGround.FLOWER_RADIUS).is_empty():
-			return false
 		if CircuitGraph.contact_at(model._ground, spot).is_finite() != (zone == Botany.MARSH):
 			return false
-		for other in model._undergrowth.values():
-			if spot.distance_to(other.position) < WalkerSettling.SEPARATION:
-				return false
+		if not model._patches.near(spot, WalkerSettling.SEPARATION).is_empty():
+			return false
 		var cluster := GardenModel.Cluster.new(id, kind, traits, charge, variation)
 		cluster.position = spot
 		cluster.zone = zone
 		cluster.growth_steps = int(age)
 		cluster.accent = accent
-		model._undergrowth[id] = cluster
+		model._record_cluster(cluster)
 		return true
 	if fields != SOURCE_FIELDS:
 		var plant := GardenModel.Plant.new(id, entry["kind"], traits, charge, variation)

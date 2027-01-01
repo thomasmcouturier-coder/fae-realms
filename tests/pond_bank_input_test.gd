@@ -38,6 +38,7 @@ func _run() -> void:
 	_test_stranded_seed()
 	_test_displaced_seed()
 	_test_displaced_pair()
+	_test_sublimation()
 	_test_sheltered_walkers()
 	_test_settling()
 	_test_crowded_seed()
@@ -589,6 +590,36 @@ func _test_displaced_pair() -> void:
 	_check(model.plant_by_id(id).lifecycle.is_mature() and flora.view_for(id) is FlowerView
 		and not is_instance_valid(other) and model.cluster_by_id(remaining) != null
 		and not flora.source_anchor(remaining).is_finite(), "one mature flower and one weave, no ghost")
+	bank.free()
+
+
+func _test_sublimation() -> void:
+	var bank := _walk_bank()
+	var model := bank.model
+	_play(bank, 5, 0)
+	var owner := model.source_by_id("child").owner_id
+	for id in ["high", "low"]:
+		var remove := model.plan_compost(id)
+		remove.confirmed = true
+		_check(model.apply(remove).accepted, "clear the charging pair")
+	_play(bank, 32, 0)
+	var walker := bank.flora.view_for("child").get_parent() as FloraRenderer.WalkerView
+	_check(walker.tucked and not walker.celebrating and walker.face.texture == walker.TUCKED,
+		"a long wait keeps the seed and softens its eyes")
+	_click(bank.flora.source_anchor("child"))
+	bank._process(0.25)
+	_check(model.walker_by_id(owner).activity == WalkerState.Activity.TO_POND
+		and bank.interaction.selected_id == "child" and not walker.tucked, "pond trip preserves the planting plan")
+	for i in 60:
+		if model.source_by_id("child") == null:
+			break
+		bank._process(0.25)
+	_check(not model.is_walker(owner) and not is_instance_valid(walker) and bank.water._returns.size() == 1
+		and bank.interaction.selected_id.is_empty() and bank.interaction.notice.contains("pond"),
+		"one spent seed retires the walker and its pending plan before the ripple")
+	bank._process(2)
+	_check(bank.water._returns.is_empty() and not bank.flora.source_anchor("child").is_finite(),
+		"resonance fades with no remaining hit")
 	bank.free()
 
 

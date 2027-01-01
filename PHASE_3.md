@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B passed [Commit 10D acceptance](#commit-10d-acceptance).**
+**3A complete. 3B passed [Commit 10E acceptance](#commit-10e-acceptance).**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -13,7 +13,7 @@ The 3C switch needs separate approval.
 A tree leans over the bank. Its reflection reaches a little farther. The player touches a
 ripe red seed, sees its parent brighten, then touches open ground. A root thread briefly
 shows the path. A second bloom answers the first. At the shore a bead of water rises
-from the reflection to meet a leaf. Both halves of the bead come together in midair.
+from the reflection to meet a leaf. A midnight star appears inside the finished pearl.
 
 The first interaction must work without a closed loop, an awake tree, dew or a storm.
 
@@ -36,7 +36,7 @@ wallet, magnetic collection or timed gift queue. Keep New Garden separate from e
   Book on the strip. Right-click or Escape cancels a hold or move.
 - **Renewal.** A parent has one ordinary seed place. An ordinary red seed can walk
   and stays selectable. The walker owns it and the parent remembers its ID until
-  planting or transformation frees that place. Only then can light ripen another.
+  planting or transformation frees that place. Returning to the pond also frees the place. Only then can light ripen another.
   Saplings and violet side buds stay attached until deliberately used.
 - **Weaving.** A walker that matches its donor can weave one lasting patch.
   It keeps its identity and charge and gives its parent room to renew. Only
@@ -46,8 +46,8 @@ wallet, magnetic collection or timed gift queue. Keep New Garden separate from e
   exists. Plant it to grow a moonbell. A bud or a growing plant already counts.
   Resolve simultaneous candidates in stable order and recheck viability before
   creating a bud. Existing moonbells reproduce from their own ordinary sources.
-- **Dew.** Grounded flowers condense dew from actual discharge. Show two halves
-  joining at the contact. Hold one physical bead per source. While occupied, drain
+- **Dew.** Grounded flowers condense dew from actual discharge. Show a single dark tear
+  creeping from pond contact to leaf. Hold one physical bead per source. While occupied, drain
   excess without banking progress for another. Choose the bead directly,
   then touch the roots of a mature sleeping broadleaf.
   Light follows its roots as it becomes a relay.
@@ -76,7 +76,7 @@ The first bead depends on how much charge actually reached ground.
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
 | Settling | 8 light steps after matching | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
 | Carpet | 96 light steps | Increase the horizontal radius from 4 to 39 px over 24 s. |
-| Accents | 52 px between accents, 96 px between identical species | From 0.15625 charge, a patch with room can grow a focal plant. Ease from 20% to full size over 24 light steps (6 s). |
+| Accents | 110 px between colony centers, 96 px between identical species | From 0.15625 charge, a patch with room can grow a colony of 2–4 shoots. Ease from 20% to full size over 24 light steps (6 s). |
 | Climbers | 4 stages | Moss climbs the left side. The vine takes 12–17 minutes of connected light to fully cover its path. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
@@ -168,7 +168,7 @@ the second flower at (526, 292). At 13.5 s offer its bead to the original
 broadleaf. Woodland moss appears first and the tree develops climbing ivy.
 
 A patch selects low cover if the seed has less than 62.5% mobile charge or
-a nearby accent is closer than 52 px. Otherwise the full habitat table is
+a nearby colony center is closer than 110 px. Otherwise the full habitat table is
 available. Skip any species already growing within 96 px. If all eligible
 kinds are taken, spread the habitat carpet alone. Each light step advances
 existing carpets once. The cached texture refreshes only after a change.
@@ -240,14 +240,14 @@ contract changes in each small commit.
    exercise the viewport, translated banks, simultaneous attachments and stale plans.
 7. **Built.** A mature shore red finds night in the pond. A crescent marks the
    flower carrying the first violet side bud. Planting it leaves the patch of
-   stars, ordinary seed and dew in place. Two halves of a bead move together
+   stars, ordinary seed and dew in place. One drop climbs from water to leaf
    as discharge accumulates. Only the finished bead can be inspected.
    [Circuit tests](tests/garden_circuit_test.gd) cover competing parents, ID
    exhaustion and reload. [Bank tests](tests/pond_bank_test.gd) check the
    linked and isolated timings, independent banks and opposite shores.
    The polished rim follows the pond polygon. A damp strip hints at the
-   24 px of reach outside the dry footprint. A shimmer marks the joining
-   halves. The three attachments clear each other's hit areas on all six forms.
+   24 px of reach outside the dry footprint. A star marks the finished
+   bead. The three attachments clear each other's hit areas on all six forms.
 8. **Built.** [Awakening](tests/garden_tending_test.gd) spends one physical bead
    to wake a mature sleeping broadleaf. The tree lights its roots and relays
    charge. Transplant keeps the same root, order, history and attachments.
@@ -337,7 +337,8 @@ patch's `growth_steps` and each tree's exact `vine_light` with its derived
 `vine_steps`. Load 10B patches at mature size and give earlier accents spacing
 priority. Map the old six vine lengths to the next equal or greater quarter.
 In 10D use the progress field for connected age. Remember `vine_kind` at
-first emergence. Validate the `accent` flag and seeded species in weave order.
+first emergence. Validate the `colony` flag and seeded species in weave order.
+Check 10D's `accent` records using their historical 52 px exclusion first.
 On older cover, check the historical species before applying spacing and the
 new woodland table. Preserve material identity, charge and discovery history.
 The pointer, pulse, trails, wind, inspection card and open Book page stay transient.
@@ -354,7 +355,7 @@ Step 4 also saves broadleaf wakefulness, partial condensation and held dew.
 Step 7 uses the existing source record for a bud. Its owner is the red plant.
 Step 8 needs no new saved fields. Spent beads disappear. Only awake trees
 relay. Plans, ownership tokens, warnings and confirmations stay transient.
-Rebuild the reflection and joining halves from contacts, sources and condensation.
+Rebuild the reflection and creeping drop from contacts, sources and condensation.
 Use `GardenSnapshot.to_json()` for exact charge, voltage, vine progress and condensation.
 Rebuild links and contacts on demand. A growing plant keeps its charge and first
 participates in the step after maturity.
@@ -372,6 +373,36 @@ Validate identifiers, ownership, trait bounds and references before mutating a s
 Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
+
+### Commit 10E acceptance
+
+From `d7f525d` on `responseve-circuits`, still in the isolated 3B bank.
+See `playtest/commit10e/overview.png` for four habitat crops, six stages
+of a single pearl and the walker poses. The pond sequence uses a displaced
+visitor. Only the 100% pearl accepts input. The remaining placements in
+the starter journey and the F6 entry point are unchanged.
+
+The [mobile tests](tests/garden_mobile_test.gd) verify the 16-step total
+light budget and the 128-step dormant boundary. Charge, weaving and available
+soil take priority before the return. On step 129 an idle seed walks toward
+the nearest reachable bank. It remains plantable until it dissolves.
+A headless hour at the awakened starter with v2 JSON checks every ten
+minutes reached 84 patches, 26 pond returns and at most one simultaneous
+walker. Caching failed searches cut this run from 46.36 s to 3.12 s.
+See `afk-before.log` and `afk.log`. These are two simulation timings on
+one machine, separate from the rendering measurements.
+
+Using the 116-patch fixture and hardware described below, with VSync off,
+five trials of 240 frames each produced the following medians.
+This fixture bypasses spacing to keep the same patch count and positions.
+
+| Presentation | Whole-scene draw calls | Median ms | 95th percentile ms |
+|---|---:|---:|---:|
+| 10D single accents | 319 | 8.436 | 11.996 |
+| 10E colonies, shadows and grass | 319 | 9.261 | 12.840 |
+
+See `benchbefore.log`, `benchafter.log` and `suites.txt` in the same directory.
+Godot 4.8 headless import and all 22 suites ran with isolated app data.
 
 ### Commit 10D acceptance
 

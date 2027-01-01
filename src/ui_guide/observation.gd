@@ -54,7 +54,11 @@ static func subject(model: GardenModel, id: String) -> String:
 
 
 static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> String:
+	if walker.dormant_steps > 0 and walker.rest_steps == WalkerState.REST_STEPS:
+		return "Waiting for room. Click to plant before it leaves."
 	match walker.activity:
+		WalkerState.Activity.TO_POND:
+			return "Returning to the pond. Click to plant it here."
 		WalkerState.Activity.WEAVING:
 			return "Carrying light to a new patch of ground."
 		WalkerState.Activity.WALKING:
@@ -65,6 +69,8 @@ static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> S
 			return "Off the path. Click to plant this seed."
 	if walker.rest_steps == WalkerState.REST_STEPS:
 		return "Waiting for room to weave. Still plantable."
+	if walker.dormant_steps > 0:
+		return "Dormant. Seeking light before returning to water."
 	var flower := model.plant_by_id(walker.site_id)
 	if walker.rest_steps > 0 or WalkerState.matches_flower(charge, flower.charge):
 		return "Resting before weaving new ground cover."

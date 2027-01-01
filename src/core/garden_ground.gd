@@ -74,6 +74,24 @@ func nearest_water(spot: Vector2) -> Vector2:
 	return closest
 
 
+# Alternate landings when a trunk blocks the closest bank. Polygon order
+# breaks ties. The navigator checks the entire approach with its dry disc.
+func shore_landings(clearance: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var start := _pond[-1]
+	for end in _pond:
+		var count := ceili(start.distance_to(end) / clearance)
+		var offset := start.direction_to(end).orthogonal() * clearance
+		for i in count:
+			var shore := start.lerp(end, float(i) / count)
+			var landing := shore + offset
+			if Geometry2D.is_point_in_polygon(landing, _pond):
+				landing = shore - offset
+			points.append(landing)
+		start = end
+	return points
+
+
 ## Sweep a disc along the entire segment. The inset rectangle is convex, so
 ## only the pond needs an edge-by-edge distance test between dry endpoints.
 func clears_segment(a: Vector2, b: Vector2, footprint: float) -> bool:

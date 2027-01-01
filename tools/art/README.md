@@ -32,7 +32,7 @@ of this layer so they stay aligned with garden geometry. After changing art,
 run Godot's isolated import and inspect the rendered bank at normal scale.
 
 The third script reads the original named studies in the same ignored folder.
-It keeps the six socket transforms in FlowerView and makes four new PNGs.
+It keeps the six socket transforms in FlowerView and prepares the botanical art and a tucked walker face from the existing red body.
 
 | Source | Destination |
 |---|---|
@@ -46,7 +46,8 @@ It keeps the six socket transforms in FlowerView and makes four new PNGs.
 
 The 160 px tiles in `botany.png` follow [BotanicalAtlas.SLOTS](../../src/flora/botanical_atlas.gd),
 six across. Ground studies occupy 0–28, climber portraits 29–32 and the
-shoreline stone 33. Preserve padding for mipmaps. Ground subjects meet
+shoreline stone 33. Slot 34 contains a soft ground shadow and slot 35 contains
+four 80 px grass stamps in marsh, woodland, needle and meadow order. Preserve padding for mipmaps. Ground subjects meet
 the soil around (80, 144). Feather any painted soil and tuck grass over it.
 The 34 px drawing box includes the transparent margin around the 30 px plate.
 

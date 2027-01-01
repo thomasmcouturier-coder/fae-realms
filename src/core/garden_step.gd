@@ -10,8 +10,9 @@ var offers: Array[String] = []
 var bud_parent := ""
 var motion: Dictionary[String, WalkerState] = {}  # Keyed by physical seed ID.
 var clusters: Dictionary[String, Vector2] = {}
+var sublimations: Dictionary[String, Vector2] = {}
 var _reserved := PackedVector2Array()
-var _nearby := PackedVector2Array()
+var closed_sites: Array[String] = []
 var _weaving: Array[String] = []
 var _donors: Dictionary[String, int] = {}
 var vine_light: Dictionary[String, float] = {}
@@ -33,6 +34,7 @@ static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
 	step._propose_walkers(model, graph)
 	if full_light:
 		step._propose_settling(model, graph)
+		step._propose_activity(model)
 	return step
 
 
@@ -126,6 +128,8 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		var source := model._sources[id]
 		var owner := source.owner_id
 		var current: WalkerState = model._walkers.get(owner)
+		if current != null and current.activity == WalkerState.Activity.TO_POND:
+			continue
 		if current != null and current.activity == WalkerState.Activity.WEAVING:
 			_weaving.append(id)
 			continue
@@ -163,17 +167,18 @@ func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
 				continue
 		var origin := model._plants[state.site_id].position
 		var pull := nav.pull_towards(graph, origin)
-		# Filter once per visitor, outside the grid search.
-		_nearby.clear()
-		for cluster in model._undergrowth.values():
-			if origin.distance_to(cluster.position) < WalkerSettling.FRINGE + WalkerSettling.SEPARATION:
-				_nearby.append(cluster.position)
+		if state.position == origin and model._closed_sites.has(state.site_id):
+			continue
 		var spot := state.weave_target
 		if not spot.is_finite() or not _can_weave(spot, model, state.position):
 			spot = WalkerSettling.choose(origin, source.variation_seed, model._ground, graph, frame.charge,
 				_can_weave.bind(model, state.position), pull)
 		if not spot.is_finite():
-			continue  # A closed patch holds its seed, including its full rest.
+			# Occupied soil only increases until a structural edit. Never cache
+			# a temporary reservation or a failed path from out on the fringe.
+			if _reserved.is_empty() and state.position == origin:
+				closed_sites.append(state.site_id)
+			continue
 		_reserved.append(spot)
 		var walking := (state.activity == WalkerState.Activity.WEAVING or pull.is_finite()
 			or origin.distance_to(spot) > WalkerSettling.REACH)
@@ -187,12 +192,56 @@ func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
 			motion.erase(id)
 
 
+# A receipt and a weave each have a finite display window. An idle visitor
+# retries before ageing, so a newly opened patch wins even on light step 129.
+func _propose_activity(model: GardenModel) -> void:
+	for id in model._sources:
+		if clusters.has(id):
+			continue
+		var owner := model._sources[id].owner_id
+		var current: WalkerState = model._walkers.get(owner)
+		if current == null:
+			continue
+		var next: WalkerState = motion.get(id)
+		if next == null:
+			next = current.copy()
+		if next.activity == WalkerState.Activity.WALKING:
+			continue
+		if next.activity == WalkerState.Activity.TO_POND:
+			_approach_pond(id, next, model)
+			continue
+		var charging: bool = frame.mobile_receipts.get(id, 0.0) > WalkerState.QUIET_RECEIPT
+		var weaving := next.rest_steps > current.rest_steps or next.activity == WalkerState.Activity.WEAVING
+		var blocked := next.rest_steps == WalkerState.REST_STEPS and next.position == current.position
+		if next.position != current.position and not weaving:
+			continue  # Arrival earns no rest, dormancy or charge.
+		if (charging or weaving) and not blocked:
+			next.dormant_steps = 0
+			var start := next.rest_steps == 1 and current.rest_steps == 0
+			next.pulse_steps = 1 if start else mini(current.pulse_steps + 1, WalkerState.PULSE_STEPS + 1)
+		else:
+			# A pause suppresses the light without refilling the pulse budget.
+			next.dormant_steps = mini(current.dormant_steps + 1, WalkerState.DORMANT_LIMIT)
+			if current.dormant_steps == WalkerState.DORMANT_LIMIT and next.to_pond(model._walker_navigation()):
+				_approach_pond(id, next, model)
+				continue
+		motion[id] = next
+
+
+func _approach_pond(id: String, state: WalkerState, model: GardenModel) -> void:
+	state.advance(WalkerSteering.STEP_DISTANCE)
+	if state.route.is_empty():
+		sublimations[id] = model._ground.nearest_water(state.position)
+		motion.erase(id)
+	else:
+		motion[id] = state
+
+
 func _can_weave(spot: Vector2, model: GardenModel, current: Vector2) -> bool:
 	for point in _reserved:
 		if spot.distance_to(point) < WalkerSettling.SEPARATION:
 			return false
-	for point in _nearby:
-		if spot.distance_to(point) < WalkerSettling.SEPARATION:
-			return false
+	if not model._patches.near(spot, WalkerSettling.SEPARATION).is_empty():
+		return false
 	return (model._placement_refusal(spot, GardenGround.FLOWER_RADIUS).is_empty()
 		and model._walker_navigation().is_clear(current, spot))

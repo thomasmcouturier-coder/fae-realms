@@ -81,6 +81,9 @@ over six seconds. Flower traffic and diversity grow four stages of climbing vine
 [Commit 10D](PHASE_3.md#commit-10d-acceptance) separates climbers from the
 29 ground blueprints. Connected awake trees age in light, the carpet repaints
 only as it grows, and pulses follow live transfer across dry relay chains.
+[Commit 10E](PHASE_3.md#commit-10e-acceptance) groups accents into rhizome
+colonies, lets idle visitors return to the pond, and follows one starry
+pearl from the shore to a leaf.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

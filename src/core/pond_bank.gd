@@ -38,6 +38,7 @@ func _ready() -> void:
 	interaction.bind(model, ground, flora, guide)
 	interaction.planted.connect(_feedback.settle)
 	model.action_resolved.connect(_on_action)
+	model.sublimated.connect(_on_sublimation)
 	_sync(true)
 
 
@@ -50,6 +51,12 @@ func _register_starters(garden: GardenModel) -> bool:
 		and garden.add_source("seed", "flower", "red", neutral, 0, 44)
 		and garden.add_source("sapling", "tree", "broadleaf", neutral, 0, 55)
 	)
+
+
+func _on_sublimation(id: String, shore: Vector2) -> void:
+	water.receive_seed(shore, _visual_time + GardenModel.STEP_SECONDS - clock.pending_seconds())
+	if interaction.selected_id == id:
+		interaction.seed_returned()
 
 
 func _on_action(result: GardenModel.ActionResult) -> void:
@@ -77,7 +84,7 @@ func _sync(snap: bool, from_step := false) -> void:
 			var age := clock.pending_seconds() + cluster.growth_steps * GardenModel.STEP_SECONDS
 			if age < BankFeedback.TRAIL_SECONDS:
 				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time - age)
-		flora.add_cluster(carpet, $Undergrowth, cluster)
+		flora.add_cluster(carpet, $Undergrowth, cluster, ground)
 	carpet.flush()
 	for id in model.source_ids():
 		var source := model.source_by_id(id)
@@ -105,9 +112,12 @@ func _present() -> void:
 
 
 func _process(delta: float) -> void:
+	# Publish the frame endpoint first so a ripple can be backdated through catch-up.
+	var before := _visual_time
+	_visual_time += delta
 	var result := clock.advance(delta)
-	if result == GardenClock.Result.OK:
-		_visual_time += delta
+	if result != GardenClock.Result.OK:
+		_visual_time = before
 	if clock.committed_steps > 0:
 		# Skip intermediate pictures after a hitch. Reset both interpolation endpoints
 		# to avoid blending across a skipped step or rewinding on the next frame.

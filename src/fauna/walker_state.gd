@@ -2,16 +2,22 @@ class_name WalkerState
 extends RefCounted
 ## Motion only. The owner's physical seed remains the sole record of charge and traits.
 
-enum Activity { AT_SITE, WALKING, STRANDED, WEAVING }
+enum Activity { AT_SITE, WALKING, STRANDED, WEAVING, TO_POND }
 
 const CAPACITY := CircuitSolver.MOBILE_CAPACITY
 const REST_STEPS := 8
 const MIN_CHARGE := 0.0625
 const MATCH_TOLERANCE := 0.01
+const DORMANT_LIMIT := 128
+# One short pulse for taking charge and one for committing to a weave.
+const PULSE_STEPS := 8
+const QUIET_RECEIPT := 0.000001
 
 var position: Vector2
 var activity := Activity.AT_SITE
 var site_id: String  # Last site reached, retained while away.
+var dormant_steps := 0
+var pulse_steps := 0
 var rest_steps := 0  # Once started, rest survives changes in donor voltage.
 var weave_target := Vector2.INF
 var destination_id := ""
@@ -36,6 +42,8 @@ func _init(site: String, spot: Vector2) -> void:
 func copy() -> WalkerState:
 	var state := WalkerState.new(site_id, position)
 	state.activity = activity
+	state.dormant_steps = dormant_steps
+	state.pulse_steps = pulse_steps
 	state.rest_steps = rest_steps
 	state.weave_target = weave_target
 	state.destination_id = destination_id
@@ -48,7 +56,25 @@ func copy() -> WalkerState:
 	return state
 
 
+func glowing() -> bool:
+	return dormant_steps == 0 and pulse_steps > 0 and pulse_steps <= PULSE_STEPS
+
+
+func to_pond(navigation: WalkerNavigation) -> bool:
+	var path := navigation.shore_route(position)
+	if path.is_empty():
+		return false
+	follow("", path)
+	site_id = ""
+	weave_target = Vector2.INF
+	departure_potential = 0.0
+	activity = Activity.TO_POND
+	return true
+
+
 func follow(target: String, corners: PackedVector2Array) -> void:
+	dormant_steps = 0
+	pulse_steps = 0
 	rest_steps = 0
 	destination_id = target
 	route = corners.duplicate()
@@ -70,6 +96,8 @@ func replan(navigation: WalkerNavigation, target: Vector2) -> bool:
 
 func strand() -> void:
 	weave_target = Vector2.INF
+	dormant_steps = 0
+	pulse_steps = 0
 	rest_steps = 0
 	destination_id = ""
 	route.clear()
@@ -87,7 +115,7 @@ func _clear_progress() -> void:
 ## Measure from a fixed corner. Adding rounded Vector2 displacements each
 ## step can turn an exact 60 px diagonal into an eleven-step trip.
 func advance(distance: float) -> void:
-	if activity != Activity.WALKING or distance <= 0.0 or not is_finite(distance):
+	if activity not in [Activity.WALKING, Activity.TO_POND] or distance <= 0.0 or not is_finite(distance):
 		return
 	trip_distance += distance
 	_travelled += distance
