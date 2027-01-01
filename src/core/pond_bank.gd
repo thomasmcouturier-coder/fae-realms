@@ -11,6 +11,7 @@ var ground: GardenGround
 var model: GardenModel
 var clock: GardenClock
 
+@onready var carpet: GroundCarpet = $Carpet
 @onready var flora: FloraRenderer = $FloraRenderer
 @onready var water: BankWater = $Water
 @onready var interaction: BankInteraction = $GardenInput
@@ -65,7 +66,9 @@ func _sync(snap: bool, from_step := false) -> void:
 	# A cluster keeps the seed ID. Capture its last visible anchor before removing the walker.
 	for id in model.cluster_ids():
 		if flora.has_cluster(id):
-			flora.sync_growth(id, model.cluster_growth(id), snap)
+			var age := model.cluster_growth(id)
+			flora.sync_growth(id, age, snap)
+			carpet.grow(id, age)
 			continue
 		var cluster := model.cluster_by_id(id)
 		if from_step and flora.source_anchor(id).is_finite():
@@ -73,7 +76,8 @@ func _sync(snap: bool, from_step := false) -> void:
 			var age := clock.pending_seconds() + cluster.growth_steps * GardenModel.STEP_SECONDS
 			if age < BankFeedback.TRAIL_SECONDS:
 				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time - age)
-		flora.add_cluster($Carpet, $Undergrowth, cluster)
+		flora.add_cluster(carpet, $Undergrowth, cluster)
+	carpet.flush()
 	for id in model.source_ids():
 		var source := model.source_by_id(id)
 		sources.append(source)
@@ -82,8 +86,7 @@ func _sync(snap: bool, from_step := false) -> void:
 	var contacts := model.shore_contacts()
 	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts, walkers)
 	water.sync(plants, sources, contacts, flora.projections())
-	_feedback.threads = model.thread_segments()
-	_feedback.roots = model.thread_segments(true)
+	_feedback.sync_links(model, snap)
 	interaction.sync()
 	_present()
 
@@ -94,7 +97,7 @@ func _present() -> void:
 	var point := interaction.pointer
 	var on_water := point.is_finite() and ground.nearest_water(point) == point
 	water.present(_visual_time, point if on_water else Vector2.INF)
-	_feedback.present(_visual_time, point, point.is_finite() and not on_water and interaction.hovered.is_empty(),
+	_feedback.present(_visual_time, clock.step_fraction(), point, point.is_finite() and not on_water and interaction.hovered.is_empty(),
 		interaction.relay_root, interaction.relay_targets)
 	_preview.present(interaction)
 

@@ -40,6 +40,7 @@ class Target:
 
 
 var _clusters: Dictionary[String, UndergrowthView] = {}
+var _sprigs: Array[UndergrowthView] = []
 var _plants: Dictionary[String, Node2D] = {}
 var _materials: Dictionary[String, AttachmentView] = {}
 var _sources: Dictionary[String, GardenModel.Source] = {}
@@ -61,10 +62,12 @@ func has_cluster(id: String) -> bool:
 	return _clusters.has(id)
 
 
-func add_cluster(carpet: Node2D, layer: Node2D, cluster: GardenModel.Cluster) -> void:
+func add_cluster(carpet: GroundCarpet, layer: Node2D, cluster: GardenModel.Cluster) -> void:
 	var view := UndergrowthView.new()
 	view.setup(cluster)
-	carpet.add_child(view.carpet)
+	carpet.add_patch(cluster)
+	if view.blueprint != null:
+		_sprigs.append(view)
 	layer.add_child(view)
 	_clusters[cluster.id] = view
 
@@ -197,7 +200,7 @@ func projections() -> Array[Dictionary]:
 
 func present(time: float, fraction: float) -> void:
 	_visual_time = time
-	for cluster in _clusters.values():
+	for cluster in _sprigs:
 		cluster.present(time, fraction)
 	for view in _plants.values():
 		if view is BroadleafView:
@@ -296,10 +299,8 @@ func has_sleeping_tree() -> bool:
 func focus(hovered: String, selected: String) -> void:
 	if _clusters.has(_hovered):
 		_clusters[_hovered].modulate = Color.WHITE
-		_clusters[_hovered].carpet.modulate = Color.WHITE
 	if _clusters.has(hovered):
 		_clusters[hovered].modulate = Color(1.32, 1.28, 1.12)
-		_clusters[hovered].carpet.modulate = Color(1.18, 1.14, 1.0)
 	if _plants.has(_hovered):
 		_plants[_hovered].self_modulate = Color.WHITE
 	_starter.self_modulate = Color.WHITE

@@ -15,6 +15,7 @@ const MAX_COUNTER := 9007199254740991
 var _ground: GardenGround
 var _undergrowth: Dictionary[String, Cluster] = {}
 var _graph: CircuitGraph
+var _flow := PackedFloat64Array()  # Signed, in graph order. Only used by the bank view.
 var _navigation: WalkerNavigation
 var _automatic_departures: bool
 var _walkers: Dictionary[String, WalkerState] = {}
@@ -75,7 +76,8 @@ class Cluster extends PhysicalMaterial:
 
 
 class Plant extends PhysicalMaterial:
-	var vine_light := 0.0
+	var vine_light := 0.0  # Normalized connected age, retained in the v2 progress field.
+	var vine_kind := ""
 	var vine_steps: int:
 		get:
 			return floori(vine_light * Botany.VINE_STAGES)
@@ -95,6 +97,7 @@ class Plant extends PhysicalMaterial:
 		plant.lifecycle = lifecycle.copy()
 		plant.awake = awake
 		plant.vine_light = vine_light
+		plant.vine_kind = vine_kind
 		plant.condensation = condensation
 		return plant
 
@@ -572,23 +575,30 @@ func _plant_source(source: Source, spot: Vector2) -> Array[String]:
 	return changed
 
 
-func _room_for_accent(spot: Vector2) -> bool:
+# Stable weave order includes any earlier claim in this same step.
+func _ground_kind(zone: String, spot: Vector2, variation: int, charge: float) -> String:
+	var nearby := {}
+	var room := true
 	for other in _undergrowth.values():
-		if other.accent and spot.distance_to(other.position) < Botany.ACCENT_DISTANCE:
-			return false
-	return true
+		var distance := spot.distance_to(other.position)
+		if distance < Botany.SPECIES_DISTANCE:
+			nearby[other.kind] = true
+		if other.accent and distance < Botany.ACCENT_DISTANCE:
+			room = false
+	return Botany.ground_species(zone, variation, charge, room, nearby)
 
 
 func _weave(source: Source, spot: Vector2) -> void:
 	var zone := Botany.habitat(_ground, _circuit(), spot)
-	var kind := Botany.ground_species(zone, source.variation_seed, source.charge, _room_for_accent(spot))
+	var kind := _ground_kind(zone, spot, source.variation_seed, source.charge)
 	var cluster := Cluster.new(source.id, kind, source.traits, source.charge, source.variation_seed)
 	cluster.position = spot
 	cluster.zone = zone
-	cluster.accent = kind not in Botany.COVER[zone]
+	cluster.accent = kind != Botany.CARPET and kind not in Botany.COVER[zone]
 	_consume_source(source)
 	_undergrowth[cluster.id] = cluster
-	discover(kind)
+	if kind != Botany.CARPET:
+		discover(kind)
 
 
 ## One release path for a deliberate planting and a visitor finishing its weave.
@@ -660,6 +670,7 @@ func _circuit() -> CircuitGraph:
 			_graph.sites.append(CircuitGraph.Site.new(id, plant.position, plant.awake,
 				GardenGround.radius(plant.kind)))
 		_graph.rebuild(_ground)
+		_flow.clear()
 	return _graph
 
 
@@ -674,6 +685,20 @@ func thread_segments(roots := false) -> PackedVector2Array:
 			points.append(a.position)
 			points.append(b.position)
 	return points
+
+
+## Same ordering as thread_segments. X is mean potential and Y is actual signed transfer.
+func link_signals(roots := false) -> PackedVector2Array:
+	var graph := _circuit()
+	var signals := PackedVector2Array()
+	for i in graph.links.size():
+		var edge := graph.links[i]
+		var a := graph.sites[edge.x]
+		var b := graph.sites[edge.y]
+		if (a.relay or b.relay) == roots:
+			var mean := (_plants[a.id].charge + _plants[b.id].charge) * 0.5
+			signals.append(Vector2(mean, 0.0 if _flow.is_empty() else _flow[i]))
+	return signals
 
 
 ## A detached garden-space point for the current mature contact, or Vector2.INF.
@@ -710,6 +735,7 @@ func advance_step(full_light: bool = true) -> bool:
 
 func _commit_circuit(frame: CircuitSolver.Frame) -> void:
 	var graph := _circuit()
+	_flow = frame.flow
 	for i in graph.sites.size():
 		_plants[graph.sites[i].id].charge = frame.charge[i]
 	for id in frame.mobile_receipts:
@@ -725,10 +751,10 @@ func _commit_growth(step: GardenStep) -> void:
 		patch.growth_steps = mini(Botany.CARPET_STEPS, patch.growth_steps + 1)
 	for id in step.vine_light:
 		var tree := _plants[id]
-		var first := tree.vine_steps == 0
-		tree.vine_light = minf(1.0, tree.vine_light + step.vine_light[id])
-		if first and tree.vine_steps > 0:
-			discover(Botany.species(Botany.VINES, tree.variation_seed))
+		tree.vine_light = step.vine_light[id]
+		if tree.vine_kind.is_empty() and tree.vine_steps > 0:
+			tree.vine_kind = Botany.climber(tree.variation_seed, step.rich_trees.has(id))
+			discover(tree.vine_kind)
 	for id in step.lifecycle:
 		if not _plants[id].lifecycle.is_mature() and step.lifecycle[id].is_mature():
 			_graph = null

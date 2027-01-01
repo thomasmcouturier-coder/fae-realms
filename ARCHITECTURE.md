@@ -31,7 +31,7 @@ cleanup, route interpolation and the same lifecycle and charging across frame ra
 including passive inspection, charge readings, overlapping sources, transformed canvases,
 ownership changes and cancellation. The [bank playthrough](tests/bank_acceptance_test.gd)
 compares exact v2 JSON across frame rates, catch-up and reload. It also follows the
-[shore donor](PHASE_3.md#commit-10c-acceptance) without moving it inland.
+[shore donor](PHASE_3.md#commit-10d-acceptance) without moving it inland.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
@@ -293,8 +293,12 @@ Darkness still permits flow.
 **Dense transfer stability.** A conserved total can coexist with an oscillating
 voltage. At graph rebuild, let `d` be a site's link count, `m` the mean degree
 of its neighbours and `g` its discharge rate (1/4 at a contact, zero elsewhere).
-Each linked site permits `min(1/8, (1.75 - g) / (d + m))`. Cache the smaller
-endpoint limit once per link for both directions. Isolated sites skip division.
+Each linked site permits `(1.75 - g) / (d + m)`. Cache the smaller endpoint
+limit and cap it by link type in both directions. Flower pairs use 1/8,
+flower to tree links use 3/16 and tree pairs use 1/4. Isolated sites skip
+division. The same solver applies its existing donor and receiver budgets.
+A dry, unlit [three-hop chain](tests/garden_circuit_test.gd) carries over
+0.10 of one starting unit to the far flower in eight steps.
 
 For the grounded weighted graph Laplacian `L`, let `D` be the diagonal
 degree matrix of the linked sites. The absolute row sums of
@@ -374,16 +378,21 @@ rule. Only the terrain supplies conifer centres. Index a fixed habitat
 table by seed variation modulo its length. Charge below 0.15625 (62.5% of
 mobile capacity) or an existing accent closer than 52 px restricts the
 choice to low cover. Higher charge with room opens the full species table.
-Earlier weaves on the same step count toward spacing.
+Starting at the seeded index, try each eligible species once. Skip any
+kind already within 96 px. Count earlier weaves in the same step. A full
+neighbourhood still accepts a terminal material of kind `carpet`, carrying
+its charge and identity without a sprig or discovery. Woodland moss and
+wood sorrel occupy the two former runner slots.
 
-On each light step, an awake tree sums absolute flow on its direct flower
-links and payments from those flowers to visitors. Multiply by the number
-of distinct connected flower kinds. Add this measure to `vine_light`, capped
-at one. Each quarter reveals a stage of the tree's climber. The measurement
-uses the solver's actual transfers and spends no extra charge. Discover the
-vine on its first stage. Discoveries accumulate in first-seen order like a
-Java LinkedHashSet. Moving a tree preserves its vine and leaves past patches
-in their original habitat.
+Only awake trees with a dry link gain connected age in light. Each step adds
+1/512 of a lifetime, boosted by 12.5% each for a second flower, a third
+flower and a second flower kind. The increments are exact binary fractions.
+Cap age at one. Moss grows from the left root flare. At one quarter choose
+the climber once from the tree's variation. Two or more direct flowers and
+tree charge at least 0.625 qualify for porcelain berry or nightshade.
+Otherwise use ivy or honeysuckle. Reveal the climber continuously behind the
+hollow and finish along a lower bough. Moving a tree retains its age and
+species. Disconnection pauses growth. No charge is consumed.
 
 [WalkerSnapshot](src/core/walker_snapshot.gd) validates the owner, seed reference,
 activity, position, last site, destination, rest and departure potential. Automatic
@@ -398,10 +407,14 @@ position, full rest and grid target. Trunks can move between ticks, so the next
 step checks the path again. Restore validates each cluster against the saved
 habitat, variation, fixed shoreline, spacing, material ID and discoveries.
 Positive rest must match the saved qualifying voltage. Store cluster ages
-as 0–96 light steps. Read 10B patches as mature and retain their species.
-Recompute accent priority in weave order. Round old vine lengths up to the
-corresponding quarter of the former six-stage range. Earlier v2 records
-open with empty undergrowth and zero vine progress.
+as 0–96 light steps. Validate the accent flag and chosen species in weave
+order. Records from 10B and 10C lack the flag. Validate their old table
+entries, then reselect with the new spacing and ground table. Retain earlier
+discoveries in order and add newly visible kinds. Only registered flora enter
+Book. Assume mature cover for 10B. Round its six vine lengths up to quarters.
+Reuse 10C's normalized `vine_light` as connected age. Store `vine_kind` at
+emergence, reconstructing older climbers by the former variation table.
+Earlier v2 records open with empty undergrowth and zero vine progress.
 
 The v2 dictionary keeps charge, condensation, vine progress and departure potential numeric.
 For JSON text, `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
@@ -427,15 +440,23 @@ Only committed model state goes into v2. A fresh clock starts with no pending ti
 The isolated scene publishes detached plant, source and walker values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
 indexes local views by material ID. A seed becomes a sprout or cluster under that ID.
-Each [patch view](src/flora/undergrowth_view.gd) has two layers. A shared
-[shader](src/flora/carpet.gdshader) reveals a softly edged habitat tile below
-water, growing from 4 to 39 px horizontal radius over 96 light steps. Tiny
-ground details and accents sort by root Y below all interactive flora.
-Accents ease from 20% to full size over the first 24 steps. As in Java2D,
-the model counts ticks and the paint pass interpolates. The same atlas
-region supplies the sprig and Book image. Left moss and the four-stage
-climber sit behind the hollow. The six cup poses remain independent of the
-burgundy flower texture.
+[GroundCarpet](src/flora/ground_carpet.gd) works like a Java BufferedImage
+with a dirty flag. The bank updates seeded stamps only when installed or
+grown. One SubViewport refresh after the whole batch caches the blended
+result below water. Adjacent unchanged frames reuse one texture. The shader
+feathers each stamp over 96 light steps from a radius of 4 to 39 px.
+No carpet drawing depends on hover, wind or a render-frame delta.
+
+Each [accent](src/flora/undergrowth_view.gd) keeps its own wind phase and
+eases from 20% to full size over 24 light steps. In Java terms each
+[BotanicalBlueprint](src/flora/botanical_blueprint.gd) is a shared Flyweight.
+The [painter](src/flora/botanical_painter.gd) selects drawing strategies for
+stem, foliage and crown. Its retained drawing moves with the node. Book uses
+the same recipe. A transparent AtlasTexture override replaces drawing at the
+same root. Unknown species have no default drawing. The study atlas supplies
+the climbing portraits and shoreline rock. The six lotus cups keep their
+existing poses.
+
 Godot sorts whole plants by root Y. Each root owns its attachments and glints
 at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
 position includes its lift and any gait offset. The [water surface](src/reflection/bank_water.gd)
@@ -509,7 +530,11 @@ owns page state. Model discovery order survives reload and compost.
 
 `GardenModel.thread_segments()` projects committed flower edges in garden
 coordinates during sync. Pass `true` for dry relay links. Pointer feedback reads
-the detached pairs. `CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
+the detached pairs and interpolates `link_signals(roots)` in the same order.
+Mean endpoint charge controls the quiet line. A glint travels with signed
+accepted flow and fades at equilibrium. A graph rebuild clears old flow.
+The signal is transient and never feeds the solver.
+`CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
 root after planting is cosmetic. No pointer action runs a simulation step.
 
 Direct dew selection prepares an awakening command. Like a Java query

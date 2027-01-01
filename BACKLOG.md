@@ -78,6 +78,9 @@ when it matches the flower with at least 0.0625 stored charge. Hover shows the
 subject and seed percentage. Click a material directly, or use Move, Compost
 and Book. Ground cover spreads in light and widely spaced accents unfurl
 over six seconds. Flower traffic and diversity grow four stages of climbing vine.
+[Commit 10D](PHASE_3.md#commit-10d-acceptance) separates climbers from the
+29 ground blueprints. Connected awake trees age in light, the carpet repaints
+only as it grows, and pulses follow live transfer across dry relay chains.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

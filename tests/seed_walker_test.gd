@@ -56,6 +56,7 @@ func _copy(model: GardenModel) -> GardenModel:
 func _species() -> void:
 	var counts := {Botany.MARSH: 6, Botany.SHADE: 13, Botany.NEEDLES: 6, Botany.MEADOW: 4}
 	var seen := {}
+	var patterns := {}
 	for zone in counts:
 		for number in counts[zone]:
 			var terrain := ground
@@ -74,6 +75,12 @@ func _species() -> void:
 			var kind := patch.kind
 			_check(patch.zone == zone and kind == Botany.SPECIES[zone][number] and not seen.has(kind)
 				and model.knows(kind) and Botany.reading(kind).contains(Botany.NOTES[zone]), "species " + kind)
+			var blueprint := BotanicalBlueprint.lookup(kind)
+			_check(blueprint != null and blueprint == BotanicalBlueprint.lookup(kind), "shared art " + kind)
+			var pattern := str([blueprint.stem, blueprint.foliage, blueprint.crown, blueprint.leaf,
+				blueprint.petal, blueprint.height, blueprint.spread, blueprint.count, blueprint.detail])
+			_check(not patterns.has(pattern), "distinct anatomy and palette " + kind)
+			patterns[pattern] = true
 			seen[kind] = true
 			_check(model.plant_by_id(id) == null and model.source_by_id(id) == null
 				and model.cluster_ids() == [id] and patch.charge == 0.25, "terminal " + kind)
@@ -84,7 +91,9 @@ func _species() -> void:
 			_check(model.cluster_by_id(id).kind == kind and model.cluster_by_id(id).position != Vector2.ZERO,
 				"cluster reads are detached")
 			_copy(model)
-	_check(seen.size() == 29, "all ground species")
+	_check(seen.size() == 29 and patterns.size() == 29, "all ground species")
+	for retired in ["ivy", "ampelopsis", "unknown", Botany.CARPET] + Botany.SPECIES[Botany.VINES]:
+		_check(not seen.has(retired) and BotanicalBlueprint.lookup(retired) == null, "no ground fallback")
 	var edges := GardenModel.new(ground)
 	_check(edges.add_plant("tree", "broadleaf", traits, 1, 0, Vector2(320, 200), true), "boundary tree")
 	_check(Botany.habitat(ground, edges._circuit(), Vector2(320, 325)) == Botany.MARSH
@@ -153,32 +162,94 @@ func _carpet() -> void:
 			accents.append(patch.position)
 		else:
 			cover += 1
+	var bare := false
+	for id in model.cluster_ids():
+		var here := model.cluster_by_id(id)
+		if here.kind == Botany.CARPET:
+			bare = true
+			_check(not here.accent and not model.knows(here.kind), "empty carpet has no generic sprig or discovery")
+			continue
+		for other_id in model.cluster_ids():
+			var other := model.cluster_by_id(other_id)
+			if other_id != id and other.kind == here.kind:
+				_check(here.position.distance_to(other.position) >= 96, "exclude nearby duplicate species")
+	_check(bare and _copy(model).cluster_ids() == model.cluster_ids(), "a saturated patch still takes the seed")
+	var border := GardenModel.new(ground)
+	var original := GardenModel.Cluster.new("first", "lavender", traits, 0.25, 1)
+	original.position = DONOR
+	original.accent = true
+	border._undergrowth[original.id] = original
+	_check(border._ground_kind(Botany.MEADOW, DONOR + Vector2(51,0), 1, 0.25) == "flower_grass"
+		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(52,0), 1, 0.25) == "poppy"
+		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(95,0), 1, 0.25) == "poppy"
+		and border._ground_kind(Botany.MEADOW, DONOR + Vector2(96,0), 1, 0.25) == "lavender",
+		"exact spacing boundaries and deterministic alternative")
 	_check(cover > 0 and accents.size() > 1 and model.cluster_by_id(first.id).growth_steps == 96
 		and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy), "carpet and accents replay after reload")
 
 
 func _vines() -> void:
+	# Two flower links alone do not unlock the high-charge species.
+	for bright in [false, true]:
+		var pair := GardenModel.new(ground)
+		var y := 160.0 if bright else 325.0
+		var base := Vector2(350, y)
+		pair.add_plant("tree", "broadleaf", traits, 0, 2, base + Vector2.UP * 54)
+		pair.add_plant("west", "red", traits, 0, 3, base + Vector2.LEFT * 112)
+		pair.add_plant("east", "moonbell", traits, 0, 4, base + Vector2.RIGHT * 112)
+		for i in 24:
+			pair.advance_step()
+		_check(pair.plant_by_id("tree").vine_light == 0, "a sleeping tree never ages")
+		pair.add_owner("holder")
+		pair.add_source("drop", "holder", "dew", traits, 0, 8)
+		_check(pair.apply(pair.plan_awakening("drop", "tree")).accepted, "awaken connected tree")
+		for i in 130:
+			pair.advance_step()
+		var tree := pair.plant_by_id("tree")
+		_check((tree.charge >= Botany.RICH_CHARGE) == bright and
+			tree.vine_kind == ("nightshade" if bright else "honeysuckle"), "tier at emergence")
+		var before := tree.vine_light
+		_check(pair.apply(pair.plan_transplant("tree", Vector2(82, 52))).accepted, "disconnect")
+		pair.advance_step()
+		_check(pair.plant_by_id("tree").vine_light == before and
+			_copy(pair).plant_by_id("tree").vine_kind == tree.vine_kind, "disconnect holds progress and identity")
 	for mixed in [false, true]:
 		var model := GardenModel.new(ground)
 		model.add_plant("oak", "broadleaf", traits, 0, 0, TREE, true)
+		for step in 12:
+			model.advance_step()
+		_check(model.plant_by_id("oak").vine_light == 0, "isolated tree stays young")
 		model.add_plant("red", "red", traits, 1, 1, DONOR)
 		model.add_plant("other", "moonbell" if mixed else "red", traits, 1, 2, TREE + Vector2.UP * 96)
 		var pending := model.plan_compost("oak")
 		pending.confirmed = true
 		model.advance_step()
-		_check(model.plant_by_id("oak").vine_steps == (2 if mixed else 1)
-			and model.knows("porcelain_vine") and model.preview(pending).reason == &"losses_changed",
-			"live traffic and diversity drive growth before any weave, prompting compost review")
+		var age := model.plant_by_id("oak").vine_light
+		_check(age == (1.25 if mixed else 1.125) / 512 and model.plant_by_id("oak").vine_steps == 0
+			and model.discoveries().is_empty(), "gradual connected age, capped diversity bonus")
+		model.advance_step(false)
+		_check(model.plant_by_id("oak").vine_light == age, "darkness pauses connected age")
 		var copy := _copy(model)
-		for i in 64:
+		for i in 550:
 			model.advance_step()
 			copy.advance_step()
-		_check(model.plant_by_id("oak").vine_steps <= 4 and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy),
-			"four-stage cap and fractional throughput survive replay")
+			if i == 120:
+				_check(model.plant_by_id("oak").vine_steps == 1 and model.knows("porcelain_vine")
+					and model.preview(pending).reason == &"losses_changed", "first climber prompts review")
+		_check(model.plant_by_id("oak").vine_steps == 4 and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy),
+			"four-stage cap and fractional tree age survive replay")
 		var remove := model.plan_compost("oak")
 		remove.confirmed = true
 		_check(model.apply(remove).accepted and _copy(model).knows("porcelain_vine"),
 			"climber history survives tree removal")
+	for variant in [0, 2]:
+		var single := GardenModel.new(ground)
+		single.add_plant("oak", "broadleaf", traits, 1, variant, TREE, true)
+		single.add_plant("donor", "red", traits, 1, 1, DONOR)
+		for step in 128:
+			single.advance_step()
+		_check(single.plant_by_id("oak").vine_kind == ("climbing_ivy" if variant == 0 else "honeysuckle"),
+			"one bright flower cannot yield a rich climber")
 
 
 func _awakening() -> void:
@@ -216,12 +287,12 @@ func _awakening() -> void:
 	_finish(copy, "fresh")
 	_check(patch != null and patch.zone == Botany.SHADE
 		and GardenSnapshot.capture(copy) == GardenSnapshot.capture(model), "shade trip resumes exactly")
-	var stage := model.plant_by_id("tree").vine_steps
+	var age := model.plant_by_id("tree").vine_light
 	_check(model.add_walker("visitor"), "repeat arrivals")
 	for i in 7:
 		_finish(model, _visitor(model, i))
-	_check(model.plant_by_id("tree").vine_steps == stage, "idle saturated links cannot grow by patch count")
-	_check(stage == 0 and not model.knows("nightshade"), "dark receipts do not advance a vine")
+	_check(model.plant_by_id("tree").vine_light > age and not model.knows("nightshade"),
+		"connected age grows even at equilibrium, without qualifying for rich vines")
 
 
 func _fringe() -> void:
@@ -258,6 +329,7 @@ func _validation() -> void:
 	for plant in saved.plants:
 		plant.erase("vine_steps")
 		plant.erase("vine_light")
+		plant.erase("vine_kind")
 	_check(GardenSnapshot.restore(saved, ground) != null, "legacy v2")
 	var id := _visitor(model, 1)
 	for i in 8:
@@ -271,12 +343,14 @@ func _validation() -> void:
 	saved = GardenSnapshot.capture(model)
 	for plant in saved.plants:
 		plant.erase("vine_light")
+		plant.erase("vine_kind")
 	saved.plants[1].vine_steps = 6
 	saved.discoveries.append("honeysuckle")
 	saved.undergrowth.clear()
 	for i in 2:
 		var patch: Dictionary = GardenSnapshot.capture(model).undergrowth[0]
 		patch.erase("growth_steps")
+		patch.erase("accent")
 		patch.id = "old-%d" % i
 		patch.position = [300, 150 + 24 * i]
 		patch.variation_seed = i + 2
@@ -287,9 +361,23 @@ func _validation() -> void:
 	_check(older != null and older.plant_by_id("tree").vine_steps == 4
 		and older.cluster_by_id("old-0").growth_steps == 96
 		and older.cluster_by_id("old-0").accent and not older.cluster_by_id("old-1").accent
-		and _copy(older).cluster_by_id("old-1").kind == "astilbe", "preserve 10B history and space accents")
+		and _copy(older).knows("astilbe"), "preserve 10B history and space accents")
+	var wrong_vine := GardenSnapshot.capture(older)
+	wrong_vine.plants[1].vine_kind = "climbing_ivy"
+	wrong_vine.discoveries.append("climbing_ivy")
+	_check(GardenSnapshot.restore(wrong_vine, ground) == null, "climber must match the tree variation")
+	# A formerly detached 10C vine retains its material and charge but never paints a scrap.
+	saved = GardenSnapshot.capture(model)
+	saved.undergrowth[0].erase("accent")
+	saved.undergrowth[0].kind = "ampelopsis"
+	saved.discoveries = ["ampelopsis"]
+	for plant in saved.plants:
+		plant.erase("vine_kind")
+	var migrated := GardenSnapshot.restore(saved, ground)
+	_check(migrated != null and migrated.cluster_by_id(id).kind == "wood_sorrel"
+		and _copy(migrated).cluster_by_id(id).charge == 0.25, "migrate 10C scraps to real ground flora")
 	for pair in [["kind", "red"], ["id", "tree"], ["charge", 0.06], ["growth_steps", 97], ["zone", "vines"],
-			["variation_seed", 4], ["position", [300, 320]]]:
+			["variation_seed", 4], ["accent", true], ["position", [300, 320]]]:
 		saved = GardenSnapshot.capture(model)
 		saved.undergrowth[0][pair[0]] = pair[1]
 		_check(GardenSnapshot.restore(saved, ground) == null, "bad patch " + pair[0])

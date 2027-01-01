@@ -27,6 +27,8 @@ static func subject(model: GardenModel, id: String) -> String:
 		return "%s   ·   %d%% charge\n%s" % [name, roundi(100 * source.charge / WalkerState.CAPACITY), status]
 	var cluster := model.cluster_by_id(id)
 	if cluster != null:
+		if cluster.kind == Botany.CARPET:
+			return "Soft ground cover\n" + Botany.NOTES[cluster.zone]
 		return Botany.reading(cluster.kind)
 	var plant := model.plant_by_id(id)
 	if plant == null:
@@ -37,7 +39,7 @@ static func subject(model: GardenModel, id: String) -> String:
 		if not plant.awake:
 			return "Sleeping broadleaf\nOffer dew at the roots to wake the tree."
 		if plant.vine_steps > 0:
-			var vine := Botany.species(Botany.VINES, plant.variation_seed)
+			var vine := plant.vine_kind
 			return "Awake broadleaf\n%s · vine stage %d of %d" % [
 				Botany.NAMES[vine], plant.vine_steps, Botany.VINE_STAGES]
 		return "Awake broadleaf\nIts roots relay light between flowers."

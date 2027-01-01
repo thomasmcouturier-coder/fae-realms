@@ -14,6 +14,10 @@ const FORK_GROWTH := BroadleafContext.FORK_GROWTH
 const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
 var vine_steps := 0
+var _climber := -1
+var _prior_age := 0.0
+var _age := 0.0
+var _shown_age := 0.0
 var _variation := 0
 var mature := false
 var awake := false
@@ -43,6 +47,9 @@ func sync(plant: GardenModel.Plant, snap: bool) -> void:
 	awake = plant.awake
 	_variation = plant.variation_seed
 	vine_steps = plant.vine_steps
+	_climber = Botany.SPECIES[Botany.VINES].find(plant.vine_kind)
+	_prior_age = plant.vine_light if snap else _age
+	_age = plant.vine_light
 	_id = plant.id
 	mature = plant.lifecycle.is_mature()
 	_previous = _growth
@@ -77,6 +84,7 @@ func present(time: float, fraction: float) -> void:
 	_time = time
 	_pulse = 0.78 + 0.18 * sin(time * 2.6 + _phase)
 	_shown = lerpf(_previous, _growth, fraction)
+	_shown_age = lerpf(_prior_age, _age, fraction)
 	_size = BroadleafContext.scale_at(_pose, _shown, _height())
 	_sway = sin(time * 1.18 + _phase)
 	_blink = fposmod(time + _phase, 9.7 + sin(_phase)) < 0.19
@@ -148,19 +156,64 @@ func _draw() -> void:
 # Anchor moss at the left root flare. Paint each new length upwards, behind the hollow.
 func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
 	var moss := _variation % 3
-	var patch := Rect2(320 * moss, 448, 320, 448)
+	var rise := 0.17 + 0.83 * smoothstep(0.0, 0.86, _shown_age)
+	var patch := Rect2(320 * moss, 448 + 448 * (1 - rise), 320, 448 * rise)
 	var twist := sin(_variation % 97) * 0.09
 	draw_set_transform(Vector2(-17, -21) * size_factor, twist, Vector2.ONE * size_factor)
-	draw_texture_rect_region(CLIMBERS, Rect2(-22, -35, 44, 70), patch)
-	if vine_steps == 0:
+	draw_texture_rect_region(CLIMBERS, Rect2(-22, 35 - 70 * rise, 44, 70 * rise), patch)
+	if _climber < 0 or _shown_age <= 0.25:
 		return
-	var fraction := float(vine_steps) / Botany.VINE_STAGES
-	var variety := _variation % Botany.SPECIES[Botany.VINES].size()
-	var crop := Rect2(320 * variety, 448 * (1 - fraction), 320, 448 * fraction)
+	var fraction := inverse_lerp(0.25, 1.0, _shown_age)
+	var crop := Rect2(320 * _climber, 448 * (1 - fraction), 320, 448 * fraction)
 	# The painted tangle follows the actual leaning trunk, including low shoreline poses.
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
 	var height := 105 * fraction
 	draw_texture_rect_region(CLIMBERS, Rect2(-36, 18 - height, 72, height), crop)
+
+	if _shown_age > 0.77:
+		draw_set_transform(_fork * size_factor, 0, Vector2.ONE * size_factor)
+		_festoon(smoothstep(0.77, 1.0, _shown_age))
+
+
+# The last length clings to one lower branch. Clip the path by age and keep
+# a gap around the hanging crystal at the far end.
+func _festoon(progress: float) -> void:
+	var side := -1 if (_variation & 4) == 0 else 1
+	var thread := PackedVector2Array()
+	for i in 25:
+		var t := minf(progress, i / 24.0)
+		var x := side * (4.0 + 38.0 * t)
+		var y := 11.0 * (1.0 - t) + 15 * sin(t * PI) + 2.8 * sin(t * TAU * 2 + _phase)
+		thread.append(Vector2(x, y * (1 - 0.54 * _pose.low)))
+		if t >= progress:
+			break
+	draw_polyline(thread, Color("383932"), 2.75, true)
+	draw_polyline(thread, Color("83a064"), 1.15, true)
+	for i in [4, 8, 11, 16, 20]:
+		var size := smoothstep(i - 1, i + 1, progress * 24)
+		if size < 0.08:
+			continue
+		var at := thread[i]
+		var spread := Vector2(side * 3, 4.5 if i % 3 else -4.0) * size
+		var leaf := PackedVector2Array([at, at + spread.orthogonal() * 0.32 + spread * 0.35,
+			at + spread, at + spread * 0.45 - spread.orthogonal() * 0.42, at])
+		draw_colored_polygon(leaf, Color("799b59"))
+		draw_polyline(leaf, Color("3b3532"), 0.8, true)
+		if i == 8 or i == 16:
+			var kind: String = Botany.SPECIES[Botany.VINES][_climber]
+			match kind:
+				"porcelain_vine":
+					for j in 3:
+						draw_circle(at + Vector2(j * 2 - 2, 3 + j % 2) * size, 1.35 * size,
+							[Color("88d6cf"), Color("d3a2dc"), Color("f3bdba")][j], true, -1, true)
+				"nightshade":
+					for j in 5:
+						draw_circle(at + Vector2.from_angle(j * TAU / 5) * size * 1.6, size, Color("c095ea"))
+					draw_circle(at, size, Color("ffd17a"))
+					draw_circle(at + Vector2(3, 3) * size, 1.6 * size, Color("bc3752"))
+				"honeysuckle":
+					for j in [-1, 1]:
+						draw_line(at, at + Vector2(j * 2, 5) * size, Color("f4c595"), 1.45 * size, true)
 
 
 func _draw_crown(pose: Transform2D, size: float) -> void:

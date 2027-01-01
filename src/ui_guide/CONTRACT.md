@@ -1,4 +1,4 @@
-# Field guide | Phase 3B Commit 10C
+# Field guide | Phase 3B Commit 10D
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) receives garden-local GUI coordinates.
@@ -25,6 +25,7 @@
   attachments and vines. Changed losses require review and fresh confirmation.
 - [BankPreview](planting_preview.gd) draws a real footprint and contact prediction.
   [BankFeedback](pointer_feedback.gd) shows links, ground motes and short root trails.
+  Link brightness tracks mean potential. Signed flow directs the travelling pulse.
   Water owns the clipped ripple. The bank supplies pausable presentation time.
 - [Input tests](../../tests/pond_bank_input_test.gd) drive real viewport events.
   The prototype still uses `ui/`, the fairy, inventory and `core/clearing.gd`.

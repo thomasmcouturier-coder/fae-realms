@@ -1,6 +1,6 @@
 class_name Botany
 extends RefCounted
-## The atlas follows this order. Stable species keys double as discovery IDs.
+## Stable species keys double as discovery IDs. Only climbers use the study atlas.
 
 const MARSH := "marsh"
 const SHADE := "shade"
@@ -8,19 +8,23 @@ const NEEDLES := "needles"
 const MEADOW := "meadow"
 const VINES := "vines"
 const VINE_STAGES := 4
+const AGE_STEPS := 512.0
+const RICH_CHARGE := 0.625
+const SPECIES_DISTANCE := 96.0
+const CARPET := "carpet"  # A material without a botanical identity or a Book entry.
 const CARPET_STEPS := 96
 const UNFURL_STEPS := 24
 const ACCENT_DISTANCE := 52.0
 const ACCENT_CHARGE := 0.15625
 const COVER := {
 	MARSH: ["bank_moss", "sphagnum", "plantain"],
-	SHADE: ["ivy", "ampelopsis"],
+	SHADE: ["wood_moss", "wood_sorrel"],
 	NEEDLES: ["lingonberry", "clubmoss"],
 	MEADOW: ["flower_grass"],
 }
 const SPECIES := {
 	MARSH: ["sedge", "forget_me_not", "plantain", "cotton_grass", "bank_moss", "sphagnum"],
-	SHADE: ["ivy", "ampelopsis", "valley_lily", "astilbe", "hosta", "heuchera", "nightrider",
+	SHADE: ["wood_moss", "wood_sorrel", "valley_lily", "astilbe", "hosta", "heuchera", "nightrider",
 		"fiddlehead", "unfurling_fern", "emerald_fern", "maidenhair", "bronze_fern", "lady_fern"],
 	NEEDLES: ["cyclamen", "lingonberry", "toadstools", "ghost_pipe", "clubmoss", "twinflower"],
 	MEADOW: ["flower_grass", "lavender", "poppy", "yarrow"],
@@ -30,7 +34,7 @@ const NAMES := {
 	"sedge": "Flowering sedge", "forget_me_not": "Water forget-me-not",
 	"plantain": "Water plantain", "cotton_grass": "Cotton grass",
 	"bank_moss": "Trailing bank moss", "sphagnum": "Copper sphagnum",
-	"ivy": "Running ivy", "ampelopsis": "Ampelopsis elegans", "valley_lily": "Lily of the valley",
+	"wood_moss": "Woodland moss", "wood_sorrel": "Wood sorrel", "valley_lily": "Lily of the valley",
 	"astilbe": "Pink astilbe", "hosta": "Blue hosta", "heuchera": "Plum heuchera",
 	"nightrider": "Lilium ‘Nightrider’", "fiddlehead": "Coiled fiddleheads",
 	"unfurling_fern": "Unfurling sage fern", "emerald_fern": "Emerald rosette fern",
@@ -57,11 +61,18 @@ static func species(zone: String, variation: int) -> String:
 	return choices[variation % choices.size()]
 
 
-static func ground_species(zone: String, variation: int, charge: float, room: bool) -> String:
-	if room and charge >= ACCENT_CHARGE:
-		return species(zone, variation)
-	var options: Array = COVER[zone]
-	return options[variation % options.size()]
+static func ground_species(zone: String, variation: int, charge: float, room: bool, nearby: Dictionary) -> String:
+	var options: Array = SPECIES[zone] if room and charge >= ACCENT_CHARGE else COVER[zone]
+	for offset in options.size():
+		var kind: String = options[(variation + offset) % options.size()]
+		if not nearby.has(kind):
+			return kind
+	return CARPET
+
+
+static func climber(variation: int, rich: bool) -> String:
+	var choices := ["porcelain_vine", "nightshade"] if rich else ["climbing_ivy", "honeysuckle"]
+	return choices[(variation >> 1) % 2]
 
 
 static func habitat(ground: GardenGround, graph: CircuitGraph, spot: Vector2) -> String:

@@ -7,7 +7,9 @@ const THREAD_MAX := 140.0
 const FLOWER_CLEARANCE := 10.0
 const ROOT_REACH := 160.0
 const SHORE_REACH := 24.0  # Beyond the edge of a dry footprint.
-const MAX_TRANSFER := 1.0 / 8.0
+const THREAD_TRANSFER := 1.0 / 8.0
+const RELAY_TRANSFER := 3.0 / 16.0
+const ROOT_TRANSFER := 1.0 / 4.0
 const DISCHARGE := 1.0 / 4.0
 # Keep the largest eigenvalue of the grounded Laplacian below the oscillation limit of 2.
 const STABILITY_LIMIT := 1.75
@@ -78,11 +80,14 @@ func rebuild_conductivity() -> void:
 			continue
 		var drain := DISCHARGE if sites[i].contact.is_finite() else 0.0
 		var load_factor := degree[i] + neighbour_sum[i] / degree[i]
-		limits[i] = minf(MAX_TRANSFER, (STABILITY_LIMIT - drain) / load_factor)
+		limits[i] = (STABILITY_LIMIT - drain) / load_factor
 	conductivity.resize(links.size())
 	for k in links.size():
 		var edge := links[k]
-		conductivity[k] = minf(limits[edge.x], limits[edge.y])
+		var rate := THREAD_TRANSFER
+		if sites[edge.x].relay or sites[edge.y].relay:
+			rate = ROOT_TRANSFER if sites[edge.x].relay and sites[edge.y].relay else RELAY_TRANSFER
+		conductivity[k] = minf(rate, minf(limits[edge.x], limits[edge.y]))
 
 
 static func root_can_link(ground: GardenGround, a: Vector2, b: Vector2) -> bool:

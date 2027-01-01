@@ -11,7 +11,7 @@ its state needs saving and tests. Record an intentional lack of interaction too.
 
 The [Part I work order](BACKLOG.md#agreed-work-order) supersedes earlier plans.
 The main scene still runs the prototype. Shore dew and gradient walking work in
-the [isolated bank](PHASE_3.md#commit-10c-acceptance). Lightning-forged Fulgurite is deferred.
+the [isolated bank](PHASE_3.md#commit-10d-acceptance). Lightning-forged Fulgurite is deferred.
 In the [isolated model](src/core/CONTRACT.md), planting turns a red seed, moonbell
 seed or broadleaf sapling into a rooted plant with the same identity, traits,
 variation and current charge. A blocked spot leaves the material with its owner.
@@ -55,14 +55,17 @@ highlights of mature flowers have no ecological effect.
 | The spirit clicks a walker | Select it for planting, including during charging or rest. A successful placement carries its current charge into the sprout and frees the parent’s place. |
 | The route changes or the target fades | Recheck the swept path. Continue at 0.0625 or more above the departure potential. Without a reachable rise the walker waits in place with its seed. Motion preserves charge and any planting plan made after departure. |
 | A walker reaches a flower | From the next step, while unmatched, request 1/16 of any positive potential difference. The flower shares its previous charge across links, pond discharge and visitors. The seed keeps its planting token. |
-| An awake broadleaf has a dry link to a saturated flower | The flower can feed its own ordinary red visitor even on level potential. The tree supplies no free energy. Moss covers the left trunk and root flare. |
+| An awake broadleaf has a dry link to a saturated flower | The flower can feed its own ordinary red visitor even on level potential. The tree supplies no free energy. Moss starts at the root flare and creeps up the shaded side. |
 | A visitor holds at least 0.0625 and its potential reaches the flower's potential minus 0.01 | Stop drawing charge. Raise arms, light eyes and rest for eight light steps even if the donor brightens. Arrival and the final payment earn no rest. |
 | A visitor finishes resting | Seek reachable dry soil within 48 px. An awake tree pulls the visitor toward its trunk. Otherwise favour shore contact, then the strongest link. A pulled seed walks to its patch. |
 | Local soil is crowded | Leave 24 px between patches. Walk out to the first available 24 px band through 144 px. If blocked, stay selectable and retry in light. Losing the flower or charge clears progress. |
 | A walker weaves | The seed becomes one permanent cluster with its ID, traits, variation and charge. A short trail marks the handoff. Its parent can renew. A pending placement closes. A cluster never reproduces, conducts or reserves planting space. |
 | A patch qualifies for multiple habitats | Shore contact wins, then awake broadleaf shade, then a conifer needle bed, then open meadow. Tree reach is 160 px over dry ground. Pine positions are an optional terrain input for tests and future pines. |
 | A patch begins to grow | A soft carpet creeps from 4 to 39 px in horizontal radius over 24 s of light. At 62.5% seed charge or more, a patch can grow a focal plant if every other accent is at least 52 px away. It unfurls from 20% to full size in 6 s of light. |
-| An awake broadleaf has working flower links | Actual flow and visitor payments grow the climber through four stages. More connected flower kinds accelerate growth. Moving carries the vine. Compost lists it and leaves ground cover in place. A first vine requires review. |
+| A species already grows within 96 px | Walk the habitat table from the seeded choice. When every eligible kind is taken, add only carpet. The material retains its charge and ID without a new Book entry. |
+| An awake broadleaf stays connected | Moss and climbing vines grow over four stages in light. Extra linked flowers and diversity gently accelerate growth. Moving carries the vine. Compost lists it and leaves ground cover in place. A first vine requires review. |
+| A climber emerges | At least two linked flowers and tree charge of 0.625 or more permit porcelain berry or nightshade. Otherwise grow ivy or honeysuckle. The climber stays on the trunk and lower boughs. |
+| A dry link conducts | A glint travels with the flow and fades as transfer drops. Mean charge lights the path. Balanced links stop pulsing. |
 | The first patch or vine of a kind appears | The model remembers it. Book opens once there is an entry and lists four discoveries per page. No entry becomes planting stock. |
 | Hover over exposed ground cover | Read the botanical name and habitat. Walkers, attachments and plants keep priority. Hover over a tree to read its vine stage. Moving away clears the card. |
 | The spirit plants or moves a broadleaf | Its trunk must leave the full walker footprint clear. Affected routes restart from the last committed position. |

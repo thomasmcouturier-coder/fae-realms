@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B passed [Commit 10C acceptance](#commit-10c-acceptance).**
+**3A complete. 3B passed [Commit 10D acceptance](#commit-10d-acceptance).**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -76,8 +76,8 @@ The first bead depends on how much charge actually reached ground.
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
 | Settling | 8 light steps after matching | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
 | Carpet | 96 light steps | Increase the horizontal radius from 4 to 39 px over 24 s. |
-| Accents | At least 52 px apart | From 0.15625 charge, a patch with room can grow a focal plant. Ease from 20% to full size over 24 light steps (6 s). |
-| Climbers | 4 stages | Each quarter of accumulated flower activity reveals another length on an awake trunk. |
+| Accents | 52 px between accents, 96 px between identical species | From 0.15625 charge, a patch with room can grow a focal plant. Ease from 20% to full size over 24 light steps (6 s). |
+| Climbers | 4 stages | Moss climbs the left side. Connected age reveals the climber over up to 128 s of light. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
 the current polygon gives eligible integer y positions 274–299 on the north bank
@@ -95,7 +95,8 @@ before adding this step's light. Commit all changes together.
 
 - A mature flower receives 1/32 charge per step in full light. An awakened broadleaf
   conducts through its root links and supplies no charge of its own.
-- For each link, request up to 1/8 of the potential difference from higher to lower.
+- Request a fraction of the potential difference from higher to lower. Use 1/8
+  for a flower pair, 3/16 between a flower and tree and 1/4 between two trees.
   Dense connections use the smaller of the two sites' [conductivity limits](ARCHITECTURE.md#11-phase-3-slice-contracts)
   to damp voltage oscillations. The reference pair retains the full 1/8.
   A grounded bloom also requests 1/4 of its previous charge into the pond.
@@ -160,14 +161,21 @@ To try it in F6, plant at (526, 292), then plant the inland flower's renewed
 seed at (595, 143) at 12 s. In the [bank test](tests/bank_acceptance_test.gd)
 two visitors weave at 44.5 s. To try a dimmer donor, start over and leave
 the second flower at (526, 292). At 13.5 s offer its bead to the original
-broadleaf. A walker rests at 38% and weaves running ivy at 31 s.
+broadleaf. Woodland moss appears first and the tree develops climbing ivy.
 
 A patch selects low cover if the seed has less than 62.5% mobile charge or
 a nearby accent is closer than 52 px. Otherwise the full habitat table is
-available. Each light step advances existing carpets once. Vines grow from
-actual traffic on direct flower links plus charge those flowers pay visitors.
-Multiply that sum by the number of distinct linked flower kinds. Cap progress
-at one. Keep the hollow and crystals visible through all four stages.
+available. Skip any species already growing within 96 px. If all eligible
+kinds are taken, spread the habitat carpet alone. Each light step advances
+existing carpets once. The cached texture refreshes only after a change.
+
+Awake trees start with glowing roots and sparse base moss. A tree with a
+dry link ages once per light step. Extra flowers and a second flower kind
+gently accelerate growth. At one quarter of its connected lifetime, a tree
+with at least two direct flower links and 0.625 charge qualifies for
+porcelain berry or nightshade. Otherwise it grows ivy or honeysuckle.
+Keep the choice and accumulated growth on transplant. Leave the hollow
+and crystals clear as the vine reaches a lower bough.
 
 From (526, 292) to (500, 222), a clear 74.7 px trip takes 13 steps. A trunk at
 (488, 266) blocks that line. A clear detour via (540, 252) takes 16 steps.
@@ -262,7 +270,9 @@ contract changes in each small commit.
     **10B** supersedes the autonomous planting part of 9E. See
     [woodland acceptance](#commit-10b-acceptance). **10C** adds voltage
     matching, passive inspection and spreading cover. See
-    [playtest acceptance](#commit-10c-acceptance).
+    [playtest acceptance](#commit-10c-acceptance). **10D** separates ground
+    flora and climbers and tunes relay conductivity. See
+    [botanical and circuit acceptance](#commit-10d-acceptance).
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
 inventory, the store, collision collection, triangle prizes, the ring unlock and the
@@ -322,7 +332,11 @@ In 10C positive rest requires a match against the stored voltage. Save each
 patch's `growth_steps` and each tree's exact `vine_light` with its derived
 `vine_steps`. Load 10B patches at mature size and give earlier accents spacing
 priority. Map the old six vine lengths to the next equal or greater quarter.
-The pointer, trails, wind, inspection card and open Book page stay transient.
+In 10D use the progress field for connected age. Remember `vine_kind` at
+first emergence. Validate the `accent` flag and seeded species in weave order.
+On older cover, check the historical species before applying spacing and the
+new woodland table. Preserve material identity, charge and discovery history.
+The pointer, pulse, trails, wind, inspection card and open Book page stay transient.
 
 Plants store positions and strictly increasing planting orders. Gaps survive
 reload, including after the last remaining plant. Save `next_planting_order`
@@ -355,7 +369,64 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
+### Commit 10D acceptance
+
+The isolated bank started from `b6a2e7c` on `responseve-circuits`.
+Godot 4.8 passed headless import and all 22 suites. Each used fresh isolated
+`APPDATA` and `LOCALAPPDATA`. The only errors were the three deliberate v1
+saving checks for an invalid garden and failed writes. See the local
+`playtest/commit10d/suites.txt` for per-suite results.
+
+The [seed suite](tests/seed_walker_test.gd) checks every blueprint, the
+52 and 96 px boundaries, saturated ground, connected tree age and both
+climber tiers. It reloads legacy and current v2 records. The [bank suite](tests/bank_acceptance_test.gd)
+checks that repeated presentations and hover leave the cache alone, while
+three eight-step growth batches trigger three refreshes.
+
+The [relay trial](tests/garden_circuit_test.gd) uses four dry sites, 144 px
+apart, with a flower on each end and two awake trees between them. One unit
+at the first flower and no sunlight gives 0.19264 at hop two and 0.10120 at
+hop three after two seconds. The total remains one. Direction and amplitude
+use accepted transfer. The glint vanishes at equilibrium.
+
+Local viewport captures in `playtest/commit10d/` are 1152 × 648. See
+`overview.png` for enlarged comparisons and `23-blueprints.png` for every
+ground recipe. The first ten use starter inputs. The rest are controlled
+fixtures using the same renderer.
+
+| Frames | Review |
+|---|---|
+| 01–05 | Plant at (526, 292), wake the starter tree at 13.5 s and leave the flower at the shore. Follow bark, ivy and woodland cover through 160 s. |
+| 06–10 | Repeat the three-flower meadow trial. Compare lavender at ages 0, 3, 6 and 24 s and look at the carpet at 180 s. |
+| 11–14 | Inspect four habitats with selected visitor variations and a supplied conifer centre. Hover over cyclamen and open Book. |
+| 15–18 | Compare four awake trees at 0.25, 36, 75 and 132 s. Left to right, ivy, honeysuckle, porcelain berry and nightshade. |
+| 19–22 | Watch a single stored unit cross three 151 px links in darkness. Compare steps 1, 3, 8 and 128. |
+| 23 | Inspect all 29 shared botanical drawings at enlarged scale. |
+
+**Frame-time trial.** Godot 4.8 Compatibility on an RTX A1000 Laptop GPU,
+VSync off, at 1152 × 648. Use 640 synthetic mature meadow patches without
+visible accents. Hold simulation time still and present a frame at a time.
+After 80 warm-up frames, take the median of five 240-frame trial medians.
+The last column likewise summarizes the five within-trial 95th percentiles.
+
+| Presentation | Median ms | 95th percentile ms |
+|---|---:|---:|
+| 10C meadow sprite floor | 12.645 | 16.436 |
+| 10D cached carpet | 9.553 | 12.530 |
+| 10D forced viewport repaint | 9.354 | 12.398 |
+| 10D reused viewport | 9.238 | 11.477 |
+
+The first comparison fell 24.5% and includes removing per-frame work on
+invisible sprigs. The last two rows alternate forced repaint and reuse on
+identical 10D art, allowing 12 frames after each switch. Reuse saved 0.116 ms
+at the median and 0.921 ms at the 95th percentile. Individual trials overlap.
+Treat these as local stress measurements. The guaranteed change is zero
+carpet repaints during unchanged frames. Raw trials live in `before.log`,
+`after.log` and `control.log` next to the captures.
+
 ### Commit 10C acceptance
+
+The following results describe the earlier throughput-driven trunks and runner species.
 
 On 1 January 2027 the isolated bank based on `0e423ee` on `responseve-circuits`
 passed Godot 4.8 headless import and all 22 suites. Each process used fresh

@@ -1,6 +1,6 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B Commit 10C
+## Built in isolation through 3B Commit 10D
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
@@ -21,9 +21,9 @@
 - [CircuitSolver.step](circuit_solver.gd) proposes a frame from graph, previous
   charge, light and vacant contacts. Each link requests its conductivity times
   the potential difference. Water requests 1/4 of grounded storage.
-- Cache one symmetric conductivity per link on rebuild. Use at most 1/8 and
-  respect both endpoints' [degree limits](../../ARCHITECTURE.md#11-phase-3-slice-contracts).
-  Recompute after changing links or contacts, never for charge or occupancy.
+- Cache symmetric rates with ceilings of 1/8 between flowers, 3/16 on mixed
+  links and 1/4 between awake trees. Respect both endpoints' [degree limits](../../ARCHITECTURE.md#11-phase-3-slice-contracts).
+  Rebuild after structural changes. A bank pulse reads actual signed transfer and mean charge.
 - Scale outgoing requests including ground to previous storage, then proposed
   receipts to previous free capacity. Debit only accepted flow. Add 1/32 per
   lit flower last. Relays generate nothing. Storage stays in [0, 1].

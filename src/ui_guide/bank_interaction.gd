@@ -296,7 +296,7 @@ func _lost_source() -> void:
 	_reset()
 	notice = "It has left its resting place."
 	if cluster != null:
-		notice = "The seed has woven " + Botany.NAMES[cluster.kind] + "."
+		notice = "The seed has woven " + Botany.NAMES.get(cluster.kind, "soft ground cover") + "."
 	_notice_until = _time + 2.25
 	_update_guide()
 

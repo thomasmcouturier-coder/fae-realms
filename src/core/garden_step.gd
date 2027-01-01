@@ -15,6 +15,7 @@ var _nearby := PackedVector2Array()
 var _weaving: Array[String] = []
 var _donors: Dictionary[String, int] = {}
 var vine_light: Dictionary[String, float] = {}
+var rich_trees: Dictionary[String, bool] = {}
 
 
 static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
@@ -62,31 +63,30 @@ func _propose_circuit(model: GardenModel, graph: CircuitGraph, full_light: bool)
 	frame = CircuitSolver.step(graph, stored, full_light, vacant, mobile)
 
 
-# Count real flower/relay traffic and light paid to local visitors. This is a
-# growth measure only. The electrical frame has already budgeted every transfer.
+# One increment per connected, awake tree per light step. Even a burst on a
+# high-degree hub can never skip the young tree phase. No charge is spent.
 func _propose_vines(model: GardenModel, graph: CircuitGraph) -> void:
-	var paid: Dictionary[int, float] = {}
-	for id in frame.mobile_receipts:
-		var donor := _donors[id]
-		paid[donor] = paid.get(donor, 0.0) + frame.mobile_receipts[id]
-	var kinds: Dictionary[String, Dictionary] = {}
-	for i in graph.links.size():
-		var edge := graph.links[i]
-		var a := graph.sites[edge.x]
-		var b := graph.sites[edge.y]
-		if a.relay == b.relay:
+	var neighbours: Dictionary[int, Array] = {}
+	for edge in graph.links:
+		if graph.sites[edge.x].relay:
+			neighbours.get_or_add(edge.x, []).append(edge.y)
+		if graph.sites[edge.y].relay:
+			neighbours.get_or_add(edge.y, []).append(edge.x)
+	for i in neighbours:
+		var tree := model._plants[graph.sites[i].id]
+		if tree.vine_steps == Botany.VINE_STAGES:
 			continue
-		var tree := a.id if a.relay else b.id
-		if model._plants[tree].vine_steps == Botany.VINE_STAGES:
-			continue
-		var flower := edge.y if a.relay else edge.x
-		if not kinds.has(tree):
-			kinds[tree] = {}
-			vine_light[tree] = 0
-		kinds[tree][model._plants[graph.sites[flower].id].kind] = true
-		vine_light[tree] += absf(frame.flow[i]) + paid.get(flower, 0.0)
-	for tree in vine_light:
-		vine_light[tree] *= kinds[tree].size()
+		var count := 0
+		var kinds := {}
+		for j: int in neighbours[i]:
+			var other := graph.sites[j]
+			if not other.relay:
+				count += 1
+				kinds[model._plants[other.id].kind] = true
+		var rate := 1.0 + 0.125 * clampi(count - 1, 0, 2) + 0.125 * maxi(0, kinds.size() - 1)
+		vine_light[tree.id] = minf(1.0, tree.vine_light + rate / Botany.AGE_STEPS)
+		if count >= 2 and frame.charge[i] >= Botany.RICH_CHARGE:
+			rich_trees[tree.id] = true
 
 
 func _propose_growth(model: GardenModel) -> void:

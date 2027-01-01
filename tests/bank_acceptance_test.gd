@@ -70,10 +70,17 @@ func _meadow_replay() -> void:
 		var first := bank.flora.view_for(model.cluster_ids()[0]) as UndergrowthView
 		_check(first.accent and first.unfurl > 0.2 and first.unfurl < 0.25, "small initial accent")
 		var radius := first.radius
+		var version := bank.carpet.revisions
+		_move(first.position)
+		for frame in 12:
+			bank._process(0)
+		bank._sync(true)
+		_check(bank.carpet.revisions == version, "hover and wind do not repaint the carpet")
 		_check(bank._feedback._trails.size() == 2 and is_equal_approx(
 			bank._feedback._trails[0].started, 44.5), "weave time survives hitch catch-up")
 		_play(bank, 6, 0)
 		_check(bank._feedback._trails.is_empty(), "expired trails stay gone")
+		_check(bank.carpet.revisions == version + 3, "one refresh for each changed eight-step batch")
 		_check(first.unfurl == 1.0 and first.radius > radius and first.radius < 15,
 			"six-second accent over a slower carpet")
 		_play(bank, 114, 0)
@@ -112,23 +119,23 @@ func _shade_journey() -> void:
 	var tree := model.plant_by_id("tree")
 	var view := bank.flora.view_for("tree") as BroadleafView
 	_check(tree.vine_steps == Botany.VINE_STAGES and view.vine_steps == tree.vine_steps
-		and model.plant_ids().size() == 3 and model.knows("climbing_ivy"), "natural vine progression")
+		and model.plant_ids().size() == 3 and model.knows(tree.vine_kind), "natural vine progression")
 	var shade := false
 	for id in model.cluster_ids():
 		if model.cluster_by_id(id).zone == Botany.SHADE:
 			shade = true
 	_check(shade, "inland woodland emerges from starter materials")
 	_move(PondBank.BROADLEAF)
-	_check(bank.interaction.observation.contains("Climbing ivy"), "inspect a clothed tree")
+	_check(bank.interaction.observation.contains(Botany.NAMES[tree.vine_kind]), "inspect a clothed tree")
 	_click(BOOK)
-	_check("climbing_ivy" in bank.guide._entries, "Book includes climber")
+	_check(tree.vine_kind in bank.guide._entries, "Book includes climber")
 	_escape()
 	_click(COMPOST)
 	_click(PondBank.BROADLEAF)
 	_check(bank.guide._text.contains("climbing vine"), "compost loss includes the vine")
 	_click(CONFIRM)
 	var restored := GardenSnapshot.restore(JSON.parse_string(GardenSnapshot.to_json(model)), bank.ground)
-	_check(restored != null and restored.plant_by_id("tree") == null and restored.knows("climbing_ivy")
+	_check(restored != null and restored.plant_by_id("tree") == null and restored.knows(tree.vine_kind)
 		and restored.cluster_ids() == model.cluster_ids(), "Book survives compost and reload")
 	bank.free()
 
@@ -149,7 +156,7 @@ func _shore_donor() -> void:
 		_check(patch.charge >= WalkerState.MIN_CHARGE and patch.charge < WalkerState.CAPACITY,
 			"natural patch retains the real partial charge")
 		var view := bank.flora.view_for(id) as UndergrowthView
-		_check(view.carpet.get_parent() == bank.get_node("Carpet") and view.radius > 4,
+		_check(bank.carpet.revisions > 0 and view.radius > 4,
 			"ground spreads beneath water and flora")
 	bank.free()
 

@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_contact()
 	_test_threads()
 	_test_trees()
+	_test_multi_hop()
 	_test_dense_bank(false)
 	_test_dense_bank(true)
 	_test_growth()
@@ -142,11 +143,51 @@ func _test_trees() -> void:
 	if model == null:
 		return
 	model.advance_step()
-	_check(model.plant_by_id("tree").charge == 0.5 and model.plant_by_id("next").charge == 0.125,
+	_check(model.plant_by_id("tree").charge == 0.1875 and model.plant_by_id("next").charge == 0.25,
 		"four root links, including another relay, generate no light")
-	_check(model.plant_by_id("90").charge == 0.15625, "roots reach 160 through other flowers")
+	_check(model.plant_by_id("90").charge == 0.21875, "roots reach 160 through other flowers")
 	model.advance_step(false)
 	_check(model.plant_by_id("far").charge == 0.03125, "roots stop beyond 160")
+
+
+func _test_multi_hop() -> void:
+	# Two dry 144 px relays between isolated flowers. With light off, all
+	# received charge must come from the starting flower's single unit.
+	var model := GardenModel.new(ground)
+	for i in 4:
+		var tree := i == 1 or i == 2
+		_check(model.add_plant(str(i), "broadleaf" if tree else "red", traits,
+			1 if i == 0 else 0, i, Vector2(70 + 144 * i, 90), tree), "three-hop site")
+	_check(model._circuit().conductivity == PackedFloat64Array([0.1875, 0.25, 0.1875]),
+		"flower to tree, root to root and tree to flower")
+	var copy: GardenModel
+	for step in range(1, 13):
+		model.advance_step(false)
+		var total := 0.0
+		for i in 4:
+			var charge := model.plant_by_id(str(i)).charge
+			total += charge
+			_check((charge > 0) == (step >= i), "no same-step forwarding")
+		_check(absf(total - 1) < 1e-12, "no extra energy at a relay")
+		if step == 3:
+			var signals := model.link_signals(true)
+			_check(signals.size() == 3 and signals[0].x > signals[1].x and signals[1].x > signals[2].x
+				and BankFeedback.pulse_strength(signals[0]) > BankFeedback.pulse_strength(signals[1])
+				and BankFeedback.pulse_strength(signals[1]) > BankFeedback.pulse_strength(signals[2])
+				and BankFeedback.pulse_strength(signals[2]) > 0, "fading three-hop pulse")
+			copy = _reopen(model)
+		elif step > 3 and copy != null:
+			copy.advance_step(false)
+			_check(copy.link_signals(true) == model.link_signals(true), "exact flow after reload")
+		if step == 8:
+			_check(model.plant_by_id("2").charge > 0.18 and model.plant_by_id("3").charge > 0.10,
+				"usable light at hops two and three in two seconds")
+	_advance(model, 400, false)
+	for state in model.link_signals(true):
+		_check(BankFeedback.pulse_strength(state) < 1e-10, "no travelling glint at equilibrium")
+	_check(model.apply(model.plan_transplant("1", Vector2(72, 394))).accepted
+		and model.link_signals(true).size() == 1 and model.link_signals(true)[0].y == 0,
+		"rebuilding the graph drops previous edge flows")
 
 
 func _test_dense_bank(relay: bool) -> void:

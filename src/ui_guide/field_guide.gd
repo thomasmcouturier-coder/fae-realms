@@ -221,8 +221,14 @@ func _draw_book() -> void:
 		var kind := _entries[i]
 		var at := BOOK.position + Vector2(18, 49 + row * 61)
 		draw_line(at, at + Vector2(370, 0), Color("506d5c"))
-		draw_texture_rect_region(UndergrowthView.ATLAS, Rect2(at + Vector2(0, 3), Vector2(54, 54)),
-			UndergrowthView.illustration(kind))
+		var climber: int = Botany.SPECIES[Botany.VINES].find(kind)
+		if climber >= 0:
+			draw_texture_rect_region(UndergrowthView.ATLAS, Rect2(at + Vector2(0, 3), Vector2(54, 54)),
+				UndergrowthView.region(UndergrowthView.FIRST_CLIMBER + climber))
+		else:
+			draw_set_transform(at + Vector2(27, 51), 0, Vector2.ONE * 1.65)
+			BotanicalPainter.new(self, BotanicalBlueprint.lookup(kind)).paint()
+			draw_set_transform(Vector2.ZERO)
 		var lines := Botany.reading(kind).split("\n")
 		draw_string(_font, at + Vector2(64, 25), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 305, 17, IVORY)
 		draw_string(_font, at + Vector2(64, 45), lines[1], HORIZONTAL_ALIGNMENT_LEFT, 305, 13, Color("bbd2bf"))

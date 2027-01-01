@@ -91,7 +91,7 @@ func _test_pair() -> void:
 	graph.sites[0].contact = Vector2.ZERO
 	graph.rebuild_conductivity()
 	frame = _solve(graph, [0.0, 1.0], true)
-	_check(frame.discharge[0] == 0.0 and frame.charge[0] == 0.15625, "only prior storage reaches ground")
+	_check(frame.discharge[0] == 0.0 and frame.charge[0] == CircuitGraph.RELAY_TRANSFER + CircuitSolver.LIGHT, "only prior storage reaches ground")
 
 
 func _test_budgets() -> void:

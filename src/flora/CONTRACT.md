@@ -1,6 +1,6 @@
 # Flora | Phase 3+ target
 
-**3B Commit 10C.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B Commit 10D.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/` and `pond/forest_lake.gd`.
 - [PlantLifecycle](plant_lifecycle.gd) counts 32 light steps to maturity, then 48 per empty place.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Only
@@ -16,8 +16,10 @@ Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/`
 [WalkerView](walker_view.gd) replaces the pod face at full width. Interpolated position sets
 depth and picking. A resting visitor raises its arms. Burgundy petals keep the red kind and six cups.
 [Botany](botany.gd) ranks marsh, dry awake shade, conifer beds and meadow in order.
-[Undergrowth](undergrowth_view.gd) unfolds accents over 24 light steps, at least 52 px apart.
-Carpet spreads over 96 steps below water. Linked flower traffic drives four awake vine stages.
+[Blueprints](botanical_blueprint.gd) supply 29 ground species to [garden and Book](botanical_painter.gd).
+Keep accents 52 px apart and identical species 96 px apart. Unfurl over 24 light steps.
+[Carpet](ground_carpet.gd) grows over 96 steps. Refresh its viewport only on changes.
+Linked awake trees age gradually. All four climbers stay on trunks and boughs.
 [BroadleafContext](broadleaf_context.gd) derives poses from layout and shore. `projections()` supplies reflections.
 
 For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.

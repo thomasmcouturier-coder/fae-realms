@@ -96,7 +96,7 @@ func _test_awaken() -> void:
 	_refuse(model, model.plan_awakening("next", "red"), &"already_owned")
 	var resumed := _restore(model)
 	_advance(resumed, 1)
-	_check(resumed.plant_by_id("oak").charge == 0.125 and resumed.shore_contact("oak") == Vector2.INF,
+	_check(resumed.plant_by_id("oak").charge == CircuitGraph.RELAY_TRANSFER and resumed.shore_contact("oak") == Vector2.INF,
 		"relay resumes without light input or grounding")
 	_advance(resumed, 31)
 	_refuse(resumed, resumed.plan_awakening("drop", "child"), &"source_unavailable")

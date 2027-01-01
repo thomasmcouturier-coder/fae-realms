@@ -13,9 +13,13 @@
 [ext_resource type="Script" path="res://src/core/bank_reeds.gd" id="9_reeds"]
 
 [ext_resource type="Shader" path="res://src/flora/carpet.gdshader" id="10_carpet"]
+[ext_resource type="Script" path="res://src/flora/ground_carpet.gd" id="11_floor"]
 
 [sub_resource type="ShaderMaterial" id="CarpetMaterial"]
 shader = ExtResource("10_carpet")
+
+[sub_resource type="ViewportTexture" id="CarpetTexture"]
+viewport_path = NodePath("Carpet/Canvas")
 
 [sub_resource type="ViewportTexture" id="GroundTexture"]
 viewport_path = NodePath("Ground/Canvas")
@@ -46,7 +50,21 @@ render_target_update_mode = 1
 [node name="Paint" type="Node2D" parent="Ground/Canvas"]
 script = ExtResource("4_ground")
 
-[node name="Carpet" type="Node2D" parent="."]
+[node name="Carpet" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("PremultipliedInk")
+texture = SubResource("CarpetTexture")
+centered = false
+script = ExtResource("11_floor")
+
+[node name="Canvas" type="SubViewport" parent="Carpet"]
+disable_3d = true
+transparent_bg = true
+gui_disable_input = true
+size = Vector2i(1152, 648)
+render_target_update_mode = 0
+
+[node name="Paint" type="Node2D" parent="Carpet/Canvas"]
 material = SubResource("CarpetMaterial")
 texture_filter = 4
 

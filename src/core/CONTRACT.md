@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 10C
+## Built in isolation through 3B Commit 10D
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -21,17 +21,17 @@
 - [GardenStep](garden_step.gd) preflights flow, dew, growth, recovery, buds, walking and settling.
   Reserve patches by seed ID. Weaving shares the release path with planting, without allocating an order.
   `cluster_ids()` and detached `cluster_by_id(id)` expose terminal records. They never block a root.
-  Weaves discover flora. Lit steps advance carpet age and measure linked flower traffic for vines.
+  Weaves respect accent and species distances. Surplus seeds make carpet only. Lit steps age linked trees.
 - The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
   Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
-  copies the current map by ID. `thread_segments(roots)` copies flower or relay endpoint pairs.
+  copies the current map by ID. `thread_segments(roots)` gives pairs, `link_signals(roots)` their mean charge and signed flow.
 - [Tending](../../tests/garden_tending_test.gd) replaces root tokens on moves and awakening.
   `aim_awakening` keeps the bead token. `preview_relay` returns dry neighbours for `plan_awakening`.
   `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
   `plan_compost` requires confirmation and unchanged attachments and vine presence.
 - [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
-  charge, condensation, [motion and weave targets](walker_snapshot.gd), patch ages, vine throughput
+  charge, condensation, [motion and weave targets](walker_snapshot.gd), patch ages, connected tree age, vine kind
   and ordered discoveries. Use `to_json` for exact charge. `restore` validates before publication.
 
 ## Target responsibilities
