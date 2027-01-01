@@ -15,6 +15,7 @@ func _run() -> void:
 	_test_presentation()
 	_test_context()
 	_test_tree_poses()
+	_test_cluster_context()
 	_test_attachments()
 	_test_walk()
 	_test_corner()
@@ -248,6 +249,80 @@ func _test_tree_poses() -> void:
 	second.flora.sync([isolated], [], bank.ground, PondBank.STARTER_SITE, true)
 	_check(moved._pose.scale_factor == 1.0, "removing the elder releases the younger tree")
 	second.free()
+	bank.free()
+
+
+func _test_cluster_context() -> void:
+	var bank := _bank()
+	var g := bank.model
+	var traits := TraitVector.new(0, 0, 0, 0)
+	var center := Vector2(606, 200)
+	for row in [["sun", center, "lavender"], ["edge", Vector2(1024, 202), "lavender"],
+			["bare", Vector2(720, 180), ""], ["turf", Vector2(785, 180), "clover_turf"],
+			["grass", Vector2(710, 235), "feather_reed_grass"], ["crowded", Vector2(742, 235), "feather_reed_grass"]]:
+		var focal: bool = row[2] == "lavender"
+		var patch := GardenModel.Cluster.new(row[0], "lavender" if focal else Botany.CARPET, traits, 0.25, 7)
+		patch.position = row[1]
+		patch.zone = Botany.MEADOW
+		patch.matrix_kind = row[2]
+		patch.accent = focal
+		patch.growth_steps = 96
+		g._record_cluster(patch)
+	bank._sync(true)
+	for id in ["bare", "turf", "crowded"]:
+		var view := bank.flora.view_for(id) as UndergrowthView
+		_check(view.get_child_count() == 0 and not view.visible and view.hit_at(Vector2.ZERO)
+			and bank.carpet._patches.has(id), "inspectable wash without a dash or shadow " + id)
+	var grass := bank.flora.view_for("grass") as UndergrowthView
+	var forms := {}
+	for seed in 16:
+		forms[BotanicalAtlas.low_cover("feather_reed_grass", Botany.MEADOW, seed, 0)] = true
+	_check(grass.visible and grass.roots.size() >= 2 and forms.size() >= 3, "sparse grasses have several forms")
+	var sun := bank.flora.view_for("sun") as UndergrowthView
+	var edge := bank.flora.view_for("edge") as UndergrowthView
+	var pose := sun.context
+	var stem := sun._shoots[0]
+	var scale_before := stem.scale
+	_check(edge.context.tint.r < pose.tint.r and edge.context.tint.b > edge.context.tint.r
+		and edge.context.light < 0 and edge._shoots[0].self_modulate == ClusterContext.SHADE,
+		"right margin is cooler and leans toward the opening")
+	_check(pose.shoot(0).x > pose.shoot(15).x and pose.shoot(-15).y < 0 and pose.shoot(15).y > 0
+		and absf(pose.shoot(-15).y) <= deg_to_rad(8), "tall centre and bounded outward lean")
+	for i in 4:
+		bank._process(0.25)
+	bank.flora.focus("sun", "")
+	bank._sync(true)
+	_check(sun.context == pose and stem.scale == scale_before, "wind, charge, hover and growth reuse layout")
+	_check(g.apply(g.plan_planting("sapling", center + Vector2.DOWN * 52)).accepted, "place a shading tree")
+	var shaded := sun.context
+	_check(shaded != pose and shaded.tint.r < pose.tint.r and stem.position == Vector2(sun.roots[0].x, sun.roots[0].y),
+		"tree placement cools established shoots in place")
+	var remove := g.plan_compost("sapling")
+	remove.confirmed = true
+	_check(g.apply(remove).accepted and sun.context != shaded and sun.context.tint == pose.tint
+		and stem.scale == scale_before, "removal restores the original light and height without drift")
+	var restored := sun.context
+	g.add_owner("nursery")
+	g.add_source("next", "nursery", "red", traits, 0.25, 44)
+	g._weave(g._sources.next, center + Vector2.RIGHT * 100)
+	bank._sync(true)
+	_check(sun.context != restored and sun.context.shelter_right > restored.shelter_right
+		and sun.context.shoot(15).x > restored.shoot(15).x and sun.context.width(15) < restored.width(15)
+		and absf(sun.context.shoot(15).y) < absf(restored.shoot(15).y),
+		"100 px neighbour makes the facing shoots taller, narrower and more upright")
+	var fungi := GardenModel.Cluster.new("caps", "toadstools", traits, 0.25, 9)
+	fungi.position = Vector2(920, 260)
+	fungi.zone = Botany.NEEDLES
+	fungi.accent = true
+	g._record_cluster(fungi)
+	bank._sync(true)
+	var caps := bank.flora.view_for("caps") as UndergrowthView
+	for mushroom in caps._shoots:
+		_check(mushroom.get_instance_shader_parameter(&"wind_response") == 0.0
+			and mushroom.use_parent_material and mushroom.texture.atlas == BotanicalAtlas.SHEET,
+			"mushrooms stay anchored in the same grass batch")
+	_check(caps._stamps[0].get_instance_shader_parameter(&"wind_response") != 0.0,
+		"grass retains wind beside the mushrooms")
 	bank.free()
 
 

@@ -4,8 +4,8 @@ extends Control
 
 signal new_garden
 
-const OPEN := Rect2(18, 507, 468, 123)
-const FOLDED := Rect2(18, 590, 163, 40)
+const OPEN := Rect2(18, 487, 468, 123)
+const FOLDED := Rect2(18, 570, 163, 40)
 const ROWS := 4
 const GOLD := Color("e5c587")
 const IVORY := Color("fff1ca")

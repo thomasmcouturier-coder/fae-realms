@@ -24,7 +24,7 @@ class Result:
 ## Recovery is read-only. A newer primary must not look like an older playable garden.
 func read(ground: GardenGround = null) -> Result:
 	var primary := _candidate(PATH, ground)
-	if primary.status not in [Status.MISSING, Status.INVALID]:
+	if primary.status in [Status.PRIMARY, Status.UNSUPPORTED]:
 		return primary
 	var backup := _candidate(BACKUP, ground)
 	return primary if backup.status == Status.MISSING else backup
@@ -62,10 +62,16 @@ func write(model: GardenModel) -> bool:
 
 
 func _candidate(path: String, ground: GardenGround, expected := "") -> Result:
+	# Check for absence before opening. Platforms can report a generic open
+	# error for a missing file. A directory or a failed read is never a fresh slot.
+	if not FileAccess.file_exists(path):
+		var directory := DirAccess.open("user://")
+		if directory == null or directory.dir_exists(path.get_file()):
+			return Result.new(Status.IO_ERROR)
+		if not directory.file_exists(path.get_file()):
+			return Result.new(Status.MISSING)
 	var file := _open(path, FileAccess.READ)
 	if file == null:
-		if FileAccess.get_open_error() == ERR_FILE_NOT_FOUND and not DirAccess.dir_exists_absolute(path):
-			return Result.new(Status.MISSING)
 		return Result.new(Status.IO_ERROR)
 	var length := file.get_length()
 	var bytes := file.get_buffer(length)

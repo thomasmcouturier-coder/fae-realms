@@ -51,9 +51,12 @@
 - [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
   charge, condensation, [motion and weave targets](walker_snapshot.gd), patch ages, connected tree age, vine kind
   and ordered discoveries. Record the weather seed, tick and cloud state. Store the matrix
-  kind, selector revision, revision-3 discovery count, historical context, optional
+  kind, selector revision, discovery count from revision 3 onward, historical context, optional
   pad and first eligible bough trial, including misses. Validate in weave order with the
   correct table for each patch. Preserve modulo and mixed-pool outcomes on older patches.
+  Revision 4 replays local growth forms and derives peripheral hosts. Validate
+  shared roots against a previous physical centre and extended trips against
+  connected beds. Exclude bare washes from new spacing checks.
   Use `to_json` for exact charge. `restore` validates before publication.
 
 ## Phase 3C Commit 1 · V2 disk persistence
@@ -66,7 +69,7 @@
   `GardenSnapshot.to_json` bytes, read them back, check equality and restore against
   the model's terrain before rotating a valid primary. A failed stage changes
   neither committed file. Never promote a leftover temporary file on load.
-- A missing or invalid primary allows read-only recovery. The next successful
+- A missing, unreadable or invalid primary allows read-only recovery. The next successful
   write replaces the primary and keeps the recovered backup. A future schema
   or I/O error in either slot blocks writing, even on a fresh adapter.
 - Only the three [v2 paths](../../PHASE_3.md#fresh-save-boundary) belong to this adapter.
@@ -74,8 +77,9 @@
 
 ## Phase 3C Commit 2 · Clearing
 
-- [GardenClearing](garden_clearing.gd) extends PondBank, reads v2 before binding,
-  and saves every five active seconds and on close. Refuse New Garden if either
+- [GardenClearing](garden_clearing.gd) extends PondBank and reads v2 before binding.
+  Write the starter model immediately only when both generations are absent.
+  Save every five active seconds and on close, even if the first write failed. Refuse New Garden if either
   the outgoing or replacement state fails to save. Reset all transient views on success.
 - Preserve 3C.2 pine records and fixed woodland margins. Since 3C.3 pine planting,
   renewal and recovery wait for Storm and Lightning. Keep validation terrain immutable.

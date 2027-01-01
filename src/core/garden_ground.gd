@@ -8,9 +8,12 @@ var _bounds: Rect2
 var _pond: PackedVector2Array
 var _pond_bounds: Rect2
 var _conifers: PackedVector2Array
+var _floor: PackedVector2Array
 
 
-func _init(bounds: Rect2, pond: PackedVector2Array, conifers := PackedVector2Array()) -> void:
+func _init(bounds: Rect2, pond: PackedVector2Array, conifers := PackedVector2Array(),
+		woodland_floor := PackedVector2Array()) -> void:
+	_floor = woodland_floor.duplicate()
 	_conifers = conifers.duplicate()
 	if not bounds.is_finite() or not bounds.has_area() or pond.size() < 3:
 		return
@@ -35,6 +38,12 @@ func has_needles(spot: Vector2) -> bool:
 		if CircuitGraph.root_can_link(self, spot, tree):
 			return true
 	return false
+
+
+## Frontier shoots need a foothold inside the woodland edge. The bounds
+## for deliberate planting and historic gardens remain unchanged.
+func on_floor(spot: Vector2) -> bool:
+	return _bounds.has_point(spot) and (_floor.is_empty() or Geometry2D.is_point_in_polygon(spot, _floor))
 
 
 func bounds() -> Rect2:

@@ -80,6 +80,11 @@ class Cluster extends PhysicalMaterial:
 	var zone: String
 	var growth_steps := 0
 	var accent := false
+	# Derived in weave order, including on reload. An offshoot keeps the
+	# incoming seed's own age, traits, charge and inspectable identity.
+	var host_id := ""
+	var shared_root := false
+	var wash_only := false
 
 	# A null context denotes a pre-weighting v2 patch.
 	var spawn: SpawnContext
@@ -94,6 +99,9 @@ class Cluster extends PhysicalMaterial:
 		result.zone = zone
 		result.growth_steps = growth_steps
 		result.accent = accent
+		result.host_id = host_id
+		result.shared_root = shared_root
+		result.wash_only = wash_only
 		result.spawn = spawn
 		result.revision = revision
 		result.matrix_kind = matrix_kind
@@ -702,13 +710,35 @@ func _sample(spot: Vector2, best: int, shelter: int, charge: float, night_phase:
 
 func _record_cluster(cluster: Cluster) -> void:
 	_undergrowth[cluster.id] = cluster
+	if cluster.shared_root:
+		return  # The host already owns this footprint.
+	_closed_sites.clear()  # Even a neighbour's new bed can extend a route.
 	if cluster.water_anchor.is_finite():
-		# The approach stays occupied for future weaves. The actual pad
-		# determines species and focal exclusion on both sides of the shore.
-		_patches.add(cluster.position, Botany.CARPET, false)
-		_patches.add(cluster.water_anchor, cluster.kind, true)
-	else:
-		_patches.add(cluster.position, cluster.kind, cluster.accent)
+		# Preserve the approach for historical draws. Only the pad occupies space.
+		_patches.add(cluster.position, Botany.CARPET, false, cluster.id, true)
+		_patches.add(cluster.water_anchor, cluster.kind, true, cluster.id)
+		return
+	if not cluster.accent:
+		var older := cluster.revision < Botany.REVISION
+		var key := cluster.matrix_kind if cluster.kind == Botany.CARPET else cluster.kind
+		cluster.wash_only = older and key in ["", "clover_turf"]
+		var best := INF
+		for patch in _patches.near(cluster.position, Botany.NURSERY_RADIUS):
+			if Botany.is_pad(patch.kind):
+				continue
+			var distance := patch.position.distance_to(cluster.position)
+			if older:
+				if distance < 48:
+					cluster.wash_only = true
+				continue
+			# Prefer the nearest focal over a grass bed. No chains of offshoots.
+			if not _undergrowth[patch.id].host_id.is_empty():
+				continue
+			var cost := distance + (0.0 if patch.accent else Botany.NURSERY_RADIUS)
+			if cost < best:
+				best = cost
+				cluster.host_id = patch.id
+	_patches.add(cluster.position, cluster.kind, cluster.accent, cluster.id, cluster.wash_only)
 
 
 # Stable weave order includes any earlier claim in this same step.
@@ -716,10 +746,13 @@ func _weave(source: Source, spot: Vector2, night_phase := false) -> void:
 	var zone := Botany.habitat(_ground, _circuit(), spot)
 	var context := spawn_context(spot, night_phase)
 	var pad := _ground.shallow_anchor(spot) if zone == Botany.MARSH else Vector2.INF
-	var kind := _patches.weighted(zone, spot, source.variation_seed, source.charge, context, pad,
-		Botany.REVISION, discoveries())
+	var host := _patches.root_at(spot)
+	var kind := Botany.CARPET if not host.is_empty() else _patches.weighted(zone, spot,
+		source.variation_seed, source.charge, context, pad, Botany.REVISION, discoveries())
 	var cluster := Cluster.new(source.id, kind, source.traits, source.charge, source.variation_seed)
 	cluster.position = spot
+	cluster.shared_root = not host.is_empty()
+	cluster.host_id = host
 	cluster.zone = zone
 	cluster.spawn = context
 	cluster.revision = Botany.REVISION

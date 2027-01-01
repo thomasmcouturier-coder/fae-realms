@@ -38,7 +38,7 @@ func _visitor(model: GardenModel, number: int) -> String:
 
 
 func _finish(model: GardenModel, id: String) -> GardenModel.Cluster:
-	for i in 36:
+	for i in 144:
 		if model.source_by_id(id) == null:
 			break
 		_check(model.advance_step(), "weave " + id)

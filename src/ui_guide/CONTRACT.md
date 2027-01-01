@@ -40,7 +40,8 @@
   Water owns the clipped ripple. The bank supplies pausable presentation time.
 - [Input tests](../../tests/pond_bank_input_test.gd) drive real viewport events.
   [Clearing tests](../../tests/clearing_v2_test.gd) also check F5 and its
-  [Chronicle](chronicle_view.gd). Show four of 25 saved entries. Fold, scroll,
+  [Chronicle](chronicle_view.gd). Show four of 25 saved entries. Keep the
+  lower border 38 px above the bottom at 1152 × 648. Fold, scroll,
   page and fade locally. A new first uses the same colour for ink and sparkle.
   Only a confirmed New Garden can ask the clearing to replace the model.
 - Later, Book and postcards can request a frame without controls or previews.

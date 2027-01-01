@@ -43,6 +43,8 @@ func _garden(run: int) -> GardenModel:
 func _initialize() -> void:
 	_catalogue()
 	_charge_and_weights()
+	_complementary_forms()
+	_legacy_wash()
 	var found := {}
 	var complete := 0
 	for run in 64:
@@ -107,13 +109,56 @@ func _charge_and_weights() -> void:
 	_check(seen.size() == pool.size(), "entire pool including eligible Mythic")
 
 
+func _complementary_forms() -> void:
+	var grid := Botany.GroundIndex.new()
+	var spot := Vector2(290, 180)
+	grid.add(spot + Vector2.LEFT * 100, "lady_fern", true)
+	var gate := SpawnContext.new()
+	var old_ferns := 0
+	var new_ferns := 0
+	for i in 512:
+		var old := grid.weighted(Botany.SHADE, spot, i, 0.25, gate, Vector2.INF, Botany.BOOK_REVISION)
+		var current := grid.weighted(Botany.SHADE, spot, i, 0.25, gate)
+		if Botany.growth_form(old) == &"arching_fern":
+			old_ferns += 1
+		if Botany.growth_form(current) == &"arching_fern":
+			new_ferns += 1
+		var edge := spot + Vector2.RIGHT * 20
+		_check(grid.weighted(Botany.SHADE, edge, i, 0.25, gate)
+			== grid.weighted(Botany.SHADE, edge, i, 0.25, gate, Vector2.INF, Botany.BOOK_REVISION),
+			"form pressure ends at 120 px")
+	_check(new_ferns * 2 < old_ferns and new_ferns > 0, "bonus counters six fern plates without banning ferns")
+
+
+func _legacy_wash() -> void:
+	var g := GardenModel.new(ground)
+	var spot := Vector2(360, 120)
+	g.add_owner("nursery")
+	var seed := 0
+	while Botany.matrix_kind(Botany.MEADOW, spot, seed) != "clover_turf":
+		seed += 1
+	g.add_source("old", "nursery", "red", traits, 0.1, seed)
+	g._weave(g._sources.old, spot)
+	var data := GardenSnapshot.capture(g)
+	data.undergrowth[0].revision = Botany.BOOK_REVISION
+	g = GardenSnapshot.restore(data, ground)
+	_check(g != null and g.cluster_by_id("old").wash_only and g._patches.near(spot, 24).is_empty()
+		and g._patches.near(spot, 24, true).size() == 1, "replay the old wash without a physical blocker")
+	g.add_source("new", "nursery", "red", traits, 0.25, 54)
+	g._weave(g._sources.new, spot)
+	var saved := GardenSnapshot.to_json(g)
+	var restored := GardenSnapshot.restore(JSON.parse_string(saved), ground)
+	_check(g.cluster_by_id("new").accent and restored != null and GardenSnapshot.to_json(restored) == saved,
+		"new colony reuses an old carpet location and reloads exactly")
+
+
 func _replay(g: GardenModel) -> void:
 	var json := GardenSnapshot.to_json(g)
 	var copy := GardenSnapshot.restore(JSON.parse_string(json), ground)
 	_check(copy != null and GardenSnapshot.to_json(copy) == json, "historical discovery prefixes")
 	for id in g.cluster_ids():
 		var patch := g.cluster_by_id(id)
-		_check(patch.revision == 3 and patch.charge == 0.25, "preserve the physical charge")
+		_check(patch.revision == Botany.REVISION and patch.charge == 0.25, "preserve the physical charge")
 		if patch.kind == Botany.ARROWHEAD:
 			_check(patch.water_anchor.is_finite() and ground.nearest_water(patch.water_anchor) == patch.water_anchor,
 				"arrowhead floats in the shallows")

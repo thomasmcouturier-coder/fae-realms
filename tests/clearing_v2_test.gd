@@ -54,9 +54,9 @@ func _source(g: GardenModel, kind: String, owner: String) -> String:
 	return ""
 
 
-func _run() -> void:
-	for path: String in LEGACY:
-		_put(path, "personal v1 " + path)
+func _test_first_start() -> GardenClearing:
+	_check(not FileAccess.file_exists(PATH) and not FileAccess.file_exists(BACKUP)
+		and not FileAccess.file_exists(GardenSaveV2.TEMP), "clean disposable profile")
 	var world := _open()
 	_check(load(ProjectSettings.get_setting("application/run/main_scene")) == SCENE, "F5 points to the clearing")
 	_check(world.load_status == Status.MISSING and world.clock != null and world._is_saving, "first start")
@@ -66,15 +66,34 @@ func _run() -> void:
 	_check(g.plant_ids() == ["flower", "tree"] and g.plant_by_id("flower").lifecycle.is_mature()
 		and not g.plant_by_id("tree").awake and g.source_by_id("sapling").owner_id == "tree"
 		and g.chronicle.entries.is_empty() and cues.is_empty(), "quiet starters")
+	var initial := GardenSnapshot.to_json(g)
+	_check(FileAccess.file_exists(PATH) and FileAccess.get_file_as_string(PATH) == initial
+		and not FileAccess.file_exists(BACKUP) and world.guide.chronicle._notice.is_empty(),
+		"fresh clearing saves before the first tick without a warning")
 	_click(world.flora.source_anchor("seed"))
 	_click(WET)
 	_check(g.chronicle.entries.is_empty() and world.interaction.selected_id == "seed", "refusal stays quiet")
 	_click(SHORE)
 	_check(g.chronicle.entries == ["plant/red"], "commit via real input")
 	_advance(world, 19)
-	_check(not FileAccess.file_exists(PATH), "no early autosave")
+	_check(FileAccess.file_exists(PATH) and FileAccess.get_file_as_string(PATH) == initial
+		and not FileAccess.file_exists(BACKUP), "no early rotation")
 	_advance(world, 1)
-	_check(FileAccess.get_file_as_string(PATH) == GardenSnapshot.to_json(g), "exact five-second autosave")
+	var saved := GardenSnapshot.to_json(g)
+	_check(FileAccess.get_file_as_string(PATH) == saved and FileAccess.file_exists(BACKUP)
+		and FileAccess.get_file_as_string(BACKUP) == initial, "exact five-second autosave")
+	world.free()
+	world = _open()
+	_check(world.load_status == Status.PRIMARY and world._is_saving
+		and GardenSnapshot.to_json(world.model) == saved, "F5 reloads the autosave without a close notification")
+	return world
+
+
+func _run() -> void:
+	var world := _test_first_start()
+	for path: String in LEGACY:
+		_put(path, "personal v1 " + path)
+	var g := world.model
 	_advance(world, 12)
 	_check(g.shore_contact("seed").is_finite() and cues == [&"bud"] and world._feedback._sparks.size() == 1,
 		"first violet bud with a ripple and audio hook")
@@ -116,6 +135,7 @@ func _run() -> void:
 	_test_saved_pine()
 	_test_earlier_v2()
 	_test_protection()
+	_test_first_write_retry()
 	for path: String in LEGACY:
 		_check(FileAccess.get_file_as_string(path) == "personal v1 " + path, "untouched v1 " + path)
 	if failures.is_empty():
@@ -158,15 +178,16 @@ func _test_chronicle(world: GardenClearing) -> void:
 	var panel := world.guide.chronicle
 	_check(book.seen.size() == 6 and "mythic/ghost_pipe" in book.entries and "rare/poppy" in book.entries,
 		"genuine discoveries and firsts")
-	_click(Vector2(95, 525))
+	_check(panel._panel.position.y == 487 and panel._panel.get_rect().end.y == 610, "38 px below the log")
+	_click(Vector2(95, 505))
 	_check(panel.folded and world.interaction.selected_id.is_empty(), "fold without garden click")
 	for i in 28:
 		var target := Vector2(940 + i % 2 * 20, 322)
 		_check(world.model.apply(world.model.plan_transplant("sapling", target)).accepted, "commit a move")
 	_check(book.entries.size() == 25 and book.entries[0] == "move/broadleaf" and panel._unread,
 		"evict oldest without clearing firsts, light folded tab")
-	_click(Vector2(81, 610))
-	_click(Vector2(421, 527))
+	_click(Vector2(81, 590))
+	_click(Vector2(421, 507))
 	_check(not panel.folded and panel._offset > 0, "browse older entries")
 	_move(Vector2(660, 160))
 	panel._process(10.0)
@@ -258,4 +279,25 @@ func _test_protection() -> void:
 	world.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	_check(not world._is_saving and not world.new_garden() and FileAccess.get_file_as_string(PATH) == future,
 		"future save survives periodic, close and New Garden attempts")
+	world.free()
+	_put(PATH, "{")
+	_put(BACKUP, "[]")
+	world = _open()
+	_advance(world, 20)
+	world.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_check(world.load_status == Status.INVALID and not world._is_saving
+		and FileAccess.get_file_as_string(PATH) == "{" and FileAccess.get_file_as_string(BACKUP) == "[]",
+		"no fresh write, autosave or close save over two damaged generations")
+	world.free()
+
+
+func _test_first_write_retry() -> void:
+	_check(DirAccess.remove_absolute(PATH) == OK and DirAccess.remove_absolute(BACKUP) == OK
+		and DirAccess.make_dir_absolute(GardenSaveV2.TEMP) == OK, "block only the initial stage")
+	var world := _open()
+	_check(world.load_status == Status.MISSING and world._is_saving and not FileAccess.file_exists(PATH)
+		and world.guide.chronicle._notice.contains("try again"), "failed first write keeps autosave active")
+	_check(DirAccess.remove_absolute(GardenSaveV2.TEMP) == OK, "allow retry")
+	_advance(world, 20)
+	_check(FileAccess.get_file_as_string(PATH) == GardenSnapshot.to_json(world.model), "retry writes live progress")
 	world.free()

@@ -92,8 +92,12 @@ func _meadow_replay() -> void:
 			var patch := model.cluster_by_id(id)
 			var view := bank.flora.view_for(id) as UndergrowthView
 			if not patch.accent:
-				_check(view.visible and view.get_child_count() == view.roots.size() * 2 and view.hit_at(Vector2.ZERO)
-					and view.blueprint.layer == &"matrix", "low tufts with contact shadows")
+				_check(view.get_child_count() == view.roots.size() and view.hit_at(Vector2.ZERO)
+					and view.visible and view.blueprint.layer == &"matrix",
+					"one tuft per low root without stray shadows")
+				for stamp in view._stamps:
+					_check(stamp.texture != BotanicalAtlas.tile("shadow") and stamp.texture != BotanicalAtlas.tile("clover_turf"),
+						"no flat meadow stamps")
 				continue
 			_check(view.visible and view.blueprint.layer == &"focal", "only focal shoots")
 			_check(view.roots.size() in [2, 3, 4] and view._stamps.size() == view.roots.size() * 4,
@@ -179,8 +183,8 @@ func _shore_donor() -> void:
 			"natural patch retains the real partial charge")
 		var view := bank.flora.view_for(id) as UndergrowthView
 		_check(bank.carpet.revisions > 0 and view.radius > 4 and view.is_visible_in_tree()
-			and not patch.accent and view.roots.size() >= 2 and view._stamps.size() == 2 * view.roots.size() and view.unfurl == 1.0
-			and view._stamps[1].texture == BotanicalAtlas.tile(patch.matrix_kind)
+			and not patch.accent and view.roots.size() >= 2 and view._stamps.size() == view.roots.size()
+			and view.unfurl == 1.0 and view._stamps[0].texture.atlas == BotanicalAtlas.SHEET
 			and not model.knows(patch.matrix_kind), "dim shore seeds grow real cover without a discovery")
 	bank.free()
 

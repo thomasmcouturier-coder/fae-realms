@@ -45,12 +45,14 @@ func _run() -> void:
 			_check(bank.carpet._patches[id].center == patch.position
 				and view.radius == GroundCarpet.radius(age), "one wash at the dry approach " + id)
 			if id in Botany.MATRIX:
-				_check(patch.matrix_kind == id and patch.kind == Botany.CARPET and not g.knows(id)
-					and view.visible and view.blueprint.layer == &"matrix" and view.roots.size() >= 2
-					and view._stamps.size() == view.roots.size() * 2
-					and view._stamps[1].texture == BotanicalAtlas.tile(id)
+				_check(patch.matrix_kind == id and patch.kind == Botany.CARPET and not g.knows(id),
+					"preserve the saved key without a Book entry " + id)
+				_check(view.visible and view.blueprint.layer == &"matrix" and view.roots.size() >= 2
+					and view._stamps.size() == view.roots.size()
 					and is_equal_approx(view.unfurl, 0.2 + 0.8 * smoothstep(0, 24, age)),
-					"saved ground cover grows without a Book entry " + id)
+					"upright shoots without extra shadows " + id)
+				for stamp in view._stamps:
+					_check(stamp.texture != BotanicalAtlas.tile("clover_turf"), "no flat strips")
 				continue
 			_check(is_equal_approx(view.unfurl, 0.2 + 0.8 * smoothstep(0, 24, age)), "focal unfurl " + id)
 			if id == Botany.WATERLILY:
@@ -217,6 +219,8 @@ func _benchmark() -> void:
 			count += 1
 	bank._sync(true)
 	_move(Vector2(80, 630))
+	# The measured idle scene must not pick up real desktop pointer motion.
+	root.gui_disable_input = true
 	print("Patches ", count, " ", RenderingServer.get_video_adapter_name(), " ", root.size)
 	_check(count == 116, "benchmark count")
 	for i in 80:

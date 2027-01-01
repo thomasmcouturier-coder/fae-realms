@@ -4,8 +4,9 @@
 - [Core](../core/CONTRACT.md) owns each seed. `walker_by_id(source.owner_id)` returns
   detached [motion](walker_state.gd) or null. The parent's place stays occupied.
 - [WalkerSteering](walker_steering.gd) ranks reachable rises of at least 0.125.
-  A dry awake link adds 0.125 to the score and lets a saturated flower feed its
-  own visitor. Earlier planting wins ties. Continue 0.0625 above departure potential.
+  A dry awake link adds 0.125 to the score. With no rise, a saturated flower
+  can feed its visitor near a Broadleaf, pine bed or three reachable patches.
+  Within canopy reach, donors at 0.375 or above also respond every 48 ticks. Earlier planting wins ties. Continue 0.0625 above departure potential.
   Replan from the current point if blocked. A stranded walker stays plantable.
   With no surviving site, retry from bare soil each step. Choose the nearest
   reachable mature flower within 140 px at 0.125 or above. Accept an exact
@@ -22,10 +23,15 @@
 - [Settling](walker_settling.gd) searches a 6 px grid in bands from 48 to 144 px.
   Within 160 dry pixels of an awake Broadleaf or pine, compare bands by density
   within 80 px, travel cost and trunk distance. Include earlier reservations.
-  Else use the first open band, shore then strong links. Variation breaks ties. Keep simultaneous
+  Else expand through bands where every legal spot has at least three earlier
+  patches or reservations within 64 px. Prefer lower crowding, then nearby soil,
+  shore and strong links. Variation breaks ties. Keep simultaneous
   reservations and permanent patch centres 24 px apart. A visitor always
   lands on dry soil, including the approach to a future lily pad.
-  Walk toward shade or the outer patch at 6 px per light step. Retry blocked patches in light.
+  After eight local patches, follow connected land colonies toward open soil or
+  enrich a nearby group. Use dry links under 112 px, allow swept detours and
+  share a root if no new footprint fits. Walk at 6 px per light step.
+  Retry blocked patches in light.
 - Charge and weave pulses last at most eight light steps each. A blocked or idle visitor
   tucks immediately. Any actual payment still transfers, even below the 0.000001 quiet cutoff.
   After 128 consecutive dormant light steps, retry normal activities before returning.

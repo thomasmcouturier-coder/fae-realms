@@ -89,8 +89,10 @@ the ground, reflection, dry links, placement and shoreline contacts.
 | `FieldGuide` | Inspect, move, compost, read the Book and browse the Chronicle. The current page, folded state and fade are transient. |
 
 [GardenSaveV2](src/core/garden_save_v2.gd) alone accesses the three [v2 files](PHASE_3.md#fresh-save-boundary).
-A missing or malformed primary can open from backup. A newer primary, an I/O error
-or two unusable generations leave the session unsaved with a visible warning.
+When both generations are absent, F5 immediately saves the starter model. A failed
+first write leaves the five-second and close retries active. A missing, malformed
+or unreadable primary can open from backup. A newer primary or damage without a
+usable fallback leaves the session unsaved with a visible warning.
 New Garden writes the current state and then the replacement. Only after both succeed
 does it disconnect the old signals, clear the view caches and install a new clock.
 The former garden is the rotating backup until the next successful save.
@@ -378,9 +380,11 @@ donor's progress. A sprout can hold transferred material.
 [WalkerSteering](src/fauna/walker_steering.gd) reads the proposed circuit frame.
 An ordinary red seed considers reachable linked flowers with a rise of at
 least 0.125. Score eligible destinations by potential with a 0.125 bonus for
-a dry awake relay link. Planting order breaks ties. Under an awake tree a
-saturated flower can also release its own seed as a local visitor. It pays
-the usual receipts starting next step. Until arrival the threshold
+a dry awake relay link. Planting order breaks ties. Without a reachable rise, a
+saturated flower can release its own visitor within dry Broadleaf or pine
+reach, or near three reachable land patches. A canopy pulse every 48 ticks
+also reaches donors at 0.375 potential or above. The flower pays the
+usual receipts starting next step. Until arrival the threshold
 is 0.0625 above the original departure potential. [WalkerNavigation](src/fauna/walker_navigation.gd)
 checks the whole 8 px disc against bounds, pond edges and broadleaf trunks.
 Direct paths skip the grid. Obstructed paths use a local A* grid with swept
@@ -411,9 +415,12 @@ the charge clears rest. Darkness pauses rest and weaving.
 
 [WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid around
 the arrival flower after eight full light steps. Check a 12 px dry footprint,
-a straight walker sweep and 24 px between patch centres. Search within
+a swept walker path and 24 px between physical centres. Search within
 48 px first, then expand by 24 px at a time up to 144 px. Outside canopy
-reach, stop at the first open band and rank shore contact before link strength.
+reach, prefer spots with fewer than three earlier patches or reservations
+within 64 px. Expand until one is available. Penalize each neighbour from
+the third onward by ten points and each additional band by one. Shore
+contact still ranks ahead of link strength at equal density and distance.
 Within 160 dry pixels prefer the nearest awake Broadleaf, then a fixed or
 mature saved pine. Compare sheltered candidates across bands. Count earlier
 claims within 80 px using the 64 px spatial hash. Low cover costs 48 points,
@@ -423,6 +430,15 @@ dry fallback if all sheltered routes fail. Variation breaks ties in band
 and row order. A pulled visitor or one going beyond 48 px walks 6 px per
 light step toward the reserved point. Recheck before moving. A blocked seed
 keeps its charge, full rest and planting token and retries in light.
+
+With eight nearby patches, sample twelve directions from each connected
+land colony. Flood through dry links shorter than 112 px from the local bed.
+Try a 42 px offshoot or an 88 px frontier step using seed variation, favouring
+open soil and needle beds inside the woodland floor. Snap to the donor grid.
+Recheck swept corners around water and trunks on every step and in the hover
+preview. A full bank can accept a new shoot at an existing root without a new
+physical centre. Store its host ID and validate it against earlier land roots.
+Long trips require a connected bed on restore.
 
 `GardenStep` reserves patches in seed ID order. Player planting, pond return and
 autonomous weaving use `_consume_source` to release the walker and the parent's
@@ -437,11 +453,14 @@ pending clock time, so draining a backlog skips expired trails.
 [Botany](src/flora/botany.gd) resolves the dry weave position in priority order.
 Shore contact wins, followed by dry awake shade, conifer proximity and open meadow.
 The two fixed pine margins and awake broadleaves use 160 px of dry root reach.
-Revisions 2 and 3 share an independently hashed `matrix_kind` for v2 replay. The
+Revisions 2 through 4 share an independently hashed `matrix_kind` for v2 replay. The
 renderer uses the habitat directly for the wash. Only eligible focal plants
 compete for the visible species. Filter by gate, seed charge and spacing, then
 map the revision, variation and floored garden coordinates into cumulative
-integer weights in table order. Revision 3 gives each undiscovered species a 1.5× boost.
+integer weights in table order. Revisions 3 and 4 give undiscovered species
+a 1.5× boost. Revision 4 keeps the previous hash salt. When focal neighbours
+are present within 120 px, multiply weights by eight for missing growth forms,
+two for a single representative and one for more common forms.
 Uncommon weights range from 0.55 to 0.70, Rare from 0.28 to 0.38. Cranberry
 has weight 0.60 in both marsh and needle beds. An empty pool leaves anonymous `carpet`
 with the same wash. One patch owns the ID, traits, charge and age. Only
@@ -485,7 +504,7 @@ Focal candidates need 62.5% of the 0.25 mobile capacity. Earlier weaves in the s
 step count immediately. Each lily or arrowhead retains the dry approach and claims focal
 spacing at a verified shallow anchor inside the polygon. Its wash stays on the bank.
 Cache closed donor sites only after a search free of temporary reservations.
-Structural edits clear cached misses. All spatial indexes rebuild on restore.
+Structural edits and new roots clear cached misses. All spatial indexes rebuild on restore.
 
 Only awake trees with a dry link gain connected age in light. Each step adds
 1/4096 of a lifetime, boosted by 12.5% each for a second flower, a third
@@ -594,18 +613,28 @@ giving a single centre 36% opacity and limiting dense overlaps to 40%.
 Refresh the SubViewport once after each batch of changes. Hover, wind and
 frame time leave the cache alone.
 
-One Y-sorted group shares the UndergrowthWind material. When there is no
-focal species, [UndergrowthView](src/flora/undergrowth_view.gd) draws the
-saved matrix art and a shadow at each shoot. Older named cover keeps its
-own illustration. Anonymous older patches derive the matrix art from saved
-habitat, position and variation. Both low cover and focal colonies ease
+One Y-sorted group shares the UndergrowthWind material. For low cover,
+[UndergrowthView](src/flora/undergrowth_view.gd) varies upright and arching
+sprays by seed and position. Low cover within 68 px of a host adds a
+younger group of shoots. Old bare washes and dry pad approaches participate
+only in historical spacing checks. Only focal roots have contact shadows.
+The saved matrix key stays intact.
+
+[ClusterContext](src/flora/cluster_context.gd) samples nearby colonies, trees
+and woodland margins on load, visible weaves and tree layout edits.
+Within 140 px, nearby colonies compress the facing side, raise sheltered
+shoots and displace the crown into gaps. Exposed shoots lean up to 8°
+toward openings. A shared cool modulation and per-instance light keep the sprites
+batched. The shader softens ink below 0.18 luminance toward forest charcoal.
+Both low cover and focal colonies ease
 from 20% to full size over 24 light steps and leave the CPU animation list at full size. A single
 [vertex shader](src/flora/undergrowth.gdshader) per bank uses root position
-and the bank's pausable clock to bend the tips. Hover, wind and unfurling
+and the bank's pausable clock to bend the tips. Toadstools and shadows
+have zero wind response. Hover, wind and unfurling
 preserve the root coordinates and the cached carpet.
 
 A focal patch has two to four shoots generated once from its variation
-seed. Pairwise spacing is 18–34 px and relative scales range from 0.65 to 1.10.
+seed. Base spacing is 18–34 px and relative scales range from 0.65 to 1.10.
 Dry terrain can shift the group inland. Each root has a back tuft at Y − 2,
 a shadow at Y − 1, the plant at Y and a front tuft at Y + 2. The shared
 atlas and inherited UndergrowthWind material allow Godot to batch all four

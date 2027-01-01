@@ -41,6 +41,8 @@ class Target:
 
 var _clusters: Dictionary[String, UndergrowthView] = {}
 var _unfurling: Array[UndergrowthView] = []
+var _colonies := Botany.GroundIndex.new()
+var _clusters_dirty := false
 var _plants: Dictionary[String, Node2D] = {}
 var _materials: Dictionary[String, AttachmentView] = {}
 var _sources: Dictionary[String, GardenModel.Source] = {}
@@ -72,6 +74,8 @@ func clear_garden() -> void:
 	_anchors.clear()
 	_plants.clear()
 	_clusters.clear()
+	_colonies = Botany.GroundIndex.new()
+	_clusters_dirty = false
 	_unfurling.clear()
 	_structure.clear()
 	_hovered = ""
@@ -83,7 +87,11 @@ func has_cluster(id: String) -> bool:
 
 func add_cluster(carpet: GroundCarpet, layer: Node2D, cluster: GardenModel.Cluster, ground: GardenGround) -> void:
 	var view := UndergrowthView.new()
-	view.setup(cluster, ground)
+	var host: UndergrowthView = _clusters.get(cluster.host_id)
+	view.setup(cluster, ground, host)
+	if not view.roots.is_empty():
+		_colonies.add(view.position, view.kind, view.accent, cluster.id)
+		_clusters_dirty = true
 	# Even a floating pad shades the dry approach to the water.
 	carpet.add_patch(cluster)
 	if view.visible and view.unfurl < 1.0:
@@ -136,12 +144,11 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 			add_child(node)
 		var view := _plants[plant.id]
 		view.position = plant.position
-		if view is BroadleafView:
-			_trees.append(view)
+		if view is BroadleafView or view is PineView:
+			if view is BroadleafView:
+				_trees.append(view)
 			view.sync(plant, snap or fresh)
 			structure[plant.id] = [plant.position, plant.planting_order, plant.variation_seed]
-		elif view is PineView:
-			view.sync(plant, snap or fresh)
 		elif view is FlowerView:
 			view.sync(plant, snap or fresh, contacts.get(plant.id, Vector2.INF))
 			view.socket_edge = _edge_offset(view, plant.kind)
@@ -149,6 +156,16 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 	if structure != _structure:
 		_structure = structure
 		_adapt_trees(plants, ground)
+		_clusters_dirty = true
+	if _clusters_dirty:
+		var trees := ground.conifers()
+		for id in structure:
+			trees.append(_plants[id].position)
+		for patch in _clusters.values():
+			if not patch.roots.is_empty():
+				var neighbours := _colonies.near(patch.position, ClusterContext.NEAR)
+				patch.adapt(ClusterContext.new(patch.position, bounds, trees, neighbours), ground)
+		_clusters_dirty = false
 
 	# An ordinary place stays occupied while a walker carries its seed away.
 	# Resolve the actual owner once per source, including independent dew and recovery.

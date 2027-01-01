@@ -22,6 +22,7 @@ var sprite: AtlasTexture
 var layer: StringName
 var spawn_weight: float
 var rarity_tier: StringName
+var growth_form: StringName
 
 static var _records: Dictionary[String, BotanicalBlueprint] = {}
 
@@ -105,5 +106,6 @@ static func _register() -> void:
 			record.layer = &"climber"
 		record.spawn_weight = Botany.weight(kind) / 100.0
 		record.rarity_tier = Botany.rarity(kind)
+		record.growth_form = Botany.growth_form(kind)
 		if record.sprite == null:
 			record.sprite = BotanicalAtlas.tile(kind)

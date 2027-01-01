@@ -192,6 +192,13 @@ func _test_recovery() -> void:
 			and _text(PATH) == GardenSnapshot.to_json(recovered.model) and _text(BACKUP) == good,
 			"repair without rotating damage")
 	var previous := _text(PATH)
+	_check(DirAccess.remove_absolute(PATH) == OK and DirAccess.make_dir_absolute(PATH) == OK,
+		"simulate unreadable primary")
+	var fallback := store.read(ground)
+	_check(fallback.status == Status.BACKUP and GardenSnapshot.to_json(fallback.model) == good
+		and not store.write(fallback.model) and _text(BACKUP) == good, "read the backup without overwriting an I/O error")
+	_check(DirAccess.remove_absolute(PATH) == OK, "release primary path")
+	_put(PATH, previous)
 	_put(TEMP, good)
 	_check(DirAccess.rename_absolute(PATH, BACKUP) == OK, "interrupt between renames")
 	var result := store.read(ground)

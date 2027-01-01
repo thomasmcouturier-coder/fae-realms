@@ -17,6 +17,8 @@ func _initialize() -> void:
 	_test_choice()
 	_test_canopy_distribution()
 	_test_canopy_reservations()
+	_test_meadow_spread()
+	_test_root_motivation()
 	_test_narrow_bank()
 	_test_competition()
 	_test_blocked()
@@ -220,6 +222,46 @@ func _test_canopy_reservations() -> void:
 	_check(choose.call(PackedVector2Array()) == far, "low cover counts across hash cells")
 
 
+func _test_meadow_spread() -> void:
+	var index := Botany.GroundIndex.new()
+	var local := DEST + Vector2.LEFT * 36
+	var fringe := DEST + Vector2.LEFT * 72
+	var candidates := func(point: Vector2) -> bool: return point == local or point == fringe
+	var choose := func(reserved: PackedVector2Array) -> Vector2:
+		return WalkerSettling.choose(DEST, 3, ground, CircuitGraph.new(), PackedFloat64Array(),
+			candidates, Vector2.INF, index, reserved)
+	index.add(DEST + Vector2(0, -36), Botany.CARPET, false)
+	index.add(DEST + Vector2(0, 36), Botany.CARPET, false)
+	_check(choose.call(PackedVector2Array()) == local, "sparse meadow stays close")
+	var third := DEST + Vector2(24, 0)
+	_check(choose.call(PackedVector2Array([third])) == fringe, "reservations spread simultaneous meadow arrivals")
+	index.add(third, Botany.CARPET, false)
+	_check(choose.call(PackedVector2Array()) == fringe, "prefer open fringe over saturated legal soil")
+
+
+func _test_root_motivation() -> void:
+	var pine := ORIGIN + Vector2.RIGHT * 160
+	var terrain := GardenGround.new(ground.bounds(), ground._pond, PackedVector2Array([pine]))
+	var g := GardenModel.new(terrain)
+	_check(g.add_plant("donor", "red", traits, 1, 1, ORIGIN)
+		and g.add_source("visitor", "donor", "red", traits, 0, 8), "isolated pine bed")
+	var before := GardenSnapshot.to_json(g)
+	_check(g.preview_walk("visitor").reason.contains("Gathering") and GardenSnapshot.to_json(g) == before,
+		"pine pull works on flat light without a live relay")
+	g.advance_step()
+	var source := g.source_by_id("visitor")
+	_check(g.is_walker(source.owner_id) and source.charge == 0
+		and g.preview(g.plan_planting("visitor", OPEN)).accepted, "still plantable, no free tree charge")
+	_advance(g, 48)
+	_check(g.cluster_by_id("visitor") != null and g.cluster_by_id("visitor").zone == Botany.NEEDLES,
+		"visitor charges and walks beneath the pine")
+	g = GardenModel.new(terrain)
+	g.add_plant("donor", "red", traits, 0.5, 1, ORIGIN)
+	g.add_source("visitor", "donor", "red", traits, 0, 8)
+	g.add_plant("bright", "red", traits, 1, 2, ORIGIN + Vector2.LEFT * 90)
+	_check(g.preview_walk("visitor").target_id == "bright", "real rise outranks the opposing root pull")
+
+
 func _test_narrow_bank() -> void:
 	# Only one other centre on the grid clears both the pond and the bounds.
 	var strip := GardenGround.new(Rect2(0, 0, 49, 25), PackedVector2Array([
@@ -234,6 +276,17 @@ func _test_narrow_bank() -> void:
 	_check(model.cluster_by_id("seed").position == Vector2(36, 12)
 		and GardenSnapshot.restore(GardenSnapshot.capture(model), strip) != null,
 		"accept exactly touching flower footprints when no link is possible")
+	_check(model.add_source("next", "red", "red", traits, 0.25, 12)
+		and model.apply(model.plan_transfer("next", "visitor")).accepted, "return to a completely filled bank")
+	_advance(model, 8)
+	var young := model.cluster_by_id("next")
+	_check(young != null and young.shared_root and young.host_id == "seed" and young.growth_steps == 0
+		and model._patches.near(young.position, 24).size() == 1, "a young sprout uses the only root once")
+	var saved := GardenSnapshot.capture(model)
+	var restored := GardenSnapshot.restore(saved, strip)
+	_check(restored != null and GardenSnapshot.capture(restored) == saved, "shared root replays")
+	saved.undergrowth[-1].shared_root = "missing"
+	_check(GardenSnapshot.restore(saved, strip) == null, "no forged enrichment over a missing host")
 
 
 func _test_competition() -> void:

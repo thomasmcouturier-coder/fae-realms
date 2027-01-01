@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**[3C.5](#3c5-density-aware-canopy-settlement) spreads visible undergrowth beneath trees.**
+**[3C.6](#3c6-growing-woodland-edges) grows mixed colonies across the clearing.**
 The [composition root](ARCHITECTURE.md#3-f5-composition-root) inherits the illustrated bank.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -74,7 +74,7 @@ The first bead depends on how much charge actually reached ground.
 | Shore | 24 px of dry soil | The existing 12 px flower footprint must clear water. Require an outside root centre with nearest-edge distance greater than 12 px and at most 36 px. |
 | First bead | 5.5 s linked, 13 s isolated | Full-light reference cases from first grounded step, with empty storage in the new flower. |
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
-| Settling | 8 light steps after matching | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
+| Settling | 8 light steps after matching | Rest for 2 s. Check a 6 px grid in local bands, then follow connected undergrowth beyond 144 px. |
 | Carpet | 96 light steps | Increase the horizontal radius from 4 to 39 px over 24 s. |
 | Accents | 80 px between colony centers, 96 px between identical species | From 0.15625 charge, a patch with room can grow a colony of 2–4 shoots. Ease from 20% to full size over 24 light steps (6 s). |
 | Climbers | 4 stages | Moss climbs the left side. The vine takes 12–17 minutes of connected light to fully cover its path. |
@@ -152,8 +152,10 @@ Start counting on the next light step after arrival and matching. Keep the
 qualifying voltage and stop drawing charge, even if the donor brightens.
 Darkness pauses rest. Losing the site or reducing charge resets it.
 Among eligible rises, a dry link to an awakened broadleaf adds 0.125 to
-the destination score. Even on a flat field, a saturated bloom with this
-link can feed its own visitor. The flower pays for the transferred charge.
+the destination score. On a flat field, a full donor can wake a visitor within
+dry Broadleaf or pine reach, or beside three reachable patches. Weaker donors
+at 0.375 potential or above respond to canopy pulses every 48 ticks.
+The flower pays for the transferred charge.
 
 At eight steps the visitor seeks dry soil. Within 160 px of an awake tree,
 prefer the nearest linked trunk. Otherwise prefer shore contact and then
@@ -170,7 +172,7 @@ broadleaf. Woodland plants appear and the tree develops climbing ivy.
 A patch selects low cover if the seed has less than 62.5% mobile charge or
 a nearby colony center is closer than 80 px. Otherwise the full habitat table is
 available. Skip any species already growing within 96 px. If all eligible
-kinds are taken, spread the habitat carpet alone. Each light step advances
+kinds are taken, grow low cover or young shoots around an existing colony. Each light step advances
 existing carpets once. The cached texture refreshes only after a change.
 
 Awake trees start with glowing roots and sparse base moss. A tree with a
@@ -309,7 +311,7 @@ startup or testing. Reject a newer unsupported version without starting autosave
 | File | Role |
 |---|---|
 | `user://garden_v2.json` | Read first. Return a validated model or refuse a newer schema. |
-| `user://garden_v2.json.backup` | Read when the primary is missing or structurally invalid. Recovery leaves both files in place. |
+| `user://garden_v2.json.backup` | Read when the primary is missing, unreadable or structurally invalid. Recovery leaves both files in place. |
 | `user://garden_v2.json.tmp` | Write, flush, close and verify the exact staged bytes. Ignore on load. |
 
 Each write checks both committed files for unsupported future versions or I/O errors.
@@ -317,7 +319,8 @@ Reopen the staged JSON with `GardenSnapshot.restore` and the model's terrain.
 Only a validated primary replaces the backup. Then rename the stage into place.
 An interruption between renames leaves the previous primary available as the backup.
 After recovery, keep that backup through the next successful write. Resume rotation
-on the following write. F5 saves every five active seconds and on a window close
+on the following write. When both slots are missing, F5 writes the starter garden
+immediately. Even if that write fails, F5 retries every five active seconds and on a window close
 request. A newer primary or an unreadable garden with no usable fallback starts
 an unsaved session with a visible warning. New Garden requires confirmation and
 successful writes of both the current and fresh states before replacing the live model.
@@ -393,20 +396,61 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
+### 3C.6 Growing woodland edges
+
+[Clearing growth](tests/clearing_growth_test.gd) replays the stalled garden.
+Plant at (526, 292), wake the starter Broadleaf at 13.5 s and move the
+shore bloom to (454, 196). Let the clearing run for 7,200 further ticks.
+The earlier run stopped at 90 weaves with 21 visible patches by minute 20.
+
+| Autonomous minutes | Weaves | Visible growth | Offshoots | Furthest from either donor, px |
+|---|---:|---:|---:|---:|
+| 1 | 4 | 4 | 0 | 116 |
+| 5 | 23 | 23 | 6 | 279 |
+| 15 | 60 | 60 | 31 | 512 |
+| 30 | 121 | 121 | 85 | 529 |
+
+The longest gap was 35.25 s. Both roots remained open. The final 35 focal
+colonies included 14 ground, 3 broad-leaf, 16 upright and 2 fern colonies.
+Every checkpoint reloaded exactly. The [capture recipe](playtest/commit10g/README.md)
+uses the F5 scene in a disposable profile. Godot 4.8 stable passed headless
+import and 28 suites. The 116-patch benchmark stayed at 306 idle draws
+across five trials and 308 with the active route.
+
+Revision 4 uses the earlier hash salt and Book prefix. Focal neighbours
+within 120 px give missing forms eight times their weight, singly represented
+forms twice and all others their usual weight. Preserve gates and spacing.
+Keep old wash-only records for replay and free their soil for new visitors.
+At eight local patches, sample the connected bed for openings or younger
+shoots. A full bank can share a root. Only a shared root requires an extra
+host ID on disk. Validate it in weave order.
+
+A 140 px neighbourhood shapes each clump on load, new growth and tree edits.
+Sheltered shoots narrow and stand tall. Edge shoots spread toward gaps and
+lean up to 8° toward light. The shared atlas shader cools woodland shade and
+softens dark ink. Grass moves around stationary mushrooms. The Chronicle
+sits 20 px higher, leaving 38 px below its gold border at 1152 × 648.
+
 ### 3C.5 Density-aware canopy settlement
 
 Plant at (526, 292), offer the first pearl at 13.5 s and leave the bloom at
 the shore. At 63.5 s both visitors have woven at about 36% charge. Before
-3C.5 the renderer hid both plants. Look for woodland millet and ribbon sedge
-now. A weave below 62.5% or without room for a focal colony shows the saved
-ground cover, with shadows, wind and six seconds of growth. The Book still
-records only focal species and climbers among garden plants. Reopening v2
-also reveals existing cover without changing the stored material or charge.
+3C.5 the renderer hid both plants. Both now grow visible sprays over six
+seconds of light. The Book still records only focal species and climbers
+among garden plants. Reopening v2 preserves the stored material and charge.
+
+The F5 playtest exposed horizontal clover and shadow strips. Empty and
+clover patches now keep just the soft wash, as does new low cover within
+48 px of an existing land colony. Other low cover varies its silhouettes
+and grows without separate shadows. Cached shoot poses respond to woodland
+shade, nearby shoots and the light in the clearing. The same 116-patch
+benchmark retained 306 idle draws and 308 with the route active.
 
 [Settling tests](tests/garden_settling_test.gd) repeat eight full visitors at
 the 160 px limit for both an awake Broadleaf and a fixed pine. They check
 three or more bands, at least four focal colonies, dry reach, reservations,
-preview and replay. The open meadow retains its first available band.
+preview and replay. The meadow search expands beyond crowded
+bands when all available spots have at least three neighbours within 64 px.
 Plantable pines still wait for Storm and Lightning.
 
 The [116-patch benchmark](playtest/commit10g/README.md) ran in Godot 4.8
@@ -797,7 +841,7 @@ retirement and a fresh route to the ending require separate approval.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.
 - Check the reference discharges and routes above. Verify that an occupied bead
-  cannot accumulate a second one. A flat field without a linked awake tree keeps a seed resting.
+  cannot accumulate a second one. A flat field without canopy reach or an established bed keeps a seed resting.
   Run the same actions at different render rates. Track source input, storage,
   ground discharge and losses, including charge received by walkers.
 - Demonstrate a first moonbell, dew, tree awakening and moving seed without a pond ring.

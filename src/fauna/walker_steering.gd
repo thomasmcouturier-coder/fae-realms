@@ -6,6 +6,10 @@ const STEP_DISTANCE := 6.0
 const DEPARTURE_RISE := 0.125
 const CONTINUATION_RISE := 0.0625
 
+const ROOT_PULSE := 48
+var _tick: int
+var _graph: CircuitGraph
+var _patches: Botany.GroundIndex
 var _sites: Array[CircuitGraph.Site]
 var _potential: PackedFloat64Array
 var _navigation: WalkerNavigation
@@ -14,7 +18,11 @@ var _shaded: Dictionary[String, bool] = {}
 var _neighbours: Dictionary[String, Array] = {}
 
 
-func _init(graph: CircuitGraph, potential: PackedFloat64Array, navigation: WalkerNavigation) -> void:
+func _init(graph: CircuitGraph, potential: PackedFloat64Array, navigation: WalkerNavigation,
+		patches: Botany.GroundIndex = null, tick := 0) -> void:
+	_tick = tick
+	_graph = graph
+	_patches = patches
 	_sites = graph.sites
 	_potential = potential
 	_navigation = navigation
@@ -33,10 +41,27 @@ func _init(graph: CircuitGraph, potential: PackedFloat64Array, navigation: Walke
 			_neighbours[b.id].append(edge.x)
 
 
-## A saturated bloom under an awake tree can feed its own departing visitor.
-## This is a local load on the next frame, never a free charge from the tree.
+## Only consulted after a reachable rise has failed. A donor with enough
+## potential can wake its own visitor. The tree never supplies free charge.
 func draws_visitor(site: String) -> bool:
-	return _shaded.has(site) and _potential[_index[site]] == CircuitSolver.CAPACITY
+	if not _index.has(site):
+		return false
+	var i := _index[site]
+	var root := _sites[i].position
+	# A full flower responds immediately. Give a weaker donor time
+	# to replenish between root pulses, particularly at a draining shore.
+	var ready := _potential[i] == CircuitSolver.CAPACITY or (_tick % ROOT_PULSE == 0 and _potential[i] >= 0.375)
+	if ready and _navigation.pull_towards(_graph, root).is_finite():
+		return true
+	# Saturated flowers on the advancing edge can sustain the next wave.
+	if _patches != null and _potential[i] == CircuitSolver.CAPACITY:
+		var nearby := 0
+		for patch in _patches.near(root, WalkerSettling.FRINGE):
+			if not Botany.is_pad(patch.kind) and _navigation.is_clear(root, patch.position):
+				nearby += 1
+				if nearby >= WalkerSettling.OPEN_LIMIT:
+					return true
+	return false
 
 
 ## A detached proposal. A stranded walker retries from its actual position.

@@ -22,6 +22,12 @@ func _initial_garden() -> GardenModel:
 	load_status = loaded.status
 	_is_saving = load_status in [Status.MISSING, Status.PRIMARY, Status.BACKUP]
 	match load_status:
+		Status.MISSING:
+			var initial := _fresh()
+			if initial != null and not saves.write(initial):
+				# The directory may be temporarily unwritable. Keep both retry paths.
+				guide.chronicle.notice("Save failed. The garden will try again.")
+			return initial
 		Status.BACKUP:
 			guide.chronicle.notice("Opened the backup. Recent changes may be missing.")
 		Status.UNSUPPORTED:

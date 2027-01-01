@@ -18,6 +18,27 @@ const SLOTS := [
 static var _tiles: Dictionary[String, AtlasTexture] = {}
 
 
+# The clover plate is a flat strip of soil. Keep its slot for old records
+# and the Book, but let the carpet shader supply that ground in the bank.
+static func low_cover(key: String, zone: String, variation: int, shoot: int) -> String:
+	if key.is_empty() or key == "clover_turf":
+		return ""
+	if key not in Botany.MATRIX:
+		return key
+	# One main spray with shorter arching companions. Alternate silhouettes
+	# even on needle beds, where the saved matrix has only one species.
+	if shoot > 0:
+		return "ribbon_sedge" if (variation + shoot) % 2 == 0 else "shade_sedge"
+	match variation % 4:
+		1:
+			return "ribbon_sedge"
+		2:
+			return "soft_rush" if zone == Botany.MARSH else "shade_sedge"
+		3:
+			return "woodland_millet" if zone == Botany.SHADE else "wavy_hair_grass"
+	return key
+
+
 static func tile(kind: String) -> AtlasTexture:
 	if _tiles.is_empty():
 		for i in SLOTS.size():

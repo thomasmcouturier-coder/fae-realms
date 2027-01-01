@@ -31,7 +31,13 @@ func _ready() -> void:
 	var boundary := water.transform * water.polygon
 	# The two woodland margins can shelter a needle bed. A dry connection
 	# to a live circuit is needed for ghost-pipes, even beneath a pine.
-	ground = GardenGround.new(BOUNDS, boundary, PackedVector2Array([Vector2(132, 214), Vector2(1008, 259)]))
+	var margins := PackedVector2Array([Vector2(132, 214), Vector2(1008, 259)])
+	var floor_edge := PackedVector2Array([
+		Vector2(122, 330), Vector2(188, 224), Vector2(330, 164), Vector2(475, 106),
+		Vector2(690, 105), Vector2(867, 184), Vector2(984, 283), Vector2(1024, 412),
+		Vector2(875, 525), Vector2(660, 556), Vector2(384, 510), Vector2(199, 436),
+	])
+	ground = GardenGround.new(BOUNDS, boundary, margins, floor_edge)
 	var garden := _initial_garden()
 	if garden == null:
 		set_process(false)

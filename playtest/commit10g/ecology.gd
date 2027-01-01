@@ -107,7 +107,7 @@ func _layers() -> void:
 			by_ticket.append(kind)
 	var seen := {}
 	for seed in 4096:
-		var ticket := posmod(hash([Botany.REVISION, seed, int(OAK.x), int(OAK.y)]), by_ticket.size())
+		var ticket := posmod(hash([Botany.BOOK_REVISION, seed, int(OAK.x), int(OAK.y)]), by_ticket.size())
 		if seen.has(ticket):
 			continue
 		seen[ticket] = true

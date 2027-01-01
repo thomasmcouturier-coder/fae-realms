@@ -66,8 +66,10 @@ static func capture(model: GardenModel) -> Dictionary:
 		if cluster.spawn != null:
 			entry["revision"] = cluster.revision
 			entry["context"] = cluster.spawn.capture(cluster.revision)
-			if cluster.revision == Botany.REVISION:
+			if cluster.revision >= Botany.BOOK_REVISION:
 				entry["discovery_count"] = cluster.discovery_count
+			if cluster.shared_root:
+				entry["shared_root"] = cluster.host_id
 			if cluster.revision >= Botany.MATRIX_REVISION:
 				entry["matrix_kind"] = cluster.matrix_kind
 			if cluster.water_anchor.is_finite():
@@ -223,12 +225,28 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	for entry in clusters:
 		if not _restore_material(model, entry, CLUSTER_FIELDS, previous_layout):
 			return null
-		if entry.get("revision") == Botany.REVISION:
+		if int(entry.get("revision", 0)) >= Botany.BOOK_REVISION:
 			if entry.discovery_count < min_discoveries:
 				return null
 			min_discoveries = int(entry.discovery_count)
 		if entry.get("colony", false):
 			min_discoveries = maxi(min_discoveries, model.discoveries().find(entry.kind) + 1)
+	# A long weaving trip must have a chain of earlier land colonies.
+	for walker: WalkerState in model._walkers.values():
+		if walker == null or walker.activity != WalkerState.Activity.WEAVING:
+			continue
+		var origin := model._plants[walker.site_id].position
+		if maxf(origin.distance_to(walker.weave_target), origin.distance_to(walker.position)) <= WalkerSettling.FRINGE + 0.001:
+			continue
+		var local := model._patches.near(origin, WalkerSettling.FRINGE + 0.001)
+		var supported := false
+		for patch in WalkerSettling.connected(origin, ground, model._patches, local):
+			if patch.position.distance_to(walker.weave_target) < WalkerSettling.STEP_REACH \
+					and not ground.crosses_water(patch.position, walker.weave_target):
+				supported = true
+				break
+		if not supported:
+			return null
 	for tree in model._plants.values():
 		if tree.vine_steps > 0 and not model.knows(tree.vine_kind):
 			return null
@@ -251,9 +269,13 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 			fields = fields + ["colony"]
 			if entry.has("revision"):
 				fields = fields + ["revision", "context"]
-				if entry.revision == Botany.REVISION:
+				if not _uint(entry.revision, Botany.REVISION):
+					return false
+				if entry.revision >= Botany.BOOK_REVISION:
 					fields = fields + ["discovery_count"]
-				if entry.revision == Botany.MATRIX_REVISION or entry.revision == Botany.REVISION:
+				if entry.revision == Botany.REVISION and entry.has("shared_root"):
+					fields = fields + ["shared_root"]
+				if entry.revision >= Botany.MATRIX_REVISION:
 					fields = fields + ["matrix_kind"]
 				if entry.get("kind") in [Botany.WATERLILY, Botany.ARROWHEAD]:
 					fields = fields + ["water_anchor"]
@@ -306,7 +328,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 			# The Book is append-only. Reconstruct the prefix at this draw, including
 			# discoveries made outside weaving, without rerolling against today's Book.
 			var known: Array[String] = []
-			if revision == Botany.REVISION:
+			if revision >= Botany.BOOK_REVISION:
 				if not _uint(entry.discovery_count, model._discoveries.size()):
 					return false
 				var count := int(entry.discovery_count)
@@ -315,7 +337,13 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 				if entry.kind != Botany.CARPET and entry.kind not in known:
 					if count == book.size() or book[count] != entry.kind:
 						return false
-			kind = model._patches.weighted(zone, spot, variation, charge, context, candidate, revision, known)
+			if entry.has("shared_root"):
+				var host := model._patches.root_at(spot)
+				if host.is_empty() or entry.shared_root != host:
+					return false
+				kind = Botany.CARPET
+			else:
+				kind = model._patches.weighted(zone, spot, variation, charge, context, candidate, revision, known)
 			accent = kind != Botany.CARPET and (revision >= Botany.MATRIX_REVISION or kind not in Botany.MIXED_COVER)
 			if Botany.is_pad(kind):
 				pad = _point(entry.get("water_anchor"))
@@ -360,11 +388,16 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 		# Trees may move after weaving. Only the fixed shoreline is still authoritative.
 		if CircuitGraph.contact_at(model._ground, spot).is_finite() != (zone == Botany.MARSH):
 			return false
-		for patch_near in model._patches.near(spot, WalkerSettling.SEPARATION):
+		var historical: bool = entry.get("revision", 0) < Botany.REVISION
+		for patch_near in model._patches.near(spot, WalkerSettling.SEPARATION, historical):
+			if entry.get("shared_root") == patch_near.id:
+				continue
 			if patch_near.accent or spot.distance_to(patch_near.position) < separation:
 				return false
 		var cluster := GardenModel.Cluster.new(id, kind, traits, charge, variation)
 		cluster.position = spot
+		cluster.shared_root = entry.has("shared_root")
+		cluster.host_id = entry.get("shared_root", "")
 		cluster.zone = zone
 		cluster.growth_steps = int(age)
 		cluster.accent = accent
@@ -390,7 +423,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 
 
 static func _context(entry: Dictionary) -> SpawnContext:
-	if not _uint(entry.revision) or int(entry.revision) not in [Botany.MIXED_REVISION, Botany.MATRIX_REVISION, Botany.REVISION]:
+	if not _uint(entry.revision) or int(entry.revision) not in [Botany.MIXED_REVISION, Botany.MATRIX_REVISION, Botany.BOOK_REVISION, Botany.REVISION]:
 		return null
 	var facts: Variant = entry.context
 	var schema := SpawnContext.new().capture(int(entry.revision))

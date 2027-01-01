@@ -29,6 +29,31 @@ input supplies night for the flower gates. Both inputs default to off.
 
 ## Ecology
 
+### 3C.6 autonomous clearing captures
+
+The [growth suite](../../tests/clearing_growth_test.gd) uses the actual F5
+starters, the first dew and a transplant inland. After setup it advances
+7,200 model ticks and publishes the scene at 1, 5, 15 and 30 minutes.
+It checks exact disk recovery, a trip past 144 px, all four growth forms
+and the longest interval without a weave. Run it headlessly with the
+other suites. For PNGs, continue in the PowerShell session above.
+
+```powershell
+$profileDir = Join-Path $results ("garden-save-v2-" + [guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $profileDir | Out-Null
+$env:APPDATA = $profileDir
+$env:LOCALAPPDATA = $profileDir
+$isolated = $profileDir.Replace('\', '/')
+& $godot --path . --resolution 1152x648 -s res://tests/clearing_growth_test.gd -- --isolated-v2 $isolated
+```
+
+Inspect `clearing-01.png`, `clearing-05.png`, `clearing-15.png` and
+`clearing-30.png` in this directory. Like other generated frames they stay
+local. The idle benchmark excludes live pointer movement while sampling.
+It still measures the explicitly supplied active route separately.
+
+### Selection and replay
+
 [ecology.gd](ecology.gd) samples 30,000 distinct coordinates with the same seed.
 The saved matrix key stays independent of the visible species. The meadow focal weights
 are 1.00 for common yarrow and 0.38 for rare poppy. Revision 3 yielded
@@ -58,7 +83,7 @@ five Mythics in an isolated bank. It also checks Book pagination and hover.
 
 | Local output | What to check |
 | --- | --- |
-| `bank-10.png`, `bank-96.png` | Compare the young shoots at 10 steps with the full 88 px wash at 96. Low cover uses its saved matrix art and contact shadows. Focal roots also carry grass. |
+| `bank-10.png`, `bank-96.png` | Compare the young shoots at 10 steps with the full 88 px wash at 96. Look for varied low sprays and soft washes without clover strips. Only focal roots carry shadows and companion grass. |
 | `wash-base.png`, `wash.png` | A controlled colour test shows shade, pine, marsh and meadow from left to right, then overlapping shade patches below the pond. |
 | `nacreous.png`, `book-clouds.png` | Inspect the reflected bands and the atmospheric verse on Book page three. |
 | `pad.png` | The hover card identifies the lily at its floating anchor. |

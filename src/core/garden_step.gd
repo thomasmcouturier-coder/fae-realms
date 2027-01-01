@@ -157,7 +157,7 @@ func preview_walk(model: GardenModel, source: GardenModel.Source, walker: Walker
 	if current == null:
 		current = WalkerState.new(source.owner_id, model._plants[source.owner_id].position)
 	if not _final_receipt(source):
-		var steering := WalkerSteering.new(graph, frame.charge, model._walker_navigation())
+		var steering := WalkerSteering.new(graph, frame.charge, model._walker_navigation(), model._patches, model._weather_tick)
 		var next := steering.evaluate(current)
 		if next.activity == WalkerState.Activity.WALKING:
 			var reason := "Drawn toward a brighter flower."
@@ -192,12 +192,17 @@ func _preview_settling(model: GardenModel, graph: CircuitGraph, id: String, walk
 	var pull := model._walker_navigation().pull_towards(graph, origin)
 	var canopy := pull.is_finite() and CircuitGraph.root_can_link(model._ground, spot, pull)
 	var reason := "Seeking open soil to weave."
-	if canopy:
+	if not model._patches.root_at(spot).is_empty():
+		reason = "Growing new shoots from a nearby root."
+	elif origin.distance_to(spot) > WalkerSettling.FRINGE:
+		reason = "Following the undergrowth toward open soil."
+	elif canopy:
 		reason = "Seeking open soil beneath the Broadleaf."
 		if pull == graph.nearest_pine(model._ground, origin):
 			reason = "Seeking open soil beneath the pines."
 	return WalkPreview.new(walker.position, reason,
-		WalkPreview.Destination.CANOPY if canopy else WalkPreview.Destination.PATCH, PackedVector2Array([spot]))
+		WalkPreview.Destination.CANOPY if canopy else WalkPreview.Destination.PATCH,
+		model._walker_navigation().route(walker.position, spot))
 
 
 # Sample the proposed stationary frame. Newly ripened seeds first participate
@@ -219,7 +224,7 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 				continue
 			current = WalkerState.new(owner, model._plants[owner].position)
 		if steering == null:
-			steering = WalkerSteering.new(graph, frame.charge, model._walker_navigation())
+			steering = WalkerSteering.new(graph, frame.charge, model._walker_navigation(), model._patches, model._weather_tick)
 		var next := steering.propose(current)
 		if model.is_walker(owner) or next.activity == WalkerState.Activity.WALKING or steering.draws_visitor(owner):
 			motion[id] = next
@@ -244,26 +249,38 @@ func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
 		if state.position == origin and model._closed_sites.has(state.site_id):
 			continue
 		var spot := state.weave_target
-		if not spot.is_finite() or not _can_weave(spot, model, state.position):
+		if not spot.is_finite() or not _can_weave(spot, model, state.position, true, true):
 			spot = WalkerSettling.choose(origin, source.variation_seed, model._ground, graph, frame.charge,
-				_can_weave.bind(model, state.position), pull, model._patches, _reserved)
+				_can_weave.bind(model, state.position), pull, model._patches, _reserved,
+				_can_weave.bind(model, state.position, true))
 		if not spot.is_finite():
-			# Occupied soil only increases until a structural edit. Never cache
-			# a temporary reservation or a failed path from out on the fringe.
+			spot = WalkerSettling.share_root(origin, source.variation_seed, model._patches,
+				_can_weave.bind(model, state.position, true, true))
+		if not spot.is_finite():
+			# Never cache a temporary reservation or a failed path from the fringe.
 			if _reserved.is_empty() and state.position == origin:
 				closed_sites.append(state.site_id)
 			continue
 		_reserved.append(spot)
 		var walking := (state.activity == WalkerState.Activity.WEAVING or pull.is_finite()
 			or origin.distance_to(spot) > WalkerSettling.REACH)
-		if walking and state.position.distance_to(spot) > WalkerSteering.STEP_DISTANCE:
-			state.activity = WalkerState.Activity.WEAVING
-			state.weave_target = spot
-			state.position = state.position.move_toward(spot, WalkerSteering.STEP_DISTANCE)
-			motion[id] = state
-		else:
-			clusters[id] = spot
-			motion.erase(id)
+		if walking:
+			# Recompute from the committed position so previews, edited
+			# trunks and mid-trip reloads all use the same dry corners.
+			var left := WalkerSteering.STEP_DISTANCE
+			for corner in nav.route(state.position, spot):
+				var distance := state.position.distance_to(corner)
+				state.position = state.position.move_toward(corner, left)
+				left -= distance
+				if left <= 0:
+					break
+			if state.position != spot:
+				state.activity = WalkerState.Activity.WEAVING
+				state.weave_target = spot
+				motion[id] = state
+				continue
+		clusters[id] = spot
+		motion.erase(id)
 
 
 # A receipt and a weave each have a finite display window. An idle visitor
@@ -321,11 +338,15 @@ func _approach_pond(id: String, state: WalkerState, model: GardenModel) -> void:
 		motion[id] = state
 
 
-func _can_weave(spot: Vector2, model: GardenModel, current: Vector2) -> bool:
+func _can_weave(spot: Vector2, model: GardenModel, current: Vector2,
+		detour := false, share := false) -> bool:
 	for point in _reserved:
 		if spot.distance_to(point) < WalkerSettling.SEPARATION:
 			return false
 	if not model._patches.near(spot, WalkerSettling.SEPARATION).is_empty():
+		if not share or model._patches.root_at(spot).is_empty():
+			return false
+	if not model._placement_refusal(spot, GardenGround.FLOWER_RADIUS).is_empty():
 		return false
-	return (model._placement_refusal(spot, GardenGround.FLOWER_RADIUS).is_empty()
-		and model._walker_navigation().is_clear(current, spot))
+	var nav := model._walker_navigation()
+	return not nav.route(current, spot).is_empty() if detour else nav.is_clear(current, spot)

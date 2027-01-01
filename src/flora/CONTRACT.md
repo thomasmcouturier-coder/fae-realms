@@ -19,10 +19,13 @@ depth and picking. Coincident visitors show one face, one glow and a count.
 Keep every seed available to the wheel. Removing a seed updates the count on the same publication.
 Only active charging and weaving raise arms. Dormancy uses a tucked ember-eyed face. Burgundy petals keep the red kind and six cups.
 [Botany](botany.gd) ranks marsh, dry awake shade, conifer beds and meadow in order.
-[Blueprints](botanical_blueprint.gd) expose `layer`, `spawn_weight` and `rarity_tier`.
-Use ordered integer hundredths. Revision 3 gives unseen species 1.5× weight.
+[Blueprints](botanical_blueprint.gd) expose layer, weight, rarity and growth form.
+Use ordered integer hundredths. From revision 3 give unseen species 1.5× weight.
+Revision 4 also favours underrepresented growth forms within 120 px. Keep
+the prior ticket stream and the original selector for each historical weave.
 Use charge divided by walker capacity for the 62.5% threshold. Preserve `matrix_kind`
-for replay and render its tufts when no focal species wins. Only focal candidates enter the
+for replay. Each new land weave has shoots. Vary low sprays by seed and position,
+mixing in younger shoots of nearby hosts. Only focal candidates enter the
 species draw after [SpawnContext](spawn_context.gd), seed charge and spacing
 filters. Hash revision, variation and garden coordinates. Only focal identities
 earn new ground discoveries. The model never reads artwork.
@@ -30,9 +33,15 @@ earn new ground discoveries. The model never reads artwork.
 Focal colonies open over 24 light steps. Keep patch centres 24 px apart,
 named repeats 96 px apart and colonies 80 px apart.
 Two rare or Mythic focal centres require 130 px. Use the floating anchor for a lily or arrowhead.
-One land seed yields 2–4 focal sprites spaced 18–34 px apart with 0.65–1.10 scale variation.
-Interleave grass at focal roots Y ± 2. All shoots share shadows at Y − 1, the atlas and parent wind.
+A focal seed starts with 2–4 sprites spaced 18–34 px apart with 0.65–1.10 scale variation.
+Interleave grass at focal roots Y ± 2. Keep shadows at Y − 1 only on focal roots.
+Share the atlas and parent wind. Cache [ClusterContext](cluster_context.gd) per
+land colony on load, visible weaves and tree layout edits. Sample 140 px.
+Keep sheltered stems tall and narrow, edge lean within ±8° and light biased toward the clearing. Use shared cool
+modulation with per-instance light to preserve batching. Soften ink below 0.18
+luminance toward `#28362e`.
 Only opening plants need CPU animation. The [wind shader](undergrowth.gdshader) bends tips.
+Toadstools and shadows have zero wind response even among moving grasses.
 [GroundCarpet](ground_carpet.gd) spreads the habitat tint from 4 to 88 px over 96 light
 steps. Include anonymous patches and the dry approach to a floating pad. Feather
 edges with stationary noise and cap the combined wash at 40% opacity. Refresh

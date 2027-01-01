@@ -24,7 +24,10 @@ const RARE_DISTANCE := 130.0
 const PEARL_DISTANCE := 96.0
 const MIXED_REVISION := 1
 const MATRIX_REVISION := 2
-const REVISION := 3
+const BOOK_REVISION := 3
+const REVISION := 4
+const FORM_RADIUS := 120.0
+const NURSERY_RADIUS := 68.0
 const ARROWHEAD := "arrowhead"
 const CRANBERRY := "cranberry_bush"
 const ROSE := "white_groundcover_rose"
@@ -136,6 +139,17 @@ const NOTES := {
 }
 
 
+static func growth_form(kind: String) -> StringName:
+	match kind:
+		"fiddlehead", "unfurling_fern", "emerald_fern", "maidenhair", "bronze_fern", "lady_fern":
+			return &"arching_fern"
+		"hosta", "heuchera", "plantain", "wood_sorrel", WATERLILY, ARROWHEAD, IVY, BERRY:
+			return &"broad_leaf"
+		"wood_moss", "bank_moss", "sphagnum", "clubmoss", "lingonberry", CRANBERRY, "clover_turf", "flower_grass":
+			return &"ground"
+	return &"upright_bloom"
+
+
 static func weight(kind: String) -> int:
 	for table: Dictionary in (MATRIX_WEIGHTS if kind in MATRIX else WEIGHTS).values():
 		if table.has(kind):
@@ -178,7 +192,9 @@ static func draw(pool: Dictionary, spot: Vector2, variation: int, revision := RE
 	var total := 0
 	for units: int in pool.values():
 		total += units
-	var ticket := posmod(hash([revision, variation, floori(spot.x), floori(spot.y)]), total)
+	# Keep the revision-3 ticket stream when no neighbouring forms compete.
+	var salt := mini(revision, BOOK_REVISION)
+	var ticket := posmod(hash([salt, variation, floori(spot.x), floori(spot.y)]), total)
 	for kind: String in pool:
 		ticket -= int(pool[kind])
 		if ticket < 0:
@@ -212,8 +228,12 @@ class Patch:
 	var position: Vector2
 	var kind: String
 	var accent: bool
+	var id: String
+	var wash_only: bool
 
-	func _init(spot: Vector2, species_id: String, focal: bool) -> void:
+	func _init(spot: Vector2, species_id: String, focal: bool, key: String, wash: bool) -> void:
+		id = key
+		wash_only = wash
 		position = spot
 		kind = species_id
 		accent = focal
@@ -223,11 +243,11 @@ class GroundIndex:
 	const CELL := 64.0
 	var _cells: Dictionary[Vector2i, Array] = {}
 
-	func add(spot: Vector2, kind: String, accent: bool) -> void:
+	func add(spot: Vector2, kind: String, accent: bool, id := "", wash_only := false) -> void:
 		var cell := Vector2i((spot / CELL).floor())
-		_cells.get_or_add(cell, []).append(Patch.new(spot, kind, accent))
+		_cells.get_or_add(cell, []).append(Patch.new(spot, kind, accent, id, wash_only))
 
-	func near(spot: Vector2, radius: float) -> Array[Patch]:
+	func near(spot: Vector2, radius: float, historical := false) -> Array[Patch]:
 		var first := Vector2i(((spot - Vector2.ONE * radius) / CELL).floor())
 		var last := Vector2i(((spot + Vector2.ONE * radius) / CELL).floor())
 		var result: Array[Patch] = []
@@ -236,15 +256,22 @@ class GroundIndex:
 				var cell := Vector2i(x, y)
 				if _cells.has(cell):
 					for patch: Patch in _cells[cell]:
-						if spot.distance_squared_to(patch.position) < radius * radius:
+						if (historical or not patch.wash_only) and spot.distance_squared_to(patch.position) < radius * radius:
 							result.append(patch)
 		return result
+
+	func root_at(spot: Vector2) -> String:
+		for patch in near(spot, 0.001):
+			if patch.position == spot and not Botany.is_pad(patch.kind):
+				return patch.id
+		return ""
+
 
 	func choose(zone: String, spot: Vector2, variation: int, charge: float,
 			spacing := OLD_ACCENT_DISTANCE) -> String:
 		var nearby := {}
 		var room := true
-		for patch in near(spot, maxf(SPECIES_DISTANCE, spacing)):
+		for patch in near(spot, maxf(SPECIES_DISTANCE, spacing), true):
 			var square := spot.distance_squared_to(patch.position)
 			if square < SPECIES_DISTANCE * SPECIES_DISTANCE:
 				nearby[patch.kind] = true
@@ -265,30 +292,40 @@ class GroundIndex:
 			table = MIXED_WEIGHTS[zone]
 		elif revision == MATRIX_REVISION:
 			table = REVISION_TWO_WEIGHTS[zone]
-		var radius := RARE_DISTANCE if revision == REVISION else OLD_RARE_DISTANCE
-		var neighbours := near(spot, radius)
+		var radius := RARE_DISTANCE if revision >= BOOK_REVISION else OLD_RARE_DISTANCE
+		var neighbours := near(spot, radius, revision < REVISION)
+		var forms := {}
+		if revision == REVISION:
+			for patch in neighbours:
+				if patch.accent and spot.distance_squared_to(patch.position) < FORM_RADIUS * FORM_RADIUS:
+					var form := Botany.growth_form(patch.kind)
+					forms[form] = forms.get(form, 0) + 1
 		var pool := {}
 		for kind: String in table:
 			if not Botany.eligible(kind, context) or (not focal and kind not in MIXED_COVER):
 				continue
 			if Botany.is_pad(kind):
-				if not water.is_finite() or not _fits(kind, water, near(water, radius), revision):
+				if not water.is_finite() or not _fits(kind, water, near(water, radius, revision < REVISION), revision):
 					continue
 			elif not _fits(kind, spot, neighbours, revision):
 				continue
 			var units: int = table[kind]
 			# Even integer weights keep the 3:2 bonus exact. With an empty Book
 			# all species are equally novel, so preserve the base ticket intervals.
-			if revision == REVISION and not discoveries.is_empty() and kind not in discoveries:
+			if revision >= BOOK_REVISION and not discoveries.is_empty() and kind not in discoveries:
 				units += units >> 1
+			# Six fern species would otherwise dominate one hosta or lily.
+			if not forms.is_empty():
+				var count: int = forms.get(Botany.growth_form(kind), 0)
+				units *= 8 if count == 0 else (2 if count == 1 else 1)
 			pool[kind] = units
 		return Botany.draw(pool, spot, variation, revision)
 
 	func _fits(kind: String, spot: Vector2, neighbours: Array[Patch], revision := REVISION) -> bool:
 		var focal := revision != MIXED_REVISION or kind not in MIXED_COVER
 		var scarce_kind := Botany.scarce(kind, revision)
-		var spacing := ACCENT_DISTANCE if revision == REVISION else OLD_ACCENT_DISTANCE
-		var rare_gap := RARE_DISTANCE if revision == REVISION else OLD_RARE_DISTANCE
+		var spacing := ACCENT_DISTANCE if revision >= BOOK_REVISION else OLD_ACCENT_DISTANCE
+		var rare_gap := RARE_DISTANCE if revision >= BOOK_REVISION else OLD_RARE_DISTANCE
 		for patch in neighbours:
 			var gap := spot.distance_to(patch.position)
 			if gap < MATRIX_DISTANCE or (kind == patch.kind and gap < SPECIES_DISTANCE):

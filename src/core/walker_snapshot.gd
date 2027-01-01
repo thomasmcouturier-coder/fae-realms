@@ -152,8 +152,8 @@ static func _motion(model: GardenModel, entry: Dictionary, parent: GardenModel.P
 			return null
 		if offset.length() < GardenGround.FLOWER_RADIUS * 2 or spot == target:
 			return null
-		if maxf(offset.length(), origin.distance_to(spot)) > WalkerSettling.FRINGE + 0.001:
-			return null
+		# Extended targets are checked against the restored bed once the
+		# undergrowth records are available in GardenSnapshot.
 		state.activity = WalkerState.Activity.WEAVING
 		state.rest_steps = WalkerState.REST_STEPS
 		state.weave_target = target
