@@ -3,6 +3,7 @@ extends RefCounted
 ## One unpublished proposal. Only GardenModel installs it or allocates materials.
 
 const LOCAL_WALKERS := 4
+var daylight: bool
 var weather_tick: int
 var nacreous: bool
 var frame: CircuitSolver.Frame
@@ -23,12 +24,13 @@ var berry_hosts: Dictionary[String, int] = {}
 var rich_trees: Dictionary[String, bool] = {}
 
 
-static func preflight(model: GardenModel, full_light: bool, cool_mist := false) -> GardenStep:
+static func preflight(model: GardenModel, full_light: bool, cool_mist := false, night_phase := false) -> GardenStep:
 	var step := GardenStep.new()
 	var graph := model._circuit()
 	if model._ground != null:
 		step.weather_tick = (model._weather_tick + 1) % GardenModel.MAX_COUNTER
 		step.nacreous = model._clouds_at(step.weather_tick, cool_mist)
+	step.daylight = full_light and not night_phase and not GardenModel.at_dusk(step.weather_tick)
 	step._propose_circuit(model, graph, full_light)
 	if full_light:
 		step._propose_growth(model)

@@ -2,6 +2,8 @@ extends RefCounted
 ## Short readings of committed life. No discoveries are written here.
 
 static func subject(model: GardenModel, id: String, walk: WalkPreview) -> String:
+	if id == GardenSanctuary.KIARA and model.sanctuary.resting:
+		return "Kiara\nPurring softly in the warm sunbeam"
 	if id == GardenModel.STARTER_ROOT:
 		return "The old root\nKeeps a seed safe if a starter lineage vanishes."
 	var source := model.source_by_id(id)
@@ -9,6 +11,8 @@ static func subject(model: GardenModel, id: String, walk: WalkPreview) -> String
 		var name := "Burgundy flower seed"
 		var status := "Ripe in its lotus cup. Click to plant."
 		match source.kind:
+			GardenSanctuary.SEED:
+				return "White rose seed\nA little rosehip. Click to plant."
 			"dew":
 				return "Twilight dew pearl\nReady to awaken a sleeping broadleaf."
 			"broadleaf":

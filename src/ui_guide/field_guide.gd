@@ -14,6 +14,7 @@ const IVORY := Color("fff1ca")
 const QUIET := Color("8ea89a")
 const NAMES := {"red": "Burgundy flower", "broadleaf": "Broadleaf", "pine": "Pine", "moonbell": "Moonbell"}
 const MYTHIC_NOTES := {
+	Botany.ROSE: "One white bloom in Kiara’s sanctuary",
 	Botany.IRIS: "Iris ‘Star-Mirror’ · dew and paired blooms",
 	Botany.WATERLILY: "Nymphaea ‘Opal-Nocturne’ · ice clouds or night",
 	"nightrider": "Black Lily · paired blooms in night shade",
@@ -110,7 +111,7 @@ func show_state(tool: Tool, known: Array[String], reading: String, confirming: b
 		review: bool, inspect_at: Vector2, walk: WalkPreview = null) -> void:
 	_entries.clear()
 	for key in known:
-		if Botany.NAMES.has(key) or key == GardenModel.CLOUDS:
+		if Botany.NAMES.has(key) or key in [GardenModel.CLOUDS, GardenSanctuary.KIARA]:
 			_entries.append(key)
 	_buttons[2].disabled = _entries.is_empty()
 	_book.visible = tool == Tool.BOOK and not collapsed
@@ -272,6 +273,12 @@ func _draw_book() -> void:
 		var kind := _entries[i]
 		var at := BOOK.position + Vector2(18, 49 + row * 61)
 		draw_line(at, at + Vector2(370, 0), Color("506d5c"))
+		if kind == GardenSanctuary.KIARA:
+			draw_texture_rect_region(FaunaView.ART, Rect2(at + Vector2(1, 3), Vector2(52, 54)), FaunaView.HEAD)
+			draw_string(_font, at + Vector2(64, 24), "Kiara", HORIZONTAL_ALIGNMENT_LEFT, 305, 17, GOLD)
+			draw_string(_font, at + Vector2(64, 44), "One orange paw reaches for a star in the pond.",
+				HORIZONTAL_ALIGNMENT_LEFT, 305, 12, IVORY)
+			continue
 		if kind == GardenModel.CLOUDS:
 			_draw_clouds(at)
 			continue

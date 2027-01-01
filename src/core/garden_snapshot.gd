@@ -88,6 +88,16 @@ static func capture(model: GardenModel) -> Dictionary:
 		"next_material_id": model._next_material_id,
 		"recovery": {}.merged(model._recovery),
 	}
+	var home := model.sanctuary
+	if model._sources.has(GardenSanctuary.MATERIAL) or home.resident_id == GardenSanctuary.KIARA:
+		var record := {"material_id": GardenSanctuary.MATERIAL, "tree_id": home.tree_id,
+			"stalk_slot": home.stalk_slot, "yarrow_id": home.yarrow_id, "thistle_id": home.thistle_id}
+		if home.resident_id == GardenSanctuary.KIARA:
+			record["resident_id"] = String(home.resident_id)
+			record["ivy_origin"] = [home.ivy_origin.x, home.ivy_origin.y]
+			record["flower_count"] = 1
+			record["is_variegated"] = home.resting
+		data["sanctuary"] = record
 	if model.chronicle != null:
 		data["chronicle"] = model.chronicle.capture()
 	return data
@@ -149,6 +159,8 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	var fields_root := FIELDS + ["weather"] if data is Dictionary and data.has("weather") else FIELDS
 	if data is Dictionary and data.has("chronicle"):
 		fields_root = fields_root + ["chronicle"]
+	if data is Dictionary and data.has("sanctuary"):
+		fields_root = fields_root + ["sanctuary"]
 	var legacy := _matches(data, fields_root)
 	if not legacy and not _matches(data, fields_root + ["undergrowth"]):
 		return null
@@ -183,6 +195,9 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 		if not _matches(recovery, model._recovery.keys()):
 			return null
 	for id in data["owners"]:
+		if id is String and id == GardenSanctuary.OWNER and not model._owners.has(id):
+			model._owners[id] = RefCounted.new()
+			continue
 		if not id is String or not model.add_owner(id):
 			return null
 	for entry in data["walkers"]:
@@ -257,7 +272,58 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 		model.chronicle = GardenChronicle.restore(data.chronicle)
 		if model.chronicle == null:
 			return null
+	if not _restore_sanctuary(model, data):
+		return null
 	return model
+
+
+static func _restore_sanctuary(g: GardenModel, data: Dictionary) -> bool:
+	var pending := g._sources.has(GardenSanctuary.MATERIAL)
+	var planted := g._undergrowth.has(GardenSanctuary.MATERIAL)
+	var seen := g.chronicle != null and "kiara" in g.chronicle.seen
+	if pending != g._owners.has(GardenSanctuary.OWNER) or planted != seen or planted != g.knows("kiara"):
+		return false
+	if not data.has("sanctuary"):
+		return not pending and not planted
+	var record: Variant = data.sanctuary
+	var fields := ["material_id", "tree_id", "stalk_slot", "yarrow_id", "thistle_id"]
+	if planted:
+		fields += ["resident_id", "ivy_origin", "flower_count", "is_variegated"]
+	if pending == planted or not _matches(record, fields) or record.material_id != GardenSanctuary.MATERIAL:
+		return false
+	if not record.tree_id is String or not record.yarrow_id is String or not record.thistle_id is String:
+		return false
+	if not _number(record.stalk_slot) or (record.stalk_slot != -1 and not _uint(record.stalk_slot, 1)):
+		return false
+	var home := g.sanctuary
+	home.tree_id = record.tree_id
+	home.stalk_slot = int(record.stalk_slot)
+	home.yarrow_id = record.yarrow_id
+	home.thistle_id = record.thistle_id
+	if pending:
+		if home.tree_id.is_empty():
+			return home.stalk_slot == -1 and home.yarrow_id.is_empty() and home.thistle_id.is_empty()
+		return not home.triangle(g).is_empty()
+	if record.resident_id != "kiara" or not _uint(record.flower_count, 1) or record.flower_count != 1 \
+			or not record.is_variegated is bool or not g.knows(Botany.ROSE) or not g.knows(Botany.IVY):
+		return false
+	home.resident_id = GardenSanctuary.KIARA
+	home.ivy_origin = _point(record.ivy_origin)
+	var yarrow := g.cluster_by_id(home.yarrow_id)
+	var thistle := g.cluster_by_id(home.thistle_id)
+	if yarrow == null or yarrow.kind != "yarrow" or thistle == null or thistle.kind != "violet_thistle" \
+			or not g._ground.refusal(home.ivy_origin, GardenGround.radius("broadleaf")).is_empty():
+		return false
+	var points := GardenSanctuary.vertices(home.ivy_origin, yarrow.position, thistle.position)
+	if not GardenSanctuary.inside(points, g._undergrowth[GardenSanctuary.MATERIAL].position):
+		return false
+	if not home.resting:
+		return home.stalk_slot == -1 and not record.is_variegated
+	var tree: GardenModel.Plant = g._plants.get(home.tree_id)
+	if not record.is_variegated or tree == null or home.stalk_slot not in tree.ivy_slots():
+		return false
+	tree.variegated_slot = home.stalk_slot
+	return true
 
 
 static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
@@ -298,6 +364,26 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 	var charge := _electrical(entry["charge"])
 	var traits := TraitVector.from_array(entry["traits"])
 	var variation := int(entry["variation_seed"])
+	if id == GardenSanctuary.MATERIAL:
+		# A deliberate rose has no weighted ticket. Restore it in weave order
+		# so subsequent spacing checks see the same occupied patch.
+		if model._sources.has(id) or model._undergrowth.has(id) or charge != 0 or variation != 0 \
+				or traits == null or traits.to_array() != [0.0, 0.0, 0.0, 0.0]:
+			return false
+		if fields == SOURCE_FIELDS and entry.kind == GardenSanctuary.SEED and entry.owner_id == GardenSanctuary.OWNER:
+			model._store_source(GardenModel.Source.new(id, entry.kind, traits, 0, 0), entry.owner_id)
+			return true
+		if fields != CLUSTER_FIELDS + ["growth_steps", "colony"] or entry.kind != Botany.ROSE \
+				or entry.zone != Botany.SHADE or not entry.colony is bool or not entry.colony \
+				or not _uint(entry.growth_steps) or entry.growth_steps != Botany.CARPET_STEPS:
+			return false
+		var root := _point(entry.position)
+		if not model._placement_refusal(root, GardenGround.FLOWER_RADIUS).is_empty():
+			return false
+		model._record_cluster(GardenSanctuary.rose_at(root, traits))
+		return true
+	if entry.kind in [GardenSanctuary.SEED, Botany.ROSE] or entry.get("owner_id") == GardenSanctuary.OWNER:
+		return false
 	if not model._valid_material(id, entry["kind"], traits, charge, variation):
 		return false
 	if patch:

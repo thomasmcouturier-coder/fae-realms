@@ -47,7 +47,13 @@ func setup(cluster: GardenModel.Cluster, ground: GardenGround = null, host: Unde
 		y_sort_enabled = true
 		if not accent:
 			_width *= 0.82 + 0.16 * float(morph % 11) / 10
-		roots = PackedVector3Array([Vector3(0, 0, 1)]) if kind == Botany.ROSE else Botany.rhizomes(cluster.variation_seed, position, ground)
+		if kind == Botany.ROSE:
+			# A single spreading plate, rooted at the exact point the player chose.
+			z_index = 3
+			_width = 46.0
+			roots = PackedVector3Array([Vector3(0, 0, 1)])
+		else:
+			roots = Botany.rhizomes(cluster.variation_seed, position, ground)
 		_base_roots = roots.duplicate()
 		for i in roots.size():
 			var root := roots[i]
@@ -64,7 +70,7 @@ func setup(cluster: GardenModel.Cluster, ground: GardenGround = null, host: Unde
 				var height := 36.0 if i == 0 else 20.0 + (morph >> (i * 3)) % 9
 				# The incoming seed unfurls independently. Mix miniature shoots
 				# of its host into the lower leaf layer around the mature crown.
-				if host != null and host.accent and i % 2 == 0:
+				if host != null and host.accent and host.kind != Botany.ROSE and i % 2 == 0:
 					key = host.kind
 					height = 30.0 if i == 0 else 23.0
 				_shoots.append(_stamp(key, point, height * (0.96 + 0.12 * cos(phase + i)), height, side, factor))
@@ -98,6 +104,10 @@ func adapt(layout: ClusterContext, ground: GardenGround) -> void:
 	for stamp in _stamps:
 		stamp.self_modulate = ClusterContext.SHADE
 		stamp.set_instance_shader_parameter(&"open_light", open_light)
+	if kind == Botany.ROSE:
+		_shoots[0].self_modulate = Color.WHITE
+		_shoots[0].set_instance_shader_parameter(&"open_light", Color(1.2, 1.15, 1.08))
+		return
 	# Measure from the shoot group, including any inland shift at the shore.
 	var center := Vector2.ZERO
 	for root in _base_roots:

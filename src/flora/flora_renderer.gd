@@ -10,8 +10,8 @@ const MATERIALS := {
 }
 # Socket and walker poses scale independently. Picking uses HIT_RADII throughout.
 const ATTACHED_SEED_SCALE := 0.60
-const WIDTHS := {"red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
-const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}
+const WIDTHS := {GardenSanctuary.SEED: 34.0, "red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
+const HIT_RADII := {GardenSanctuary.SEED: 16.0, "red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}
 const AttachmentView = preload("res://src/flora/attachment_view.gd")
 const WalkerView = preload("res://src/flora/walker_view.gd")
 const StarterRoot = preload("res://src/flora/starter_root_view.gd")
@@ -55,6 +55,7 @@ var _front: Dictionary[Vector2, WalkerView] = {}
 var _hovered := ""
 var _visual_time := 0.0
 var _bounds: Rect2
+var seed_margin := Vector2.INF
 
 
 func _ready() -> void:
@@ -171,6 +172,11 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 	# Resolve the actual owner once per source, including independent dew and recovery.
 	_sources.clear()
 	for source in sources:
+		if source.kind == GardenSanctuary.SEED:
+			if seed_margin.is_finite():
+				_sources[source.id] = source
+				_sync_source(source, null, snap)
+			continue
 		if not MATERIALS.has(source.kind):
 			continue
 		var owner := source.owner_id
@@ -199,11 +205,14 @@ func _sync_source(source: GardenModel.Source, motion: WalkerState, snap: bool) -
 		item.free()
 		item = null
 	var parent: Node2D = self
-	if not mobile:
+	if not mobile and source.kind != GardenSanctuary.SEED:
 		parent = _starter if source.owner_id == GardenModel.STARTER_ROOT else _plants[source.owner_id]
 	if item == null:
 		var width: float = WIDTHS[source.kind]
-		if mobile:
+		if source.kind == GardenSanctuary.SEED:
+			item = AttachmentView.new(BotanicalAtlas.tile(source.kind), width, source.variation_seed)
+			item.z_index = 3
+		elif mobile:
 			item = WalkerView.new(MATERIALS[source.kind], width, source.variation_seed)
 		else:
 			if source.kind in ["red", "moonbell"]:
@@ -270,6 +279,10 @@ func present(time: float, fraction: float) -> void:
 			_anchors[id] = item.position
 			_visitors[item.position] = _visitors.get(item.position, 0) + 1
 			_front[item.position] = item
+			continue
+		if source.kind == GardenSanctuary.SEED:
+			_anchors[id] = seed_margin
+			item.place(seed_margin, false, source.kind)
 			continue
 		var parent := item.get_parent() as Node2D
 		# The socket includes its edge correction, even between ordinary seeds.
@@ -341,7 +354,7 @@ func targets_at(point: Vector2, retained_id := "", offering := false) -> Array[T
 		hits.append(Target.new(GardenModel.STARTER_ROOT, _starter.position, point, _starter))
 	if foreground != null:
 		for hit in hits:
-			hit.covered = hit.depth < foreground.depth
+			hit.covered = hit.kind != GardenSanctuary.SEED and hit.depth < foreground.depth
 	return hits
 
 

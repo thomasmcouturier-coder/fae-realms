@@ -10,10 +10,12 @@ const ROWS := 4
 const GOLD := Color("e5c587")
 const IVORY := Color("fff1ca")
 const TINTS := {
+	"kiara": Color("ffca73"),
 	"bud": Color("dfbbff"), "dew": Color("aceaff"), "awake": Color("a3f3c6"),
 	"walk": Color("ffe293"), "rare": Color("ffb7a2"), "mythic": Color("ffdf84"),
 }
 const TEXT := {
+	"kiara": "Kiara curls up beside the white rose in a sunbeam.",
 	"bud": "A shore bloom touches reflected night and buds a Moonbell.",
 	"dew": "Opalescent night-dew gathers on the leaf.",
 	"awake": "The broadleaf’s roots awaken and relay light.",

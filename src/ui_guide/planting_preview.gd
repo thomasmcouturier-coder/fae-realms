@@ -3,6 +3,7 @@ extends Node2D
 ## The root and footprint use garden units. A broken shoot predicts a future reach.
 
 const REASONS := {
+	&"outside_sanctuary": "Plant inside the golden triangle",
 	&"water": "The roots need dry soil",
 	&"occupied": "Roots need room",
 	&"outside_bounds": "Beyond the clearing",
@@ -48,9 +49,13 @@ func _draw() -> void:
 	var valid := _reason.is_empty()
 	var radius := GardenGround.radius(_kind)
 	var color := SHORE if _reach.is_finite() else (LIGHT if valid else BLOCKED)
-	var texture := FlowerView.RED
+	var texture: Texture2D = FlowerView.RED
 	var rect := Rect2(-12, -39, 28, 39)
-	if _kind == "moonbell":
+	if _kind == GardenSanctuary.SEED:
+		radius = GardenGround.FLOWER_RADIUS
+		texture = BotanicalAtlas.tile(Botany.ROSE)
+		rect = Rect2(-26, -47, 52, 52)
+	elif _kind == "moonbell":
 		texture = FlowerView.MOONBELL
 		rect = Rect2(-12, -39, 32, 39)
 	elif _kind in ["broadleaf", "pine"]:

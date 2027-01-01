@@ -453,21 +453,33 @@ pending clock time, so draining a backlog skips expired trails.
 [Botany](src/flora/botany.gd) resolves the dry weave position in priority order.
 Shore contact wins, followed by dry awake shade, conifer proximity and open meadow.
 The two fixed pine margins and awake broadleaves use 160 px of dry root reach.
-Revisions 2 through 5 share an independently hashed `matrix_kind` for v2 replay. The
+Revisions 2 through 6 share an independently hashed `matrix_kind` for v2 replay. The
 renderer uses the habitat directly for the wash. Only eligible focal plants
 compete for the visible species. Filter by gate, seed charge and spacing, then
 map the revision, variation and floored garden coordinates into cumulative
-integer weights in table order. Revisions 3 through 5 give undiscovered species
-a 1.5× boost. Revisions 4 and 5 keep the revision 3 hash salt. When focal neighbours
+integer weights in table order. Revisions 3 through 6 give undiscovered species
+a 1.5× boost. Revisions 4 through 6 keep the revision 3 hash salt. When focal neighbours
 are present within 120 px, multiply weights by eight for missing growth forms,
 two for a single representative and one for more common forms.
-Uncommon weights range from 0.55 to 0.70, Rare from 0.28 to 0.38. Cranberry
+Most Uncommon weights range from 0.55 to 0.70, Rare from 0.28 to 0.38. Cranberry
 has weight 0.60 in both marsh and needle beds. Revision 5 adds blueberry
 (0.55) to needle beds and hellebore (0.35) to broadleaf shade. With a nonempty
 Book, these two habitats use half-hundredths to keep the bonus exact.
+Revision 6 uses the same precision in meadows and sets violet thistle to
+0.35 while keeping its Uncommon tier. Revisions 3–5 replay its 0.60 weight.
 An empty pool leaves anonymous `carpet`
 with the same wash. One patch owns the ID, traits, charge and age. Only
 the focal species can add a botanical discovery.
+[GardenSanctuary](src/core/garden_sanctuary.gd) checks live meadow patches
+after the circuit, vines and walker weaves commit. Both woodland ivy sprays
+share the broadleaf base. Young ivy has one stable slot, older ivy has two.
+Choose a plantable triangle first, then host order, slot and patch IDs.
+Only deliberate planting can convert the sanctuary seed into a rose. Store
+the historical ivy base for v2 validation after a transplant. Losing the host
+retires the resident's live reference and chord while retaining the encounter.
+The surface and [pond chase](src/reflection/reflection_proxy.gd) share artwork
+and named limbs. Neither view owns a material or consumes a pearl.
+
 The [blueprints](src/flora/botanical_blueprint.gd) publish layer, rarity and float
 weight for inspection. The model reads only pure tables and domain records.
 
@@ -477,7 +489,7 @@ weight for inspection. The model reads only pure tables and domain records.
 | Pond shallows | Marsh wash on dry bank | Ghost-Waterlily 0.40 | Charge ≥ 0.70, nearby pearl, valid pad and night, reflected night or nacreous clouds |
 | Broadleaf shade | Moss-green `#38593d` | Nightrider 0.40 | Charge ≥ 0.75, pair, night or reflected night |
 | Needle bed | Russet `#5c4938` | Ghost-Pipes 0.12 | Charge ≥ 0.65, connected sheltering pine |
-| Meadow | Olive `#4c6b42` | No random Mythic | Violet thistle is uncommon at 0.60 |
+| Meadow | Olive `#4c6b42` | No random Mythic | Violet thistle is uncommon at 0.35 |
 | Trunk and boughs | Separate from ground | Variegated Porcelain Berry 0.45 | Host charge ≥ 0.65, age stage ≥ 3, at least two independent loops |
 
 A read-only [SpawnContext](src/flora/spawn_context.gd) samples the strongest committed

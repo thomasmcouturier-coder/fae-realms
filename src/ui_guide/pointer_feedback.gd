@@ -38,6 +38,8 @@ var _relay_root := Vector2.INF
 var _targets := PackedVector2Array()
 var _moss := Vector2.INF
 var _time := 0.0
+var triangle := PackedVector2Array()
+var _glimmer := Node2D.new()
 var _moved := -1.0
 var _trails: Array[RootTrail] = []
 var _sparks: Array[Spark] = []
@@ -64,6 +66,30 @@ func _ready() -> void:
 	_destination = _line(_loop)
 	_destination.z_index = 5
 	add_child(_particles)
+	_glimmer.z_index = 4
+	add_child(_glimmer)
+	_glimmer.draw.connect(_draw_triangle)
+
+
+func show_triangle(points: PackedVector2Array) -> void:
+	if points.is_empty() and triangle.is_empty():
+		return
+	triangle = points
+	_glimmer.queue_redraw()
+
+
+func _draw_triangle() -> void:
+	if triangle.size() != 3 or (triangle[1] - triangle[0]).cross(triangle[2] - triangle[0]) == 0:
+		return
+	var pulse := 0.5 + 0.5 * sin(_time * 2.4)
+	var gold := Color("ffda78")
+	_glimmer.draw_colored_polygon(triangle, Color(gold, 0.13 + 0.08 * pulse))
+	for i in 3:
+		var a := triangle[i]
+		var b := triangle[(i + 1) % 3]
+		_glimmer.draw_line(a, b, Color(gold, 0.15), 5, true)
+		_glimmer.draw_line(a, b, Color(gold, 0.77), 1.4, true)
+		_glimmer.draw_circle(a.lerp(b, fposmod(_time * 0.29, 1.0)), 2.2, Color("fff2ba"), true, -1, true)
 
 
 static func _ink(ring := false, dashed := false) -> ShaderMaterial:
@@ -127,6 +153,7 @@ func _expire(time: float) -> void:
 
 
 func clear_garden() -> void:
+	show_triangle(PackedVector2Array())
 	show_walk(null)
 	_expire(INF)
 	_moss = Vector2.INF

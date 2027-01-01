@@ -48,7 +48,9 @@ Toadstools and shadows have zero wind response even among moving grasses.
 steps. Include anonymous patches and the dry approach to a floating pad. Feather
 edges with stationary noise and cap the combined wash at 40% opacity. Refresh
 the viewport once per changed batch.
-The reserved white rose has one bloom and never enters a draw. Variegated ivy is a climber plate.
+Revision 6 uses 0.35 for the Uncommon violet thistle in meadows, preserving
+older intervals on restore. A planted white rose has one bloom and never
+enters a draw. Only its bound ivy slot uses the variegated climber plate.
 Use `BotanicalAtlas.tile("white_rose_seed")` for the sanctuary seed. It has no Book entry.
 Moss and vine art unfurls in four overlapping layers with tapered tips. Scale whole layers from the stem.
 Linked awake trees take 4096 light steps before bonuses. Preserve the first climber.

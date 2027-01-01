@@ -4,6 +4,7 @@ extends Polygon2D
 
 const SKY := preload("res://src/reflection/bank_sky.gdshader")
 const NIGHT_SPREAD := 1.35
+var kiara := ReflectionProxy.new()
 var _sky := ShaderMaterial.new()
 var _stars: Array[Vector3] = []
 var _trees: Array[Dictionary] = []
@@ -28,6 +29,7 @@ func _ready() -> void:
 	material = _sky
 	_shallows.draw.connect(_draw_shallows)
 	_surface.draw.connect(_draw_surface)
+	_surface.add_child(kiara)
 	var dusk := Gradient.new()
 	dusk.offsets = PackedFloat32Array([0.0, 0.32, 0.56, 0.76, 0.9, 1.0])
 	dusk.colors = PackedColorArray([Color("202345"), Color("323564f5"),
@@ -73,6 +75,7 @@ func receive_seed(shore: Vector2, started: float) -> void:
 
 func present(time: float, pointer := Vector2.INF) -> void:
 	_time = time
+	kiara.present(time)
 	for i in range(_returns.size() - 1, -1, -1):
 		if time - _returns[i].z >= STAR_SECONDS:
 			_returns.remove_at(i)
@@ -169,6 +172,7 @@ func _draw_returns() -> void:
 
 
 func clear_garden() -> void:
+	kiara.bind(&"", Vector2.ZERO)
 	_returns.clear()
 	_iris_marks.clear()
 	_touch = Vector2.INF

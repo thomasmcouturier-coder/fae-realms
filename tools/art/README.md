@@ -1,7 +1,7 @@
 # Pond bank artwork
 
 The game uses the finished PNGs under `art/`. Godot needs neither Python nor the
-local reference sheets. The four optional offline scripts use Python, Pillow and
+local reference sheets. The optional offline scripts use Python, Pillow and
 NumPy (prepared with Pillow 13.0.0 and NumPy 2.3.5).
 
 ```powershell
@@ -11,6 +11,7 @@ $python = 'C:\Users\A200311706\.cache\codex-runtimes\codex-primary-runtime\depen
 & $python -B "$r\tools\art\woodland.py"
 & $python -B "$r\tools\art\prepare_botany.py"
 & $python -B "$r\tools\art\carpet.py"
+& $python -B "$r\tools\art\prepare_kiara.py"
 ```
 
 The first script needs the original 1344 × 756 JPEGs under the ignored
@@ -74,3 +75,10 @@ The fourth script reproduces the older `art/flora/carpet.png` for reference.
 The current [GroundCarpet](../../src/flora/ground_carpet.gd) draws tinted rectangles
 in one cached viewport. The [shader](../../src/flora/carpet.gdshader) feathers
 their edges using garden coordinates. Only focal roots carry grass sprites.
+
+[prepare_kiara.py](prepare_kiara.py) cuts the curled study and alert face from
+`kiara-sanctuary.jpg` into `art/fauna/kiara.png`. The leg and tail strips use
+independent curves. Keep the ginger toes on the left forepaw and the small
+spot on the right hind foot. [FaunaView](../../src/fauna/fauna_view.gd) mirrors
+the complete pose. The [sanctuary suite](../../tests/sanctuary_test.gd) checks
+both facings, a real pearl, the live clearing and the v2 slot in isolated data.

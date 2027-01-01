@@ -12,6 +12,7 @@ var _socket: FlowerView
 var _bud := false
 var _lifted := false
 var _selected := false
+var _sanctuary := false
 
 
 func _init(texture: Texture2D, width: float, variation: int) -> void:
@@ -23,11 +24,12 @@ func _init(texture: Texture2D, width: float, variation: int) -> void:
 
 
 func depth_root() -> Node2D:
-	return get_parent()
+	return self if _sanctuary else get_parent()
 
 
 func place(offset: Vector2, turned: bool, kind: String) -> void:
 	position = offset
+	_sanctuary = kind == GardenSanctuary.SEED
 	_turned = turned
 	var flower := get_parent() as FlowerView
 	_socket = flower if flower != null and flower.in_socket(kind) else null
@@ -47,6 +49,10 @@ func focus(time: float, lifted: bool, selected: bool) -> void:
 
 
 func _draw() -> void:
+	if _sanctuary:
+		_draw_glimmer(face.position, _radius - 5)
+		_draw_focus()
+		return
 	var start := -position
 	if _bud:
 		_draw_bud(start)

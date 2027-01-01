@@ -20,6 +20,7 @@ static var _shadow := _root_shadow()
 var vine_steps := 0
 var _berries := false
 var _climber := -1
+var ivy_stalks: Dictionary[int, AtlasTexture] = {}
 var _prior_age := 0.0
 var _age := 0.0
 var _shown_age := 0.0
@@ -68,6 +69,9 @@ func sync(plant: GardenModel.Plant, snap: bool) -> void:
 	_variation = plant.variation_seed
 	vine_steps = plant.vine_steps
 	_berries = plant.has_berries
+	ivy_stalks.clear()
+	for slot in plant.ivy_slots():
+		ivy_stalks[slot] = BotanicalAtlas.tile(Botany.IVY if plant.is_variegated(slot) else "climbing_ivy")
 	_climber = Botany.SPECIES[Botany.VINES].find(plant.vine_kind)
 	_prior_age = plant.vine_light if snap else _age
 	_age = plant.vine_light
@@ -196,6 +200,16 @@ func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
 	_unfurl(Vector2i(_climber, 0), Rect2(-36, -87, 72, 105), _shown_age)
 
+	# Two independent sprays emerge from the same root. Never tint the whole vine.
+	for slot in ivy_stalks:
+		var side := -1 if slot == 0 else 1
+		var marked := ivy_stalks[slot] == BotanicalAtlas.tile(Botany.IVY)
+		var height := 37.0 + 40.0 * _shown_age
+		var width := 52.0 if marked else 36.0
+		draw_set_transform(Vector2(side * 5, 3) * size_factor, side * 0.26, Vector2.ONE * size_factor)
+		var light := Color(1.42, 1.37, 1.22) if marked else Color.WHITE
+		draw_texture_rect(ivy_stalks[slot], Rect2(-width / 2, -height * 0.91, width, height), false, light)
+	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
 	if _berries:
 		var spray := BotanicalAtlas.tile(Botany.BERRY)
 		draw_texture_rect(spray, Rect2(-32, -63, 39, 39), false)

@@ -14,6 +14,7 @@ const STARTER_SITE := Vector2(108, 480)
 
 var ground: GardenGround
 var model: GardenModel
+var fauna: FaunaView
 var clock: GardenClock
 
 @onready var carpet: GroundCarpet = $Carpet
@@ -28,6 +29,9 @@ var _visual_time := 0.0
 
 
 func _ready() -> void:
+	fauna = FaunaView.new()
+	add_child(fauna)
+	interaction.fauna = fauna
 	var boundary := water.transform * water.polygon
 	# The two woodland margins can shelter a needle bed. A dry connection
 	# to a live circuit is needed for ghost-pipes, even beneath a pine.
@@ -120,6 +124,10 @@ func _sync(snap: bool, from_step := false) -> void:
 		if model.is_walker(source.owner_id):
 			walkers[source.owner_id] = model.walker_by_id(source.owner_id)
 	var contacts := model.shore_contacts()
+	flora.seed_margin = model.sanctuary.margin(model) if model._sources.has(GardenSanctuary.MATERIAL) else Vector2.INF
+	var rose := model.cluster_by_id(GardenSanctuary.MATERIAL)
+	fauna.sync(model.sanctuary, rose.position if rose != null else Vector2.ZERO, ground)
+	water.kiara.bind(fauna.resident_id, fauna.position)
 	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts, walkers)
 	water.sync(plants, sources, contacts, flora.projections(), model.nacreous_clouds_active)
 	_feedback.sync_links(model, snap)
@@ -130,7 +138,9 @@ func _sync(snap: bool, from_step := false) -> void:
 func _present() -> void:
 	_wind.set_shader_parameter(&"wind_time", _visual_time)
 	flora.present(_visual_time, clock.step_fraction())
+	fauna.present(_visual_time)
 	interaction.present(_visual_time)
+	_feedback.show_triangle(interaction.planting_triangle)
 	var point := interaction.pointer
 	var on_water := point.is_finite() and ground.nearest_water(point) == point
 	water.present(_visual_time, point if on_water else Vector2.INF)

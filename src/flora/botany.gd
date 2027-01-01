@@ -27,7 +27,8 @@ const MATRIX_REVISION := 2
 const BOOK_REVISION := 3
 const FORM_REVISION := 4
 const FLORA_REVISION := 5
-const REVISION := FLORA_REVISION
+const SANCTUARY_REVISION := 6
+const REVISION := SANCTUARY_REVISION
 const FORM_RADIUS := 120.0
 const NURSERY_RADIUS := 68.0
 const ARROWHEAD := "arrowhead"
@@ -56,7 +57,7 @@ const WEIGHTS := {
 		"emerald_fern": 100, "maidenhair": 60, "bronze_fern": 32, "lady_fern": 28, HELLEBORE: 35},
 	NEEDLES: {"cyclamen": 60, "lingonberry": 100, "toadstools": 70, "ghost_pipe": 12,
 		"clubmoss": 100, "twinflower": 32, CRANBERRY: 60, BLUEBERRY: 55},
-	MEADOW: {"flower_grass": 100, "lavender": 68, "poppy": 38, "yarrow": 100, "violet_thistle": 60},
+	MEADOW: {"flower_grass": 100, "lavender": 68, "poppy": 38, "yarrow": 100, "violet_thistle": 35},
 	VINES: {BERRY: 45},
 }
 
@@ -163,8 +164,10 @@ static func weight(kind: String) -> int:
 
 
 static func rarity(kind: String) -> StringName:
-	if kind in MYTHICS:
+	if kind in MYTHICS or kind == ROSE:
 		return &"mythic"
+	if kind == "violet_thistle":
+		return &"uncommon"
 	var units := weight(kind)
 	if units == 0:
 		return &"special"
@@ -309,7 +312,9 @@ class GroundIndex:
 		# Half-hundredths keep the 3:2 discovery bonus exact for 55 and 35.
 		# Preserve the existing ticket stream for older gardens and unaffected zones.
 		var bonus := revision >= BOOK_REVISION and not discoveries.is_empty()
-		var scale := 2 if revision >= FLORA_REVISION and bonus and zone in [NEEDLES, SHADE] else 1
+		var half_tickets := (revision >= FLORA_REVISION and zone in [NEEDLES, SHADE]) \
+			or (revision >= SANCTUARY_REVISION and zone == MEADOW)
+		var scale := 2 if bonus and half_tickets else 1
 		for kind: String in table:
 			if revision < FLORA_REVISION and kind in [BLUEBERRY, HELLEBORE]:
 				continue
@@ -320,7 +325,10 @@ class GroundIndex:
 					continue
 			elif not _fits(kind, spot, neighbours, revision):
 				continue
-			var units: int = table[kind] * scale
+			var units: int = table[kind]
+			if kind == "violet_thistle" and BOOK_REVISION <= revision and revision < SANCTUARY_REVISION:
+				units = 60
+			units *= scale
 			if bonus and kind not in discoveries:
 				units += units >> 1
 			# Six fern species would otherwise dominate one hosta or lily.

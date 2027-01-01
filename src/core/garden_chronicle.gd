@@ -3,7 +3,7 @@ extends RefCounted
 ## Durable event keys live in the garden. Only the current presentation consumes positions.
 
 const LIMIT := 25
-const FIRSTS := ["bud", "dew", "awake", "walk", "rare", "mythic"]
+const FIRSTS := ["bud", "dew", "awake", "walk", "rare", "mythic", "kiara"]
 const ACTIONS := ["plant", "move", "compost"]
 
 class Moment:
@@ -104,7 +104,7 @@ static func restore(data: Variant) -> GardenChronicle:
 
 
 static func _valid_entry(key: String) -> bool:
-	if key in ["bud", "dew", "awake", "walk", "awaken"]:
+	if key in ["bud", "dew", "awake", "walk", "awaken", "kiara"]:
 		return true
 	if key.count("/") != 1:
 		return false

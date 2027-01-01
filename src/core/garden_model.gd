@@ -25,6 +25,9 @@ var nacreous_clouds_active: bool:
 	get: return _nacreous
 
 var chronicle: GardenChronicle
+var sanctuary := GardenSanctuary.new()
+var harmony: AudioHarmonyState:
+	get: return AudioHarmonyState.new(sanctuary)
 var _ground: GardenGround
 var _undergrowth: Dictionary[String, Cluster] = {}
 var _patches := Botany.GroundIndex.new()
@@ -113,6 +116,8 @@ class Cluster extends PhysicalMaterial:
 class Plant extends PhysicalMaterial:
 	var vine_light := 0.0  # Normalized connected age, retained in the v2 progress field.
 	var vine_kind := ""
+	var variegated_slot := -1
+
 	var berry_revision := Botany.MATRIX_REVISION
 	var berry_trial: SpawnContext
 	var berry_origin := Vector2.INF
@@ -126,6 +131,18 @@ class Plant extends PhysicalMaterial:
 	var awake := false
 	var condensation := 0.0
 
+	# A young vine starts on one side of the trunk. The opposite shoot
+	# joins at the second stage. Slot numbers never change with the view.
+	func ivy_slots() -> Array[int]:
+		if kind != "broadleaf" or not awake or vine_kind != "climbing_ivy" or vine_steps == 0:
+			return []
+		if vine_steps == 1:
+			return [(variation_seed >> 2) & 1]
+		return [0, 1]
+
+	func is_variegated(stalk_slot: int) -> bool:
+		return stalk_slot == variegated_slot and stalk_slot in ivy_slots()
+
 	func can_bear(seed_kind: String) -> bool:
 		return lifecycle.is_mature() and (seed_kind == kind or (kind == "red" and seed_kind == "moonbell"))
 
@@ -137,6 +154,7 @@ class Plant extends PhysicalMaterial:
 		plant.awake = awake
 		plant.vine_light = vine_light
 		plant.vine_kind = vine_kind
+		plant.variegated_slot = variegated_slot
 		plant.berry_revision = berry_revision
 		plant.berry_trial = berry_trial
 		plant.berry_origin = berry_origin
@@ -256,6 +274,8 @@ func remove_owner(id: String) -> bool:
 
 func add_source(id: String, owner_id: String, kind: String, traits: TraitVector,
 		charge: float, variation_seed: int) -> bool:
+	if kind in [GardenSanctuary.SEED, Botany.ROSE] or owner_id == GardenSanctuary.OWNER:
+		return false
 	if id.begins_with(GENERATED_PREFIX) or owner_id == STARTER_ROOT or is_walker(owner_id):
 		return false
 	if not _owners.has(owner_id) or not _valid_material(id, kind, traits, charge, variation_seed):
@@ -329,7 +349,8 @@ func _root(plant: Plant, spot: Vector2) -> void:
 
 
 func _available_id(id: String) -> bool:
-	return (id != STARTER_ROOT and not id.strip_edges().is_empty() and not _owners.has(id)
+	return (id not in [STARTER_ROOT, GardenSanctuary.OWNER, GardenSanctuary.MATERIAL, GardenSanctuary.KIARA]
+		and not id.strip_edges().is_empty() and not _owners.has(id)
 		and not _sources.has(id) and not _undergrowth.has(id))
 
 
@@ -353,7 +374,7 @@ func _valid_source_charge(owner_id: String, charge: float) -> bool:
 
 func set_source_charge(id: String, charge: float) -> bool:
 	var source: Source = _sources.get(id)
-	if source == null or not _valid_source_charge(source.owner_id, charge):
+	if source == null or source.kind == GardenSanctuary.SEED or not _valid_source_charge(source.owner_id, charge):
 		return false
 	var lost_charge := charge < source.charge
 	source.charge = charge
@@ -487,6 +508,10 @@ func preview(action: Action) -> ActionResult:
 	var source: Source = _sources.get(action.source_id)
 	if source == null or source.ownership != action._ownership:
 		return ActionResult.new(&"source_unavailable")
+	if source.kind == GardenSanctuary.SEED:
+		if not action is Planting:
+			return ActionResult.new(&"invalid_attachment")
+		return ActionResult.new(sanctuary.refusal(self, action.position))
 	if action is Planting:
 		if source.kind == "pine":
 			return ActionResult.new(&"not_plantable")
@@ -525,6 +550,8 @@ func _preview_edit(action: Action) -> ActionResult:
 
 
 func _transfer_refusal(source: Source, target: String) -> StringName:
+	if target == GardenSanctuary.OWNER:
+		return &"invalid_attachment"
 	if target == STARTER_ROOT or source.owner_id == STARTER_ROOT:
 		return &"starter_attached"
 	if source.kind == "dew" and not _can_hold_dew(target):
@@ -573,6 +600,9 @@ func _placement_refusal(spot: Vector2, radius: float, moving := "") -> StringNam
 		var plant := _plants[id]
 		if spot.distance_to(plant.position) < radius + GardenGround.radius(plant.kind):
 			return &"occupied"
+	if sanctuary.resident_id == GardenSanctuary.KIARA:
+		if spot.distance_to(_undergrowth[GardenSanctuary.MATERIAL].position) < radius + GardenGround.FLOWER_RADIUS:
+			return &"occupied"
 	# A new trunk cannot invalidate a committed walker position between steps.
 	if radius == GardenGround.radius("broadleaf"):
 		for state: WalkerState in _walkers.values():
@@ -593,6 +623,7 @@ func apply(action: Action) -> ActionResult:
 				result.changed_ids.append(key)
 			var removed := _plants[id]
 			_plants.erase(id)
+			sanctuary.check_anchors(self)
 			_owners.erase(id)
 			_graph = null
 			_refresh_walkers(removed)
@@ -601,6 +632,7 @@ func apply(action: Action) -> ActionResult:
 		elif action is Transplant:
 			if _plants[id].position != action.position:
 				_plants[id].position = action.position
+				sanctuary.check_anchors(self)
 				_refresh_walkers(_plants[id])
 				if chronicle != null:
 					chronicle.append("move/" + _plants[id].kind)
@@ -608,6 +640,8 @@ func apply(action: Action) -> ActionResult:
 				_plants[id].condensation = 0.0
 			_changed_root(id)
 			result.changed_ids = [id]
+		elif action is Planting and id == GardenSanctuary.MATERIAL:
+			result.changed_ids = sanctuary._plant(self, action.position)
 		elif action is Planting:
 			result.changed_ids = _plant_source(_sources[id], action.position)
 			if chronicle != null:
@@ -929,7 +963,7 @@ func _clouds_at(tick: int, cool_mist: bool) -> bool:
 
 ## Propose first. No charge, progress or physical material changes before preflight.
 func advance_step(full_light: bool = true, night_phase := false, cool_mist := false) -> bool:
-	var step := GardenStep.preflight(self, full_light, cool_mist)
+	var step := GardenStep.preflight(self, full_light, cool_mist, night_phase)
 	if step == null:
 		return false
 	_weather_tick = step.weather_tick
@@ -947,6 +981,9 @@ func advance_step(full_light: bool = true, night_phase := false, cool_mist := fa
 		_weave(_sources[id], step.clusters[id], night_phase)
 	for id in step.sublimations:
 		_consume_source(_sources[id])
+	sanctuary.check_anchors(self)
+	if step.daylight:
+		sanctuary.offer(self)
 	for id in step.sublimations:
 		sublimated.emit(id, step.sublimations[id])
 	return true

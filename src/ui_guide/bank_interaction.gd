@@ -13,6 +13,10 @@ var tool := Tool.NEUTRAL
 var pointer := Vector2.INF
 var hovered := ""
 var selected_kind := ""
+var fauna: FaunaView
+var planting_triangle: PackedVector2Array:
+	get:
+		return _model.sanctuary.triangle(_model) if selected_kind == GardenSanctuary.SEED else PackedVector2Array()
 var selected_id: String:
 	get:
 		return _plan.source_id if _plan != null else ""
@@ -162,6 +166,10 @@ func cycle(direction: int) -> void:
 
 
 func _pick() -> String:
+	if selected_kind == GardenSanctuary.SEED:
+		return "" # All clicks test the root, including those beneath another attachment.
+	if tool == Tool.NEUTRAL and _plan == null and fauna != null and fauna.hit_at(pointer) and not _through:
+		return GardenSanctuary.KIARA
 	var hits := _candidates()
 	if hits.is_empty():
 		if tool == Tool.NEUTRAL and _plan == null and pointer.is_finite():
@@ -344,7 +352,7 @@ func press() -> void:
 	if tool == Tool.NEUTRAL and source != null and source.kind == "dew":
 		_reset()
 		_plan = _model.plan_awakening(source.id)
-	elif source != null and GardenGround.radius(source.kind) > 0:
+	elif source != null and (source.kind == GardenSanctuary.SEED or GardenGround.radius(source.kind) > 0):
 		_reset()
 		# Capture ownership exactly once per deliberate selection, including a switch.
 		_plan = _model.plan_planting(source.id, pointer)
@@ -444,7 +452,7 @@ func _place() -> void:
 	var kind := selected_kind
 	request.position = pointer
 	if _commit():
-		if not moving:
+		if not moving and kind != GardenSanctuary.SEED:
 			_model.discover(kind)
 		planted.emit(origin, request.position)
 	_resolve()

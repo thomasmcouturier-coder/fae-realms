@@ -96,6 +96,8 @@ func _catalogue() -> void:
 			var plate := BotanicalBlueprint.lookup(kind)
 			if plate.rarity_tier == &"rare":
 				_check(plate.spawn_weight >= 0.28 and plate.spawn_weight <= 0.38, "Rare " + kind)
+			elif kind == "violet_thistle":
+				_check(plate.rarity_tier == &"uncommon" and plate.spawn_weight == 0.35, "sanctuary thistle")
 			elif plate.rarity_tier == &"uncommon":
 				_check(plate.spawn_weight >= 0.55 and plate.spawn_weight <= 0.70, "Uncommon " + kind)
 	for zone in [Botany.MARSH, Botany.NEEDLES]:
@@ -161,6 +163,11 @@ func _revision_four() -> void:
 		g.add_source(id, "nursery", "red", traits, 0.25, 45)
 		g._weave(g._sources[id], Vector2(360, 120))
 	var data := GardenSnapshot.capture(g)
+	# This fixture predates the sanctuary thistle's 0.35 interval.
+	var legacy := {"flower_grass": 100, "lavender": 68, "poppy": 38, "yarrow": 100, "violet_thistle": 60}
+	var original := Botany.draw(legacy, Vector2(360, 120), 45, Botany.FORM_REVISION)
+	data.undergrowth[0].kind = original
+	data.discoveries[0] = original
 	for entry in data.undergrowth:
 		entry.revision = Botany.FORM_REVISION
 	var copy := GardenSnapshot.restore(data, ground)

@@ -57,6 +57,11 @@
   Revision 4 replays local growth forms and derives peripheral hosts. Validate
   shared roots against a previous physical centre and extended trips against
   connected beds. Exclude bare washes from new spacing checks.
+  [Sanctuary](garden_sanctuary.gd) binds one physical offer after a daylight
+  step. Pending and planted v2 records use the same material ID. Validate the
+  historical triangle, one bloom, ivy slot and resident against the Book and
+  Chronicle. Rebuild [harmony](../circuit/audio_harmony_state.gd) from the
+  resting resident, with no new cue on reload.
   Use `to_json` for exact charge. `restore` validates before publication.
 
 ## Phase 3C Commit 1 · V2 disk persistence
