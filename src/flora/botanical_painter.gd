@@ -5,6 +5,8 @@ const Stem := BotanicalBlueprint.Stem
 const Foliage := BotanicalBlueprint.Foliage
 const Crown := BotanicalBlueprint.Crown
 const Detail := BotanicalBlueprint.Detail
+# Leave the transparent margin outside the old 30 px illustration box.
+const STUDY := Rect2(-17, -31, 34, 34)
 const INK := Color("3b3532")
 const LIGHT := Color("fff5ce")
 var pen: CanvasItem
@@ -18,7 +20,7 @@ func _init(canvas: CanvasItem, blueprint: BotanicalBlueprint) -> void:
 
 func paint() -> void:
 	if b.sprite != null:
-		pen.draw_texture_rect(b.sprite, Rect2(-15, -28, 30, 30), false)
+		pen.draw_texture_rect(b.sprite, STUDY, false)
 		return
 	_oval(Vector2.ZERO, Vector2(b.spread * 0.85, 1.9), Color("23362d65"), false)
 	var tips := _stems()

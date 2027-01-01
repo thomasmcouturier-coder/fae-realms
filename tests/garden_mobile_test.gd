@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_refusal()
 	_test_continuation()
 	_test_edits()
+	_test_displaced_visitor()
 	_test_legacy()
 	_test_validation()
 	if failures.is_empty():
@@ -206,6 +207,34 @@ func _test_edits() -> void:
 		copy.advance_step()
 		_check(copy.walker_by_id(owner).position == spot and copy.source_by_id("seed").charge == 0
 			and copy.apply(copy.plan_planting("seed", OPEN)).accepted, "stranded orphan survives and can be planted")
+
+
+func _test_displaced_visitor() -> void:
+	var model := _garden()
+	for i in 22:
+		model.advance_step()
+	var seed := model.source_by_id("seed")
+	var plan := model.plan_planting("seed", OPEN)
+	var moved := DEST + Vector2(60, 0)
+	_check(seed.charge > 0 and model.apply(model.plan_transplant("bell", moved)).accepted,
+		"move a donor partway through charging")
+	var copy := _reopen(model)
+	if copy == null:
+		return
+	for i in 10:
+		model.advance_step()
+		copy.advance_step()
+		var state := model.walker_by_id(seed.owner_id)
+		_check(state.position == DEST + Vector2(6 * (i + 1), 0) and state.rest_steps == 0
+			and model.source_by_id("seed").charge == seed.charge and model.preview(plan).accepted,
+			"walk from the actual spot without remote charging or losing the planting plan")
+		_check(GardenSnapshot.capture(copy) == GardenSnapshot.capture(model), "same replay after donor edit")
+		if i == 3:
+			copy = _reopen(model)
+			if copy == null:
+				return
+	_check(model.walker_by_id(seed.owner_id).site_id == "bell" and model.advance_step()
+		and model.source_by_id("seed").charge > seed.charge, "resume charging only after reaching the new root")
 
 
 func _test_legacy() -> void:

@@ -170,50 +170,15 @@ func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
 	var height := 105 * fraction
 	draw_texture_rect_region(CLIMBERS, Rect2(-36, 18 - height, 72, height), crop)
 
+	# The spare atlas cell holds two hanging lengths per climber. Reveal a
+	# single strip along the lower branch, leaving the far crystal clear.
 	if _shown_age > 0.77:
-		draw_set_transform(_fork * size_factor, 0, Vector2.ONE * size_factor)
-		_festoon(smoothstep(0.77, 1.0, _shown_age))
-
-
-# The last length clings to one lower branch. Clip the path by age and keep
-# a gap around the hanging crystal at the far end.
-func _festoon(progress: float) -> void:
-	var side := -1 if (_variation & 4) == 0 else 1
-	var thread := PackedVector2Array()
-	for i in 25:
-		var t := minf(progress, i / 24.0)
-		var x := side * (4.0 + 38.0 * t)
-		var y := 11.0 * (1.0 - t) + 15 * sin(t * PI) + 2.8 * sin(t * TAU * 2 + _phase)
-		thread.append(Vector2(x, y * (1 - 0.54 * _pose.low)))
-		if t >= progress:
-			break
-	draw_polyline(thread, Color("383932"), 2.75, true)
-	draw_polyline(thread, Color("83a064"), 1.15, true)
-	for i in [4, 8, 11, 16, 20]:
-		var size := smoothstep(i - 1, i + 1, progress * 24)
-		if size < 0.08:
-			continue
-		var at := thread[i]
-		var spread := Vector2(side * 3, 4.5 if i % 3 else -4.0) * size
-		var leaf := PackedVector2Array([at, at + spread.orthogonal() * 0.32 + spread * 0.35,
-			at + spread, at + spread * 0.45 - spread.orthogonal() * 0.42, at])
-		draw_colored_polygon(leaf, Color("799b59"))
-		draw_polyline(leaf, Color("3b3532"), 0.8, true)
-		if i == 8 or i == 16:
-			var kind: String = Botany.SPECIES[Botany.VINES][_climber]
-			match kind:
-				"porcelain_vine":
-					for j in 3:
-						draw_circle(at + Vector2(j * 2 - 2, 3 + j % 2) * size, 1.35 * size,
-							[Color("88d6cf"), Color("d3a2dc"), Color("f3bdba")][j], true, -1, true)
-				"nightshade":
-					for j in 5:
-						draw_circle(at + Vector2.from_angle(j * TAU / 5) * size * 1.6, size, Color("c095ea"))
-					draw_circle(at, size, Color("ffd17a"))
-					draw_circle(at + Vector2(3, 3) * size, 1.6 * size, Color("bc3752"))
-				"honeysuckle":
-					for j in [-1, 1]:
-						draw_line(at, at + Vector2(j * 2, 5) * size, Color("f4c595"), 1.45 * size, true)
+		var side := -1 if (_variation & 4) == 0 else 1
+		var width := 160.0 * smoothstep(0.77, 1.0, _shown_age)
+		var strip := Rect2(960 + 160 * ((_variation >> 1) & 1), 448 + 112 * _climber, width, 112)
+		var stretch := Vector2(side / 3.5, (1.0 - 0.54 * _pose.low) / 3.0)
+		draw_set_transform(_fork * size_factor, 0, stretch * size_factor)
+		draw_texture_rect_region(CLIMBERS, Rect2(5, -16, width, 112), strip)
 
 
 func _draw_crown(pose: Transform2D, size: float) -> void:

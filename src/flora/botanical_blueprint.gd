@@ -78,3 +78,7 @@ static func _register() -> void:
 		"poppy": new(Stem.NODDING_STEM, Foliage.ROSETTE, Crown.NODDING_CUP, "63935b", "973f78", 21, 10, 1),
 		"yarrow": new(Stem.UPRIGHT_STALK, Foliage.ROSETTE, Crown.FLAT_UMBEL, "869955", "ffe1c2", 18, 9, 2),
 	}
+	for kind in _records:
+		var record := _records[kind]
+		if record.sprite == null:
+			record.sprite = BotanicalAtlas.tile(kind)

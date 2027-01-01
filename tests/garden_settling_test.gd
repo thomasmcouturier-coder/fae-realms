@@ -217,9 +217,26 @@ func _test_interruption() -> void:
 	_advance(model, 7)
 	_check(model.apply(model.plan_transplant("donor", Vector2(440, 90))).accepted
 		and model.walker_by_id(owner).rest_steps == 0, "losing a site clears progress synchronously")
+	_check(model.apply(model.plan_transplant("parent", OPEN)).accepted, "both flowers outside recovery range")
 	_advance(model, 12)
 	_check(model.walker_by_id(owner).activity == WalkerState.Activity.STRANDED
 		and model.source_by_id("seed").charge == 0.25 and _reopen(model) != null, "no settling while stranded")
+	var remove_donor := model.plan_compost("donor")
+	remove_donor.confirmed = true
+	_check(model.apply(remove_donor).accepted
+		and model.add_source("replacement", "parent", "moonbell", traits, 0, 22)
+		and model.apply(model.plan_planting("replacement", DEST)).accepted, "replant under the visitor")
+	_advance(model, PlantLifecycle.MATURITY_STEPS)
+	_check(model.walker_by_id(owner).activity == WalkerState.Activity.STRANDED, "no visit to an immature sprout")
+	var copy := _reopen(model)
+	if copy != null:
+		_advance(model, WalkerState.REST_STEPS)
+		_check(model.walker_by_id(owner).site_id == "replacement" and model.walker_by_id(owner).rest_steps == 7,
+			"replacement at the same spot starts a fresh rest after arrival")
+		model.advance_step()
+		_advance(copy, WalkerState.REST_STEPS + 1)
+		_check(model.cluster_by_id("seed") != null and GardenSnapshot.capture(copy) == GardenSnapshot.capture(model),
+			"recovered seed weaves exactly once on both sides of a reload")
 	model = _garden()
 	_advance(model, 27)
 	var remove := model.plan_compost("parent")

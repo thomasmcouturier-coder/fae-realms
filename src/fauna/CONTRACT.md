@@ -1,12 +1,15 @@
 # Fauna | Phase 3+ target
 
-## Built in isolation through 3B Commit 10C
+## Built in isolation through 3B Commit 10D
 - [Core](../core/CONTRACT.md) owns each seed. `walker_by_id(source.owner_id)` returns
   detached [motion](walker_state.gd) or null. The parent's place stays occupied.
 - [WalkerSteering](walker_steering.gd) ranks reachable rises of at least 0.125.
   A dry awake link adds 0.125 to the score and lets a saturated flower feed its
   own visitor. Earlier planting wins ties. Continue 0.0625 above departure potential.
   Replan from the current point if blocked. A stranded walker stays plantable.
+  With no surviving site, retry from bare soil each step. Choose the nearest
+  reachable mature flower within 140 px at 0.125 or above. Accept an exact
+  replacement underfoot at any voltage. Arrival still earns no charge or rest.
 - [WalkerNavigation](walker_navigation.gd) sweeps an 8 px disc against terrain and trunks,
   including shortcuts and endpoints. Spend 6 px per step across corners. Reuse the graph.
 - [Trips](../../tests/garden_walker_test.gd) preserve ownership and charge during motion.

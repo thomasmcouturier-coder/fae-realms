@@ -1,6 +1,6 @@
 class_name Botany
 extends RefCounted
-## Stable species keys double as discovery IDs. Only climbers use the study atlas.
+## Stable species keys double as discovery IDs.
 
 const MARSH := "marsh"
 const SHADE := "shade"
@@ -8,7 +8,7 @@ const NEEDLES := "needles"
 const MEADOW := "meadow"
 const VINES := "vines"
 const VINE_STAGES := 4
-const AGE_STEPS := 512.0
+const AGE_STEPS := 4096  # 17 min 4 s of connected light before flower bonuses.
 const RICH_CHARGE := 0.625
 const SPECIES_DISTANCE := 96.0
 const CARPET := "carpet"  # A material without a botanical identity or a Book entry.

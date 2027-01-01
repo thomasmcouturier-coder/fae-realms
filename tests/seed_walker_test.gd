@@ -77,6 +77,8 @@ func _species() -> void:
 				and model.knows(kind) and Botany.reading(kind).contains(Botany.NOTES[zone]), "species " + kind)
 			var blueprint := BotanicalBlueprint.lookup(kind)
 			_check(blueprint != null and blueprint == BotanicalBlueprint.lookup(kind), "shared art " + kind)
+			_check(blueprint.sprite != null and blueprint.sprite.atlas == BotanicalAtlas.SHEET
+				and blueprint.sprite == BotanicalAtlas.tile(kind), "shared atlas binding " + kind)
 			var pattern := str([blueprint.stem, blueprint.foliage, blueprint.crown, blueprint.leaf,
 				blueprint.petal, blueprint.height, blueprint.spread, blueprint.count, blueprint.detail])
 			_check(not patterns.has(pattern), "distinct anatomy and palette " + kind)
@@ -189,6 +191,19 @@ func _carpet() -> void:
 
 
 func _vines() -> void:
+	# Even three bright neighbours of both kinds cannot age a tree in two minutes.
+	var grove := GardenModel.new(ground)
+	var base_point := Vector2(300, 170)
+	_check(grove.add_plant("oak", "broadleaf", traits, 1, 0, base_point, true)
+		and grove.add_plant("a", "red", traits, 1, 0, base_point + Vector2.LEFT * 90)
+		and grove.add_plant("b", "moonbell", traits, 1, 0, base_point + Vector2.RIGHT * 90)
+		and grove.add_plant("c", "red", traits, 1, 0, base_point + Vector2.UP * 90), "well-fed oak")
+	for minute in range(1, 14):
+		for tick in 240:
+			grove.advance_step()
+		if minute in [2, 5, 8, 12, 13]:
+			var stages := {2: 0, 5: 1, 8: 2, 12: 3, 13: 4}
+			_check(grove.plant_by_id("oak").vine_steps == stages[minute], "fastest tree at minute %d" % minute)
 	# Two flower links alone do not unlock the high-charge species.
 	for bright in [false, true]:
 		var pair := GardenModel.new(ground)
@@ -203,7 +218,7 @@ func _vines() -> void:
 		pair.add_owner("holder")
 		pair.add_source("drop", "holder", "dew", traits, 0, 8)
 		_check(pair.apply(pair.plan_awakening("drop", "tree")).accepted, "awaken connected tree")
-		for i in 130:
+		for i in 820:
 			pair.advance_step()
 		var tree := pair.plant_by_id("tree")
 		_check((tree.charge >= Botany.RICH_CHARGE) == bright and
@@ -225,15 +240,15 @@ func _vines() -> void:
 		pending.confirmed = true
 		model.advance_step()
 		var age := model.plant_by_id("oak").vine_light
-		_check(age == (1.25 if mixed else 1.125) / 512 and model.plant_by_id("oak").vine_steps == 0
+		_check(age == (1.25 if mixed else 1.125) / Botany.AGE_STEPS and model.plant_by_id("oak").vine_steps == 0
 			and model.discoveries().is_empty(), "gradual connected age, capped diversity bonus")
 		model.advance_step(false)
 		_check(model.plant_by_id("oak").vine_light == age, "darkness pauses connected age")
 		var copy := _copy(model)
-		for i in 550:
+		for i in Botany.AGE_STEPS:
 			model.advance_step()
 			copy.advance_step()
-			if i == 120:
+			if i == 960:
 				_check(model.plant_by_id("oak").vine_steps == 1 and model.knows("porcelain_vine")
 					and model.preview(pending).reason == &"losses_changed", "first climber prompts review")
 		_check(model.plant_by_id("oak").vine_steps == 4 and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy),
@@ -246,7 +261,7 @@ func _vines() -> void:
 		var single := GardenModel.new(ground)
 		single.add_plant("oak", "broadleaf", traits, 1, variant, TREE, true)
 		single.add_plant("donor", "red", traits, 1, 1, DONOR)
-		for step in 128:
+		for step in Botany.AGE_STEPS / Botany.VINE_STAGES:
 			single.advance_step()
 		_check(single.plant_by_id("oak").vine_kind == ("climbing_ivy" if variant == 0 else "honeysuckle"),
 			"one bright flower cannot yield a rich climber")

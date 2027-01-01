@@ -26,7 +26,6 @@ func add_patch(cluster: GardenModel.Cluster) -> void:
 	tile.scale = Vector2(0.25, 0.19 + 0.003 * ((variation >> 4) % 9))
 	tile.rotation = 0.06 * (((variation >> 2) % 13) - 6)
 	tile.flip_h = (variation & 64) != 0
-	tile.flip_v = (variation & 8) != 0
 	tile.use_parent_material = true
 	$Canvas/Paint.add_child(tile)
 	_tiles[cluster.id] = tile

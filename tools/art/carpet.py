@@ -3,6 +3,7 @@ from math import cos, pi, sin, sqrt
 from random import Random
 from PIL import Image, ImageDraw, ImageFilter
 from prepare_bank_art import save
+from prepare_botany import grass_studies
 
 CELL = 320
 S = CELL / 80
@@ -14,7 +15,7 @@ PALETTES = [
 ]
 
 
-def patch(zone, variant):
+def patch(zone, variant, grasses):
     rng = Random(394 + zone * 101 + variant * 19)
     uniform, choose = rng.uniform, rng.choice
     base, dark, mid, light, sun, soil = PALETTES[zone]
@@ -77,12 +78,21 @@ def patch(zone, variant):
             if zone == 3 and rng.random() < .28:
                 pen.ellipse(oval(x, y - 2, .9), "#ebd899")
     floor.putalpha(mask.filter(ImageFilter.GaussianBlur(11)))
+    # Bake upright, softly rooted grass into the carpet itself. No extra garden objects.
+    for side in [-1, 1]:
+        tuft = choose(grasses).copy()
+        size = rng.randint(44, 74)
+        tuft.thumbnail((size, size), Image.Resampling.LANCZOS)
+        tuft.putalpha(tuft.getchannel("A").point(lambda a: a * .77))
+        x, y = point(side * uniform(9, 20), uniform(-5, 19))
+        floor.alpha_composite(tuft, (round(x - tuft.width / 2), round(y - tuft.height)))
     return floor
 
 
 if __name__ == "__main__":
     atlas = Image.new("RGBA", (CELL * 4, CELL * 4))
     for row in range(4):
+        grasses = grass_studies(row)
         for column in range(4):
-            atlas.paste(patch(row, column), (column * CELL, row * CELL))
+            atlas.paste(patch(row, column, grasses), (column * CELL, row * CELL))
     save("flora/carpet", atlas)

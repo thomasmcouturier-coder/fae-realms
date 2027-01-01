@@ -2,14 +2,10 @@ class_name UndergrowthView
 extends Node2D
 ## The carpet is cached separately. Retain one local drawing per living accent.
 
-const ATLAS := preload("res://art/flora/botany.png")
-const CELL := 160
-const FIRST_CLIMBER := 29
-const STONE := 33
+const GARDEN_SCALE := 1.18
 
 var kind: String
 var blueprint: BotanicalBlueprint
-var _phase: float
 var accent: bool
 var unfurl: float
 var radius: float
@@ -19,22 +15,20 @@ var _previous: int
 var _steps: int
 
 
-static func region(index: int) -> Rect2:
-	return Rect2(Vector2(index % 6, floori(index / 6.0)) * CELL, Vector2.ONE * CELL)
-
-
 func setup(cluster: GardenModel.Cluster) -> void:
 	kind = cluster.kind
 	position = cluster.position
-	_phase = (cluster.variation_seed % 991) * 0.41
+	use_parent_material = true
+	var phase := (cluster.variation_seed % 991) * 0.41
 	_mirror = -1.0 if (cluster.variation_seed & 64) != 0 else 1.0
 	accent = cluster.accent
-	_width = 29.0 + 2 * sin(_phase) if accent else 19.0 + 2 * cos(_phase)
+	_width = GARDEN_SCALE * (29.0 + 2 * sin(phase) if accent else 19.0 + 2 * cos(phase))
 	if kind != Botany.CARPET:
 		blueprint = BotanicalBlueprint.lookup(kind)
 		assert(blueprint != null, "Unregistered ground flora: " + kind)
 	visible = blueprint != null
 	sync_growth(cluster.growth_steps, true)
+	present(1.0)
 
 
 func _draw() -> void:
@@ -48,11 +42,10 @@ func sync_growth(steps: int, snap: bool) -> void:
 	radius = GroundCarpet.radius(steps)
 
 
-func present(time: float, fraction: float) -> void:
+func present(fraction: float) -> void:
 	var age := lerpf(_previous, _steps, fraction)
 	unfurl = 0.2 + 0.8 * smoothstep(0, Botany.UNFURL_STEPS, age)
 	scale = Vector2(_mirror, 1) * (_width / 30.0) * unfurl
-	rotation = 0.043 * sin(time * 1.35 + _phase) + 0.018 * sin(time * 2.7 + _phase)
 
 
 func hit_at(local: Vector2) -> bool:
@@ -62,5 +55,8 @@ func hit_at(local: Vector2) -> bool:
 	if blueprint == null:
 		return false
 	var size_factor := _width / 30.0 * unfurl
+	if blueprint.sprite != null:
+		var box := BotanicalPainter.STUDY.grow(-2.0)
+		return box.has_point(local / size_factor)
 	return absf(local.x) < maxf(7, (blueprint.spread + 2) * size_factor) and local.y <= 0 \
 		and local.y >= -(blueprint.height + 5) * size_factor

@@ -14,12 +14,16 @@ Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/`
 [FloraRenderer](flora_renderer.gd) sorts by root Y. `view_for(id)` returns a plant, face or cluster.
 [Attachments](attachment_view.gd) and glints follow their real owner at the same depth.
 [WalkerView](walker_view.gd) replaces the pod face at full width. Interpolated position sets
-depth and picking. A resting visitor raises its arms. Burgundy petals keep the red kind and six cups.
+depth and picking. Coincident visitors show one face, one glow and a count.
+Keep every seed available to the wheel. Removing a seed updates the count on the same publication.
+A resting visitor raises its arms. Burgundy petals keep the red kind and six cups.
 [Botany](botany.gd) ranks marsh, dry awake shade, conifer beds and meadow in order.
 [Blueprints](botanical_blueprint.gd) supply 29 ground species to [garden and Book](botanical_painter.gd).
+[Atlas](botanical_atlas.gd) shares one tile per species. Grow garden art at 1.18×.
 Keep accents 52 px apart and identical species 96 px apart. Unfurl over 24 light steps.
+Only opening plants need CPU animation. The [wind shader](undergrowth.gdshader) bends tips.
 [Carpet](ground_carpet.gd) grows over 96 steps. Refresh its viewport only on changes.
-Linked awake trees age gradually. All four climbers stay on trunks and boughs.
+Linked awake trees take 4096 light steps before bonuses. All four climbers stay on trunks and boughs.
 [BroadleafContext](broadleaf_context.gd) derives poses from layout and shore. `projections()` supplies reflections.
 
 For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.

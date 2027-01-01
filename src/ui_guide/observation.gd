@@ -60,6 +60,8 @@ static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> S
 		WalkerState.Activity.WALKING:
 			return "Walking toward a brighter flower."
 		WalkerState.Activity.STRANDED:
+			if walker.site_id.is_empty():
+				return "Off the path. Seeking a flower. Click to plant."
 			return "Off the path. Click to plant this seed."
 	if walker.rest_steps == WalkerState.REST_STEPS:
 		return "Waiting for room to weave. Still plantable."

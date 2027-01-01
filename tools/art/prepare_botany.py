@@ -1,7 +1,7 @@
-"""Prepare 10B sheets at 4–5x game size. Run from any directory with Pillow and NumPy."""
+"""Prepare bank sheets at 4–5x game size. Run from any directory with Pillow and NumPy."""
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 import numpy as np
-from prepare_bank_art import SHEETS, save
+from prepare_bank_art import SHEETS, cut, save
 
 INK = "#3b3532"
 
@@ -63,6 +63,38 @@ def foliage(im, moss=False):
     return img
 
 
+def festoons(atlas):
+    """Pack two hanging shapes for each climber into the spare lower-right moss cell."""
+    for kind in range(4):
+        for variant in range(2):
+            plant = Image.new("RGBA", (160, 112))
+            pen = ImageDraw.Draw(plant)
+            curve = []
+            for t in np.linspace(0, 1, 49):
+                drop = 11*(1-t) + 15*np.sin(t*np.pi) + 2.8*np.sin(t*4*np.pi + variant*2.5 + kind)
+                curve.append((round(8 + t*134), round(16 + drop*3)))
+            pen.line(curve, INK, 8, joint="curve")
+            pen.line(curve, "#83a064", 4, joint="curve")
+            for i in [8, 16, 22, 32, 40]:
+                x, y = curve[i]
+                side = -1 if i == 22 else 1
+                pen.polygon([(x, y), (x-2, y+10*side), (x+11, y+16*side), (x+9, y+5*side)],
+                            "#809e57", INK, 2)
+                if i in (16, 32):
+                    if kind == 0:
+                        for j, color in enumerate(["#88d6cf", "#d3a2dc", "#f3bdba"]):
+                            pen.circle((x-10+j*6, y+8+j%2*4), 5, color, INK)
+                    elif kind == 2:
+                        for a in np.arange(5)*2*np.pi/5:
+                            pen.circle((x+5*np.cos(a), y+5*np.sin(a)), 3, "#c095ea")
+                        pen.circle((x, y), 3, "#ffd17a")
+                        pen.circle((x-5, y+11), 5, "#bc3752", INK)
+                    elif kind == 3:
+                        for dx in [-11, -4]:
+                            pen.line([(x, y), (x+dx, y+15)], "#f4c595", 5)
+            atlas.alpha_composite(plant, (960 + variant*160, 448 + kind*112))
+
+
 def climbers(moss):
     vines = paper("woodland-vine-chaotic.jpg")
     atlas = Image.new("RGBA", (4*320, 2*448))
@@ -94,6 +126,7 @@ def climbers(moss):
         layer = trim(layer)
         layer.thumbnail((275, 300), Image.Resampling.LANCZOS)
         atlas.alpha_composite(rim(layer, 3), (i*320+(320-layer.width)//2, 448+(448-layer.height)//2))
+    festoons(atlas)
     save("flora/climbers", atlas)
     return tips
 
@@ -102,27 +135,107 @@ def row(sheet, edges):
     return [sheet.crop((a, 0, b, sheet.height)) for a, b in zip(edges, edges[1:])]
 
 
+def feather(im, border=16):
+    """Soften the edges where a fragment meets the crop on a study sheet."""
+    y, x = np.indices((im.height, im.width))
+    distance = np.minimum.reduce([x, y, im.width - 1 - x, im.height - 1 - y])
+    a = np.asarray(im.getchannel("A")) * np.clip(distance / border, 0, 1)
+    im.putalpha(Image.fromarray(a.astype("uint8")))
+    return im
+
+
+def ground_tile(im, grass, index):
+    """A single padded, mipmapped quad in play. The paint meets the ground at y=144."""
+    plant = im.crop(im.getchannel("A").point(lambda a: 255 if a > 5 else 0).getbbox())
+    plant.thumbnail((138, 131), Image.Resampling.LANCZOS)
+    plant = ImageEnhance.Color(plant).enhance(1.24)
+    plant = ImageEnhance.Brightness(plant).enhance(1.12)
+    # Keep thin stems legible without tracing a solid outline around the silhouette.
+    layer = Image.new("RGBA", (160, 160))
+    layer.alpha_composite(plant, ((160 - plant.width) // 2, 147 - plant.height))
+    edge = Image.new("RGBA", layer.size, INK)
+    edge.putalpha(layer.getchannel("A").filter(ImageFilter.MaxFilter(5)).point(lambda a: a * .65))
+    layer = Image.alpha_composite(edge, layer)
+
+    # Let the actual terrain show through any painted paper shadow or little soil island.
+    y, x = np.indices((160, 160))
+    fade = np.clip((145 - y + 3*np.sin(x * .15 + index)) / 30, 0, 1)
+    layer.putalpha(Image.fromarray((np.asarray(layer.getchannel("A")) * fade).astype("uint8")))
+    result = Image.new("RGBA", layer.size, "#203420")
+    shadow = np.exp(-((x - 80) / 42)**2 - ((y - 140) / 9)**2)
+    result.putalpha(Image.fromarray((shadow * 144).astype("uint8")))
+    result.alpha_composite(layer)
+    # Tuck a few blades of local grass in front of the base. Vary the side per plate.
+    tuft = grass.copy()
+    tuft.thumbnail((46, 32 + 6*(index % 3)), Image.Resampling.LANCZOS)
+    tuft.putalpha(tuft.getchannel("A").point(lambda a: a * .72))
+    feather(tuft, 6)
+    offset = (index % 2 * 2 - 1) * (12 + index * 11 % 29)
+    result.alpha_composite(tuft, (80 + offset - tuft.width // 2, 148 - tuft.height))
+    return result
+
+
+GRASSES = [
+    ("pond-marsh", (20, 224, 309, 537, 627, 849)),
+    ("woodland", (28, 230, 335, 537, 631, 842)),
+    ("pine-forest", (20, 228, 329, 542, 628, 844)),
+    ("meadow", (25, 237, 324, 539, 633, 836)),
+]
+
+
+def grass_studies(zone):
+    sheet, edges = GRASSES[zone]
+    return [trim(plant) for plant in row(paper(sheet + "-grasses.png"), edges)]
+
+
+def ground_studies(meadow, moss):
+    bank = row(paper("lakeside-marshy-undergrowth.png"), [60, 360, 658, 986, 1270])
+    trailing = moss.crop((472, 417, 871, 723))
+    r, g, _, alpha = np.array(trailing, dtype=float).transpose(2, 0, 1)
+    trailing.putalpha(Image.fromarray((alpha * np.clip((g - r + 8) / 10, 0, 1)).astype("uint8")))
+    bank += [trailing, moss.crop((894, 430, 1300, 702))]
+
+    # Recover the small trefoil study from warm paper and keep its pale blossoms.
+    sorrel = Image.open(SHEETS / "undergrowth.jpg").convert("RGB").crop((851, 229, 1106, 382))
+    rgb = np.array(sorrel, dtype=float)
+    a = np.clip((230 - rgb[:, :, 0]) / 39, 0, 1)
+    a = np.maximum(a, np.clip((rgb[:, :, 2] - 242) / 13, 0, 1))
+    sorrel.putalpha(Image.fromarray((a * 255).astype("uint8")))
+    spores = moss.crop((524, 140, 756, 306))
+    cushion = foliage(spores, True)
+    cushion.paste(spores.crop((0, 0, 160, 82)), (0, 0))
+    cushion = cut(cushion, [(0, 91), (52, 0), (153, 0), (164, 57), (182, 71),
+                             (195, 66), (188, 87), (226, 83), (207, 100), (231, 120),
+                             (230, 160), (0, 160)])
+    shade = row(paper("woodland-undergrowth.png"), [380, 530, 681, 853, 998, 1118, 1285])
+    fern = paper("fern-variations.jpg")
+    ferns = [fern.crop((x, y, x+404, bottom)) for y, bottom in [(55, 365), (375, 706)] for x in [62, 450, 861]]
+    woodland = [feather(cushion, 32), feather(sorrel)] + shade[:3] + [shade[-1], paper("lilium-nightrider.png")] + ferns
+
+    pine = paper("pine-undergrowth.jpg")
+    needles = [pine.crop((85, 50, 456, 363))]
+    needles += row(paper("pine-undergrowth.png"), [45, 402, 661, 960, 1280])
+    needles[3] = paper("ghost-pipes.png").crop((491, 22, 796, 311))
+    needles.append(pine.crop((885, 425, 1260, 706)))
+    flowers = row(meadow, [301, 580, 784, 1034, 1272])
+    # Follow BotanicalAtlas.SLOTS. Keep climbers off the ground.
+    for zone, group in enumerate([bank, woodland, needles, flowers]):
+        tuft = grass_studies(zone)[1]
+        for plant in group:
+            yield plant, tuft
+
+
 def main():
     meadow = paper("red-and-meadow.png")
     bloom(meadow)
     moss = paper("moss-study.jpg")
-    bank = row(paper("lakeside-marshy-undergrowth.png"), [60, 360, 658, 986, 1270])
-    bank += [moss.crop(box) for box in [(472, 417, 871, 723), (894, 430, 1300, 702)]]
-    shade = row(paper("woodland-undergrowth.png"), [53, 231, 380, 530, 681, 853, 998, 1118, 1285])
-    shade[1].paste((0, 0, 0, 0), (0, 161, 25, 274))
-    fern = paper("fern-variations.jpg")
-    ferns = [fern.crop((x, y, x+404, bottom)) for y, bottom in [(55, 365), (375, 706)] for x in [62, 450, 861]]
-    pine = paper("pine-undergrowth.jpg")
-    needles = [pine.crop((85, 50, 456, 363))]
-    needles += row(paper("pine-undergrowth.png"), [45, 402, 661, 960, 1280])
-    needles.append(pine.crop((885, 425, 1260, 706)))
-    # Match Botany.SPECIES, then the four Book illustrations and shoreline stone.
-    subjects = bank + shade[:5] + [shade[7], shade[5]] + ferns + needles
-    subjects += row(meadow, [301, 580, 784, 1034, 1272])
-    subjects += climbers(moss) + [moss.crop((58, 442, 442, 718))]
     atlas = Image.new("RGBA", (960, 960))
+    ground = list(ground_studies(meadow, moss))
+    assert len(ground) == 29
+    subjects = [ground_tile(plant, grass, i) for i, (plant, grass) in enumerate(ground)]
+    subjects += [tile(im) for im in climbers(moss) + [moss.crop((58, 442, 442, 718))]]
     for i, subject in enumerate(subjects):
-        atlas.alpha_composite(tile(subject), (160*(i%6), 160*(i//6)))
+        atlas.alpha_composite(subject, (160*(i%6), 160*(i//6)))
     save("flora/botany", atlas)
     charged = paper("seeds-cultist-mode.jpg").crop((512, 243, 832, 540))
     charged.paste((0, 0, 0, 0), (0, 0, 93, 100))

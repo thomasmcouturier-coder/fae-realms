@@ -38,26 +38,26 @@ It keeps the six socket transforms in FlowerView and makes four new PNGs.
 |---|---|
 | `red-and-meadow.png` | Burgundy bloom with its gold centre, plus four meadow tiles |
 | `seeds-cultist-mode.jpg` | Raised-arm face with golden eyes |
-| `woodland-undergrowth.png`, `fern-variations.jpg` | Seven shade plants and six fern tiles |
-| `lakeside-marshy-undergrowth.png`, `moss-study.jpg` | Six marsh tiles, mossy stone and three left trunk patches |
-| `pine-undergrowth.png` and `.jpg` | Six needle-bed tiles |
+| `woodland-undergrowth.png`, `fern-variations.jpg`, `lilium-nightrider.png`, `undergrowth.jpg` | Shade flowers, six ferns, Nightrider and wood sorrel |
+| `lakeside-marshy-undergrowth.png`, `moss-study.jpg` | Six marsh tiles, woodland moss, stone and three trunk patches |
+| `pine-undergrowth.png` and `.jpg`, `ghost-pipes.png` | Six needle-bed tiles |
 | `woodland-vine-chaotic.jpg` | Four irregular climbers and Book details |
+| `pond-marsh-grasses.png`, `woodland-grasses.png`, `pine-forest-grasses.png`, `meadow-grasses.png` | Local grass at each root and on the carpet |
 
-The 160 px study tiles in `botany.png` run six across. Indices 29–32 follow
-[the vine list](../../src/flora/botany.gd). The stone is at index 33. The upper row of
-`climbers.png` follows the vine list. Reveal each tile from the bottom upward.
-The lower row supplies moss. Inspect fine stems, the hollow and raised hands
-over the actual bank as well as at Book size.
+The 160 px tiles in `botany.png` follow [BotanicalAtlas.SLOTS](../../src/flora/botanical_atlas.gd),
+six across. Ground studies occupy 0–28, climber portraits 29–32 and the
+shoreline stone 33. Preserve padding for mipmaps. Ground subjects meet
+the soil around (80, 144). Feather any painted soil and tuck grass over it.
+The 34 px drawing box includes the transparent margin around the 30 px plate.
+
+The upper row of `climbers.png` follows the vine list. Reveal each tile
+from the bottom upward. The lower row holds three moss patches and a
+320 × 448 cell for boughs. It holds two variants across and four species
+down. A tree reveals one strip progressively as it ages.
 
 The fourth script bakes a 4 × 4 atlas in `art/flora/carpet.png`. From the
-top, the rows are marsh, shade, needle litter and meadow. Each row has four
-irregular variants. Enable mipmaps. The [shader](../../src/flora/carpet.gdshader)
-uses sprite alpha for the radius. [GroundCarpet](../../src/flora/ground_carpet.gd)
-selects a variant, lean and flips by seed and caches the composite below water.
-
-Since 10D the [botanical blueprints](../../src/flora/botanical_blueprint.gd)
-supply ground art to the garden and Book. Keep the older study atlas for its
-climber portraits and shoreline stone. Its retired ivy and porcelain runner
-cells never appear on the ground. To supply an individual transparent sprite,
-bind an AtlasTexture to the record's `sprite` field. Use a 30 × 30 drawing
-box with the root at (15, 28). The artist's override shares growth and picking.
+top, the rows are marsh, shade, needle litter and meadow. Each has four
+irregular variants with upright grass from the same sheets. Use mipmaps.
+The [shader](../../src/flora/carpet.gdshader) uses sprite alpha for the
+radius. [GroundCarpet](../../src/flora/ground_carpet.gd) selects the variant,
+lean and horizontal flip by seed and caches the composite below water.

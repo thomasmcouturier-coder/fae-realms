@@ -385,11 +385,13 @@ its charge and identity without a sprig or discovery. Woodland moss and
 wood sorrel occupy the two former runner slots.
 
 Only awake trees with a dry link gain connected age in light. Each step adds
-1/512 of a lifetime, boosted by 12.5% each for a second flower, a third
+1/4096 of a lifetime, boosted by 12.5% each for a second flower, a third
 flower and a second flower kind. The increments are exact binary fractions.
-Cap age at one. Moss grows from the left root flare. At one quarter choose
-the climber once from the tree's variation. Two or more direct flowers and
-tree charge at least 0.625 qualify for porcelain berry or nightshade.
+Cap age at one. Full growth takes 12 min 25 s to 17 min 4 s. Preserve
+existing fractional ages when reopening v2. Moss grows from the left root
+flare. At one quarter choose the climber once from the tree's variation.
+Two or more direct flowers and tree charge of at least 0.625 qualify for
+porcelain berry or nightshade.
 Otherwise use ivy or honeysuckle. Reveal the climber continuously behind the
 hollow and finish along a lower bough. Moving a tree retains its age and
 species. Disconnection pauses growth. No charge is consumed.
@@ -401,6 +403,16 @@ walked. Rebuild the route and advance that distance once. Reject a mismatch
 with the saved position. Trunk edits and destination moves replan from the
 current position before publication. A trunk cannot cover a walker. Losing a
 site clears the reference. Stranded seeds retain their positions and charge.
+
+A stranded visitor with an empty site has no entry in the adjacency map.
+On each step, seek the nearest reachable mature flower within 140 px.
+Measure the 0.125 departure rise from bare soil at zero potential. Accept
+a mature flower directly underfoot even in darkness. Resolve ties in
+planting order and follow the same swept route at 6 px per step. Resume
+charging or start a fresh rest only after arrival. Interrupted trips with a
+surviving origin still use that site's neighbours and the old trip voltage.
+The same rule repairs stranded visitors in existing v2 snapshots.
+
 An older occupied v2 walker ID requires a living parent to locate the seed.
 Empty registrations need no position. A weaving visitor stores its committed
 position, full rest and grid target. Trunks can move between ticks, so the next
@@ -447,19 +459,34 @@ result below water. Adjacent unchanged frames reuse one texture. The shader
 feathers each stamp over 96 light steps from a radius of 4 to 39 px.
 No carpet drawing depends on hover, wind or a render-frame delta.
 
-Each [accent](src/flora/undergrowth_view.gd) keeps its own wind phase and
-eases from 20% to full size over 24 light steps. In Java terms each
-[BotanicalBlueprint](src/flora/botanical_blueprint.gd) is a shared Flyweight.
-The [painter](src/flora/botanical_painter.gd) selects drawing strategies for
-stem, foliage and crown. Its retained drawing moves with the node. Book uses
-the same recipe. A transparent AtlasTexture override replaces drawing at the
-same root. Unknown species have no default drawing. The study atlas supplies
-the climbing portraits and shoreline rock. The six lotus cups keep their
-existing poses.
+Each [accent](src/flora/undergrowth_view.gd) eases from 20% to full size
+over 24 light steps. It then leaves the CPU animation list. A single
+[vertex shader](src/flora/undergrowth.gdshader) per bank uses root position
+and the bank's pausable clock to bend the tips. Hover, wind and unfurling
+preserve the root coordinates and the cached carpet.
+
+In Java terms each [BotanicalBlueprint](src/flora/botanical_blueprint.gd) is a
+shared Flyweight. All 29 ground species have a transparent [atlas region](src/flora/botanical_atlas.gd).
+Think of it as a shared BufferedImage with a source rectangle per species.
+The [painter](src/flora/botanical_painter.gd) also supports composing stem,
+foliage and crown when a new blueprint lacks painted art. An unknown species
+has no default drawing. Book uses the same illustrations. The six lotus
+cups keep their existing poses.
+
+Godot [retains drawing commands](https://docs.godotengine.org/en/stable/tutorials/2d/custom_drawing_in_2d.html).
+Retention saves script work, but every stored shape still needs rendering.
+One [atlas](https://docs.godotengine.org/en/stable/classes/class_atlastexture.html)
+and material let Godot [batch](https://docs.godotengine.org/en/stable/tutorials/performance/gpu_optimization.html)
+the textured quads while retaining individual hover and root sorting.
 
 Godot sorts whole plants by root Y. Each root owns its attachments and glints
 at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
-position includes its lift and any gait offset. The [water surface](src/reflection/bank_water.gd)
+position includes its lift and any gait offset. For coincident walkers, group
+by the interpolated anchor for display only. This works like a Java map
+from a point to a count and a visible visitor. Keep every seed in the ID
+index so the wheel can select it and planting can consume exactly that one.
+
+The [water surface](src/reflection/bank_water.gd)
 projects tree proportions from the nearest bank and maps blooms separately.
 The model publishes a detached map of mature contacts to both flora and water.
 A red contact anchors a night patch. Its bud adds a crescent until spent.

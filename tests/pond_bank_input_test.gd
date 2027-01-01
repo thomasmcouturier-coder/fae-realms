@@ -36,6 +36,8 @@ func _run() -> void:
 	_test_walking_seed()
 	_test_charging_seed()
 	_test_stranded_seed()
+	_test_displaced_seed()
+	_test_displaced_pair()
 	_test_sheltered_walkers()
 	_test_settling()
 	_test_crowded_seed()
@@ -521,6 +523,72 @@ func _test_stranded_seed() -> void:
 	_click(point)
 	_click(point, true)
 	_check(model.plant_by_id("child").position == point, "Shift plants in the soil beneath a walker")
+	bank.free()
+
+
+func _test_displaced_seed() -> void:
+	var bank := _walk_bank()
+	var model := bank.model
+	var flora := bank.flora
+	_play(bank, 5, 0)
+	var seed := model.source_by_id("child")
+	var point := flora.source_anchor(seed.id)
+	var walker := flora.view_for(seed.id).get_parent()
+	_click(MOVE)
+	_click(point)
+	_click(point + Vector2(68, 0))
+	_click(point)
+	_click(SHORE)
+	_play(bank, 9, 60)
+	_check(seed.charge > 0 and model.plant_by_id(seed.id).lifecycle.is_mature()
+		and not model.is_walker(seed.owner_id) and not is_instance_valid(walker)
+		and not flora.source_anchor(seed.id).is_finite() and flora.targets_at(point).is_empty(),
+		"planting a lone displaced visitor leaves neither glow nor hit at its former site")
+	bank.free()
+
+
+func _test_displaced_pair() -> void:
+	var bank := _bank()
+	var model := bank.model
+	var flora := bank.flora
+	var input := bank.interaction
+	var high := Vector2(595, 143)
+	_click(flora.source_anchor("seed"))
+	_click(SHORE)
+	_play(bank, 12, 0)
+	_click(flora.source_anchor("grown/1"))
+	_click(high)
+	_play(bank, 27, 0)
+	_move(high)
+	_check(input.observation.contains("Charging"), "two charging seeds at one root")
+	_click(MOVE)
+	_click(high)
+	_click(high + Vector2(68, 0))
+	_move(high)
+	bank._process(0)
+	var remaining := input.hovered
+	var other := flora.view_for(remaining).get_parent() as FloraRenderer.WalkerView
+	_check(input.observation.contains("Off the path") and other.visible and other._count.text == "×2",
+		"one glow and an explicit count for two displaced visitors")
+	_click(high, false, MOUSE_BUTTON_WHEEL_DOWN)
+	bank._process(0)
+	var id := input.hovered
+	var selected := flora.view_for(id).get_parent() as FloraRenderer.WalkerView
+	var seed := model.source_by_id(id)
+	_check(remaining != id and selected.visible and not other.visible, "wheel reveals the other charged seed")
+	_click(high)
+	_click(INLAND)
+	_check(not is_instance_valid(selected) and not model.is_walker(seed.owner_id)
+		and model.source_by_id(id) == null and model.plant_by_id(id).charge == seed.charge
+		and not flora.source_anchor(id).is_finite() and other.visible and not other._count.visible,
+		"planting removes the exact visitor, its glow and the count immediately")
+	_play(bank, 2, 60)
+	_check(flora.source_anchor(remaining).x > high.x + 36 and not is_instance_valid(selected),
+		"the surviving walker has left the old root")
+	_play(bank, 10, 0)
+	_check(model.plant_by_id(id).lifecycle.is_mature() and flora.view_for(id) is FlowerView
+		and not is_instance_valid(other) and model.cluster_by_id(remaining) != null
+		and not flora.source_anchor(remaining).is_finite(), "one mature flower and one weave, no ghost")
 	bank.free()
 
 

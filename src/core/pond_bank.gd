@@ -12,6 +12,7 @@ var model: GardenModel
 var clock: GardenClock
 
 @onready var carpet: GroundCarpet = $Carpet
+@onready var _wind: ShaderMaterial = $Undergrowth.material
 @onready var flora: FloraRenderer = $FloraRenderer
 @onready var water: BankWater = $Water
 @onready var interaction: BankInteraction = $GardenInput
@@ -92,6 +93,7 @@ func _sync(snap: bool, from_step := false) -> void:
 
 
 func _present() -> void:
+	_wind.set_shader_parameter(&"wind_time", _visual_time)
 	flora.present(_visual_time, clock.step_fraction())
 	interaction.present(_visual_time)
 	var point := interaction.pointer

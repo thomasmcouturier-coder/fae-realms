@@ -50,11 +50,40 @@ func propose(current: WalkerState) -> WalkerState:
 			next.strand()
 	if next.activity == WalkerState.Activity.WALKING and not _can_continue(next):
 		next.strand()
-	if next.activity != WalkerState.Activity.WALKING:
+	if next.activity == WalkerState.Activity.STRANDED and next.site_id.is_empty():
+		_recover_site(next)
+	elif next.activity != WalkerState.Activity.WALKING:
 		_choose_destination(next)
 	if next.activity == WalkerState.Activity.WALKING:
 		next.advance(STEP_DISTANCE)
 	return next
+
+
+# A moved or composted root has no neighbours and its former voltage no
+# longer describes this spot. Seek the nearest reachable rise from bare soil.
+# Graph order breaks distance ties. A replacement at our feet needs no trip.
+func _recover_site(state: WalkerState) -> void:
+	var nearest := INF
+	var target := ""
+	var path := PackedVector2Array()
+	for i in _sites.size():
+		var site := _sites[i]
+		if site.relay:
+			continue
+		var distance := state.position.distance_squared_to(site.position)
+		if distance >= nearest or distance > CircuitGraph.THREAD_MAX * CircuitGraph.THREAD_MAX:
+			continue
+		if distance > 0 and _potential[i] < DEPARTURE_RISE:
+			continue
+		var route := _navigation.route(state.position, site.position)
+		if route.is_empty():
+			continue
+		nearest = distance
+		target = site.id
+		path = route
+	if not path.is_empty():
+		state.departure_potential = 0.0
+		state.follow(target, path)
 
 
 func _choose_destination(state: WalkerState) -> void:

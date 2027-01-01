@@ -14,6 +14,8 @@ var _charge := 0.0
 var shown_charge := 0.0
 var _swing := Vector2.ZERO
 var _step := 0.0
+var _count: Label
+var _shown_count := 1
 
 
 func depth_root() -> Node2D:
@@ -82,6 +84,32 @@ func present(fraction: float) -> void:
 	face.position = _rest
 	face.rotation = 0.085 * rock
 	queue_redraw()
+
+
+# The badge follows its walker. Only a group needs a label or any text layout.
+func show_count(count: int, bounds: Rect2) -> void:
+	if count < 2:
+		if _shown_count > 1:
+			_count.hide()
+			_shown_count = 1
+		return
+	if _count == null:
+		_count = Label.new()
+		_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_count.add_theme_color_override(&"font_color", Color("fff1b6"))
+		_count.add_theme_color_override(&"font_outline_color", Color("23332e"))
+		_count.add_theme_constant_override(&"outline_size", 5)
+		_count.add_theme_font_size_override(&"font_size", 14)
+		add_child(_count)
+	if count != _shown_count:
+		_count.show()
+		_count.text = "×%d" % count
+		_shown_count = count
+	var size := _count.get_combined_minimum_size()
+	var corner := position - Vector2(size.x + 14, 28)
+	if corner.x < bounds.position.x:
+		corner.x = position.x + 14
+	_count.position = corner.clamp(bounds.position, bounds.end - size) - position
 
 
 func _draw() -> void:

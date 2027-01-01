@@ -40,7 +40,7 @@ class Target:
 
 
 var _clusters: Dictionary[String, UndergrowthView] = {}
-var _sprigs: Array[UndergrowthView] = []
+var _unfurling: Array[UndergrowthView] = []
 var _plants: Dictionary[String, Node2D] = {}
 var _materials: Dictionary[String, AttachmentView] = {}
 var _sources: Dictionary[String, GardenModel.Source] = {}
@@ -48,6 +48,8 @@ var _trees: Array[BroadleafView] = []
 var _structure: Dictionary = {}
 var _starter := StarterRoot.new()
 var _anchors: Dictionary[String, Vector2] = {}
+var _visitors: Dictionary[Vector2, int] = {}
+var _front: Dictionary[Vector2, WalkerView] = {}
 var _hovered := ""
 var _visual_time := 0.0
 var _bounds: Rect2
@@ -66,8 +68,8 @@ func add_cluster(carpet: GroundCarpet, layer: Node2D, cluster: GardenModel.Clust
 	var view := UndergrowthView.new()
 	view.setup(cluster)
 	carpet.add_patch(cluster)
-	if view.blueprint != null:
-		_sprigs.append(view)
+	if view.visible and view.unfurl < 1.0:
+		_unfurling.append(view)
 	layer.add_child(view)
 	_clusters[cluster.id] = view
 
@@ -200,8 +202,14 @@ func projections() -> Array[Dictionary]:
 
 func present(time: float, fraction: float) -> void:
 	_visual_time = time
-	for cluster in _sprigs:
-		cluster.present(time, fraction)
+	_visitors.clear()
+	_front.clear()
+	# Growth is monotone. Once open, even a swaying plant needs no per-frame CPU work.
+	for i in range(_unfurling.size() - 1, -1, -1):
+		var patch := _unfurling[i]
+		patch.present(fraction)
+		if patch.unfurl >= 1.0:
+			_unfurling.remove_at(i)
 	for view in _plants.values():
 		if view is BroadleafView:
 			view.present(time, fraction)
@@ -213,6 +221,8 @@ func present(time: float, fraction: float) -> void:
 		if item is WalkerView:
 			item.present(fraction)
 			_anchors[id] = item.position
+			_visitors[item.position] = _visitors.get(item.position, 0) + 1
+			_front[item.position] = item
 			continue
 		var parent := item.get_parent() as Node2D
 		# The socket includes its edge correction, even between ordinary seeds.
@@ -319,6 +329,8 @@ func focus(hovered: String, selected: String) -> void:
 	# A walker often passes behind its own bloom. Reveal the focused face
 	# through foreground foliage without changing draw order or hit geometry.
 	var item_in_focus: AttachmentView = _materials.get(focus_id)
+	if item_in_focus is WalkerView:
+		_front[spot] = item_in_focus
 	var depth := Target.depth_of(item_in_focus.depth_root()) if item_in_focus != null else Vector3.INF
 	for id in _plants:
 		var plant := _plants[id]
@@ -329,6 +341,11 @@ func focus(hovered: String, selected: String) -> void:
 			plant.self_modulate.a = 0.30
 	for id in _sources:
 		var item := _materials[id]
+		# Share one glow at exactly coincident anchors. Every ID remains hittable.
+		if item is WalkerView:
+			item.visible = _front[item.position] == item
+			if item.visible:
+				item.show_count(_visitors[item.position], _bounds)
 		item.focus(_visual_time, id == selected or id == hovered, id == selected)
 		# Let the wheel expose overlapping faces without lifting a rear plant above a nearer one.
 		var overlapping := id != focus_id and spot.distance_squared_to(_anchors[id]) < 14 * 14

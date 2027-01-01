@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_test_sweep()
 	_test_thresholds()
 	_test_competition()
+	_test_recovery()
 	_test_trip(false, 13)
 	_test_trip(true, 16)
 	_test_edits()
@@ -133,6 +134,25 @@ func _test_competition() -> void:
 	_check(steering.propose(walker).destination_id == "a", "exclude an unreachable stronger rise")
 	steering = WalkerSteering.new(graph, PackedFloat64Array([0.0, 1.0, 0.0]), nav)
 	_check(steering.propose(walker).position == origin, "stay when no route qualifies")
+
+
+func _test_recovery() -> void:
+	var graph := CircuitGraph.new()
+	var origin := Vector2(240, 130)
+	for spec in [["relay", 35], ["dim", 50], ["far", 141], ["older", 140], ["newer", -140]]:
+		graph.sites.append(CircuitGraph.Site.new(spec[0], origin + Vector2(spec[1], 0), spec[0] == "relay"))
+	var levels := PackedFloat64Array([1.0, 0.124, 1.0, 0.125, 0.5])
+	var state := WalkerState.new("", origin)
+	state.strand()
+	state.departure_potential = 1.0
+	var steering := WalkerSteering.new(graph, levels, WalkerNavigation.new(ground))
+	var next := steering.propose(state)
+	_check(next.destination_id == "older" and next.position == origin + Vector2(6, 0)
+		and state.position == origin and state.departure_potential == 1.0,
+		"bare ground uses the inclusive 140 px reach and rise, skips relays and breaks ties by planting order")
+	var blocked := PackedVector2Array([graph.sites[3].position])
+	steering = WalkerSteering.new(graph, levels, WalkerNavigation.new(ground, blocked))
+	_check(steering.propose(state).destination_id == "newer", "skip a blocked recovery route")
 
 
 func _garden(detour := false) -> GardenModel:

@@ -77,7 +77,7 @@ The first bead depends on how much charge actually reached ground.
 | Settling | 8 light steps after matching | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
 | Carpet | 96 light steps | Increase the horizontal radius from 4 to 39 px over 24 s. |
 | Accents | 52 px between accents, 96 px between identical species | From 0.15625 charge, a patch with room can grow a focal plant. Ease from 20% to full size over 24 light steps (6 s). |
-| Climbers | 4 stages | Moss climbs the left side. Connected age reveals the climber over up to 128 s of light. |
+| Climbers | 4 stages | Moss climbs the left side. The vine takes 12–17 minutes of connected light to fully cover its path. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
 the current polygon gives eligible integer y positions 274–299 on the north bank
@@ -137,6 +137,10 @@ the current destination potential with the potential at departure.
 
 Exclude blocked routes before choosing a destination. Recheck on an obstruction
 or loss of the target. A stranded seed stays selectable with its charge intact.
+If the visited flower moves or disappears, seek the nearest reachable mature
+flower within 140 px. Require at least 0.125 potential for the new trip.
+An exact replacement underfoot needs only to mature. Reset the rest window
+and draw nothing until the step after arrival.
 Walking cannot dirty stationary links. A seed holds up to 0.25 charge.
 Its potential is stored charge divided by 0.25. A visitor matches when
 `Q_seed >= 0.0625` and `V_seed >= V_flower - 0.01`. Until then, request
@@ -370,6 +374,51 @@ Validate a staged file with the reader before rotating known-good backups.
 ## Tests and acceptance
 
 ### Commit 10D acceptance
+
+#### Playtest follow-up after `f1f5191`
+
+Godot 4.8 headless import and all 22 suites passed using isolated
+`APPDATA` and `LOCALAPPDATA`. See `playtest/commit10d-polish/suites.txt`.
+A tree now takes 4096 connected light steps before flower bonuses. The
+first vine appears after 3 min 6 s to 4 min 16 s. At two minutes even a
+tree with the maximum bonus still has clear bark. Existing saved progress
+is preserved. The ground illustrations use the supplied studies with an
+18% increase in garden scale, soft shadows, and overlapping grasses.
+
+See `playtest/commit10d-polish/overview.png` for the local before and after
+captures. The two-minute starter uses the first shore bead. The controlled
+grove shows single and mixed flower links at 2, 5, 8, 12 and 17 minutes.
+The habitat fixture includes a supplied conifer position.
+
+The [input regression](tests/pond_bank_input_test.gd) reproduces a flower
+move with one and two charging visitors. After moving the upper flower 68 px
+at 39 s, two 94% visitors shared one point. The count showed ×2. Cycling
+then planting one removed that visitor immediately. The other walked to the
+new root and wove a poppy. At 51 s the planted flower had matured and the
+old spot was clear. See the six `walker-*.png` captures and `walker.log`.
+[Mobile replay](tests/garden_mobile_test.gd) reopens both after displacement
+and during the trip. [Settling](tests/garden_settling_test.gd) also checks
+compost, a sprout growing under a waiting seed and a fresh eight-step rest.
+
+The rendering stress test places four of each species across the bank for
+116 mature plants. This deliberately bypasses normal spacing. Hold simulation
+still and advance only the presentation clock at 1/60 s per frame. Use Godot
+4.8 Compatibility on the RTX A1000 Laptop GPU, 1152 × 648, VSync off. After
+80 warm-up frames, take medians across five trials of 240 frames each.
+
+| Whole scene | Draw calls | Median ms | 95th percentile ms |
+|---|---:|---:|---:|
+| 10D retained shapes | 9133 | 92.864 | 110.035 |
+| Shared atlas and wind shader | 319 | 7.780 | 10.106 |
+
+The benchmark measures the entire presentation through frame submission.
+Both runs use a mature cached carpet. The results apply to this synthetic
+load on this machine. See `bench-before.log` and `bench-after.log` next
+to the captures. A separate 60-frame test changed visible lavender pixels
+with zero plant redraws or carpet refreshes. The image stayed identical
+when the presentation clock stopped. See `wind.log`.
+
+#### Original 10D trial
 
 The isolated bank started from `b6a2e7c` on `responseve-circuits`.
 Godot 4.8 passed headless import and all 22 suites. Each used fresh isolated

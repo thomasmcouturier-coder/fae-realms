@@ -85,6 +85,16 @@ func _meadow_replay() -> void:
 			"six-second accent over a slower carpet")
 		_play(bank, 114, 0)
 		_check(first.radius == 39.0, "bounded spread")
+		_check(first not in bank.flora._unfurling, "mature plants leave the CPU animation loop")
+		for id in model.cluster_ids():
+			var patch := model.cluster_by_id(id)
+			var view := bank.flora.view_for(id) as UndergrowthView
+			if view.blueprint == null or view.unfurl < 1:
+				continue
+			var phase := (patch.variation_seed % 991) * 0.41
+			var old_width := 29.0 + 2 * sin(phase) if patch.accent else 19.0 + 2 * cos(phase)
+			_check(is_equal_approx(absf(view.scale.y) * 30, old_width * 1.18), "larger garden illustration")
+			_check(view.hit_at(Vector2.UP * view.blueprint.height * absf(view.scale.y)), "inspect enlarged crown")
 		var recent := 0
 		for id in model.cluster_ids():
 			if model.cluster_growth(id) * GardenModel.STEP_SECONDS < BankFeedback.TRAIL_SECONDS:
@@ -115,10 +125,14 @@ func _shade_journey() -> void:
 	_click(Vector2(454, 196))
 	_move(Vector2(685, 150))
 	_check(model.plant_by_id("tree").awake and model.shore_contacts().is_empty(), "awake, inland pair")
-	_play(bank, 240, 0)
+	_play(bank, 120, 0)
+	var young := model.plant_by_id("tree")
+	_check(young.vine_light > 0 and young.vine_steps == 0 and young.vine_kind.is_empty(),
+		"two minutes of connected light still show young bark")
+	_play(bank, 180, 0)
 	var tree := model.plant_by_id("tree")
 	var view := bank.flora.view_for("tree") as BroadleafView
-	_check(tree.vine_steps == Botany.VINE_STAGES and view.vine_steps == tree.vine_steps
+	_check(tree.vine_steps == 1 and view.vine_steps == tree.vine_steps
 		and model.plant_ids().size() == 3 and model.knows(tree.vine_kind), "natural vine progression")
 	var shade := false
 	for id in model.cluster_ids():

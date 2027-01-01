@@ -15,6 +15,12 @@
 [ext_resource type="Shader" path="res://src/flora/carpet.gdshader" id="10_carpet"]
 [ext_resource type="Script" path="res://src/flora/ground_carpet.gd" id="11_floor"]
 
+[ext_resource type="Shader" path="res://src/flora/undergrowth.gdshader" id="12_wind"]
+
+[sub_resource type="ShaderMaterial" id="UndergrowthWind"]
+resource_local_to_scene = true
+shader = ExtResource("12_wind")
+
 [sub_resource type="ShaderMaterial" id="CarpetMaterial"]
 shader = ExtResource("10_carpet")
 
@@ -110,6 +116,7 @@ script = ExtResource("9_reeds")
 script = ExtResource("7_feedback")
 
 [node name="Undergrowth" type="Node2D" parent="."]
+material = SubResource("UndergrowthWind")
 texture_filter = 4
 y_sort_enabled = true
 
