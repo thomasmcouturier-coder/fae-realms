@@ -62,16 +62,23 @@ class Source extends PhysicalMaterial:
 class Cluster extends PhysicalMaterial:
 	var position: Vector2
 	var zone: String
+	var growth_steps := 0
+	var accent := false
 
 	func copy() -> Cluster:
 		var result := Cluster.new(id, kind, traits, charge, variation_seed)
 		result.position = position
 		result.zone = zone
+		result.growth_steps = growth_steps
+		result.accent = accent
 		return result
 
 
 class Plant extends PhysicalMaterial:
-	var vine_steps := 0
+	var vine_light := 0.0
+	var vine_steps: int:
+		get:
+			return floori(vine_light * Botany.VINE_STAGES)
 	var position: Vector2
 	var planting_order: int
 	var lifecycle := PlantLifecycle.new()
@@ -87,7 +94,7 @@ class Plant extends PhysicalMaterial:
 		plant.planting_order = planting_order
 		plant.lifecycle = lifecycle.copy()
 		plant.awake = awake
-		plant.vine_steps = vine_steps
+		plant.vine_light = vine_light
 		plant.condensation = condensation
 		return plant
 
@@ -287,9 +294,10 @@ func set_source_charge(id: String, charge: float) -> bool:
 	var source: Source = _sources.get(id)
 	if source == null or not _valid_source_charge(source.owner_id, charge):
 		return false
+	var lost_charge := charge < source.charge
 	source.charge = charge
 	var walker: WalkerState = _walkers.get(source.owner_id)
-	if walker != null and charge < WalkerState.CAPACITY:
+	if walker != null and lost_charge:
 		walker.rest_steps = 0
 		if walker.activity == WalkerState.Activity.WEAVING:
 			walker.strand()
@@ -303,6 +311,10 @@ func source_by_id(id: String) -> Source:
 
 func cluster_by_id(id: String) -> Cluster:
 	return _undergrowth[id].copy() if _undergrowth.has(id) else null
+
+
+func cluster_growth(id: String) -> int:
+	return _undergrowth[id].growth_steps
 
 
 func cluster_ids() -> Array[String]:
@@ -560,21 +572,23 @@ func _plant_source(source: Source, spot: Vector2) -> Array[String]:
 	return changed
 
 
-func _weave(source: Source, spot: Vector2, graph: CircuitGraph) -> void:
-	var zone := Botany.habitat(_ground, graph, spot)
-	var kind := Botany.species(zone, source.variation_seed)
+func _room_for_accent(spot: Vector2) -> bool:
+	for other in _undergrowth.values():
+		if other.accent and spot.distance_to(other.position) < Botany.ACCENT_DISTANCE:
+			return false
+	return true
+
+
+func _weave(source: Source, spot: Vector2) -> void:
+	var zone := Botany.habitat(_ground, _circuit(), spot)
+	var kind := Botany.ground_species(zone, source.variation_seed, source.charge, _room_for_accent(spot))
 	var cluster := Cluster.new(source.id, kind, source.traits, source.charge, source.variation_seed)
 	cluster.position = spot
 	cluster.zone = zone
+	cluster.accent = kind not in Botany.COVER[zone]
 	_consume_source(source)
 	_undergrowth[cluster.id] = cluster
 	discover(kind)
-	# Shore takes priority for species, but every dry relay in reach gains a shoot.
-	for site in graph.sites:
-		if site.relay and CircuitGraph.root_can_link(_ground, spot, site.position):
-			var tree := _plants[site.id]
-			tree.vine_steps = mini(Botany.VINE_STAGES, tree.vine_steps + 1)
-			discover(Botany.species(Botany.VINES, tree.variation_seed))
 
 
 ## One release path for a deliberate planting and a visitor finishing its weave.
@@ -690,7 +704,7 @@ func advance_step(full_light: bool = true) -> bool:
 	for id in step.motion:
 		_commit_motion(_sources[id], step.motion[id])
 	for id in step.clusters:
-		_weave(_sources[id], step.clusters[id], _circuit())
+		_weave(_sources[id], step.clusters[id])
 	return true
 
 
@@ -707,6 +721,14 @@ func _commit_circuit(frame: CircuitSolver.Frame) -> void:
 
 
 func _commit_growth(step: GardenStep) -> void:
+	for patch in _undergrowth.values():
+		patch.growth_steps = mini(Botany.CARPET_STEPS, patch.growth_steps + 1)
+	for id in step.vine_light:
+		var tree := _plants[id]
+		var first := tree.vine_steps == 0
+		tree.vine_light = minf(1.0, tree.vine_light + step.vine_light[id])
+		if first and tree.vine_steps > 0:
+			discover(Botany.species(Botany.VINES, tree.variation_seed))
 	for id in step.lifecycle:
 		if not _plants[id].lifecycle.is_mature() and step.lifecycle[id].is_mature():
 			_graph = null

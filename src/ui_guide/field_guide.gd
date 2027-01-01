@@ -3,29 +3,24 @@ extends Control
 ## Real GUI controls intercept presses, including the spaces between buttons.
 ## The ink is drawn together in local coordinates, independently of the domain.
 
-signal observe
-signal plant
-signal book
-signal tend
-signal task_requested(task: Task)
+signal action(tool: Tool)
 signal confirm
 signal cancel
 signal fold
-signal filter_requested(kind: String)
 
 const INK := Color("163633")
 const GOLD := Color("e5c587")
 const IVORY := Color("fff1ca")
 const QUIET := Color("8ea89a")
-const NAMES := {"red": "Red flower", "broadleaf": "Broadleaf", "moonbell": "Moonbell"}
+const NAMES := {"red": "Burgundy flower", "broadleaf": "Broadleaf", "moonbell": "Moonbell"}
 const BAR := Rect2(0, 0, 370, 46)
 const DRAWER := Rect2(0, -99, 370, 92)
 const NOTE := Rect2(-38, -76, 408, 69)
+const CARD := Vector2(334, 66)
 const BOOK := Rect2(-36, -354, 406, 347)
 const PAGE_SIZE := 4
-enum Tool { NEUTRAL, OBSERVE, PLANT, TEND, BOOK }
-enum Task { AWAKEN, TRANSPLANT, COMPOST }
-const TASKS := ["Awaken", "Transplant", "Compost"]
+enum Tool { NEUTRAL, MOVE, COMPOST, BOOK }
+const LABELS := ["Move", "Compost", "Book"]
 
 var collapsed := false
 var _font := SystemFont.new()
@@ -39,14 +34,11 @@ var _drawer := Panel.new()
 var _note := Panel.new()
 var _tab := Button.new()
 var _buttons: Array[Button] = []
-var _species: Dictionary[String, Button] = {}
-var _tasks: Array[Button] = []
+var _card := false
 var _confirm := Button.new()
 var _cancel := Button.new()
 var _tool := Tool.NEUTRAL
-var _task := Task.AWAKEN
 var _review := false
-var _filter := ""
 var _text := ""
 
 
@@ -60,29 +52,18 @@ func _ready() -> void:
 	_panel(_bar, BAR)
 	_panel(_drawer, DRAWER)
 	_panel(_note, NOTE)
-	var starts := [7, 110, 209, 276, 341, 368]
-	for i in 5:
+	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var starts := [7, 116, 241, 335, 368]
+	for i in 4:
 		var button := Button.new()
 		_button(_bar, button, Rect2(starts[i], 3, starts[i+1] - starts[i], 40))
-		button.disabled = i == 3
 		_buttons.append(button)
-	_buttons[0].pressed.connect(observe.emit)
-	_buttons[1].pressed.connect(plant.emit)
-	_buttons[2].pressed.connect(tend.emit)
-	_buttons[3].pressed.connect(book.emit)
-	_buttons[4].pressed.connect(fold.emit)
+		if i < LABELS.size():
+			button.pressed.connect(action.emit.bind(i + 1))
+		else:
+			button.pressed.connect(fold.emit)
 	_button(self, _tab, Rect2(376, -28, 12, 74))
 	_tab.pressed.connect(fold.emit)
-	for kind: String in NAMES:
-		var button := Button.new()
-		_button(_drawer, button, Rect2(0, 28, 110, 56))
-		button.pressed.connect(filter_requested.emit.bind(kind))
-		_species[kind] = button
-	for i in TASKS.size():
-		var button := Button.new()
-		_button(_drawer, button, Rect2(12 + i * 116, 43, 114, 37))
-		button.pressed.connect(task_requested.emit.bind(i))
-		_tasks.append(button)
 	_button(_drawer, _cancel, Rect2(16, 49, 110, 33))
 	_button(_drawer, _confirm, Rect2(145, 49, 209, 33))
 	_cancel.pressed.connect(cancel.emit)
@@ -109,43 +90,46 @@ func _button(panel: Control, button: Button, rect: Rect2) -> void:
 	panel.add_child(button)
 
 
-func show_state(tool: Tool, kind: String, available: Array[String], known: Array[String],
-		reading: String, task: Task, confirming: bool, review: bool) -> void:
+func show_state(tool: Tool, known: Array[String], reading: String, confirming: bool,
+		review: bool, inspect_at: Vector2) -> void:
 	_entries.clear()
 	for key in known:
 		if Botany.NAMES.has(key):
 			_entries.append(key)
-	_buttons[3].disabled = _entries.is_empty()
+	_buttons[2].disabled = _entries.is_empty()
 	_book.visible = tool == Tool.BOOK and not collapsed
 	_turn_page(0 if _tool == tool else -_page)
 	_tool = tool
-	var choosing := tool == Tool.PLANT
-	var tending := tool == Tool.TEND
-	_filter = kind
-	_task = task
 	_review = review
 	_text = reading
 	_bar.visible = not collapsed
 	_tab.visible = collapsed
-	_drawer.visible = (choosing or tending) and not collapsed
-	_note.visible = not collapsed and not _book.visible and not choosing and not tending and not _text.is_empty()
-	for button in _tasks:
-		button.visible = tending and not confirming
-	_cancel.visible = confirming
-	_confirm.visible = confirming
-	var count := 0
-	for key in _species:
-		var button := _species[key]
-		button.visible = choosing and (key in available or key in known)
-		button.disabled = key not in available
-		if button.visible:
-			count += 1
-	var x := (DRAWER.size.x - 116 * count) / 2.0
-	for button in _species.values():
-		if button.visible:
-			button.position.x = x + 3
-			x += 116
+	_drawer.visible = confirming and not collapsed
+	_card = inspect_at.is_finite()
+	_note.visible = not _book.visible and not confirming and not _text.is_empty() and (_card or not collapsed)
+	if _card:
+		_note.size = CARD
+		place_card(inspect_at)
+	else:
+		_note.position = NOTE.position
+		_note.size = NOTE.size
 	queue_redraw()
+
+
+# Garden coordinates and guide coordinates share the bank's canvas transform.
+# Keep the whole card away from the cursor and action bar, even at the corners.
+func place_card(point: Vector2) -> void:
+	if not _card or not point.is_finite():
+		return
+	var at := point + Vector2(25, -CARD.y - 16)
+	if at.x + CARD.x > PondBank.BOUNDS.end.x - 8:
+		at.x = point.x - CARD.x - 25
+	if at.y < 8:
+		at.y = point.y + 22
+	var local := at - position
+	if _note.position != local:
+		_note.position = local
+		queue_redraw()
 
 
 func _box(rect: Rect2, fill: Color, edge: Color, radius: int, shadow := false) -> void:
@@ -192,18 +176,29 @@ func _task_button(button: Button, caption: String, active := false, warning := f
 	_label(rect.get_center() + Vector2(-rect.size.x / 2, 5), caption, rect.size.x, IVORY, 15)
 
 
-func _draw_tend() -> void:
+func _draw_confirmation() -> void:
 	_paper(DRAWER)
-	if _confirm.visible:
-		var lines := _text.split("\n")
-		_label(Vector2(0, -77), lines[0], BAR.size.x, GOLD, 15)
-		_label(Vector2(0, -59), lines[1], BAR.size.x, IVORY, 14)
-		_task_button(_cancel, "Keep")
-		_task_button(_confirm, "Review changes" if _review else "Confirm compost", false, not _review)
+	var lines := _text.split("\n")
+	_label(Vector2(0, -77), lines[0], BAR.size.x, GOLD, 15)
+	_label(Vector2(0, -59), lines[1], BAR.size.x, IVORY, 14)
+	_task_button(_cancel, "Keep")
+	_task_button(_confirm, "Review changes" if _review else "Confirm compost", false, not _review)
+
+
+func _draw_note() -> void:
+	var rect := _note.get_rect()
+	var lines := _text.split("\n")
+	if _card:
+		_box(rect, Color("163330f2"), Color("bba778"), 12, true)
+		var left := rect.position + Vector2(15, 25)
+		draw_string(_font, left, lines[0], HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 28, 16, GOLD)
+		draw_string(_font, left + Vector2(0, 23), lines[1], HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 28, 13, IVORY)
 	else:
-		_label(Vector2(0, -70), _text, BAR.size.x, GOLD, 15)
-		for i in _tasks.size():
-			_task_button(_tasks[i], TASKS[i], _task == i)
+		_paper(rect)
+		var y := -36 if lines.size() == 1 else -47
+		for line in lines:
+			_label(Vector2(rect.position.x, y), line, rect.size.x, IVORY, 15)
+			y += 21
 
 
 func _turn_page(delta: int) -> void:
@@ -255,57 +250,22 @@ func _draw() -> void:
 		for i in _buttons.size():
 			var button := _buttons[i]
 			var rect := button.get_rect().grow(-3)
-			var active := (_tool == Tool.OBSERVE and i == 0) or (_tool == Tool.PLANT and i == 1)
-			active = active or (_tool == Tool.TEND and i == 2) or (_tool == Tool.BOOK and i == 3)
+			var active := i < LABELS.size() and _tool == i + 1
 			if active or (not button.disabled and button.is_hovered()):
 				_box(rect, Color("37584b"), GOLD if active else Color("688171"), 9)
-			var color := QUIET if button.disabled else IVORY
 			var x := button.position.x
-			match i:
-				0:
-					var eye := Vector2(x + 18, 23)
-					draw_arc(eye + Vector2(0, 5), 10, -2.6, -0.54, 16, GOLD, 1.4, true)
-					draw_arc(eye - Vector2(0, 5), 10, 0.54, 2.6, 16, GOLD, 1.4, true)
-					draw_circle(eye, 3.1, GOLD, true, -1, true)
-					_label(Vector2(x + 29, 29), "Observe", 65, color)
-				1:
-					_sprig(Vector2(x + 13, 33), 1, Color("c2d98c"))
-					_label(Vector2(x + 27, 29), "Plant", 50, color)
-					var dy := -3 if _tool == Tool.PLANT else 3
-					draw_polyline(PackedVector2Array([Vector2(x + 79, 23 - dy),
-						Vector2(x + 84, 23 + dy), Vector2(x + 89, 23 - dy)]), GOLD, 1.6, true)
-				2, 3:
-					_label(Vector2(x, 29), "Tend" if i == 2 else "Book", button.size.x, color)
-				4:
-					draw_polyline(PackedVector2Array([Vector2(x + 8, 17), Vector2(x + 14, 23),
-						Vector2(x + 8, 29)]), GOLD, 1.6, true)
-			if i in [1, 3]:
+			if i == 3:
+				draw_polyline(PackedVector2Array([Vector2(x + 11, 17), Vector2(x + 17, 23),
+					Vector2(x + 11, 29)]), GOLD, 1.6, true)
+			else:
+				if i == 0:
+					_sprig(Vector2(x + 19, 33), 1, GOLD)
+				var indent := 19 if i == 0 else 0
+				_label(Vector2(x + indent, 29), LABELS[i], button.size.x - indent, QUIET if button.disabled else IVORY)
 				draw_line(Vector2(x, 14), Vector2(x, 32), Color("758163"), 1, true)
 	if _book.visible:
 		_draw_book()
-	elif _drawer.visible and _tool == Tool.TEND:
-		_draw_tend()
 	elif _drawer.visible:
-		_paper(DRAWER)
-		_label(Vector2(0, -75), "Seeds and saplings", BAR.size.x, GOLD, 15)
-		for kind in _species:
-			var button := _species[kind]
-			if not button.visible:
-				continue
-			var rect := Rect2(DRAWER.position + button.position, button.size)
-			if _filter == kind or (button.is_hovered() and not button.disabled):
-				_box(rect, Color("37584b"), GOLD if _filter == kind else Color("688171"), 9)
-			var texture: Texture2D = FloraRenderer.MATERIALS[kind]
-			var dims := texture.get_size() * (28.0 / texture.get_height())
-			var at := rect.get_center() - Vector2(0, 10)
-			draw_texture_rect(texture, Rect2(at - dims / 2, dims), false,
-				Color("b6cbb386") if button.disabled else Color.WHITE)
-			_label(rect.position + Vector2(0, 49), NAMES[kind], rect.size.x,
-				QUIET if button.disabled else IVORY, 15)
+		_draw_confirmation()
 	if _note.visible:
-		_paper(NOTE)
-		var lines := _text.split("\n")
-		var y := -36 if lines.size() == 1 else -47
-		for line in lines:
-			_label(Vector2(NOTE.position.x, y), line, NOTE.size.x, IVORY, 15)
-			y += 21
+		_draw_note()

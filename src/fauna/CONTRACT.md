@@ -1,6 +1,6 @@
 # Fauna | Phase 3+ target
 
-## Built in isolation through 3B Commit 10B
+## Built in isolation through 3B Commit 10C
 - [Core](../core/CONTRACT.md) owns each seed. `walker_by_id(source.owner_id)` returns
   detached [motion](walker_state.gd) or null. The parent's place stays occupied.
 - [WalkerSteering](walker_steering.gd) ranks reachable rises of at least 0.125.
@@ -11,14 +11,15 @@
   including shortcuts and endpoints. Spend 6 px per step across corners. Reuse the graph.
 - [Trips](../../tests/garden_walker_test.gd) preserve ownership and charge during motion.
   [Charging](../../tests/garden_mobile_test.gd) can begin on the next step after arrival.
-  A full visitor requests zero. Count eight light steps starting after arrival and filling.
+  At Q ≥ 0.0625 and Q / 0.25 ≥ donor − 0.01, draw nothing and rest for eight light steps.
+  The last receipt earns no rest. The first credited step records the qualifying voltage.
 - [Settling](walker_settling.gd) tries reachable patches within 48 px on a 6 px grid.
   Prefer the nearest dry awake trunk within 160 px, otherwise shore then strong links.
   Seed variation breaks ties. Expand in 24 px bands through 144 px. Keep patches 24 px apart.
   Walk toward shade or the outer patch at 6 px per light step. Retry blocked patches in light.
 - [WalkerSnapshot](../core/walker_snapshot.gd) rebuilds routes from the trip start
   and distance walked. Only legacy occupied IDs with living parents can recover
-  missing positions. Only full visitors can retain positive rest. Losing the site or charge clears it.
+  missing positions. Losing the site or reducing the seed's charge clears rest.
 - [WalkerView](../flora/walker_view.gd) samples committed travel for drawing and picking.
   Motion and charge preserve a planting plan. Weaving spends the seed and retires the plan.
 

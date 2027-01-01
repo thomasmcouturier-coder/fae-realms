@@ -7,7 +7,17 @@ const SHADE := "shade"
 const NEEDLES := "needles"
 const MEADOW := "meadow"
 const VINES := "vines"
-const VINE_STAGES := 6
+const VINE_STAGES := 4
+const CARPET_STEPS := 96
+const UNFURL_STEPS := 24
+const ACCENT_DISTANCE := 52.0
+const ACCENT_CHARGE := 0.15625
+const COVER := {
+	MARSH: ["bank_moss", "sphagnum", "plantain"],
+	SHADE: ["ivy", "ampelopsis"],
+	NEEDLES: ["lingonberry", "clubmoss"],
+	MEADOW: ["flower_grass"],
+}
 const SPECIES := {
 	MARSH: ["sedge", "forget_me_not", "plantain", "cotton_grass", "bank_moss", "sphagnum"],
 	SHADE: ["ivy", "ampelopsis", "valley_lily", "astilbe", "hosta", "heuchera", "nightrider",
@@ -45,6 +55,13 @@ const NOTES := {
 static func species(zone: String, variation: int) -> String:
 	var choices: Array = SPECIES[zone]
 	return choices[variation % choices.size()]
+
+
+static func ground_species(zone: String, variation: int, charge: float, room: bool) -> String:
+	if room and charge >= ACCENT_CHARGE:
+		return species(zone, variation)
+	var options: Array = COVER[zone]
+	return options[variation % options.size()]
 
 
 static func habitat(ground: GardenGround, graph: CircuitGraph, spot: Vector2) -> String:

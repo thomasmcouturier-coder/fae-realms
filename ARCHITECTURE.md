@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Twelve isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Fourteen isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -28,9 +28,10 @@ ownership, recovery, chronology and deterministic continuation.
 [pond_bank](tests/pond_bank_test.gd) checks terrain agreement, simultaneous banks, pause,
 cleanup, route interpolation and the same lifecycle and charging across frame rates.
 [pond_bank_input](tests/pond_bank_input_test.gd) routes viewport events through the guide,
-including moving and overlapping sources, transformed canvases, ownership changes and cancellation.
-Its [bank playthrough](PHASE_3.md#commit-10-acceptance) compares exact v2 JSON across frame rates,
-catch-up, mid-trip restore and the final step before two visitors take root.
+including passive inspection, charge readings, overlapping sources, transformed canvases,
+ownership changes and cancellation. The [bank playthrough](tests/bank_acceptance_test.gd)
+compares exact v2 JSON across frame rates, catch-up and reload. It also follows the
+[shore donor](PHASE_3.md#commit-10c-acceptance) without moving it inland.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
@@ -40,8 +41,9 @@ losses, stale commands, recovery and v2 after editing.
 mid-trip edits, charge limits, stale commands and atomic step refusal.
 [garden_mobile](tests/garden_mobile_test.gd) checks first receipts, competing
 walkers, full seeds, exact v2 continuation and legacy ID-only records.
-[garden_settling](tests/garden_settling_test.gd) checks full charge, rest, competition
-for soil, atomic refusal, blocked retries and continuity through a v2 reload.
+[garden_settling](tests/garden_settling_test.gd) checks rest, competition for soil,
+atomic refusal, blocked retries and v2 reload. [seed_walker](tests/seed_walker_test.gd)
+covers partial charge, all four habitats, sparse accents, vine growth and v2 migration.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -330,15 +332,20 @@ token. Further steps keep that token, including after a target disappears.
 Planting, weaving or return releases the automatic owner. A manually
 registered walker remains reusable. The illustrated bank enables automatic departures.
 
-Only seeds already at a flower when the step begins enter the solver. Each
-request is the positive potential difference divided by 16. The seed's
-potential equals its charge divided by 0.25. The solver orders requests by
+Only unmatched seeds already at a flower enter the solver. They request the
+positive potential difference divided by 16. The solver orders requests by
 seed ID and applies the same donor factor to them, links and discharge.
-The donor pays the actual increase in seed storage. The first receipt can
-occur one step after arrival. At a saturated donor each step closes one quarter
-of the remaining gap. Eventually the increment rounds to zero in double precision.
-Only then does a full donor budget the final gap through the same transfer pass.
-A full seed requests zero and stays selectable while it rests.
+The donor pays the actual increase in storage. The first receipt can occur
+one step after arrival.
+
+Think of the charge check as a guard in a Java state machine. A visitor with
+`Q >= 0.0625` and `Q / 0.25 >= V_flower - 0.01` can finish even at a dim
+flower. Check before taking another payment and after a receipt to prevent
+immediate departure. Arrival and the last payment earn no rest. The first
+credited light step stores the qualifying voltage in `departure_potential`.
+Positive rest holds that decision as the donor brightens. The seed draws
+nothing further and retains its actual charge. Losing the site or reducing
+the charge clears rest. Darkness pauses rest and weaving.
 
 [WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid around
 the arrival flower after eight full light steps. Check a 12 px dry footprint,
@@ -356,17 +363,27 @@ ordinary place once. Only deliberate planting allocates a planting order.
 Think of a Java sealed hierarchy with separate Plant and Cluster records.
 Both retain material ID, traits, variation and charge. A Cluster has a habitat
 and permanent position but no lifecycle, ownership, circuit site or seed slot.
-It cannot prevent starter recovery. The guide closes a stale preview when the
-last walker anchor becomes the start of a brief trail.
+It cannot prevent starter recovery. The guide closes a stale preview when
+the walker weaves. Date the brief root trail from the weave, including any
+pending clock time, so draining a backlog skips expired trails.
 
 [Botany](src/flora/botany.gd) chooses the first matching habitat at the
 committed patch. Shore contact precedes dry awake shade, optional conifer
 proximity and finally open meadow. Both tree checks use the 160 px dry relay
-rule. Only the terrain supplies conifer centres. Index the habitat's fixed
-species table by seed variation modulo its length. Each nearby awake tree
-gains one of six lengths of its own variation-selected vine even if the shore
-won. Discoveries accumulate in first-seen order like a Java LinkedHashSet.
-Moving a tree preserves its vine and leaves past patches in their original habitat.
+rule. Only the terrain supplies conifer centres. Index a fixed habitat
+table by seed variation modulo its length. Charge below 0.15625 (62.5% of
+mobile capacity) or an existing accent closer than 52 px restricts the
+choice to low cover. Higher charge with room opens the full species table.
+Earlier weaves on the same step count toward spacing.
+
+On each light step, an awake tree sums absolute flow on its direct flower
+links and payments from those flowers to visitors. Multiply by the number
+of distinct connected flower kinds. Add this measure to `vine_light`, capped
+at one. Each quarter reveals a stage of the tree's climber. The measurement
+uses the solver's actual transfers and spends no extra charge. Discover the
+vine on its first stage. Discoveries accumulate in first-seen order like a
+Java LinkedHashSet. Moving a tree preserves its vine and leaves past patches
+in their original habitat.
 
 [WalkerSnapshot](src/core/walker_snapshot.gd) validates the owner, seed reference,
 activity, position, last site, destination, rest and departure potential. Automatic
@@ -380,9 +397,13 @@ Empty registrations need no position. A weaving visitor stores its committed
 position, full rest and grid target. Trunks can move between ticks, so the next
 step checks the path again. Restore validates each cluster against the saved
 habitat, variation, fixed shoreline, spacing, material ID and discoveries.
-Earlier v2 records open with empty undergrowth and zero vine progress.
+Positive rest must match the saved qualifying voltage. Store cluster ages
+as 0–96 light steps. Read 10B patches as mature and retain their species.
+Recompute accent priority in weave order. Round old vine lengths up to the
+corresponding quarter of the former six-stage range. Earlier v2 records
+open with empty undergrowth and zero vine progress.
 
-The v2 dictionary keeps charge, condensation and departure potential numeric.
+The v2 dictionary keeps charge, condensation, vine progress and departure potential numeric.
 For JSON text, `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
 digits for the little-endian double. Even full-precision decimal JSON can
 shift a threshold by one representable value in Godot. Restore accepts both
@@ -406,11 +427,15 @@ Only committed model state goes into v2. A fresh clock starts with no pending ti
 The isolated scene publishes detached plant, source and walker values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
 indexes local views by material ID. A seed becomes a sprout or cluster under that ID.
-The bank adds each [understory sprite](src/flora/undergrowth_view.gd) once
-on its own root-Y layer below all interactive flora. Like a Java2D source
-rectangle, one atlas region supplies both a swaying sprite and the Book image.
-The left moss patch and progressively revealed climber follow the trunk behind
-the hollow. The six cup poses remain independent of the burgundy flower texture.
+Each [patch view](src/flora/undergrowth_view.gd) has two layers. A shared
+[shader](src/flora/carpet.gdshader) reveals a softly edged habitat tile below
+water, growing from 4 to 39 px horizontal radius over 96 light steps. Tiny
+ground details and accents sort by root Y below all interactive flora.
+Accents ease from 20% to full size over the first 24 steps. As in Java2D,
+the model counts ticks and the paint pass interpolates. The same atlas
+region supplies the sprig and Book image. Left moss and the four-stage
+climber sit behind the hollow. The six cup poses remain independent of the
+burgundy flower texture.
 Godot sorts whole plants by root Y. Each root owns its attachments and glints
 at the same Z. Use `source_anchor(id)` for garden coordinates. A face's local
 position includes its lift and any gait offset. The [water surface](src/reflection/bank_water.gd)
@@ -454,14 +479,16 @@ advancing the model. The first frame snaps to the departed seed. For adjacent st
 keep any corners crossed between the previous and current positions. Sample distance
 along that path for root Y, the 15 px hit and the stride. A stationary pointer can meet
 a moving seed. The body bobs independently. Charge illuminates the roots at rest.
-A full visitor at a flower raises its arms and lights its eyes. The ordinary
+A resting visitor at a flower raises its arms and lights its eyes. The ordinary
 face returns during the outward walk. Both use the same pick radius.
 
 [BankInteraction](src/ui_guide/bank_interaction.gd) is a Control covering one bank.
 Its GUI events are already local, like mouse events on a Java Swing component.
-The [guide](src/ui_guide/field_guide.gd) shares that canvas. Its panels take
-precedence over the garden. The transparent shell ignores the mouse. Check
-the actual hovered control during presentation as well as on motion.
+The [guide](src/ui_guide/field_guide.gd) shares that canvas. Its Move,
+Compost and Book controls intercept presses. A hover card behaves like a
+Swing tooltip with hit testing disabled. It follows the neutral pointer,
+shows species, status and seed charge, and vanishes on exit. Check the
+actual hovered control during presentation as well as on motion.
 Flora supplies the unlifted attachment positions and silhouette hits. The
 controller ranks candidates by intent and keeps the chosen ID across cosmetic
 motion. A departed seed has no hit on the parent that remembers it. Shift reaches
@@ -473,25 +500,26 @@ owners twice can leave the original ID and owner intact but invalidates the
 command. Only a new deliberate selection can obtain a fresh token. During
 `apply`, the controller keeps the command in a local variable while synchronous
 listeners reconcile the new plant. A blocked placement restores the same command.
-Inspection and successful planting record discoveries. The palette combines those
-with visible plantable materials. Its buttons only filter physical sources.
-Only Observe asks for a cluster after other hits miss. Book unlocks on the first
-botanical discovery, showing four entries per page. The view owns page state.
-Model discovery order survives reload and compost.
+Hovering never writes a discovery. Exposed clusters are the last candidates
+after all physical subjects. A click on a seed, bud, sapling, walker or
+dew takes it up immediately. Escape or right-click cancels. Plant clicks,
+successful plantings and offerings can record discoveries. Book unlocks on
+the first botanical discovery and shows four entries per page. The view
+owns page state. Model discovery order survives reload and compost.
 
 `GardenModel.thread_segments()` projects committed flower edges in garden
 coordinates during sync. Pass `true` for dry relay links. Pointer feedback reads
 the detached pairs. `CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
 root after planting is cosmetic. No pointer action runs a simulation step.
 
-Direct dew selection and Tend share one awakening command. Like a Java query
+Direct dew selection prepares an awakening command. Like a Java query
 returning a detached list, `preview_relay` reads existing sites and returns
 garden positions. It uses the same `CircuitGraph.root_can_link` as the solver's
 graph. Hover can show future links without registering a site. Root hits use
 the same feeder curves as the drawing. The activation wave is local to the view.
 In neutral mode a click on another material replaces the pending command,
-even across planting and awakening. Tend keeps its task filter. Shift with a
-planting command still targets soil beneath a material.
+even across planting and awakening. Shift with a planting command still
+targets soil beneath a material.
 
 Two clearing-local counters survive reload. Planting order advances on first
 rooting. The separate `grown/` sequence names new materials, including seeds

@@ -1,6 +1,6 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B Commit 10B
+## Built in isolation through 3B Commit 10C
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
@@ -27,7 +27,7 @@
 - Scale outgoing requests including ground to previous storage, then proposed
   receipts to previous free capacity. Debit only accepted flow. Add 1/32 per
   lit flower last. Relays generate nothing. Storage stays in [0, 1].
-- Mobile loads at the start of a step request `max(0, donor - stored / 0.25) / 16`.
+- Unmatched mobile loads at the start of a step request `max(0, donor - stored / 0.25) / 16`.
   If a full donor's increment rounds away, request the final gap. Share the same donor
   factor with links and ground. Debit actual increases in `Frame.mobile_receipts` by seed ID.
 - Old storage plus light equals new storage plus discharge and spill. Count seeds and woven stores.

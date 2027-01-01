@@ -48,7 +48,6 @@ var _structure: Dictionary = {}
 var _starter := StarterRoot.new()
 var _anchors: Dictionary[String, Vector2] = {}
 var _hovered := ""
-var _highlight := ""
 var _visual_time := 0.0
 var _bounds: Rect2
 
@@ -62,22 +61,26 @@ func has_cluster(id: String) -> bool:
 	return _clusters.has(id)
 
 
-func add_clusters(layer: Node2D, additions: Array[GardenModel.Cluster]) -> void:
-	for cluster in additions:
-		var view := UndergrowthView.new()
-		view.setup(cluster)
-		layer.add_child(view)
-		_clusters[cluster.id] = view
+func add_cluster(carpet: Node2D, layer: Node2D, cluster: GardenModel.Cluster) -> void:
+	var view := UndergrowthView.new()
+	view.setup(cluster)
+	carpet.add_child(view.carpet)
+	layer.add_child(view)
+	_clusters[cluster.id] = view
 
 
-## Only Observe asks, after testing all regular subjects.
+func sync_growth(id: String, steps: int, snap: bool) -> void:
+	_clusters[id].sync_growth(steps, snap)
+
+
+## Inspect exposed patches only after every physical subject has missed.
 func cluster_at(point: Vector2) -> String:
 	var picked := ""
 	var distance := INF
 	for id in _clusters:
 		var local := point - _clusters[id].position
-		var d := (local + Vector2(0, 9)).length_squared()
-		if absf(local.x) <= 14 and local.y >= -26 and local.y <= 4 and d < distance:
+		var d := local.length_squared()
+		if d < distance and _clusters[id].hit_at(local):
 			picked = id
 			distance = d
 	return picked
@@ -195,7 +198,7 @@ func projections() -> Array[Dictionary]:
 func present(time: float, fraction: float) -> void:
 	_visual_time = time
 	for cluster in _clusters.values():
-		cluster.sway(time)
+		cluster.present(time, fraction)
 	for view in _plants.values():
 		if view is BroadleafView:
 			view.present(time, fraction)
@@ -290,16 +293,17 @@ func has_sleeping_tree() -> bool:
 
 
 ## Compute hits before lifting. These offsets never feed back into the attachment query.
-func focus(hovered: String, selected: String, highlight: String) -> void:
+func focus(hovered: String, selected: String) -> void:
 	if _clusters.has(_hovered):
-		_clusters[_hovered].self_modulate = Color.WHITE
+		_clusters[_hovered].modulate = Color.WHITE
+		_clusters[_hovered].carpet.modulate = Color.WHITE
 	if _clusters.has(hovered):
-		_clusters[hovered].self_modulate = Color(1.32, 1.28, 1.12)
+		_clusters[hovered].modulate = Color(1.32, 1.28, 1.12)
+		_clusters[hovered].carpet.modulate = Color(1.18, 1.14, 1.0)
 	if _plants.has(_hovered):
 		_plants[_hovered].self_modulate = Color.WHITE
 	_starter.self_modulate = Color.WHITE
 	_hovered = hovered
-	_highlight = highlight
 	var warmth := Color(1.12, 1.09, 1.01)
 	if _plants.has(hovered):
 		_plants[hovered].self_modulate = warmth
@@ -324,9 +328,7 @@ func focus(hovered: String, selected: String, highlight: String) -> void:
 			plant.self_modulate.a = 0.30
 	for id in _sources:
 		var item := _materials[id]
-		var kind := _sources[id].kind
-		var marked := highlight == kind or (highlight == "*" and GardenGround.radius(kind) > 0)
-		item.focus(_visual_time, id == selected or id == hovered, id == selected, marked)
+		item.focus(_visual_time, id == selected or id == hovered, id == selected)
 		# Let the wheel expose overlapping faces without lifting a rear plant above a nearer one.
 		var overlapping := id != focus_id and spot.distance_squared_to(_anchors[id]) < 14 * 14
 		item.modulate.a = 0.24 if overlapping else 1.0

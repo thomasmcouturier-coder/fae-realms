@@ -110,7 +110,7 @@ func _test_full() -> void:
 	_check(model.set_source_charge("seed", 0.25), "a carrier can be exactly full")
 	var plan := model.plan_planting("seed", OPEN)
 	var step := GardenStep.preflight(model, false)
-	_check(step.frame.mobile_receipts == {"seed": 0.0} and step.motion.is_empty(), "R = 0 at capacity")
+	_check(step.frame.mobile_receipts.is_empty() and step.motion.is_empty(), "no load after matching")
 	model.advance_step(false)
 	_check(model.walker_by_id("carrier").position == ORIGIN and model.source_by_id("seed").charge == 0.25
 		and model.plant_by_id("red").charge == 0.125 and model.preview(plan).accepted,

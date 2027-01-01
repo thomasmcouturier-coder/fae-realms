@@ -187,11 +187,16 @@ func _test_trip(detour: bool, steps: int) -> void:
 	var arrived := model.walker_by_id(owner)
 	_check(arrived.activity == WalkerState.Activity.AT_SITE and arrived.site_id == "inland"
 		and arrived.position == INLAND and arrived.route.is_empty(), "arrive exactly at the flower")
-	for i in 50:
+	for i in WalkerState.REST_STEPS - 1:
 		model.advance_step()
-	_check(model.source_by_id("seed").charge == 0.1875
+	_check(model.walker_by_id(owner).rest_steps == 7 and model.source_by_id("seed").charge == 0.1875
 		and model.plant_by_id("shore").lifecycle.ordinary_source_id == "seed",
-		"a weaker destination cannot drain the seed or release the ordinary place")
+		"a weaker destination cannot drain the seed or release its place during rest")
+	var unattended := GardenSnapshot.restore(GardenSnapshot.capture(model), ground)
+	_check(unattended != null and unattended.advance_step() and unattended.cluster_by_id("seed") != null
+		and unattended.cluster_by_id("seed").charge == 0.1875 and not unattended.is_walker(owner)
+		and unattended.plant_by_id("shore").lifecycle.ordinary_source_id.is_empty(),
+		"without player intervention the visitor weaves on the eighth step")
 	_check(model.apply(live).accepted and not model.is_walker(owner) and model.walker_by_id(owner) == null
 		and model.plant_by_id("shore").lifecycle.ordinary_source_id.is_empty(), "explicit planting retires the walk")
 

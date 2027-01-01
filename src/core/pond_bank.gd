@@ -63,14 +63,17 @@ func _sync(snap: bool, from_step := false) -> void:
 		var plant := model.plant_by_id(id)
 		plants.append(plant)
 	# A cluster keeps the seed ID. Capture its last visible anchor before removing the walker.
-	var additions: Array[GardenModel.Cluster] = []
 	for id in model.cluster_ids():
-		if not flora.has_cluster(id):
-			var cluster := model.cluster_by_id(id)
-			additions.append(cluster)
-			if from_step and flora.source_anchor(id).is_finite():
-				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time)
-	flora.add_clusters($Undergrowth, additions)
+		if flora.has_cluster(id):
+			flora.sync_growth(id, model.cluster_growth(id), snap)
+			continue
+		var cluster := model.cluster_by_id(id)
+		if from_step and flora.source_anchor(id).is_finite():
+			# Draining a hitch can publish an entire season of old roots in one frame.
+			var age := clock.pending_seconds() + cluster.growth_steps * GardenModel.STEP_SECONDS
+			if age < BankFeedback.TRAIL_SECONDS:
+				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time - age)
+		flora.add_cluster($Carpet, $Undergrowth, cluster)
 	for id in model.source_ids():
 		var source := model.source_by_id(id)
 		sources.append(source)
@@ -91,7 +94,7 @@ func _present() -> void:
 	var point := interaction.pointer
 	var on_water := point.is_finite() and ground.nearest_water(point) == point
 	water.present(_visual_time, point if on_water else Vector2.INF)
-	_feedback.present(_visual_time, point, point.is_finite() and not on_water,
+	_feedback.present(_visual_time, point, point.is_finite() and not on_water and interaction.hovered.is_empty(),
 		interaction.relay_root, interaction.relay_targets)
 	_preview.present(interaction)
 

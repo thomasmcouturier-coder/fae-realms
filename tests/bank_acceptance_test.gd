@@ -2,13 +2,13 @@ extends "res://tests/pond_bank_input_test.gd"
 ## Real input, scene publication and long-running starter gardens for Phase 3B.
 
 const HIGH := Vector2(595, 143)
-const BOOK := Vector2(1072, 605)
 
 
 func _run() -> void:
 	_charge_balance()
 	_meadow_replay()
 	_shade_journey()
+	_shore_donor()
 	_book_pages()
 	if failures.is_empty():
 		print("Bank acceptance tests passed.")
@@ -30,7 +30,7 @@ func _charge_balance() -> void:
 	var bank := _bank()
 	var model := bank.model
 	_check(model.apply(model.plan_planting("seed", SHORE)).accepted, "shore planting")
-	for step in 287:
+	for step in 178:
 		if step == 48:
 			_check(model.apply(model.plan_planting("grown/1", HIGH)).accepted, "inland planting")
 		var frame := GardenStep.preflight(model, true).frame
@@ -41,7 +41,7 @@ func _charge_balance() -> void:
 		var json := GardenSnapshot.to_json(model)
 		var copy := GardenSnapshot.restore(JSON.parse_string(json), bank.ground)
 		_check(copy != null and GardenSnapshot.to_json(copy) == json, "round trip step %d" % step)
-	_check(model.cluster_ids().size() == 2, "both terminal stores appear at 71.75 seconds")
+	_check(model.cluster_ids().size() == 2, "both terminal stores appear at 44.5 seconds")
 	bank.free()
 
 
@@ -55,7 +55,7 @@ func _meadow_replay() -> void:
 		_play(bank, 12, fps)
 		_click(bank.flora.source_anchor("grown/1"))
 		_click(HIGH)
-		_play(bank, 60, fps)
+		_play(bank, 33, fps)
 		_check(model.cluster_ids().size() == 2 and model.plant_ids().size() == 4, "first natural pair")
 		var layer := bank.get_node("Undergrowth") as Node2D
 		_check(layer.y_sort_enabled and layer.get_index() < bank.flora.get_index(), "separate root-sorted cover")
@@ -67,7 +67,22 @@ func _meadow_replay() -> void:
 		var saved := GardenSnapshot.to_json(model)
 		var copy := GardenSnapshot.restore(JSON.parse_string(saved), bank.ground)
 		_check(copy != null and GardenSnapshot.to_json(copy) == saved, "woven bank reopens exactly")
-		_play(bank, 120, 0)
+		var first := bank.flora.view_for(model.cluster_ids()[0]) as UndergrowthView
+		_check(first.accent and first.unfurl > 0.2 and first.unfurl < 0.25, "small initial accent")
+		var radius := first.radius
+		_check(bank._feedback._trails.size() == 2 and is_equal_approx(
+			bank._feedback._trails[0].started, 44.5), "weave time survives hitch catch-up")
+		_play(bank, 6, 0)
+		_check(bank._feedback._trails.is_empty(), "expired trails stay gone")
+		_check(first.unfurl == 1.0 and first.radius > radius and first.radius < 15,
+			"six-second accent over a slower carpet")
+		_play(bank, 114, 0)
+		_check(first.radius == 39.0, "bounded spread")
+		var recent := 0
+		for id in model.cluster_ids():
+			if model.cluster_growth(id) * GardenModel.STEP_SECONDS < BankFeedback.TRAIL_SECONDS:
+				recent += 1
+		_check(bank._feedback._trails.size() == recent, "only recent weaves show a trail after catch-up")
 		if copy != null:
 			for i in 480:
 				_check(copy.advance_step(), "advance reopened bank")
@@ -88,7 +103,6 @@ func _shade_journey() -> void:
 	_click(bank.flora.source_anchor("grown/2"))
 	_click(PondBank.BROADLEAF)
 	# Release the drain so the inland blooms can saturate and feed their visitors.
-	_click(TEND)
 	_click(MOVE)
 	_click(SHORE)
 	_click(Vector2(454, 196))
@@ -104,13 +118,11 @@ func _shade_journey() -> void:
 		if model.cluster_by_id(id).zone == Botany.SHADE:
 			shade = true
 	_check(shade, "inland woodland emerges from starter materials")
-	_click(OBSERVE)
-	_click(PondBank.BROADLEAF)
+	_move(PondBank.BROADLEAF)
 	_check(bank.interaction.observation.contains("Climbing ivy"), "inspect a clothed tree")
 	_click(BOOK)
 	_check("climbing_ivy" in bank.guide._entries, "Book includes climber")
 	_escape()
-	_click(TEND)
 	_click(COMPOST)
 	_click(PondBank.BROADLEAF)
 	_check(bank.guide._text.contains("climbing vine"), "compost loss includes the vine")
@@ -118,6 +130,27 @@ func _shade_journey() -> void:
 	var restored := GardenSnapshot.restore(JSON.parse_string(GardenSnapshot.to_json(model)), bank.ground)
 	_check(restored != null and restored.plant_by_id("tree") == null and restored.knows("climbing_ivy")
 		and restored.cluster_ids() == model.cluster_ids(), "Book survives compost and reload")
+	bank.free()
+
+
+func _shore_donor() -> void:
+	var bank := _bank()
+	_click(bank.flora.source_anchor("seed"))
+	_click(SHORE)
+	_play(bank, 13.5, 0)
+	_click(bank.flora.source_anchor("grown/2"))
+	_click(PondBank.BROADLEAF)
+	_play(bank, 50, 0)
+	var model := bank.model
+	_check(model.shore_contact("seed").is_finite() and model.cluster_ids().size() >= 2,
+		"the connected shore drain no longer strands every visitor")
+	for id in model.cluster_ids():
+		var patch := model.cluster_by_id(id)
+		_check(patch.charge >= WalkerState.MIN_CHARGE and patch.charge < WalkerState.CAPACITY,
+			"natural patch retains the real partial charge")
+		var view := bank.flora.view_for(id) as UndergrowthView
+		_check(view.carpet.get_parent() == bank.get_node("Carpet") and view.radius > 4,
+			"ground spreads beneath water and flora")
 	bank.free()
 
 

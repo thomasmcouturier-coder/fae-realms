@@ -300,8 +300,10 @@ func _test_dew(linked: bool, initial: float, steps: int) -> void:
 	_check(model.plant_by_id("shore").condensation == 0.0, "clear overshoot")
 	_check(not model.add_source("duplicate", "shore", "dew", traits, 0, 1), "one bead per plant")
 	_advance(model, 200)
-	_check(model.source_ids().size() == (4 if linked else 3) and model.plant_by_id("shore").condensation == 0,
-		"held bead cannot prepay a second bead")
+	# Ordinary visitors can weave and renew independently of a held bead.
+	var beads := model.source_ids().filter(func(id): return model.source_by_id(id).kind == "dew")
+	_check(beads == [bead.id] and model.source_by_id(bead.id).owner_id == "shore"
+		and model.plant_by_id("shore").condensation == 0, "held bead cannot prepay a second bead")
 	var prior := model.plant_by_id("shore").charge
 	model.advance_step(false)
 	_check(model.plant_by_id("shore").charge < prior, "held bead still discharges")

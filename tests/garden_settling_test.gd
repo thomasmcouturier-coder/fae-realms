@@ -104,11 +104,13 @@ func _test_charging() -> void:
 	var owner := model.source_by_id("seed").owner_id
 	for i in 200:
 		model.advance_step()
-		if model.source_by_id("seed").charge == WalkerState.CAPACITY:
+		if model.walker_by_id(owner).rest_steps == 1:
 			break
-	_check(model.source_by_id("seed").charge == 0.25 and model.walker_by_id(owner).rest_steps == 0,
-		"natural sunlight fills the seed exactly, without counting the last receipt as rest")
-	_advance(model, 7)
+	var charge := model.source_by_id("seed").charge
+	_check(charge < 0.25 and WalkerState.matches_flower(charge, model.walker_by_id(owner).departure_potential),
+		"natural light charges the visitor to within tolerance")
+	_advance(model, 6)
+	_check(model.source_by_id("seed").charge == charge, "rest draws nothing even when voltage rises")
 	var manual := model.plan_planting("seed", OPEN)
 	_check(model.walker_by_id(owner).rest_steps == 7 and model.apply(manual).accepted,
 		"player can plant on the last frame of rest")
@@ -238,8 +240,8 @@ func _test_snapshot() -> void:
 		saved["walkers"][0]["rest_steps"] = invalid
 		_check(GardenSnapshot.restore(saved, ground) == null, "reject invalid rest %s" % str(invalid))
 	saved["walkers"][0]["rest_steps"] = 2
-	saved["sources"][0]["charge"] = 0.24999999999999994
-	_check(GardenSnapshot.restore(saved, ground) == null, "a partial seed cannot bank rest")
+	saved["sources"][0]["charge"] = 0.06249999999999999
+	_check(GardenSnapshot.restore(saved, ground) == null, "a seed below the minimum cannot bank rest")
 	saved["walkers"][0].erase("rest_steps")
 	var legacy := GardenSnapshot.restore(saved, ground)
 	_check(legacy != null and legacy.walker_by_id(saved["walkers"][0]["id"]).rest_steps == 0,

@@ -13,6 +13,8 @@ var clusters: Dictionary[String, Vector2] = {}
 var _reserved := PackedVector2Array()
 var _nearby := PackedVector2Array()
 var _weaving: Array[String] = []
+var _donors: Dictionary[String, int] = {}
+var vine_light: Dictionary[String, float] = {}
 
 
 static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
@@ -21,6 +23,7 @@ static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
 	step._propose_circuit(model, graph, full_light)
 	if full_light:
 		step._propose_growth(model)
+		step._propose_vines(model, graph)
 	var needed := step.frame.beads.size() + step.offspring.size() + step.offers.size()
 	if not step.bud_parent.is_empty():
 		needed += 1
@@ -50,8 +53,40 @@ func _propose_circuit(model: GardenModel, graph: CircuitGraph, full_light: bool)
 			var source := model._sources[id]
 			var state: WalkerState = model._walkers.get(source.owner_id)
 			if state != null and state.activity == WalkerState.Activity.AT_SITE and flowers.has(state.site_id):
-				mobile[id] = CircuitSolver.Mobile.new(flowers[state.site_id], source.charge)
+				var donor := flowers[state.site_id]
+				if state.rest_steps > 0 or WalkerState.matches_flower(source.charge, stored[donor]):
+					_weaving.append(id)
+					continue
+				_donors[id] = donor
+				mobile[id] = CircuitSolver.Mobile.new(donor, source.charge)
 	frame = CircuitSolver.step(graph, stored, full_light, vacant, mobile)
+
+
+# Count real flower/relay traffic and light paid to local visitors. This is a
+# growth measure only. The electrical frame has already budgeted every transfer.
+func _propose_vines(model: GardenModel, graph: CircuitGraph) -> void:
+	var paid: Dictionary[int, float] = {}
+	for id in frame.mobile_receipts:
+		var donor := _donors[id]
+		paid[donor] = paid.get(donor, 0.0) + frame.mobile_receipts[id]
+	var kinds: Dictionary[String, Dictionary] = {}
+	for i in graph.links.size():
+		var edge := graph.links[i]
+		var a := graph.sites[edge.x]
+		var b := graph.sites[edge.y]
+		if a.relay == b.relay:
+			continue
+		var tree := a.id if a.relay else b.id
+		if model._plants[tree].vine_steps == Botany.VINE_STAGES:
+			continue
+		var flower := edge.y if a.relay else edge.x
+		if not kinds.has(tree):
+			kinds[tree] = {}
+			vine_light[tree] = 0
+		kinds[tree][model._plants[graph.sites[flower].id].kind] = true
+		vine_light[tree] += absf(frame.flow[i]) + paid.get(flower, 0.0)
+	for tree in vine_light:
+		vine_light[tree] *= kinds[tree].size()
 
 
 func _propose_growth(model: GardenModel) -> void:
@@ -94,8 +129,13 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		if current != null and current.activity == WalkerState.Activity.WEAVING:
 			_weaving.append(id)
 			continue
-		if frame.mobile_receipts.has(id) and source.charge + frame.mobile_receipts[id] >= WalkerState.CAPACITY:
-			continue  # A full visitor stays at its flower, even if another rise appears.
+		if id in _weaving:
+			continue
+		# A final receipt earns no rest until the next light step. Keep the visitor
+		# here if its new potential already matches the newly committed flower.
+		if _donors.has(id) and WalkerState.matches_flower(
+				source.charge + frame.mobile_receipts[id], frame.charge[_donors[id]]):
+			continue
 		if current == null:
 			if not model._automatic_departures or not model._departure_refusal(source).is_empty():
 				continue
@@ -108,15 +148,14 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 
 
 func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
-	# Neither an arrival nor a final receipt earns rest on this step.
-	for id in frame.mobile_receipts:
-		if model._sources[id].charge == WalkerState.CAPACITY:
-			_weaving.append(id)
 	_weaving.sort()
 	var nav := model._walker_navigation() if not _weaving.is_empty() else null
 	for id in _weaving:
 		var source := model._sources[id]
 		var state := model._walkers[source.owner_id].copy()
+		if state.rest_steps == 0:
+			# Remember the qualifying voltage even if the flower gets brighter.
+			state.departure_potential = model._plants[state.site_id].charge
 		if state.rest_steps < WalkerState.REST_STEPS:
 			state.rest_steps += 1
 			motion[id] = state

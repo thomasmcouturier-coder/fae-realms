@@ -73,6 +73,11 @@ seek awake shade and spread outward on crowded banks. Four progressive climbers,
 left-side moss and burgundy petals use the supplied studies. Observe and Book
 show the species that walkers have woven. Pine proximity is a terrain hook.
 The isolated bank still has no plantable pine.
+[Commit 10C](PHASE_3.md#commit-10c-acceptance) lets a visitor finish charging
+when it matches the flower with at least 0.0625 stored charge. Hover shows the
+subject and seed percentage. Click a material directly, or use Move, Compost
+and Book. Ground cover spreads in light and widely spaced accents unfurl
+over six seconds. Flower traffic and diversity grow four stages of climbing vine.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

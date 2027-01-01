@@ -310,7 +310,7 @@ func _test_walk() -> void:
 	var walker := face.get_parent() as FloraRenderer.WalkerView
 	_check(walker.get_parent() == flora and walker.z_index == 0 and not walker.y_sort_enabled,
 		"walker sorts as one independent root")
-	flora.focus(id, "", "")
+	flora.focus(id, "")
 	_check(flora.view_for("seed").self_modulate.a < 1 and flora.source_anchor(id) == first.position,
 		"the foreground stem reveals a focused walker without moving its hit")
 	bank._process(0.25)

@@ -25,8 +25,10 @@ func present(time: float, point: Vector2, on_moss: bool, relay_root: Vector2, ta
 	_relay_root = relay_root
 	_targets = targets
 	_time = time
-	while not _trails.is_empty() and time - _trails[0].started >= TRAIL_SECONDS:
-		_trails.pop_front()
+	# Backdated weave trails can arrive after a recent player planting.
+	for i in range(_trails.size() - 1, -1, -1):
+		if time - _trails[i].started >= TRAIL_SECONDS:
+			_trails.remove_at(i)
 	_point = point
 	if not on_moss:
 		_moss = Vector2.INF

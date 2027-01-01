@@ -12,7 +12,6 @@ var _socket: FlowerView
 var _bud := false
 var _lifted := false
 var _selected := false
-var _marked := false
 
 
 func _init(texture: Texture2D, width: float, variation: int) -> void:
@@ -36,11 +35,10 @@ func place(offset: Vector2, turned: bool, kind: String) -> void:
 	face.position = Vector2.ZERO
 
 
-func focus(time: float, lifted: bool, selected: bool, marked: bool) -> void:
+func focus(time: float, lifted: bool, selected: bool) -> void:
 	_time = time
 	_lifted = lifted
 	_selected = selected
-	_marked = marked
 	# At rest the socket lip crosses the base of the seed.
 	face.show_behind_parent = _socket != null and not lifted
 	face.position = _rest + (Vector2.UP * 3 if lifted else Vector2.ZERO)
@@ -67,7 +65,7 @@ func _draw() -> void:
 
 
 func _draw_focus() -> void:
-	if not _lifted and not _marked:
+	if not _lifted:
 		return
 	_draw_glimmer(face.position, _radius)
 	if _selected:
@@ -100,14 +98,13 @@ func _draw_bud(root: Vector2) -> void:
 # Each attachment catches the light at a different time. Only the chosen one gets arcs.
 func _draw_glimmer(center: Vector2, radius: float) -> void:
 	var pulse := 0.5 + 0.5 * sin(_time * 2.3 + _phase)
-	var light := 1.0 if _lifted else 0.56 + 0.44 * pulse
 	for i in 3:
-		draw_circle(center, radius + 3 - i * 2, Color(1, 0.82, 0.32, light * 0.10), true, -1, true)
+		draw_circle(center, radius + 3 - i * 2, Color(1, 0.82, 0.32, 0.10), true, -1, true)
 	var glint := center + Vector2(0.8, -0.74) * radius
-	var gold := Color(1.0, 0.93, 0.61, light)
+	var gold := Color(1.0, 0.93, 0.61)
 	var size := 2.5 + 1.8 * pulse
-	draw_circle(glint, 3.5, Color(1.0, 0.77, 0.24, light * 0.26), true, -1, true)
+	draw_circle(glint, 3.5, Color(1.0, 0.77, 0.24, 0.26), true, -1, true)
 	draw_line(glint - Vector2.UP * size, glint + Vector2.UP * size, gold, 1.4, true)
 	draw_line(glint - Vector2.RIGHT * size * 0.76, glint + Vector2.RIGHT * size * 0.76, gold, 1.3, true)
-	draw_circle(glint, 1.1, Color(1, 1, 0.9, light), true, -1, true)
+	draw_circle(glint, 1.1, Color(1, 1, 0.9), true, -1, true)
 	draw_circle(center - Vector2(0.85, -0.55) * radius, 1.3, gold, true, -1, true)

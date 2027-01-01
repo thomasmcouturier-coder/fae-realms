@@ -12,6 +12,11 @@
 [ext_resource type="Script" path="res://src/ui_guide/planting_preview.gd" id="8_preview"]
 [ext_resource type="Script" path="res://src/core/bank_reeds.gd" id="9_reeds"]
 
+[ext_resource type="Shader" path="res://src/flora/carpet.gdshader" id="10_carpet"]
+
+[sub_resource type="ShaderMaterial" id="CarpetMaterial"]
+shader = ExtResource("10_carpet")
+
 [sub_resource type="ViewportTexture" id="GroundTexture"]
 viewport_path = NodePath("Ground/Canvas")
 
@@ -40,6 +45,10 @@ render_target_update_mode = 1
 
 [node name="Paint" type="Node2D" parent="Ground/Canvas"]
 script = ExtResource("4_ground")
+
+[node name="Carpet" type="Node2D" parent="."]
+material = SubResource("CarpetMaterial")
+texture_filter = 4
 
 [node name="Water" type="Polygon2D" parent="."]
 script = ExtResource("3_water")

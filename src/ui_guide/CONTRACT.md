@@ -1,49 +1,31 @@
-# Field guide | Phase 3B Commit 10B
+# Field guide | Phase 3B Commit 10C
 
 ## Built in the isolated bank
-- [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
-  local mouse coordinates through the canvas. The focused bank handles Escape.
+- [BankInteraction](bank_interaction.gd) receives garden-local GUI coordinates.
+  Only the focused bank cancels a hold with Escape or right-click, even over the bar.
   A hidden, paused or covered surface cannot accept a garden press.
-- [FieldGuide](field_guide.gd) draws above the garden. Its shell ignores input,
-  its panels and buttons stop it. Local signals request Observe, Plant, Tend, Book,
-  a species filter or folding. Folding hides drawers and notices and keeps the plan.
-- Neutral clicks select one visible ripe material or inspect a subject. Observe
-  follows travel, charge, rest and weaving. Plant includes mobile seeds.
-  Only Observe picks exposed clusters after normal hits miss. Hover to read, click to pin.
-  Book unlocks on the first woven discovery. Page through four entries at a time.
-  Climbers and ground cover never appear in Plant. The page index stays local.
-- Neutral selects dew directly. Tend also highlights beads. Keep the original
-  token while aiming. Hover predicts dry relay links. Click the golden roots
-  to spend the bead. A whisper explains the relay. Observe only inspects.
-  Transplant marks the old root. Warn before losing unfinished dew inland.
-  Compost lists actual attachments and marks one plant. Changes require review
-  and explicit confirmation, including the first vine. A garden press cannot confirm.
-- The real violet side bud is plantable beside ordinary seeds and dew.
-  Observe distinguishes a bud on a red flower from a moonbell's ordinary
-  seed. The crescent and joining halves are purely visual.
-- The palette combines visible plantable kinds with model discoveries. Inspection,
-  planting and awakening call `discover`. Known species stay dormant without a
-  source. Opening the guide, pointing and cancelling never record progress.
-- [Flora](../flora/CONTRACT.md) supplies detached hits. A foreground tree shields
-  covered sources in Neutral and Observe. Shift or Plant reveals them through the tree.
-  Rank eligible materials by direct hit, distance, root Y, local order and stable ID.
-  Plants use root depth. Give the current hit a small release margin.
-  The wheel cycles overlapping sources. Other faces recede without reordering roots.
-  Shift can target the ground underneath during placement. Keep both gestures quiet.
-- A nonempty `selected_id` identifies one pending model command. Only update
-  the destination on pointer movement. Keep the original token through commit.
-  Motion, charging and rest preserve the plan. Departure, return or weaving invalidates it.
-  Planting feedback starts at the interpolated anchor at the instant of the click.
-  Neutral switches between planting and dew with a fresh plan. Blocked ground keeps the plan.
-  Escape, a repeat click, an incompatible tool or stale ownership discards it.
-- `preview` is advisory. `apply` validates again. Its synchronous publication
-  reconciles flora immediately. The pending action leaves the active slot during
-  apply so a successful spend cannot be mistaken for external invalidation.
-- [BankPreview](planting_preview.gd) draws the real radius and refusal. Only a valid
-  flower ghost can predict a shoot via `CircuitGraph.contact_at`. It grants nothing.
-- [BankFeedback](pointer_feedback.gd) draws dry relay links, brightens nearby threads and
-  disturbs moss. Manual planting and simultaneous settlements each leave a short root trail.
-  Water owns the clipped pointer ripple. All use the bank's pausable visual time.
-- [Input tests](../../tests/pond_bank_input_test.gd) drive the viewport directly.
+- The [FieldGuide](field_guide.gd) bar offers Move, Compost, Book and folding.
+  The bar, Book and loss confirmation absorb input. The hover card ignores it.
+  Hover any exposed material, flower, tree or patch to see its name and status.
+  Read the committed percentage on seeds and walkers. Leaving clears the reading.
+  Hovering never selects, spends or discovers. Folding keeps the current hold.
+- Book unlocks on the first botanical discovery and pages through four entries.
+  The model owns ordered discoveries. The page stays local. Entries cannot be planted.
+- A neutral click picks up a seed, side bud, sapling, walker or dew directly.
+  Clicking another source switches holds. Another click on the same one cancels.
+  Shift reaches through a canopy or targets bare ground during placement.
+  Directness, distance, depth, slot and ID break ties. The wheel cycles overlaps.
+  Real subjects take precedence over carpet. Only a neutral pointer inspects it.
+- A nonempty `selected_id` identifies one pending command. Keep the original token.
+  Motion, charging and rest preserve it. Departure, return or weaving invalidates it.
+  Water and spacing refusals keep the preview active. `apply` validates again.
+  Remove a committing plan from the active slot before synchronous publication.
+- Offer dew at a sleeping tree's glowing roots. Hover previews dry links.
+  Move marks the root and warns about lost partial dew. Compost lists actual
+  attachments and vines. Changed losses require review and fresh confirmation.
+- [BankPreview](planting_preview.gd) draws a real footprint and contact prediction.
+  [BankFeedback](pointer_feedback.gd) shows links, ground motes and short root trails.
+  Water owns the clipped ripple. The bank supplies pausable presentation time.
+- [Input tests](../../tests/pond_bank_input_test.gd) drive real viewport events.
   The prototype still uses `ui/`, the fairy, inventory and `core/clearing.gd`.
 - Later, Book and postcards can request a frame without controls or previews.

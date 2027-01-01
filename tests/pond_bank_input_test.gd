@@ -5,11 +5,9 @@ const BANK: PackedScene = preload("res://pond_bank.tscn")
 const INLAND := Vector2(526, 266)
 const SHORE := Vector2(526, 292)
 const WET := Vector2(526, 306)
-const OBSERVE := Vector2(820, 606)
-const PLANT := Vector2(925, 606)
-const TEND := Vector2(1006, 605)
-const MOVE := Vector2(944, 545)
-const COMPOST := Vector2(1064, 545)
+const MOVE := Vector2(820, 606)
+const COMPOST := Vector2(940, 606)
+const BOOK := Vector2(1072, 605)
 const CONFIRM := Vector2(1000, 550)
 const FOLD := Vector2(1117, 606)
 const TAB := Vector2(1146, 606)
@@ -204,10 +202,9 @@ func _test_socket_renewal() -> void:
 			"only the face rises on hover " + id)
 	_check(not bank.model.knows("moonbell") and not bank.model.knows("dew"),
 		"formation and pointing leave discoveries alone")
-	_click(OBSERVE)
-	_click(flora.source_anchor(bud.id))
-	_check(bank.interaction.observation.contains("moonbell bud") and bank.interaction.selected_id.is_empty(),
-		"Observe names the side bud before selection")
+	_move(flora.source_anchor(bud.id))
+	_check(bank.interaction.observation.contains("Moonbell bud") and bank.interaction.selected_id.is_empty(),
+		"hover names the side bud before selection")
 	_escape()
 	_click(flora.source_anchor(bud.id))
 	var plan := bank.interaction._plan
@@ -427,7 +424,6 @@ func _test_walking_seed() -> void:
 	bank._process(0.25)
 	_check(input.selected_id.is_empty() and input.preview == null and not input.notice.is_empty()
 		and model.preview(attached).reason == &"source_unavailable", "automatic departure cancels the pod plan")
-	_click(OBSERVE)
 	bank._process(0.25)
 	_move(Vector2(673, 212))
 	_check(input.hovered != "child", "committed position cannot lead the picture")
@@ -437,11 +433,9 @@ func _test_walking_seed() -> void:
 	_move(point - Vector2(30, 0))
 	_move(point - Vector2(15.1, 0))
 	_check(input.hovered != "child", "outside the unlifted 15 px moving hit")
-	_click(point - Vector2(14.9, 0))
-	_check(input.selected_id.is_empty() and input.observation.contains("walking") and model.knows("red"),
-		"Observe finds the moving face even outside the committed hit")
-	_click(PLANT)
-	_check(not bank.guide._species["red"].disabled, "the only red seed is mobile and available")
+	_move(point - Vector2(14.9, 0))
+	_check(input.observation.contains("Walking") and input.observation.contains("0%") and not model.knows("red"),
+		"inspect the moving face outside the committed hit without recording a discovery")
 	_click(point)
 	var plan := input._plan
 	var owner := model.source_by_id("child").owner_id
@@ -484,21 +478,20 @@ func _test_charging_seed() -> void:
 	bank = _walk_bank()
 	model = bank.model
 	input = bank.interaction
-	_click(OBSERVE)
-	bank._process(2)
-	_click(bank.flora.source_anchor("child"))
-	bank._process(2)
-	bank._process(1)
-	_check(input.observation.contains("charging") and input.selected_id.is_empty(),
-		"the reading follows the same seed to its donor")
+	_play(bank, 5, 0)
+	_move(bank.flora.source_anchor("child"))
+	_check(input.observation.contains("Charging") and input.selected_id.is_empty()
+		and input.observation.contains("%d%%" % roundi(model.source_by_id("child").charge * 400)),
+		"hover shows a charging visitor's actual percentage")
 	model.set_source_charge("child", WalkerState.CAPACITY)
 	bank._process(0.25)
-	_check(input.observation.contains("all the light") and bank.flora.source_anchor("child") == Vector2(750, 212),
+	_check(input.observation.contains("100%") and input.observation.contains("Resting")
+		and bank.flora.source_anchor("child") == Vector2(750, 212),
 		"a full visitor stays in place with an updated reading")
 	_escape()
 	_click(bank.flora.source_anchor("child"))
 	plan = input._plan
-	_move(PLANT)
+	_move(MOVE)
 	_check(input.selected_id == "child" and model.apply(model.plan_transfer("child", "low")).accepted
 		and input.selected_id.is_empty() and input.preview == null and not input.notice.is_empty()
 		and model.preview(plan).reason == &"source_unavailable", "external return cancels even under a panel")
@@ -521,9 +514,9 @@ func _test_stranded_seed() -> void:
 	bank._process(0.75)
 	_check(plan != null and input._plan == plan and input.preview.accepted
 		and bank.flora.source_anchor("child") == point, "a stranded orphan keeps its plan and position")
-	_click(OBSERVE)
-	_click(point)
-	_check(input.observation.contains("waits"), "inspect a stranded seed")
+	_escape()
+	_move(point)
+	_check(input.observation.contains("Off the path"), "inspect a stranded seed")
 	_escape()
 	_click(point)
 	_click(point, true)
@@ -555,23 +548,21 @@ func _test_sheltered_walkers() -> void:
 	_click(point, true, MOUSE_BUTTON_WHEEL_UP)
 	_click(point, true)
 	_check(input.selected_id == "1s", "Shift reaches the sheltered seed in neutral")
-	_click(OBSERVE)
+	_escape()
 	bank._process(0.5)
-	_click(target, true)
-	_check(input.observation.contains("charging") and input.selected_id.is_empty(),
-		"Shift also inspects through foliage")
-	_click(PLANT)
-	_move(target)
+	_move(target, true)
+	_check(input.observation.contains("Charging") and input.selected_id.is_empty(), "Shift inspects through foliage")
 	var top := input.hovered
-	_click(target, false, MOUSE_BUTTON_WHEEL_DOWN)
+	_click(target, true, MOUSE_BUTTON_WHEEL_DOWN)
 	var other := input.hovered
 	bank._process(0.125)
 	_check(top in ["-1s", "1s"] and other in ["-1s", "1s"] and top != other
 		and input.hovered == other and bank.flora.view_for(top).get_parent().modulate.a < 1,
 		"wheel exposes either coincident walker without changing its depth")
-	_click(target)
+	_click(target, true)
 	_check(input.selected_id == other, "select the indicated visitor at its destination")
 	_escape()
+	_move(target)
 	bank._process(0)
 	_check(tree.self_modulate.a == 1, "releasing the selection closes the crown")
 	bank.free()
@@ -588,30 +579,22 @@ func _test_settling() -> void:
 		bank._process(2)
 	_click(bank.flora.source_anchor("grown/1"))
 	_click(high)
-	# A third dry flower reaches saturation while the shore continues to drain.
-	for i in 28:
-		bank._process(2)
+	_play(bank, 31, 0)
 	var id := model.plant_by_id("seed").lifecycle.ordinary_source_id
 	var owner := model.source_by_id(id).owner_id
-	for i in 16:
-		if model.source_by_id(id).charge == WalkerState.CAPACITY:
-			break
-		bank._process(0.25)
-	_check(model.source_by_id(id).charge == 0.25 and bank.flora.source_anchor(id) == high,
-		"ordinary bank planting and sunlight fully charge a visitor")
+	var charge := model.source_by_id(id).charge
+	_check(charge < WalkerState.CAPACITY and charge > 0.24 and bank.flora.source_anchor(id) == high,
+		"the actual visitor matches the donor within tolerance")
 	var walker := bank.flora.view_for(id).get_parent() as FloraRenderer.WalkerView
 	_check(walker.celebrating and walker.face.texture == walker.CHARGED, "full visitor raises its arms")
-	_click(OBSERVE)
-	_click(high)
-	_check(input.observation.contains("soft soil"), "Observe explains the brief rest")
-	_escape()
 	_move(high)
+	_check(input.observation.contains("Resting") and input.observation.contains("99%"), "read the rest window")
 	if input.hovered != id:
 		_click(high, false, MOUSE_BUTTON_WHEEL_DOWN)
 	_click(high)
 	var plan := input._plan
 	_move(INLAND)
-	bank._process(1.75)
+	bank._process(1.25)
 	_check(input.selected_id == id and input.preview.accepted and model.walker_by_id(owner).rest_steps == 7,
 		"the preview stays valid until the end of the rest window")
 	var copy := GardenSnapshot.restore(JSON.parse_string(GardenSnapshot.to_json(model)), bank.ground)
@@ -630,25 +613,22 @@ func _test_settling() -> void:
 	bank._process(0.6)
 	_check(model.cluster_by_id(id).position != INLAND and bank._feedback._trails.is_empty(),
 		"a stale click cannot move the cluster and trails fade")
-	_click(OBSERVE)
 	_move(cluster.position)
 	_check(input.hovered == id and bank.guide._text == Botany.reading(cluster.kind), "hover names the habitat")
-	_click(cluster.position)
-	_move(INLAND)
-	_check(input.observation == Botany.reading(cluster.kind), "pin the reading without a planting command")
-	_click(Vector2(1072, 605))
+	_move(Vector2(702, 112))
+	_check(input.observation.is_empty(), "leaving a patch clears its card")
+	_click(BOOK)
 	_check(input.tool == Tool.BOOK and bank.guide._book.visible and cluster.kind in bank.guide._entries,
 		"first woven discovery opens the botanical book")
 	_click(Vector2(940, 340))
 	_check(input.tool == Tool.BOOK and input.selected_id.is_empty(), "book absorbs garden clicks")
-	_click(PLANT)
-	_check(not bank.guide._book.visible and not bank.guide._species.has(cluster.kind),
+	_escape()
+	_check(not bank.guide._book.visible and model.source_by_id(id) == null,
 		"discoveries do not become stock")
 	_click(bank.flora.source_anchor("grown/0"))
 	_click(cluster.position)
 	_check(model.plant_by_id("grown/0") != null and model.cluster_by_id(id) != null,
 		"ground cover cannot block a planting hit")
-	_click(OBSERVE)
 	_move(cluster.position)
 	_check(input.hovered == "grown/0", "a planted bloom takes priority over the underlying cluster")
 	_check(GardenSnapshot.restore(GardenSnapshot.capture(model), bank.ground) != null,
@@ -665,11 +645,9 @@ func _test_crowded_seed() -> void:
 	_check(model.add_walker("visitor") and model.apply(model.plan_transfer("seed", "visitor")).accepted
 		and model.set_source_charge("seed", 0.25), "full visitor behind the canopy")
 	bank._process(2)
-	_click(OBSERVE)
+	_move(PondBank.RED, true)
+	_check(bank.interaction.observation.contains("Waiting for room"), "blocked visitor remains inspectable")
 	_click(PondBank.RED, true)
-	_check(bank.interaction.observation.contains("no room"), "blocked visitor remains inspectable")
-	_click(PLANT)
-	_click(PondBank.RED)
 	var spot := Vector2(725, 165)
 	_move(spot)
 	bank._process(0.5)
@@ -687,46 +665,40 @@ func _test_guide() -> void:
 	var model := bank.model
 	var guide := bank.guide
 	var seed := bank.flora.source_anchor("seed")
-	_click(PLANT)
-	_check(input.tool == Tool.PLANT and input.selected_id.is_empty() and guide._drawer.visible,
-		"opening Plant highlights physical sources only")
-	_check(guide._species["red"].visible and guide._species["broadleaf"].visible
-		and not guide._species["moonbell"].visible and model.discoveries().is_empty(), "availability precedes history")
-	_click(Vector2(890, 535))
-	bank._process(0)
-	_check(input.filter_kind == "red" and input.selected_id.is_empty() and not input.pointer.is_finite()
-		and bank.flora._highlight == "red", "species filter only highlights, palette consumes input")
+	var before := GardenSnapshot.capture(model)
+	_move(seed)
+	_check(input.tool == Tool.NEUTRAL and guide._note.visible and guide._text.contains("0% charge")
+		and guide._note.mouse_filter == Control.MOUSE_FILTER_IGNORE, "passive inspection in default mode")
+	var over_card := guide.position + guide._note.get_rect().get_center()
+	_move(over_card)
+	_check(input.pointer == over_card and input.observation.is_empty(), "card does not shield soil")
 	_click(seed)
-	_check(input.selected_id == "seed" and not guide._drawer.visible, "pick the highlighted ripe source")
 	_move(INLAND)
 	bank._process(0)
-	_check(bank.get_node("PlantingPreview").visible, "placement shows a ghost")
-	_move(OBSERVE)
+	_check(input.selected_id == "seed" and bank._preview.visible, "direct click picks up the seed")
+	_move(MOVE)
 	bank._process(0)
-	_check(input.hovered.is_empty() and input.preview == null and not bank.get_node("PlantingPreview").visible,
-		"no hover or ghost over UI")
-	_click(Vector2(1072, 605))
-	_check(input.selected_id == "seed" and model.plant_ids().size() == 2, "disabled button absorbs clicks")
-	_click(OBSERVE)
-	_check(input.selected_id.is_empty() and input.tool == Tool.OBSERVE and model.plant_ids().size() == 2,
-		"Observe cancels placement without click-through")
-	_click(seed)
-	_check(model.knows("red") and input.selected_id.is_empty() and not input.observation.is_empty(),
-		"Observe deliberately inspects a seed")
-	_click(Vector2(870, 550))
-	_check(input.hovered.is_empty() and input.observation.contains("crown"), "reading consumes clicks")
-	_escape()
+	_check(input.hovered.is_empty() and input.preview == null and not bank._preview.visible, "bar shields ground")
+	_click(BOOK)
+	_check(input.selected_id == "seed" and not guide._book.visible, "disabled Book absorbs clicks")
+	_click(MOVE, false, MOUSE_BUTTON_RIGHT)
+	_check(input.selected_id.is_empty() and GardenSnapshot.capture(model) == before, "right click over UI cancels")
+	_click(MOVE)
+	_click(PondBank.RED)
+	_move(SHORE)
+	_check(input.selected_id == "flower" and input.preview.accepted, "Move is a direct action")
+	_click(SHORE, false, MOUSE_BUTTON_RIGHT)
+	_check(input.tool == Tool.NEUTRAL and input.preview == null and GardenSnapshot.capture(model) == before,
+		"cancel a pending move without applying it")
 	_click(seed)
 	_click(FOLD)
-	_check(guide.collapsed and input.selected_id == "seed" and model.plant_ids().size() == 2,
-		"folding uncovers ground without spending or cancelling")
-	_click(OBSERVE)
-	_check(model.plant_by_id("seed") != null and model.plant_by_id("seed").position == OBSERVE,
+	_check(guide.collapsed and input.selected_id == "seed", "folding preserves the selection")
+	_click(MOVE)
+	_check(model.plant_by_id("seed") != null and model.plant_by_id("seed").position == MOVE,
 		"plant at an uncovered former control")
 	_click(TAB)
-	_click(PLANT)
-	_check(not guide.collapsed and guide._species["red"].visible and guide._species["red"].disabled
-		and model.knows("red") and model.discoveries().size() == 1, "dormant species survives UI changes")
+	_check(not guide.collapsed and model.knows("red") and model.discoveries().size() == 1,
+		"planting records the species")
 	_click(bank.flora.source_anchor("sapling"))
 	_click(Vector2(120, 120))
 	_check(model.plant_by_id("sapling") != null and bank.flora.view_for("sapling") is BroadleafView,
@@ -757,17 +729,18 @@ func _test_observation() -> void:
 	model.add_source("pearl", "flower", "dew", traits, 0, 98)
 	bank._process(0.25)
 	_check_attachment_sizes(bank)
-	_click(OBSERVE)
+	var before := GardenSnapshot.capture(model)
+	for sample in [[bank.flora.source_anchor("pearl"), "dew pearl"], [bank.flora.source_anchor("sapling"), "sapling"],
+			[PondBank.BROADLEAF, "broadleaf"], [PondBank.STARTER_SITE, "old root"], [PondBank.RED, "petals"],
+			[bank.flora.source_anchor("bud"), "100% charge"], [bank.flora.source_anchor("seed"), "0% charge"]]:
+		_move(sample[0])
+		_check(input.observation.contains(sample[1]) and input.selected_id.is_empty(), "hover " + str(sample[1]))
+	_check(GardenSnapshot.capture(model) == before, "hover is read-only")
 	_click(bank.flora.source_anchor("pearl"))
-	_check(input.selected_id.is_empty() and input.observation.contains("dew") and model.knows("dew"),
-		"dew is inspectable, never plantable")
-	for sample in [[bank.flora.source_anchor("sapling"), "sapling"], [PondBank.BROADLEAF, "broadleaf"],
-			[PondBank.STARTER_SITE, "old root"], [PondBank.RED, "petals"],
-			[Vector2(620, 365), "pond"], [SHORE, "reflection"], [INLAND, "moss"]]:
-		_click(sample[0])
-		_check(input.observation.contains(sample[1]) and input.selected_id.is_empty(), "observe " + str(sample[1]))
-	_click(PLANT)
-	_check(not bank.guide._species.has("dew"), "no dew in planting palette")
+	_check(input.selected_id == "pearl", "click inspected dew to offer it")
+	_click(PondBank.BROADLEAF, false, MOUSE_BUTTON_RIGHT)
+	_check(input.selected_id.is_empty() and GardenSnapshot.capture(model) == before, "cancel a bead")
+	_move(bank.flora.source_anchor("bud"))
 	_click(bank.flora.source_anchor("bud"))
 	_check(input.selected_id == "bud", "violet bud selectable beside dew and ordinary seed")
 	_click(SHORE)
@@ -776,8 +749,7 @@ func _test_observation() -> void:
 		and bell.variation_seed == 123 and bell.charge == 0.25, "side bud provenance reaches the new moonbell")
 	_check(model.source_by_id("seed") != null and model.source_by_id("pearl") != null,
 		"ordinary seed and independent bead untouched")
-	_click(OBSERVE)
-	_click(SHORE)
+	_move(SHORE)
 	_check(input.observation.contains("unfolding"), "observe growing sprout")
 	for i in 10:
 		bank._process(2)
@@ -800,26 +772,24 @@ func _test_awaken() -> void:
 		bank._process(2)
 	var bead := bank.flora.source_anchor("grown/2")
 	var before := GardenSnapshot.capture(model)
-	_click(TEND)
-	_check(input.tool == Tool.TEND and bank.guide._drawer.visible, "Tend opens on awakening")
+	_move(bead)
+	_check(input.tool == Tool.NEUTRAL and input.observation.contains("dew pearl"), "dew hover")
 	_click(bead)
 	_check(input.selected_id == "grown/2" and bank.guide._text.contains("Spend"), "select specific bead with cost")
 	_escape()
 	_check(GardenSnapshot.capture(model) == before and input.selected_id.is_empty(), "cancel awakening")
-	_click(TEND)
 	_click(bead)
 	model.add_owner("altar")
 	model.apply(model.plan_transfer("grown/2", "altar"))
 	model.apply(model.plan_transfer("grown/2", "seed"))
 	_check(input.selected_id.is_empty() and not model.plant_by_id("tree").awake, "drop stale bead intent")
-	_click(TEND)
 	_click(bead)
 	_click(PondBank.BROADLEAF)
 	var tree := bank.flora.view_for("tree") as BroadleafView
 	_check(tree.awake and model.plant_by_id("tree").awake and bank.flora.view_for("grown/2") == null
 		and bank._feedback.roots.size() == 4 and input.selected_id.is_empty(), "spend once, publish both root links")
 	_click(PondBank.BROADLEAF)
-	_check(input.observation.contains("relays") and model.source_by_id("sapling") != null, "inspect an awake tree")
+	_check(input.observation.contains("relay") and model.source_by_id("sapling") != null, "inspect an awake tree")
 	bank.free()
 
 
@@ -948,7 +918,6 @@ func _test_transplant() -> void:
 	var tree := flora.view_for("tree") as BroadleafView
 	var anchor := tree.projection().anchor as Vector2
 	var sapling := flora.source_anchor("sapling")
-	_click(TEND + offset)
 	_click(MOVE + offset)
 	_click(PondBank.BROADLEAF + offset)
 	var plan := input._plan
@@ -957,7 +926,6 @@ func _test_transplant() -> void:
 		and flora.source_anchor("sapling") == sapling, "blocked tree keeps its plan, root and attachment")
 	_escape()
 	_check(input.selected_id.is_empty() and tree.position == PondBank.BROADLEAF, "cancel a move")
-	_click(TEND + offset)
 	_click(MOVE + offset)
 	_click(PondBank.BROADLEAF + offset)
 	var spot := Vector2(850, 448)
@@ -967,13 +935,11 @@ func _test_transplant() -> void:
 		and model.plant_by_id("tree").planting_order == 1, "move the same tree and recompute pose and anchors")
 	_move(flora.source_anchor("sapling") + offset)
 	_check(input.hovered == "sapling", "pick at the new depth")
-	_click(TEND + offset)
 	_click(MOVE + offset)
 	_click(PondBank.RED + offset)
 	_click(SHORE + offset)
 	bank._process(1)
 	_check(bank.water._nights.has("flower") and model.plant_by_id("flower").condensation > 0, "new reflected contact")
-	_click(TEND + offset)
 	_click(MOVE + offset)
 	_click(SHORE + offset)
 	_move(INLAND + offset)
@@ -981,7 +947,6 @@ func _test_transplant() -> void:
 	_click(INLAND + offset)
 	_check(bank.water._nights.is_empty() and model.plant_by_id("flower").condensation == 0
 		and model.plant_by_id("flower").position == INLAND, "release contact and unfinished discharge")
-	_click(TEND + offset)
 	_click(MOVE + offset)
 	_click(INLAND + offset)
 	model.apply(model.plan_transplant("flower", PondBank.RED))
@@ -997,14 +962,12 @@ func _test_compost() -> void:
 	_click(SHORE)
 	for i in 6:
 		bank._process(2)
-	_click(TEND)
 	_click(COMPOST)
 	_click(SHORE)
 	_check(bank.guide._text.contains("moonbell bud") and not bank.guide._text.contains("dew bead"),
 		"exact current attachments before dew")
 	_click(Vector2(825, 551))
 	_check(model.plant_by_id("seed") != null and input.selected_id.is_empty(), "Keep cancels compost")
-	_click(TEND)
 	_click(COMPOST)
 	_click(SHORE)
 	bank._process(2)
@@ -1076,20 +1039,17 @@ func _test_depth() -> void:
 		_check(flora.view_for(id).position == model.plant_by_id(id).position, "sort at the ecological root")
 	_move(spot)
 	_check(bank.interaction.hovered == "oak", "hidden seed cannot steal a neutral click")
-	_click(OBSERVE)
 	_click(spot)
 	_check(model.knows("broadleaf") and not model.knows("red"), "inspect the foreground tree")
-	_click(PLANT)
-	_move(spot)
+	_move(spot, true)
 	bank._process(0)
-	_check(bank.interaction.hovered == "hidden" and tree.self_modulate.a < 1, "Plant exposes a covered source")
-	_click(spot)
+	_check(bank.interaction.hovered == "hidden" and tree.self_modulate.a < 1, "Shift exposes a covered source")
+	_click(spot, true)
 	_check(bank.interaction.selected_id == "hidden", "deliberately select a sheltered seed")
 	_click(spot)
 	bank._process(0)
 	_check(tree.self_modulate.a == 1 and bank.interaction.selected_id.is_empty(),
 		"repeat click restores the covering tree")
-	_click(TEND)
 	_click(COMPOST)
 	_move(flower.position)
 	_check(bank.interaction.hovered == "oak", "foreground tree is the default edit target")
@@ -1181,8 +1141,9 @@ func _test_canvas() -> void:
 	layer.add_child(bank)
 	bank.set_process(false)
 	var canvas := bank.get_global_transform_with_canvas()
-	_click(canvas * PLANT)
-	_check(bank.interaction.tool == Tool.PLANT, "guide follows its transformed canvas")
+	_click(canvas * MOVE)
+	_check(bank.interaction.tool == Tool.MOVE, "guide follows its transformed canvas")
+	_escape()
 	_click(canvas * bank.flora.source_anchor("seed"))
 	_move(canvas * SHORE)
 	_check(bank.interaction.pointer.is_equal_approx(SHORE) and bank.interaction.anticipated.is_finite(),

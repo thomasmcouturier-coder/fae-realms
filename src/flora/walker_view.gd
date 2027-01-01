@@ -25,7 +25,7 @@ func sync(state: WalkerState, charge: float, snap: bool) -> void:
 	_current = state
 	_previous_charge = _charge
 	_charge = charge
-	celebrating = charge >= WalkerState.CAPACITY and state.activity == WalkerState.Activity.AT_SITE
+	celebrating = state.activity == WalkerState.Activity.AT_SITE and (charge >= WalkerState.CAPACITY or state.rest_steps > 0)
 	face.texture = CHARGED if celebrating else FloraRenderer.MATERIALS["red"]
 	face.scale = Vector2.ONE * (28.0 if celebrating else 22.0) / face.texture.get_width()
 	_path.clear()

@@ -159,8 +159,8 @@ func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
 	var crop := Rect2(320 * variety, 448 * (1 - fraction), 320, 448 * fraction)
 	# The painted tangle follows the actual leaning trunk, including low shoreline poses.
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
-	var height := 115 * fraction
-	draw_texture_rect_region(CLIMBERS, Rect2(-43, 18 - height, 86, height), crop)
+	var height := 105 * fraction
+	draw_texture_rect_region(CLIMBERS, Rect2(-36, 18 - height, 72, height), crop)
 
 
 func _draw_crown(pose: Transform2D, size: float) -> void:

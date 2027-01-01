@@ -3,26 +3,28 @@ extends RefCounted
 
 static func subject(model: GardenModel, id: String) -> String:
 	if id == GardenModel.STARTER_ROOT:
-		return "The old root remembers the first bloom and the first tree.\nShould either vanish, it will cradle another."
+		return "The old root\nKeeps a seed safe if a starter lineage vanishes."
 	var source := model.source_by_id(id)
 	if source != null:
-		if source.owner_id == GardenModel.STARTER_ROOT:
-			return "The old root has kept a little life safe for you."
+		var seed := model.walker_by_id(source.owner_id)
+		var name := "Burgundy flower seed"
+		var status := "Ripe in its lotus cup. Click to plant."
 		match source.kind:
-			"red":
-				var walker := model.walker_by_id(source.owner_id)
-				if walker != null:
-					return _walker(model, walker, source.charge)
-				return "A ripe seed in a leafy crown.\nTwo bright eyes are watching for a patch of moss."
+			"dew":
+				return "Twilight dew pearl\nReady to awaken a sleeping broadleaf."
 			"broadleaf":
-				return "A sapling nestles among the roots.\nA whole wood sleeps between its leaves."
+				return "Broadleaf sapling\nA young tree ready for planting."
 			"moonbell":
 				var parent := model.plant_by_id(source.owner_id)
-				if parent != null and parent.kind == "red":
-					return "A moonbell bud on a red flower.\nIt found a little night beneath the water."
-				return "A violet seed, round with dreams of little bells."
-			"dew":
-				return "A pearl of twilight dew.\nThe pond has left a little of its sky behind."
+				var bud := parent != null and parent.kind == "red"
+				name = "Moonbell bud" if bud else "Moonbell seed"
+				status = "Formed in reflected night." if bud else "Ripe in its open husk."
+		if seed != null:
+			name = "Walking seed"
+			status = _walker(model, seed, source.charge)
+		elif source.owner_id == GardenModel.STARTER_ROOT:
+			status = "Kept safe by the old root. Click to plant."
+		return "%s   ·   %d%% charge\n%s" % [name, roundi(100 * source.charge / WalkerState.CAPACITY), status]
 	var cluster := model.cluster_by_id(id)
 	if cluster != null:
 		return Botany.reading(cluster.kind)
@@ -31,39 +33,40 @@ static func subject(model: GardenModel, id: String) -> String:
 		return ""
 	if plant.kind == "broadleaf":
 		if not plant.lifecycle.is_mature():
-			return "A young broadleaf is stretching towards the light."
+			return "Broadleaf\nA young tree reaching for light."
+		if not plant.awake:
+			return "Sleeping broadleaf\nOffer dew at the roots to wake the tree."
 		if plant.vine_steps > 0:
-			return Botany.reading(Botany.species(Botany.VINES, plant.variation_seed))
-		if plant.awake:
-			return "The broadleaf relays light through dry roots.\nIts leaves make no light of their own."
-		return "Something blinks inside the broadleaf.\nThe pale buds on its vines still sleep."
-	var name := "moonbell" if plant.kind == "moonbell" else "red flower"
+			var vine := Botany.species(Botany.VINES, plant.variation_seed)
+			return "Awake broadleaf\n%s · vine stage %d of %d" % [
+				Botany.NAMES[vine], plant.vine_steps, Botany.VINE_STAGES]
+		return "Awake broadleaf\nIts roots relay light between flowers."
+	var bloom := "Moonbell" if plant.kind == "moonbell" else "Burgundy flower"
 	if not plant.lifecycle.is_mature():
-		return "A little %s is unfolding in the light." % name
+		return bloom + "\nYoung petals are unfolding."
 	if model.shore_contact(id).is_finite():
-		if plant.kind == "red":
-			return "The red flower has reached the water.\nOnly its reflection has seen the moon."
-		return "The %s has reached the water.\nHere the light can turn to dew." % name
+		return bloom + "\nAt the water’s edge, gathering dew."
 	if plant.lifecycle.ordinary_source_id.is_empty():
-		return "The %s opens to the sun.\nAnother seed is ripening in its heart." % name
-	return "The %s gathers sunlight in its petals." % name
+		return bloom + "\nA new seed is ripening in the light."
+	return bloom + "\nMature petals gather sunlight."
 
 
 static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> String:
-	if walker.activity == WalkerState.Activity.WEAVING:
-		return "The seed carries light across the moss.\nIt seeks a place to weave new growth."
-	if walker.activity == WalkerState.Activity.WALKING:
-		return "A red seed is walking on little roots.\nIt follows the light of a brighter flower."
-	if walker.activity == WalkerState.Activity.STRANDED:
-		return "A red seed waits on the moss.\nYou can still choose where it takes root."
-	if charge >= WalkerState.CAPACITY:
-		if walker.rest_steps == WalkerState.REST_STEPS:
-			return "The red seed has no room to weave.\nYou can choose a patch of moss for it."
-		return "The red seed holds all the light it can carry.\nIts roots are feeling for soft soil."
+	match walker.activity:
+		WalkerState.Activity.WEAVING:
+			return "Carrying light to a new patch of ground."
+		WalkerState.Activity.WALKING:
+			return "Walking toward a brighter flower."
+		WalkerState.Activity.STRANDED:
+			return "Off the path. Click to plant this seed."
+	if walker.rest_steps == WalkerState.REST_STEPS:
+		return "Waiting for room to weave. Still plantable."
 	var flower := model.plant_by_id(walker.site_id)
-	if flower != null and flower.charge > charge / WalkerState.CAPACITY:
-		return "A red seed is charging at the flower.\nLight trickles into its little roots."
-	return "A red seed rests among the roots.\nIt waits for a brighter flower."
+	if walker.rest_steps > 0 or WalkerState.matches_flower(charge, flower.charge):
+		return "Resting before weaving new ground cover."
+	if flower.charge > charge / WalkerState.CAPACITY:
+		return "Charging at the flower."
+	return "Waiting for light to gather at the flower."
 
 
 static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) -> String:

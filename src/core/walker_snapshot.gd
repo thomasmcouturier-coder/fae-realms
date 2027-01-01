@@ -62,13 +62,13 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 	# Older v2 visitors begin with no credited rest.
 	if entry["activity"] == "weaving":
 		fields = WEAVING
-		if model._sources[seed].charge != WalkerState.CAPACITY:
+		if model._sources[seed].charge < WalkerState.MIN_CHARGE:
 			return null
 	elif entry["activity"] == "at_site" and entry.has("rest_steps"):
 		fields = RESTING
 		if not GardenSnapshot._uint(entry["rest_steps"], WalkerState.REST_STEPS):
 			return null
-		if entry["rest_steps"] > 0 and model._sources[seed].charge != WalkerState.CAPACITY:
+		if entry["rest_steps"] > 0 and model._sources[seed].charge < WalkerState.MIN_CHARGE:
 			return null
 	if not GardenSnapshot._matches(entry, fields):
 		return null
@@ -78,7 +78,12 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 		return null
 	walker.automatic = entry["automatic"]
 	walker.motion = _motion(model, entry, parent)
-	return walker if walker.motion != null else null
+	if walker.motion == null:
+		return null
+	if walker.motion.rest_steps > 0 and not WalkerState.matches_flower(
+			model._sources[seed].charge, walker.motion.departure_potential):
+		return null
+	return walker
 
 
 static func _motion(model: GardenModel, entry: Dictionary, parent: GardenModel.Plant) -> WalkerState:

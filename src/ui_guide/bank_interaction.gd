@@ -6,11 +6,9 @@ extends Control
 signal planted(origin: Vector2, root: Vector2)
 
 const Tool := FieldGuide.Tool
-const Task := FieldGuide.Task
 const Observation := preload("res://src/ui_guide/observation.gd")
 
 var tool := Tool.NEUTRAL
-var task := Task.AWAKEN
 var pointer := Vector2.INF
 var hovered := ""
 var selected_kind := ""
@@ -23,7 +21,6 @@ var relay_targets := PackedVector2Array()
 var _relay_id := ""
 var preview: GardenModel.ActionResult
 var anticipated := Vector2.INF
-var filter_kind := ""
 var observation := ""
 var notice := ""
 
@@ -36,7 +33,6 @@ var _review := false
 var _through := false
 var _cycled := ""
 var _cycle_point := Vector2.INF
-var _observed_id := ""
 var _time := 0.0
 var _notice_until := 0.0
 
@@ -46,16 +42,19 @@ func bind(model: GardenModel, ground: GardenGround, flora: FloraRenderer, guide:
 	_ground = ground
 	_flora = flora
 	_guide = guide
-	guide.observe.connect(choose.bind(Tool.OBSERVE))
-	guide.plant.connect(choose.bind(Tool.PLANT))
-	guide.book.connect(choose.bind(Tool.BOOK))
-	guide.tend.connect(choose.bind(Tool.TEND))
-	guide.task_requested.connect(_choose_task)
+	guide.action.connect(choose)
 	guide.confirm.connect(_confirm_compost)
 	guide.cancel.connect(cancel)
-	guide.filter_requested.connect(_filter)
 	guide.fold.connect(_fold)
 	mouse_exited.connect(leave)
+
+
+# A hold can also be cancelled while the pointer is over a guide control.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if has_focus() and is_visible_in_tree() and (_plan != null or tool != Tool.NEUTRAL):
+			cancel()
+			get_viewport().set_input_as_handled()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -121,23 +120,17 @@ func _candidates() -> Array[FloraRenderer.Target]:
 		return hits
 	var offering := _plan is GardenModel.Awakening
 	for hit in _flora.targets_at(pointer, hovered, offering):
-		if tool == Tool.TEND:
-			if task == Task.AWAKEN:
-				if hit.kind == "dew" or (_plan != null and _flora.view_for(hit.id) is BroadleafView):
-					hits.append(hit)
-			elif hit.owner_id.is_empty() and hit.id != GardenModel.STARTER_ROOT:
+		if tool in [Tool.MOVE, Tool.COMPOST]:
+			if hit.owner_id.is_empty() and hit.id != GardenModel.STARTER_ROOT:
 				hits.append(hit)
 			continue
 		# Before placement Shift can reach a physical source through the canopy.
 		# With a planting plan it already means bare ground, even under that seed.
-		if hit.covered and tool != Tool.PLANT and hit.id != selected_id and not _through:
+		if hit.covered and hit.id != selected_id and not _through:
 			continue
 		# A direct selection stays neutral. Any other exposed material can
 		# replace it, including a bead over otherwise plantable ground.
-		if tool == Tool.PLANT:
-			if GardenGround.radius(hit.kind) <= 0 or (filter_kind != "" and hit.kind != filter_kind):
-				continue
-		elif _plan != null and hit.owner_id.is_empty():
+		if _plan != null and hit.owner_id.is_empty():
 			if not offering or not _flora.view_for(hit.id) is BroadleafView:
 				continue
 		hits.append(hit)
@@ -148,7 +141,7 @@ func _candidates() -> Array[FloraRenderer.Target]:
 func cycle(direction: int) -> void:
 	var ids: Array[String] = []
 	for hit in _candidates():
-		if not hit.owner_id.is_empty() or tool == Tool.TEND or _plan is GardenModel.Awakening:
+		if not hit.owner_id.is_empty() or tool in [Tool.MOVE, Tool.COMPOST] or _plan is GardenModel.Awakening:
 			ids.append(hit.id)
 	if ids.size() >= 2:
 		_cycled = ids[posmod(ids.find(hovered) + direction, ids.size())]
@@ -159,7 +152,9 @@ func cycle(direction: int) -> void:
 func _pick() -> String:
 	var hits := _candidates()
 	if hits.is_empty():
-		return _flora.cluster_at(pointer) if tool == Tool.OBSERVE else ""
+		if tool == Tool.NEUTRAL and _plan == null and pointer.is_finite():
+			return _flora.cluster_at(pointer)
+		return ""
 	var best := hits[0]
 	for hit in hits:
 		if hit.id == _cycled:
@@ -174,8 +169,10 @@ func _pick() -> String:
 func _resolve() -> void:
 	var old := hovered
 	hovered = _pick()
-	if tool == Tool.OBSERVE and hovered != old and (_flora.has_cluster(hovered) or _flora.has_cluster(old)):
+	if hovered != old:
 		_update_guide()
+	if not observation.is_empty():
+		_guide.place_card(pointer)
 	preview = null
 	anticipated = Vector2.INF
 	if _plan is GardenModel.Awakening:
@@ -213,8 +210,6 @@ func sync() -> void:
 		_lost_source()
 	elif _plan is GardenModel.Compost and _model.preview(_plan).reason == &"losses_changed":
 		_refresh_losses()
-	if not _observed_id.is_empty():
-		observation = Observation.subject(_model, _observed_id)
 	_update_guide()
 
 
@@ -228,35 +223,32 @@ func present(time: float) -> void:
 			leave()
 		else:
 			_resolve()
-	var highlight := ""
-	if tool == Tool.PLANT:
-		highlight = "*" if filter_kind.is_empty() else filter_kind
-	elif tool == Tool.TEND and task == Task.AWAKEN:
-		highlight = "dew"
 	marked_root = Vector2.INF
 	if _plan is GardenModel.Awakening:
 		marked_root = relay_root
-	elif tool == Tool.TEND:
+	elif tool in [Tool.MOVE, Tool.COMPOST]:
 		var editing := _plan is GardenModel.Transplant or _plan is GardenModel.Compost
 		var view := _flora.view_for(selected_id if editing else hovered)
 		if view is FlowerView or view is BroadleafView:
 			marked_root = view.position
-	_flora.focus(hovered, selected_id, highlight)
+	_flora.focus(hovered, selected_id)
 
 
 func _update_guide() -> void:
-	var available := _flora.visible_kinds()
-	if filter_kind not in available:
-		filter_kind = ""
-	var reading := _tend_text() if tool == Tool.TEND else observation
-	if tool == Tool.OBSERVE and _flora.has_cluster(hovered):
-		reading = Observation.subject(_model, hovered)
-	if tool == Tool.NEUTRAL and _plan is GardenModel.Awakening and not _guide.collapsed:
+	observation = ""
+	var reading := notice
+	if tool in [Tool.MOVE, Tool.COMPOST]:
+		reading = _edit_text()
+	elif _plan is GardenModel.Awakening and notice.is_empty():
 		reading = "Spend this bead to wake a broadleaf.\nTouch the golden roots of a sleeping tree."
 		if not _flora.has_sleeping_tree():
 			reading = "No sleeping broadleaf is ready.\nLet a sapling grow before offering dew."
-	_guide.show_state(tool, filter_kind, available, _model.discoveries(),
-		notice if not notice.is_empty() else reading, task, _plan is GardenModel.Compost, _review)
+	elif tool == Tool.NEUTRAL and _plan == null and not hovered.is_empty():
+		observation = Observation.subject(_model, hovered)
+		if not observation.is_empty():
+			reading = observation
+	_guide.show_state(tool, _model.discoveries(), reading, _plan is GardenModel.Compost,
+		_review, pointer if not observation.is_empty() else Vector2.INF)
 
 
 func _reset() -> void:
@@ -264,11 +256,8 @@ func _reset() -> void:
 	_plan = null
 	_review = false
 	marked_root = Vector2.INF
-	task = Task.AWAKEN
 	selected_kind = ""
 	tool = Tool.NEUTRAL
-	filter_kind = ""
-	_observed_id = ""
 	observation = ""
 	notice = ""
 	_cycled = ""
@@ -292,22 +281,13 @@ func choose(next: FieldGuide.Tool) -> void:
 	_update_guide()
 
 
-func _filter(kind: String) -> void:
-	grab_focus()
-	leave()
-	filter_kind = "" if kind == filter_kind else kind
-	_update_guide()
-
-
 func _fold() -> void:
 	grab_focus()
 	leave()
 	_guide.collapsed = not _guide.collapsed
-	if tool in [Tool.PLANT, Tool.BOOK]:
+	if tool == Tool.BOOK:
 		tool = Tool.NEUTRAL
-	filter_kind = ""
 	observation = ""
-	_observed_id = ""
 	_update_guide()
 
 
@@ -331,7 +311,7 @@ func press() -> void:
 		_lost_source()
 		return
 	var source := _model.source_by_id(hovered)
-	if tool == Tool.TEND or (_plan is GardenModel.Awakening and (source == null or source.kind == "dew")):
+	if tool in [Tool.MOVE, Tool.COMPOST] or (_plan is GardenModel.Awakening and (source == null or source.kind == "dew")):
 		_tend()
 		_update_guide()
 		return
@@ -341,7 +321,7 @@ func press() -> void:
 	if tool == Tool.NEUTRAL and source != null and source.kind == "dew":
 		_reset()
 		_plan = _model.plan_awakening(source.id)
-	elif tool != Tool.OBSERVE and source != null and GardenGround.radius(source.kind) > 0:
+	elif source != null and GardenGround.radius(source.kind) > 0:
 		_reset()
 		# Capture ownership exactly once per deliberate selection, including a switch.
 		_plan = _model.plan_planting(source.id, pointer)
@@ -349,20 +329,14 @@ func press() -> void:
 		_resolve()
 	elif _plan != null:
 		_place()
-	elif tool == Tool.PLANT:
-		cancel()
-		return
 	else:
 		notice = ""
-		_observed_id = hovered
-		observation = Observation.subject(_model, hovered)
 		var plant := _model.plant_by_id(hovered)
-		if source != null:
-			_model.discover(source.kind)
-		elif plant != null:
+		if plant != null:
 			_model.discover(plant.kind)
-		elif tool == Tool.OBSERVE and hovered.is_empty():
-			observation = Observation.terrain(_ground, pointer)
+		elif hovered.is_empty():
+			notice = Observation.terrain(_ground, pointer)
+			_notice_until = _time + 2.25
 	_update_guide()
 
 
@@ -370,23 +344,8 @@ func _stale() -> bool:
 	return _plan != null and _model.preview(_plan).reason == &"source_unavailable"
 
 
-func _choose_task(next: FieldGuide.Task) -> void:
-	grab_focus()
-	leave()
-	_reset()
-	tool = Tool.TEND
-	task = next
-	_update_guide()
-
-
-func _tend_text() -> String:
-	if task == Task.AWAKEN:
-		if _plan == null:
-			return "Choose a dew bead on a leaf"
-		if not _flora.has_sleeping_tree():
-			return "No mature sleeping tree is ready"
-		return "Spend this bead at a sleeping tree’s roots"
-	if task == Task.TRANSPLANT:
+func _edit_text() -> String:
+	if tool == Tool.MOVE:
 		return "Choose a plant to move" if _plan == null else "Choose new soil. All attachments travel too."
 	if _plan == null:
 		return "Choose a plant to review its loss"
@@ -401,7 +360,7 @@ func _tend() -> void:
 		return
 	if hovered.is_empty():
 		return
-	if task == Task.AWAKEN:
+	if _plan is GardenModel.Awakening:
 		if hovered == selected_id:
 			cancel()
 		elif _model.source_by_id(hovered) != null:
@@ -418,7 +377,7 @@ func _tend() -> void:
 		elif _plan != null:
 			notice = "Only mature sleeping broadleaves can wake"
 			_notice_until = _time + 2.25
-	elif task == Task.TRANSPLANT:
+	elif tool == Tool.MOVE:
 		selected_kind = _model.plant_by_id(hovered).kind
 		_plan = _model.plan_transplant(hovered, pointer)
 		_resolve()

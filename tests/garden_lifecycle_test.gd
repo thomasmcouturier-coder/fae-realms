@@ -109,9 +109,12 @@ func _test_walker() -> void:
 	_check(not model.apply(model.plan_transfer("seed", "altar")).accepted, "a transfer cannot spend a seed")
 	_check(not model.apply(model.plan_transfer("bud", "altar")).accepted, "side bud stays attached")
 	_check(not model.apply(model.plan_transfer("sapling", "altar")).accepted, "sapling stays attached")
+	_advance(model, PlantLifecycle.RENEWAL_STEPS)  # Ripen the competing seed before the visitor departs.
 	var stale := model.plan_planting("seed", BANK)
 	_check(model.apply(model.plan_transfer("seed", "walker")).accepted, "depart")
-	_advance(model, 100)
+	_advance(model, 100, false)
+	_advance(model, WalkerState.REST_STEPS - 1)
+	_check(model.walker_by_id("walker").rest_steps == 7, "return remains possible until the weave")
 	_check(_life(model, "flower").ordinary_source_id == "seed", "non-owning origin follows the walker")
 	_check(_life(model, "flower").renewal_steps == 0 and model.source_ids().size() == 4, "walker blocks renewal")
 	_check(not model.add_source("duplicate", "flower", "red", traits, 0, 1), "walker blocks registration too")

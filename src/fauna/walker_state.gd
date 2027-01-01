@@ -6,11 +6,13 @@ enum Activity { AT_SITE, WALKING, STRANDED, WEAVING }
 
 const CAPACITY := CircuitSolver.MOBILE_CAPACITY
 const REST_STEPS := 8
+const MIN_CHARGE := 0.0625
+const MATCH_TOLERANCE := 0.01
 
 var position: Vector2
 var activity := Activity.AT_SITE
 var site_id: String  # Last site reached, retained while away.
-var rest_steps := 0  # Whole light steps spent full at this site.
+var rest_steps := 0  # Once started, rest survives changes in donor voltage.
 var weave_target := Vector2.INF
 var destination_id := ""
 var departure_potential := 0.0
@@ -20,6 +22,10 @@ var trip_start: Vector2
 var trip_distance := 0.0
 var _segment_start: Vector2
 var _travelled := 0.0
+
+
+static func matches_flower(charge: float, voltage: float) -> bool:
+	return charge >= MIN_CHARGE and charge / CAPACITY >= voltage - MATCH_TOLERANCE
 
 
 func _init(site: String, spot: Vector2) -> void:

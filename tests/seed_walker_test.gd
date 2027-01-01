@@ -12,6 +12,9 @@ var failures := 0
 
 func _initialize() -> void:
 	_species()
+	_partial_visitors()
+	_carpet()
+	_vines()
 	_awakening()
 	_fringe()
 	_validation()
@@ -75,7 +78,7 @@ func _species() -> void:
 			_check(model.plant_by_id(id) == null and model.source_by_id(id) == null
 				and model.cluster_ids() == [id] and patch.charge == 0.25, "terminal " + kind)
 			if zone == Botany.SHADE:
-				_check(model.knows(Botany.SPECIES[Botany.VINES][number % 4]), "discover matching vine")
+				_check(model.plant_by_id("oak").vine_steps == 0, "weaving alone gives no vine credit")
 			patch.position = Vector2.ZERO
 			patch.kind = "red"
 			_check(model.cluster_by_id(id).kind == kind and model.cluster_by_id(id).position != Vector2.ZERO,
@@ -88,6 +91,94 @@ func _species() -> void:
 		and Botany.habitat(ground, edges._circuit(), Vector2(480, 200)) == Botany.SHADE
 		and Botany.habitat(ground, edges._circuit(), Vector2(481, 200)) == Botany.MEADOW,
 		"shore beats shade and dry shade includes exactly 160 px")
+
+
+func _partial_visitors() -> void:
+	_check(WalkerState.matches_flower(0.0625, 0.26) and not WalkerState.matches_flower(0.062499, 0.25)
+		and not WalkerState.matches_flower(0.0625, 0.2601), "minimum and tolerance boundaries")
+	for voltage: float in [0.375, 0.75, 0.875]:
+		var model := GardenModel.new(ground)
+		# In darkness an isolated site and its visitor share a fixed total.
+		var total := voltage * 1.25
+		var initial := minf(total, 1)
+		model.add_plant("donor", "red", traits, initial, 0, DONOR)
+		model.add_walker("visitor")
+		var id := _visitor(model, 1)
+		model.set_source_charge(id, total - initial)
+		for step in 32:
+			model.advance_step(false)
+		var donor := model.plant_by_id("donor").charge
+		var held := model.source_by_id(id).charge
+		_check(absf(voltage - donor) < 0.01 and WalkerState.matches_flower(held, donor)
+			and absf(total - donor - held) < 1e-12, "match a sub-capacity donor")
+		for step in 7:
+			model.advance_step()
+		_check(model.walker_by_id("visitor").rest_steps == 7 and model.source_by_id(id).charge == held,
+			"rest remains latched as sunlight raises flower voltage")
+		var copy := _copy(model)
+		model.advance_step()
+		copy.advance_step()
+		var patch := model.cluster_by_id(id)
+		_check(patch != null and patch.charge == held and patch.accent == (voltage >= 0.75)
+			and GardenSnapshot.capture(copy) == GardenSnapshot.capture(model), "partial weave and tier")
+		_copy(model)
+
+
+func _carpet() -> void:
+	var model := GardenModel.new(ground)
+	model.add_plant("donor", "red", traits, 1, 0, DONOR)
+	model.add_walker("visitor")
+	var first := _finish(model, _visitor(model, 1))
+	_check(model.add_source("seed-2", "donor", "red", traits, 0.25, 2), "reserve next ordinary place")
+	_check(first.accent and first.growth_steps == 0, "weave starts small")
+	for step in 12:
+		model.advance_step()
+		_check(model.cluster_by_id(first.id).growth_steps == step + 1, "one carpet step per light step")
+	model.advance_step(false)
+	_check(model.cluster_by_id(first.id).growth_steps == 12, "no growth in darkness")
+	var copy := _copy(model)
+	for garden in [model, copy]:
+		_check(garden.apply(garden.plan_transfer("seed-2", "visitor")).accepted, "second patch")
+		_finish(garden, "seed-2")
+	var accents := [first.position]
+	if model.cluster_by_id("seed-2").accent:
+		accents.append(model.cluster_by_id("seed-2").position)
+	var cover := 0
+	for number in range(3, 18):
+		var patch := _finish(model, _visitor(model, number))
+		_finish(copy, _visitor(copy, number))
+		if patch.accent:
+			for prior: Vector2 in accents:
+				_check(patch.position.distance_to(prior) >= 52, "sparse accent spacing")
+			accents.append(patch.position)
+		else:
+			cover += 1
+	_check(cover > 0 and accents.size() > 1 and model.cluster_by_id(first.id).growth_steps == 96
+		and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy), "carpet and accents replay after reload")
+
+
+func _vines() -> void:
+	for mixed in [false, true]:
+		var model := GardenModel.new(ground)
+		model.add_plant("oak", "broadleaf", traits, 0, 0, TREE, true)
+		model.add_plant("red", "red", traits, 1, 1, DONOR)
+		model.add_plant("other", "moonbell" if mixed else "red", traits, 1, 2, TREE + Vector2.UP * 96)
+		var pending := model.plan_compost("oak")
+		pending.confirmed = true
+		model.advance_step()
+		_check(model.plant_by_id("oak").vine_steps == (2 if mixed else 1)
+			and model.knows("porcelain_vine") and model.preview(pending).reason == &"losses_changed",
+			"live traffic and diversity drive growth before any weave, prompting compost review")
+		var copy := _copy(model)
+		for i in 64:
+			model.advance_step()
+			copy.advance_step()
+		_check(model.plant_by_id("oak").vine_steps <= 4 and GardenSnapshot.capture(model) == GardenSnapshot.capture(copy),
+			"four-stage cap and fractional throughput survive replay")
+		var remove := model.plan_compost("oak")
+		remove.confirmed = true
+		_check(model.apply(remove).accepted and _copy(model).knows("porcelain_vine"),
+			"climber history survives tree removal")
 
 
 func _awakening() -> void:
@@ -117,25 +208,20 @@ func _awakening() -> void:
 		and walker.position.distance_to(DONOR) <= 6.001, "first visible step heads inland")
 	if walker == null:
 		return
-	var pending := model.plan_compost("tree")
-	pending.confirmed = true
 	var copy := _copy(model)
 	model.advance_step(false)
 	copy.advance_step(false)
 	_check(model.walker_by_id(owner).position == walker.position, "night pauses the weave")
 	var patch := _finish(model, "fresh")
 	_finish(copy, "fresh")
-	_check(patch != null and patch.zone == Botany.SHADE and model.knows("nightshade")
+	_check(patch != null and patch.zone == Botany.SHADE
 		and GardenSnapshot.capture(copy) == GardenSnapshot.capture(model), "shade trip resumes exactly")
-	_check(model.preview(pending).reason == &"losses_changed", "first vine requires compost review")
+	var stage := model.plant_by_id("tree").vine_steps
 	_check(model.add_walker("visitor"), "repeat arrivals")
 	for i in 7:
 		_finish(model, _visitor(model, i))
-		_check(model.plant_by_id("tree").vine_steps == mini(2 + i, 6), "progressive climbing vine")
-	_check(model.discoveries().count("nightshade") == 1, "unique climber discovery")
-	var remove := model.plan_compost("tree")
-	remove.confirmed = true
-	_check(model.apply(remove).accepted and _copy(model).knows("nightshade"), "history survives tree removal")
+	_check(model.plant_by_id("tree").vine_steps == stage, "idle saturated links cannot grow by patch count")
+	_check(stage == 0 and not model.knows("nightshade"), "dark receipts do not advance a vine")
 
 
 func _fringe() -> void:
@@ -171,6 +257,7 @@ func _validation() -> void:
 	saved.erase("undergrowth")
 	for plant in saved.plants:
 		plant.erase("vine_steps")
+		plant.erase("vine_light")
 	_check(GardenSnapshot.restore(saved, ground) != null, "legacy v2")
 	var id := _visitor(model, 1)
 	for i in 8:
@@ -180,7 +267,28 @@ func _validation() -> void:
 		saved.walkers[0][pair[0]] = pair[1]
 		_check(GardenSnapshot.restore(saved, ground) == null, "bad weave " + pair[0])
 	_finish(model, id)
-	for pair in [["kind", "red"], ["id", "tree"], ["charge", 0.24], ["zone", "vines"],
+	# A 10B bank can contain two close botanical accents and a six-stage vine.
+	saved = GardenSnapshot.capture(model)
+	for plant in saved.plants:
+		plant.erase("vine_light")
+	saved.plants[1].vine_steps = 6
+	saved.discoveries.append("honeysuckle")
+	saved.undergrowth.clear()
+	for i in 2:
+		var patch: Dictionary = GardenSnapshot.capture(model).undergrowth[0]
+		patch.erase("growth_steps")
+		patch.id = "old-%d" % i
+		patch.position = [300, 150 + 24 * i]
+		patch.variation_seed = i + 2
+		patch.kind = Botany.species(Botany.SHADE, i + 2)
+		saved.discoveries.append(patch.kind)
+		saved.undergrowth.append(patch)
+	var older := GardenSnapshot.restore(saved, ground)
+	_check(older != null and older.plant_by_id("tree").vine_steps == 4
+		and older.cluster_by_id("old-0").growth_steps == 96
+		and older.cluster_by_id("old-0").accent and not older.cluster_by_id("old-1").accent
+		and _copy(older).cluster_by_id("old-1").kind == "astilbe", "preserve 10B history and space accents")
+	for pair in [["kind", "red"], ["id", "tree"], ["charge", 0.06], ["growth_steps", 97], ["zone", "vines"],
 			["variation_seed", 4], ["position", [300, 320]]]:
 		saved = GardenSnapshot.capture(model)
 		saved.undergrowth[0][pair[0]] = pair[1]

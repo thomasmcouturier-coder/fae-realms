@@ -1,10 +1,10 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B passed [Commit 10B acceptance](#commit-10b-acceptance).**
+**3A complete. 3B passed [Commit 10C acceptance](#commit-10c-acceptance).**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
-The guide highlights real sources. The illustrated bank runs separately.
+Hovering reads the subject beside the pointer. The illustrated bank runs separately.
 A mature red at the shore can grow a moonbell bud in reflected night, even in daylight.
 The 3C switch needs separate approval.
 
@@ -31,25 +31,25 @@ wallet, magnetic collection or timed gift queue. Keep New Garden separate from e
   spacing again when committing. Create the plant and spend the seed together.
   Preserve traits, variation and the exact charge at commitment. Routine electrical
   changes cannot invalidate a selection.
-- **Guide.** Observe, Plant, Tend and Book share a collapsible strip. Highlight actual
-  sources without totals. Keep dormant discoveries visible. Hover can light a nearby
-  thread or stir water. It never changes charge, harvests material or commits a preview.
+- **Guide.** Inspect by hovering. Show species, activity and seed charge, even
+  with the strip folded. Leave clicks free for materials. Keep Move, Compost and
+  Book on the strip. Right-click or Escape cancels a hold or move.
 - **Renewal.** A parent has one ordinary seed place. An ordinary red seed can walk
   and stays selectable. The walker owns it and the parent remembers its ID until
   planting or transformation frees that place. Only then can light ripen another.
   Saplings and violet side buds stay attached until deliberately used.
-- **Weaving.** A full walker can weave one lasting cluster. It keeps its identity
-  and charge and gives its parent room to renew. Only deliberate planting produces
-  another centerpiece. Observe reads exposed clusters. Book lists ground cover
-  and climbers in discovery order, separately from planting.
+- **Weaving.** A walker that matches its donor can weave one lasting patch.
+  It keeps its identity and charge and gives its parent room to renew. Only
+  deliberate planting produces another centerpiece. Hover reads exposed cover.
+  Book lists ground cover and climbers in discovery order.
 - **Contact.** A mature shore red grows a violet side bud when no viable moonbell
   exists. Plant it to grow a moonbell. A bud or a growing plant already counts.
   Resolve simultaneous candidates in stable order and recheck viability before
   creating a bud. Existing moonbells reproduce from their own ordinary sources.
 - **Dew.** Grounded flowers condense dew from actual discharge. Show two halves
   joining at the contact. Hold one physical bead per source. While occupied, drain
-  excess without banking progress for another. Choose the bead directly or
-  through Tend, then touch the roots of a mature sleeping broadleaf.
+  excess without banking progress for another. Choose the bead directly,
+  then touch the roots of a mature sleeping broadleaf.
   Light follows its roots as it becomes a relay.
 - **Edit.** Transplant moves the same plant with its history and attachments.
   It stays put until a valid move commits. Uprooting requires confirmation and
@@ -74,7 +74,10 @@ The first bead depends on how much charge actually reached ground.
 | Shore | 24 px of dry soil | The existing 12 px flower footprint must clear water. Require an outside root centre with nearest-edge distance greater than 12 px and at most 36 px. |
 | First bead | 5.5 s linked, 13 s isolated | Full-light reference cases from first grounded step, with empty storage in the new flower. |
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
-| Settling | 8 light steps at full charge | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
+| Settling | 8 light steps after matching | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
+| Carpet | 96 light steps | Increase the horizontal radius from 4 to 39 px over 24 s. |
+| Accents | At least 52 px apart | From 0.15625 charge, a patch with room can grow a focal plant. Ease from 20% to full size over 24 light steps (6 s). |
+| Climbers | 4 stages | Each quarter of accumulated flower activity reveals another length on an awake trunk. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
 the current polygon gives eligible integer y positions 274–299 on the north bank
@@ -134,15 +137,15 @@ the current destination potential with the potential at departure.
 Exclude blocked routes before choosing a destination. Recheck on an obstruction
 or loss of the target. A stranded seed stays selectable with its charge intact.
 Walking cannot dirty stationary links. A seed holds up to 0.25 charge.
-Its potential is stored charge divided by 0.25. While at the destination,
-request `max(0, destination_potential - seed_potential) / 16` per step.
-Include that request in the same transfer budget as the stationary links.
-The donor pays the actual increase in storage. If a saturated donor's request
-would round away on addition, include the remaining gap in its transfer budget.
-This lets a seed reach exactly 0.25 even with double precision.
+Its potential is stored charge divided by 0.25. A visitor matches when
+`Q_seed >= 0.0625` and `V_seed >= V_flower - 0.01`. Until then, request
+`max(0, V_flower - V_seed) / 16` per step after arrival. The donor pays
+the actual increase from the same budget as the stationary links.
+Below the minimum, a seed still needs more light.
 
-Begin counting on the next light step after both arrival and full charge.
-Darkness pauses rest. Losing the site or falling below capacity resets it.
+Start counting on the next light step after arrival and matching. Keep the
+qualifying voltage and stop drawing charge, even if the donor brightens.
+Darkness pauses rest. Losing the site or reducing charge resets it.
 Among eligible rises, a dry link to an awakened broadleaf adds 0.125 to
 the destination score. Even on a flat field, a saturated bloom with this
 link can feed its own visitor. The flower pays for the transferred charge.
@@ -154,10 +157,17 @@ at 6 px per light step. A blocked seed keeps its full rest and retries
 in light. Player planting remains available until the weave commits.
 
 To try it in F6, plant at (526, 292), then plant the inland flower's renewed
-seed at (595, 143) at 12 s. This third, dry flower can reach full potential.
-In the timed [bank test](tests/pond_bank_input_test.gd) two visitors reach
-capacity at 69.75 s and take separate patches at 71.75 s. An isolated pair
-with one shore drain can sustain a lower potential indefinitely.
+seed at (595, 143) at 12 s. In the [bank test](tests/bank_acceptance_test.gd)
+two visitors weave at 44.5 s. To try a dimmer donor, start over and leave
+the second flower at (526, 292). At 13.5 s offer its bead to the original
+broadleaf. A walker rests at 38% and weaves running ivy at 31 s.
+
+A patch selects low cover if the seed has less than 62.5% mobile charge or
+a nearby accent is closer than 52 px. Otherwise the full habitat table is
+available. Each light step advances existing carpets once. Vines grow from
+actual traffic on direct flower links plus charge those flowers pay visitors.
+Multiply that sum by the number of distinct linked flower kinds. Cap progress
+at one. Keep the hollow and crystals visible through all four stages.
 
 From (526, 292) to (500, 222), a clear 74.7 px trip takes 13 steps. A trunk at
 (488, 266) blocks that line. A clear detour via (540, 252) takes 16 steps.
@@ -212,9 +222,9 @@ contract changes in each small commit.
    protects pale enclosed features and masks shared artwork. Check over dark moss
    and bright water at 1152 × 648. Production PNGs live under `art/`.
 6. **Built.** [Direct planting and observation](src/ui_guide/CONTRACT.md) with
-   a folding guide, source highlighting, real thread focus and a future shore
-   shoot. One plan follows the pointer. Escape or selecting the same source
-   cancels. Invalid ground keeps the selection. [Input tests](tests/pond_bank_input_test.gd)
+   a folding guide, hover highlights, thread focus and a future shore shoot.
+   One plan follows the pointer. Escape, right-click or selecting the same
+   source cancels. Invalid ground keeps the selection. [Input tests](tests/pond_bank_input_test.gd)
    exercise the viewport, translated banks, simultaneous attachments and stale plans.
 7. **Built.** A mature shore red finds night in the pond. A crescent marks the
    flower carrying the first violet side bud. Planting it leaves the patch of
@@ -226,7 +236,7 @@ contract changes in each small commit.
    The polished rim follows the pond polygon. A damp strip hints at the
    24 px of reach outside the dry footprint. A shimmer marks the joining
    halves. The three attachments clear each other's hit areas on all six forms.
-8. **Built.** [Tend](tests/garden_tending_test.gd) spends one physical bead
+8. **Built.** [Awakening](tests/garden_tending_test.gd) spends one physical bead
    to wake a mature sleeping broadleaf. The tree lights its roots and relays
    charge. Transplant keeps the same root, order, history and attachments.
    Unfinished condensation survives a move within reach of water. A warning
@@ -243,14 +253,16 @@ contract changes in each small commit.
    join the shared donor budget on the step after arrival. At capacity a
    walker stays selectable at its destination with zero request. The v2 model
    restores motion and charge. **9D built.** The bank enables departures.
-   [Walkers](src/flora/walker_view.gd) unfold their roots at full size. Observe
-   or select the moving seed, then plant it even if it has since arrived and
+   [Walkers](src/flora/walker_view.gd) unfold their roots at full size. Hover
+   over or select the moving seed, then plant it even if it has since arrived and
    charged. **9E built.** [Full visitors](tests/garden_settling_test.gd) can
    take root together. The same planting operation preserves their charge,
    releases each parent's place and starts each new sprout at zero growth.
 10. **Verified.** See [Commit 10 acceptance](#commit-10-acceptance).
     **10B** supersedes the autonomous planting part of 9E. See
-    [woodland acceptance](#commit-10b-acceptance).
+    [woodland acceptance](#commit-10b-acceptance). **10C** adds voltage
+    matching, passive inspection and spreading cover. See
+    [playtest acceptance](#commit-10c-acceptance).
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
 inventory, the store, collision collection, triangle prizes, the ring unlock and the
@@ -301,14 +313,16 @@ root offset, 4 px above the centre when clear. Reject an occupied legacy ID
 without a parent. An empty registration carries no position.
 
 Step 9E adds `rest_steps` to visitors at a site. Accept integers from 0 through 8.
-Only a full visitor may carry positive rest. Older records start at zero.
-Step 10B stores the `weave_target` while a full visitor is heading for a
-patch. Save the final `undergrowth` as material records with position and
-habitat, plus each tree's `vine_steps` and the ordered discoveries. The
-variation seed selects the species within that habitat. Later tree edits
-cannot change it. A cluster occupies its original material ID indefinitely
-and uses no planting order. Older v2 records without undergrowth and vine
-fields still open. Trials, trails, wind and the open Book page are transient.
+Older records start at zero. Step 10B adds a `weave_target` for visitors
+heading to a patch. A cluster keeps its material ID, habitat, position and
+species even after a tree moves. It consumes no planting order. Preserve
+ordered discoveries. Older v2 records without cover or vine fields still open.
+
+In 10C positive rest requires a match against the stored voltage. Save each
+patch's `growth_steps` and each tree's exact `vine_light` with its derived
+`vine_steps`. Load 10B patches at mature size and give earlier accents spacing
+priority. Map the old six vine lengths to the next equal or greater quarter.
+The pointer, trails, wind, inspection card and open Book page stay transient.
 
 Plants store positions and strictly increasing planting orders. Gaps survive
 reload, including after the last remaining plant. Save `next_planting_order`
@@ -323,7 +337,7 @@ Step 7 uses the existing source record for a bud. Its owner is the red plant.
 Step 8 needs no new saved fields. Spent beads disappear. Only awake trees
 relay. Plans, ownership tokens, warnings and confirmations stay transient.
 Rebuild the reflection and joining halves from contacts, sources and condensation.
-Use `GardenSnapshot.to_json()` for exact charge and condensation in JSON text.
+Use `GardenSnapshot.to_json()` for exact charge, voltage, vine progress and condensation.
 Rebuild links and contacts on demand. A growing plant keeps its charge and first
 participates in the step after maturity.
 
@@ -341,7 +355,43 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
+### Commit 10C acceptance
+
+On 1 January 2027 the isolated bank based on `0e423ee` on `responseve-circuits`
+passed Godot 4.8 headless import and all 22 suites. Each process used fresh
+isolated APPDATA and LOCALAPPDATA. The only errors were the three expected
+v1 saving failures. No startup or file rotation code changed.
+
+[Seed walker tests](tests/seed_walker_test.gd) exercise donors near 0.375,
+0.75 and 0.875, the charge floor and tolerance, darkness, increased donor
+voltage during rest, spacing, vine diversity and 10B migration. At step
+seven a player can still plant. An unattended visitor weaves with the same
+stored charge. [Input tests](tests/pond_bank_input_test.gd) cover pass-through
+cards, direct selection, overlapping targets, Escape and right-click.
+
+The [bank suite](tests/bank_acceptance_test.gd) checks charge balance within
+1e−12 and exact v2 JSON after all 178 steps to the first meadow weaves.
+The first 45 s match at 30, 60 and 120 simulated FPS and after a hitch.
+After another 120 s of growth and renewal the reopened gardens still agree.
+Catch-up omits expired root trails.
+
+Local review frames in `playtest/commit10c/` use the 1152 × 648 viewport.
+See `overview.png` for enlarged comparisons. The first 20 frames follow
+starter inputs. The final three use selected visitor
+variations and a terrain fixture for the future conifer habitat.
+
+| Frames | What to look for |
+|---|---|
+| 01–04 | Hover the starter seed, click to preview a shore planting, then inspect the violet bud and dew pearl. |
+| 05–08 | Offer dew and watch the four vine stages on the awakened trunk. The hollow and crystals remain visible. |
+| 09–13 | Leave the flower at the shore. The same visitor charges at 35%, rests at 38%, walks inland and weaves. Compare the carpet at 45 and 177 s. |
+| 14–15 | Preview a move, cancel with right-click and inspect the compost losses, including the vine. |
+| 16–20 | Use the three-flower trial. Look at lavender around (631, 167) at ages 0, 3, 6 and 24 s, then the whole meadow at 156 s. |
+| 21–23 | Compare woodland, marsh, needle bed and meadow. Inspect woodland cyclamen and open Book. No plantable pine was added. |
+
 ### Commit 10B acceptance
+
+These results record the earlier full-charge rule and guide.
 
 On 1 January 2027 the isolated bank based on `d72fb5d` passed Godot 4.8
 headless import and all 22 suites with fresh APPDATA and LOCALAPPDATA.

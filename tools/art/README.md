@@ -1,7 +1,7 @@
 # Pond bank artwork
 
 The game uses the finished PNGs under `art/`. Godot needs neither Python nor the
-local reference sheets. The three optional offline scripts use Python, Pillow and
+local reference sheets. The four optional offline scripts use Python, Pillow and
 NumPy (prepared with Pillow 13.0.0 and NumPy 2.3.5).
 
 ```powershell
@@ -10,6 +10,7 @@ $python = 'C:\Users\A200311706\.cache\codex-runtimes\codex-primary-runtime\depen
 & $python -B "$r\tools\art\prepare_bank_art.py"
 & $python -B "$r\tools\art\woodland.py"
 & $python -B "$r\tools\art\prepare_botany.py"
+& $python -B "$r\tools\art\carpet.py"
 ```
 
 The first script needs the original 1344 × 756 JPEGs under the ignored
@@ -47,3 +48,9 @@ in row order, six across, followed by the stone at index 33. The upper row of
 `climbers.png` follows the vine list. Reveal each tile from the bottom upward.
 The lower row supplies moss. Inspect fine stems, the hollow and raised hands
 over the actual bank as well as at Book size.
+
+The fourth script bakes four soft textures into `art/flora/carpet.png`.
+The top row holds marsh and shade moss. Pine litter and meadow grass are below.
+[The carpet shader](../../src/flora/carpet.gdshader) reveals each region from
+its centre with the committed growth radius passed in sprite alpha. This keeps
+the grass blades and flowers the same size as the patch spreads. Enable mipmaps.
