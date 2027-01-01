@@ -22,7 +22,7 @@
   Reserve patches by seed ID. Weaving shares the release path with planting, without allocating an order.
   `cluster_ids()` and detached `cluster_by_id(id)` expose terminal records. They never block a root.
   A 64 px spatial hash records earlier claims in weave order. Patch centres need 24 px,
-  focal centres 110 px and rare or Mythic pairs 160 px. Index floating pads at their
+  focal centres 80 px and Rare or Mythic pairs 130 px. Index floating pads at their
   actual water anchors and keep the dry approach reserved.
   `spawn_context(spot, night_phase)` samples the strongest dry site within 160 px,
   restricted to the sheltering component in shade. Resolve mature red and moonbell,
@@ -45,7 +45,7 @@
 - [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
   charge, condensation, [motion and weave targets](walker_snapshot.gd), patch ages, connected tree age, vine kind
   and ordered discoveries. Record the weather seed, tick and cloud state. Store the matrix
-  kind, selector revision, historical context, optional
+  kind, selector revision, revision-3 discovery count, historical context, optional
   pad and first eligible bough trial, including misses. Validate in weave order with the
   correct table for each patch. Preserve modulo and mixed-pool outcomes on older patches.
   Use `to_json` for exact charge. `restore` validates before publication.
@@ -71,9 +71,8 @@
 - [GardenClearing](garden_clearing.gd) extends PondBank, reads v2 before binding,
   and saves every five active seconds and on close. Refuse New Garden if either
   the outgoing or replacement state fails to save. Reset all transient views on success.
-- `enable_pines()` adds the third recovery lineage once. Rebuild conifer positions
-  from mature pines alongside the fixed woodland margins. Keep the terrain shared
-  by validation and the live model immutable.
+- Preserve 3C.2 pine records and fixed woodland margins. Since 3C.3 pine planting,
+  renewal and recovery wait for Storm and Lightning. Keep validation terrain immutable.
 - [GardenChronicle](garden_chronicle.gd) stores 25 event keys and independent firsts.
   Attach it after restoring discoveries. The clearing consumes transient moments
   after view synchronization and emits `audio_cue(AudioCueEvent)` once per first.

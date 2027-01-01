@@ -12,8 +12,6 @@ static func subject(model: GardenModel, id: String) -> String:
 		match source.kind:
 			"dew":
 				return "Twilight dew pearl\nReady to awaken a sleeping broadleaf."
-			"pine":
-				return "Pine sapling\nPlant near linked flowers to shelter Ghost-Pipes."
 			"broadleaf":
 				return "Broadleaf sapling\nA young tree ready for planting."
 			"moonbell":

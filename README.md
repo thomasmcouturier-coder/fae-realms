@@ -8,13 +8,13 @@ It can recover from its own backup. Your original v1 garden stays untouched.
 New Garden asks for confirmation and saves the current garden before starting over.
 The next autosave can replace that backup.
 
-The old root at lower left offers a pine. Plant it near linked flowers to make
-a needle bed where Ghost-Pipes can grow. First discoveries, awakenings and
+The woodland margins shelter needle beds. Link blooms there for a chance at
+Ghost-Pipes. Pine planting awaits the Storm and Lightning chapter. Discoveries, awakenings and
 other milestones sparkle in the garden. Read the matching lines in the Chronicle.
 Click its title to fold it. Scroll or use the arrows to browse the latest 25 entries.
 
 For a fresh practice session, open [pond_bank.tscn](pond_bank.tscn) and press F6.
-The practice bank has no disk saves, pine starter or Chronicle.
+The practice bank has no disk saves or Chronicle.
 
 ### Plant and tend
 
@@ -46,7 +46,7 @@ tree, too. You can plant anywhere the roots fit.
 - **Compost** marks one root and lists what will go with it. Choose **Keep**
   or **Confirm compost**. If the list changes, review it again. Escape cancels
   a pending action. The old root offers a replacement after four seconds of
-  light without a living red, broadleaf or F5 pine. Moonbells return through shore reds.
+  light without a living red or broadleaf. Moonbells return through shore reds.
 - **Book** opens after your first botanical or atmospheric discovery.
   See [Garden interactions](INTERACTIONS.md) and [the Phase 3 notes](PHASE_3.md).
 

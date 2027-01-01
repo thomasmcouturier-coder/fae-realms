@@ -1,0 +1,125 @@
+extends SceneTree
+## Thirty full walking seeds. Each starts on a donor and finds its own root.
+const TARGETS := ["hosta", "valley_lily", "poppy", Botany.ARROWHEAD, Botany.CRANBERRY]
+const PINE := Vector2(1000, 180)
+var ground := GardenGround.new(Rect2(0, 0, 1200, 760), PackedVector2Array([
+	Vector2(30, 560), Vector2(1170, 560), Vector2(1170, 680), Vector2(30, 680)
+]), PackedVector2Array([PINE]))
+var traits := TraitVector.new(0, 0, 0, 0)
+var failures := 0
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error("FAIL: " + message)
+
+
+func _garden(run: int) -> GardenModel:
+	var g := GardenModel.new(ground)
+	var sites := PackedVector2Array()
+	for center: Vector2 in [Vector2(200, 180), Vector2(600, 180), PINE]:
+		if center != PINE:
+			_check(g.add_plant(str(center), "broadleaf", traits, 1, 0, center, true), "shade tree")
+		for i in 6:
+			sites.append(center + (Vector2.from_angle(i * TAU / 6) * 146).round())
+	for y in [391, 530]:
+		for i in 6:
+			sites.append(Vector2(100 + 197*i, y))
+	for i in sites.size():
+		var id := "bloom%02d" % i
+		var seed := "seed%02d" % i
+		var visitor := "carrier%02d" % i
+		var variation := hash([run, i])
+		_check(g.add_plant(id, "red", traits, 1, i, sites[i])
+			and g.add_source(seed, id, "red", traits, WalkerState.CAPACITY, variation)
+			and g.add_walker(visitor) and g.apply(g.plan_transfer(seed, visitor)).accepted, "release " + seed)
+	for tick in 16:
+		_check(g.advance_step(), "settle the cohort")
+	_check(g.cluster_ids().size() == 30, "30 weaves")
+	return g
+
+
+func _initialize() -> void:
+	_catalogue()
+	_charge_and_weights()
+	var found := {}
+	var complete := 0
+	for run in 64:
+		var g := _garden(run)
+		var hits := 0
+		for kind in TARGETS:
+			if g.knows(kind):
+				found[kind] = found.get(kind, 0) + 1
+				hits += 1
+		if hits == TARGETS.size():
+			complete += 1
+			if complete == 1:
+				_replay(g)
+		if failures:
+			break
+	print("30-weave gardens out of 64: ", found, ", all five: ", complete)
+	for kind in TARGETS:
+		_check(found.get(kind, 0) >= 24, "regular discoveries across independent gardens: " + kind)
+	_check(complete > 0, "all five species in a single 30-weave garden")
+	if failures == 0:
+		print("Botanical diversity tests passed.")
+	quit(int(failures > 0))
+
+
+func _catalogue() -> void:
+	for kind in [Botany.ROSE, Botany.IVY, Botany.CRANBERRY, Botany.ARROWHEAD]:
+		var plate := BotanicalBlueprint.lookup(kind)
+		_check(plate.sprite != null and plate.sprite.atlas == BotanicalAtlas.SHEET
+			and plate.sprite == BotanicalAtlas.tile(kind)
+			and plate.sprite.region.end.y <= BotanicalAtlas.SHEET.get_height(), "baked tile " + kind)
+	var rose := BotanicalBlueprint.lookup(Botany.ROSE)
+	_check(rose.flower_count == 1 and rose.spawn_weight == 0.0, "one reserved white bloom")
+	for zone in Botany.WEIGHTS:
+		_check(not Botany.WEIGHTS[zone].has(Botany.ROSE), "reserved rose stays outside random draws")
+		for kind: String in Botany.WEIGHTS[zone]:
+			var plate := BotanicalBlueprint.lookup(kind)
+			if plate.rarity_tier == &"rare":
+				_check(plate.spawn_weight >= 0.28 and plate.spawn_weight <= 0.38, "Rare " + kind)
+			elif plate.rarity_tier == &"uncommon":
+				_check(plate.spawn_weight >= 0.55 and plate.spawn_weight <= 0.70, "Uncommon " + kind)
+	for zone in [Botany.MARSH, Botany.NEEDLES]:
+		_check(Botany.WEIGHTS[zone][Botany.CRANBERRY] == 60, "cranberry in " + zone)
+
+
+func _charge_and_weights() -> void:
+	_check(Botany.mobile_fraction(-1) == 0 and Botany.mobile_fraction(0.15625) == 0.625
+		and Botany.mobile_fraction(0.25) == 1 and Botany.mobile_fraction(1) == 1, "normalized mobile charge")
+	var grid := Botany.GroundIndex.new()
+	var gate := SpawnContext.new(0.8, false, 0, 0, false, true)
+	var spot := Vector2(925, 160)
+	var known: Array[String] = ["cyclamen", "twinflower"]
+	var pool := {"cyclamen": 60, "lingonberry": 150, "toadstools": 105, "ghost_pipe": 18,
+		"clubmoss": 150, "twinflower": 32, Botany.CRANBERRY: 90}
+	var seen := {}
+	_check(grid.weighted(Botany.NEEDLES, spot, 0, 0.156249, gate) == Botany.CARPET, "below cutoff")
+	for i in 1024:
+		var expected := Botany.draw(pool, spot, i)
+		seen[expected] = true
+		for charge in [0.15625, 0.25]:
+			_check(grid.weighted(Botany.NEEDLES, spot, i, charge, gate, Vector2.INF, Botany.REVISION, known)
+				== expected, "exact novelty intervals at both charge limits")
+	_check(seen.size() == pool.size(), "entire pool including eligible Mythic")
+
+
+func _replay(g: GardenModel) -> void:
+	var json := GardenSnapshot.to_json(g)
+	var copy := GardenSnapshot.restore(JSON.parse_string(json), ground)
+	_check(copy != null and GardenSnapshot.to_json(copy) == json, "historical discovery prefixes")
+	for id in g.cluster_ids():
+		var patch := g.cluster_by_id(id)
+		_check(patch.revision == 3 and patch.charge == 0.25, "preserve the physical charge")
+		if patch.kind == Botany.ARROWHEAD:
+			_check(patch.water_anchor.is_finite() and ground.nearest_water(patch.water_anchor) == patch.water_anchor,
+				"arrowhead floats in the shallows")
+	var bad := GardenSnapshot.capture(g)
+	bad.undergrowth[-1].discovery_count = 0
+	_check(GardenSnapshot.restore(bad, ground) == null, "reject a backwards Book prefix")
+	bad = GardenSnapshot.capture(g)
+	bad.undergrowth[0].discovery_count = g.discoveries().size() + 1
+	_check(GardenSnapshot.restore(bad, ground) == null, "reject a missing Book prefix")

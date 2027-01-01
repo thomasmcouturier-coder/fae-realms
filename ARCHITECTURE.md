@@ -20,11 +20,12 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-[clearing_v2](tests/clearing_v2_test.gd) follows the F5 route through real input, pine maturity,
+[clearing_v2](tests/clearing_v2_test.gd) follows the F5 route through real input, saved pines,
 discovery, Chronicle rollover, reload, failed resets and recovery. [garden_save_v2](tests/garden_save_v2_test.gd)
 exercises exact JSON, rotation, staged failures and future versions. Both run in
 [disposable child profiles](tests/isolated_profile.gd) with synthetic v1 files.
 
+[Botanical diversity](tests/botanical_diversity_test.gd) samples 64 groups of 30 settling walkers and checks the new draw and replay rules.
 Fourteen more suites exercise the shared domain and bank. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
@@ -101,8 +102,8 @@ After the renderer resolves attachments, the clearing sends each moment to point
 feedback and emits `audio_cue(AudioCueEvent)` with its category and local position.
 Restoration never replays an effect. No sound assets or global bus are required.
 
-A pine uses the same 32 px footprint and lifecycle as a broadleaf. Its trunk blocks
-walking. On each topology rebuild the graph combines mature planted pines with fixed
+Pine planting and renewal wait for Storm and Lightning. A previously planted
+pine keeps its 32 px footprint. Its trunk blocks walking. On each topology rebuild the graph combines mature planted pines with fixed
 conifer centres for needle habitat and passive component queries. No current flows
 through a pine. The graph belongs to one model, including during staged validation.
 
@@ -431,11 +432,13 @@ pending clock time, so draining a backlog skips expired trails.
 [Botany](src/flora/botany.gd) resolves the dry weave position in priority order.
 Shore contact wins, followed by dry awake shade, conifer proximity and open meadow.
 The two fixed pine margins and awake broadleaves use 160 px of dry root reach.
-Revision 2 keeps an independently hashed `matrix_kind` for v2 replay. The
+Revisions 2 and 3 share an independently hashed `matrix_kind` for v2 replay. The
 renderer uses the habitat directly for the wash. Only eligible focal plants
 compete for the visible species. Filter by gate, seed charge and spacing, then
 map the revision, variation and floored garden coordinates into cumulative
-integer weights in table order. An empty pool leaves anonymous `carpet`
+integer weights in table order. Revision 3 gives each undiscovered species a 1.5× boost.
+Uncommon weights range from 0.55 to 0.70, Rare from 0.28 to 0.38. Cranberry
+has weight 0.60 in both marsh and needle beds. An empty pool leaves anonymous `carpet`
 with the same wash. One patch owns the ID, traits, charge and age. Only
 the focal species can add a botanical discovery.
 The [blueprints](src/flora/botanical_blueprint.gd) publish layer, rarity and float
@@ -447,7 +450,7 @@ weight for inspection. The model reads only pure tables and domain records.
 | Pond shallows | Marsh wash on dry bank | Ghost-Waterlily 0.40 | Charge ≥ 0.70, nearby pearl, valid pad and night, reflected night or nacreous clouds |
 | Broadleaf shade | Moss-green `#38593d` | Nightrider 0.40 | Charge ≥ 0.75, pair, night or reflected night |
 | Needle bed | Russet `#5c4938` | Ghost-Pipes 0.12 | Charge ≥ 0.65, connected sheltering pine |
-| Meadow | Olive `#4c6b42` | No random Mythic | Violet thistle is uncommon at 0.35 |
+| Meadow | Olive `#4c6b42` | No random Mythic | Violet thistle is uncommon at 0.60 |
 | Trunk and boughs | Separate from ground | Variegated Porcelain Berry 0.45 | Host charge ≥ 0.65, age stage ≥ 3, at least two independent loops |
 
 A read-only [SpawnContext](src/flora/spawn_context.gd) samples the strongest committed
@@ -472,9 +475,9 @@ with leaving the extra bough bare. Keep the original climber in either case.
 [GroundIndex](src/flora/botany.gd) stores committed patches in 64 × 64 px cells.
 A 160 px query touches at most 36 cells. Keep 24 px between physical patches,
 96 px between identical named patches,
-110 px between focal colonies and 160 px between any two rare or Mythic colonies.
-Focal candidates need at least 0.15625 seed charge. Earlier weaves in the same
-step count immediately. A lily retains the dry approach and claims focal
+80 px between focal colonies and 130 px between any two Rare or Mythic colonies.
+Focal candidates need 62.5% of the 0.25 mobile capacity. Earlier weaves in the same
+step count immediately. Each lily or arrowhead retains the dry approach and claims focal
 spacing at a verified shallow anchor inside the polygon. Its wash stays on the bank.
 Cache closed donor sites only after a search free of temporary reservations.
 Structural edits clear cached misses. All spatial indexes rebuild on restore.
@@ -487,8 +490,8 @@ existing fractional ages when reopening v2. Moss grows from the left root
 flare. At one quarter choose the climber once from the tree's variation.
 Two or more direct flowers and tree charge of at least 0.625 qualify for
 porcelain berry or nightshade.
-Otherwise use ivy or honeysuckle. Reveal the climber continuously behind the
-hollow and finish along a lower bough. Moving a tree retains its age and
+Otherwise use ivy or honeysuckle. Unfurl four overlapping, feathered sections behind the
+hollow and scale the final hanging spray along a lower bough. Moving a tree retains its age and
 species. Disconnection pauses growth. No charge is consumed.
 
 [WalkerSnapshot](src/core/walker_snapshot.gd) validates the owner, seed reference,
@@ -533,7 +536,9 @@ step checks the path again. Restore validates each cluster against the saved
 habitat, variation, fixed shoreline, spacing, material ID and discoveries.
 Positive rest must match the saved qualifying voltage. Store cluster ages
 as 0–96 light steps. Validate the `colony` flag and chosen species in weave
-order. Revision 2 records both `matrix_kind` and focal `kind`, the historical
+order. Revision 3 adds the discovery count before the draw. Replay against that
+prefix of the append-only Book to recover the original novelty weights. The frozen
+revision 2 table retains the 110 and 160 px gaps. Revision 2 records both `matrix_kind` and focal `kind`, the historical
 context including night, reflection and cloud facts, and the optional lily anchor.
 Revision 1 preserves the original mixed draw, old rarity weights, combined night
 flag and 22 px low-cover exception. Recompute the anchor from terrain and replay the filtered

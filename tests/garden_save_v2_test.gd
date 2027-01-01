@@ -111,9 +111,18 @@ func _garden() -> GardenModel:
 	if g == null:
 		return null
 	if gated:
-		_check(g.add_owner("nursery") and g.add_source("pad", "nursery", "red", traits, 0.25, 12),
-			"seed for the revision 2 waterlily")
-		g._weave(g._sources.pad, Vector2(300, 324))
+		# Restore the frozen 10G draw, irrespective of the current live table.
+		var spot := Vector2(300, 324)
+		var pad := GardenModel.Cluster.new("pad", Botany.WATERLILY, traits, 0.25, 12)
+		pad.position = spot
+		pad.zone = Botany.MARSH
+		pad.accent = true
+		pad.revision = 2
+		pad.spawn = g.spawn_context(spot)
+		pad.water_anchor = ground.shallow_anchor(spot)
+		pad.matrix_kind = Botany.matrix_kind(pad.zone, spot, 12)
+		g._record_cluster(pad)
+		g.discover(pad.kind)
 		_check(g.apply(g.plan_transplant("oak", Vector2(140, 120))).accepted
 			and g.apply(g.plan_transplant("sol", Vector2(160, 210))).accepted, "close the historical gates")
 		var snapshot := GardenSnapshot.capture(g)

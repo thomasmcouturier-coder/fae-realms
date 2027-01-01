@@ -6,7 +6,7 @@ const PATH := GardenSaveV2.PATH
 const BACKUP := GardenSaveV2.BACKUP
 const Status := GardenSaveV2.Status
 const LEGACY := ["user://garden.json", "user://garden.json.backup"]
-const PINE := Vector2(280, 108)
+const PINE := Vector2(132, 214)
 
 var cues: Array[StringName] = []
 
@@ -85,7 +85,7 @@ func _run() -> void:
 	_check(g.plant_by_id("tree").awake and cues.count(&"awake") == 1, "awaken by offering at roots")
 	_advance(world, 60)
 	_check(cues.count(&"walk") == 1 and cues.count(&"dew") == 1, "one departure and no repeated dew cue")
-	_test_pines(world)
+	_test_woodland(world)
 	_test_chronicle(world)
 	var exact := GardenSnapshot.to_json(g)
 	world.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
@@ -113,7 +113,7 @@ func _run() -> void:
 		and FileAccess.get_file_as_string(BACKUP) == exact, "recovery preserves the good copy")
 	_test_reset(world)
 	world.free()
-	_test_pine_recovery()
+	_test_saved_pine()
 	_test_earlier_v2()
 	_test_protection()
 	for path: String in LEGACY:
@@ -123,25 +123,16 @@ func _run() -> void:
 	quit(int(not failures.is_empty()))
 
 
-func _test_pines(world: GardenClearing) -> void:
+func _test_woodland(world: GardenClearing) -> void:
 	var g := world.model
 	_click(world.flora.source_anchor("sapling"))
 	_click(Vector2(940, 330))
 	_check(g.plant_by_id("sapling") != null, "broadleaf planted")
-	var id := _source(g, "pine", GardenModel.STARTER_ROOT)
-	_check(not id.is_empty(), "old root offers a pine")
-	_click(world.flora.source_anchor(id))
-	_click(PINE)
-	_check(world.flora.view_for(id) is PineView, "plant a physical pine")
-	_check(g.add_plant("pair1", "red", traits, 1, 1, Vector2(344, 108))
-		and g.add_plant("pair2", "red", traits, 1, 2, Vector2(408, 108)), "dry linked flowers")
-	_check(not g.spawn_context(PINE).has_pine_link, "young pine cannot open the gate")
-	_advance(world, PlantLifecycle.MATURITY_STEPS)
-	_check(g.spawn_context(PINE).has_pine_link and Botany.habitat(world.ground, g._circuit(), PINE) == Botany.NEEDLES
-		and not g.shore_contact(id).is_finite(), "mature pine is a passive terminal")
-	var away := Vector2(860, 162)
-	_check(g.apply(g.plan_transplant(id, away)).accepted and not g.spawn_context(PINE).has_pine_link
-		and g.apply(g.plan_transplant(id, PINE)).accepted, "needle bed follows the tree")
+	_check(not g.has_viable_lineage("pine") and not g._recovery.has("pine"), "no pine offer before storms")
+	_check(g.add_plant("pair1", "red", traits, 1, 1, PINE + Vector2(64, 0))
+		and g.add_plant("pair2", "red", traits, 1, 2, PINE + Vector2(128, 0)), "dry linked flowers")
+	_check(g.spawn_context(PINE).has_pine_link and Botany.habitat(world.ground, g._circuit(), PINE) == Botany.NEEDLES,
+		"fixed conifers still shelter Ghost-Pipes")
 	_weave(world, "ghost_pipe", PINE)
 	_weave(world, "poppy", Vector2(625, 144))
 	_check(cues.count(&"mythic") == 1 and cues.count(&"rare") == 1, "first Mythic and Rare each have a cue")
@@ -152,7 +143,7 @@ func _weave(world: GardenClearing, kind: String, point: Vector2) -> void:
 	var zone := Botany.habitat(world.ground, g._circuit(), point)
 	var context := g.spawn_context(point)
 	for variant in 4096:
-		if g._patches.weighted(zone, point, variant, 0.25, context) == kind:
+		if g._patches.weighted(zone, point, variant, 0.25, context, Vector2.INF, Botany.REVISION, g.discoveries()) == kind:
 			g.add_owner("nursery")
 			_check(g.add_source(kind, "nursery", "red", traits, 0.25, variant), "seed for " + kind)
 			g._weave(g._sources[kind], point)
@@ -216,25 +207,30 @@ func _test_reset(world: GardenClearing) -> void:
 	_check(world.model.chronicle.entries == ["plant/red"], "input rebinds once after reset")
 
 
-func _test_pine_recovery() -> void:
+func _test_saved_pine() -> void:
+	var bank := _bank()
+	var g := bank.model
+	# A 3C.2 save with its first pine still at the root must remain loadable.
+	g._recovery["pine"] = 0
+	var id := g._produce("pine", GardenModel.STARTER_ROOT, null)
+	_check(GardenSaveV2.new().write(g), "save older pine offer")
+	bank.free()
 	var world := _open()
-	var g := world.model
-	var id := _source(g, "pine", GardenModel.STARTER_ROOT)
-	_check(g.apply(g.plan_planting(id, PINE)).accepted, "fresh pine")
-	_advance(world, PlantLifecycle.MATURITY_STEPS + PlantLifecycle.RENEWAL_STEPS)
-	var sapling := _source(g, "pine", id)
-	_check(not sapling.is_empty() and world.flora.source_anchor(sapling).is_finite(), "pine renews on its own trunk")
-	var loss := g.plan_compost(id)
-	loss.confirmed = true
-	_check(g.apply(loss).accepted and g.chronicle.entries.back() == "compost/pine"
-		and not g.has_viable_lineage("pine"), "compost releases the pine and its sapling")
-	_advance(world, PlantLifecycle.RECOVERY_STEPS - 1)
-	_check(world._save_garden(), "save pending recovery")
+	g = world.model
+	_check(world.load_status == Status.PRIMARY and g.source_by_id(id) != null
+		and not world.flora.source_anchor(id).is_finite()
+		and not g.apply(g.plan_planting(id, PINE)).accepted, "retain but defer old pine sapling")
 	world.free()
+	bank = _bank()
+	g = bank.model
+	g._recovery["pine"] = 0
+	_check(g.add_plant("old_pine", "pine", traits, 0, 22, Vector2(280, 108))
+		and GardenSaveV2.new().write(g), "older planted pine")
+	bank.free()
 	world = _open()
-	_check(not world.model.has_viable_lineage("pine"), "restore does not skip the recovery wait")
-	_advance(world, 1)
-	_check(not _source(world.model, "pine", GardenModel.STARTER_ROOT).is_empty(), "one pine returns at the root")
+	_advance(world, PlantLifecycle.RENEWAL_STEPS)
+	_check(world.flora.view_for("old_pine") is PineView and _source(world.model, "pine", "old_pine").is_empty(),
+		"existing pine survives without issuing new saplings")
 	world.free()
 
 

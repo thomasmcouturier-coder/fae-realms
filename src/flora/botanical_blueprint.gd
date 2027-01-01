@@ -16,6 +16,7 @@ var petal: Color
 var height: float
 var spread: float
 var count: int
+var flower_count: int
 var detail: Detail
 var sprite: AtlasTexture
 var layer: StringName
@@ -35,6 +36,7 @@ func _init(axis: Stem, leaves: Foliage, flower: Crown, green: String, bloom: Str
 	height = tall
 	spread = wide
 	count = number
+	flower_count = 0 if flower == Crown.NONE else number
 	detail = finish
 	sprite = override_art
 
@@ -48,6 +50,10 @@ static func lookup(kind: String) -> BotanicalBlueprint:
 # In plate coordinates the root is (0, 0). Spread is the radius of the foliage.
 static func _register() -> void:
 	_records = {
+		Botany.CRANBERRY: new(Stem.ARCHING_STEM, Foliage.CUSHION, Crown.CAP_CLUSTER, "5b8247", "c7314c", 14, 13, 7),
+		Botany.ROSE: new(Stem.ARCHING_STEM, Foliage.ROSETTE, Crown.STAR_BLOOM, "76864c", "fff6dd", 13, 14, 1),
+		Botany.IVY: new(Stem.ARCHING_STEM, Foliage.HEART_MARBLED, Crown.NONE, "4a795e", "ede7b2", 23, 10, 6),
+		Botany.ARROWHEAD: new(Stem.UPRIGHT_STALK, Foliage.ROUND_PAD, Crown.STAR_BLOOM, "75a85d", "fffef1", 12, 12, 3),
 		"soft_rush": new(Stem.UPRIGHT_STALK, Foliage.GRASS_TUFT, Crown.SPIKE, "96ac64", "d7b779", 23, 10, 5),
 		"ribbon_sedge": new(Stem.NONE, Foliage.GRASS_TUFT, Crown.NONE, "aac569", "b1bb67", 20, 12, 6),
 		"woodland_millet": new(Stem.ARCHING_STEM, Foliage.GRASS_TUFT, Crown.PLUME, "79905b", "c6c68a", 24, 10, 4),
@@ -95,6 +101,8 @@ static func _register() -> void:
 	for kind in _records:
 		var record := _records[kind]
 		record.layer = &"matrix" if kind in Botany.MATRIX else &"focal"
+		if kind == Botany.IVY:
+			record.layer = &"climber"
 		record.spawn_weight = Botany.weight(kind) / 100.0
 		record.rarity_tier = Botany.rarity(kind)
 		if record.sprite == null:

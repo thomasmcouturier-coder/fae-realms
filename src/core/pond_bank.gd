@@ -101,7 +101,7 @@ func _sync(snap: bool, from_step := false) -> void:
 			if age < BankFeedback.TRAIL_SECONDS:
 				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time - age)
 		var layer: Node2D = $Undergrowth
-		if cluster.kind == Botany.WATERLILY:
+		if Botany.is_pad(cluster.kind):
 			layer = water.pads
 		elif cluster.kind == Botany.IRIS:
 			water.reflect_iris(ground.nearest_water(cluster.position))

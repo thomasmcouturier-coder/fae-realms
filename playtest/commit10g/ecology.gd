@@ -52,7 +52,7 @@ func _distribution() -> void:
 		counts[kind] = counts.get(kind, 0) + 1
 	var ratio: float = float(counts.yarrow) / counts.poppy
 	print("Meadow focal draws, fixed seed, ", rolls, " coordinates: ", counts, " common/rare ", ratio)
-	check(absf(ratio - 100.0/12) < 0.75 and not counts.has("clover_turf"), "common to rare ratio without turf")
+	check(absf(ratio - 100.0/38) < 0.15 and not counts.has("clover_turf"), "common to rare ratio without turf")
 	var units := [140, 140, 130, 130, 110, 150, 150]
 	for i in units.size():
 		var b := BotanicalBlueprint.lookup(Botany.MATRIX[i])
@@ -77,14 +77,14 @@ func _layers() -> void:
 		and GroundCarpet.radius(96) == 88.0 and GroundCarpet.radius(128) == 88.0, "bounded forest-floor spread")
 	check(GroundCarpet.TINTS == {Botany.SHADE: Color("38593d"), Botany.NEEDLES: Color("5c4938"),
 		Botany.MARSH: Color("3b5e54"), Botany.MEADOW: Color("4c6b42")}, "habitat wash colours")
-	var g := _shore_visitor(0)
+	var g := _shore_visitor(50)
 	for i in 8:
 		g.advance_step()
 	var patch := g.cluster_by_id("visitor")
-	check(patch.matrix_kind == "ribbon_sedge" and patch.kind == Botany.IRIS
+	check(patch.matrix_kind == "soft_rush" and patch.kind == Botany.IRIS
 		and not g.knows(patch.matrix_kind) and g.knows(patch.kind), "independent matrix key and focal identity")
 	var bad := GardenSnapshot.capture(g)
-	bad.undergrowth[0].matrix_kind = "soft_rush"
+	bad.undergrowth[0].matrix_kind = "ribbon_sedge"
 	check(GardenSnapshot.restore(bad, ground) == null, "reject rerolled matrix key")
 	var grid := Botany.GroundIndex.new()
 	var c := SpawnContext.new()
@@ -225,7 +225,7 @@ func _distances() -> void:
 	var grid := Botany.GroundIndex.new()
 	var spot := Vector2(63, 63)
 	grid.add(spot, "cotton_grass", true)
-	for rule in [["yarrow", 110], ["lady_fern", 160], ["ghost_pipe", 160]]:
+	for rule in [["yarrow", 80], ["lady_fern", 130], ["ghost_pipe", 130]]:
 		var limit := spot + Vector2(rule[1], 0)
 		var inside := limit - Vector2(0.01, 0)
 		check(not grid._fits(rule[0], inside, grid.near(inside, 160)) and
@@ -265,7 +265,7 @@ func weave(g: GardenModel, spot: Vector2, desired: String, night := false) -> vo
 	var zone := Botany.habitat(ground, g._circuit(), spot)
 	var pad := ground.shallow_anchor(spot)
 	var seed := 0
-	while seed < 4096 and g._patches.weighted(zone, spot, seed, 0.25, c, pad) != desired:
+	while seed < 4096 and g._patches.weighted(zone, spot, seed, 0.25, c, pad, Botany.REVISION, g.discoveries()) != desired:
 		seed += 1
 	check(seed < 4096, "eligible draw " + desired)
 	g.add_owner("nursery")
@@ -329,8 +329,8 @@ func _shore_visitor(seed: int) -> GardenModel:
 
 
 func _walker_replay() -> void:
-	# Fixed revision-2 vectors pin the hash and selection order across runs.
-	var found := {Botany.IRIS: 0, Botany.WATERLILY: 9}
+	# Fixed revision-3 vectors pin the hash and selection order across runs.
+	var found := {Botany.IRIS: 50, Botany.WATERLILY: 18, Botany.ARROWHEAD: 5}
 	for kind: String in found:
 		var garden := _shore_visitor(found[kind])
 		for i in 7:

@@ -5,14 +5,13 @@ extends Node2D
 const MATERIALS := {
 	"red": preload("res://art/materials/red.png"),
 	"moonbell": preload("res://art/materials/moonbell.png"),
-	"pine": PineView.SAPLING,
 	"broadleaf": preload("res://art/materials/sapling.png"),
 	"dew": preload("res://art/materials/dew.png"),
 }
 # Socket and walker poses scale independently. Picking uses HIT_RADII throughout.
 const ATTACHED_SEED_SCALE := 0.60
-const WIDTHS := {"red": 22.0, "moonbell": 20.0, "pine": 25.0, "broadleaf": 26.0, "dew": 15.0}
-const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "pine": 16.0, "broadleaf": 17.0, "dew": 11.0}
+const WIDTHS := {"red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
+const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}
 const AttachmentView = preload("res://src/flora/attachment_view.gd")
 const WalkerView = preload("res://src/flora/walker_view.gd")
 const StarterRoot = preload("res://src/flora/starter_root_view.gd")
@@ -154,7 +153,6 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 	# An ordinary place stays occupied while a walker carries its seed away.
 	# Resolve the actual owner once per source, including independent dew and recovery.
 	_sources.clear()
-	var pine_offer := false
 	for source in sources:
 		if not MATERIALS.has(source.kind):
 			continue
@@ -162,11 +160,8 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 		var motion: WalkerState = walkers.get(owner)
 		if motion == null and owner != GardenModel.STARTER_ROOT and not present.has(owner):
 			continue
-		if owner == GardenModel.STARTER_ROOT and source.kind == "pine":
-			pine_offer = true
 		_sources[source.id] = source
 		_sync_source(source, motion, snap)
-	_starter.has_pine = pine_offer
 	for id in _materials.keys():
 		if not _sources.has(id):
 			_materials[id].free()

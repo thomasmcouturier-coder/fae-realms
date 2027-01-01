@@ -14,13 +14,21 @@ const SPECIES_DISTANCE := 96.0
 const CARPET := "carpet"  # A material without a botanical identity or a Book entry.
 const CARPET_STEPS := 96
 const UNFURL_STEPS := 24
-const ACCENT_DISTANCE := 110.0
-const ACCENT_CHARGE := 0.15625
+const ACCENT_DISTANCE := 80.0
+const ACCENT_FRACTION := 0.625
+const ACCENT_CHARGE := ACCENT_FRACTION * WalkerState.CAPACITY
+const OLD_ACCENT_DISTANCE := 110.0
+const OLD_RARE_DISTANCE := 160.0
 const MATRIX_DISTANCE := 22.0
-const RARE_DISTANCE := 160.0
+const RARE_DISTANCE := 130.0
 const PEARL_DISTANCE := 96.0
 const MIXED_REVISION := 1
-const REVISION := 2
+const MATRIX_REVISION := 2
+const REVISION := 3
+const ARROWHEAD := "arrowhead"
+const CRANBERRY := "cranberry_bush"
+const ROSE := "white_groundcover_rose"
+const IVY := "climbing_ivy_variegated"
 const IRIS := "bog_lantern_iris"
 const WATERLILY := "ghost_waterlily"
 const BERRY := "variegated_porcelain_berry"
@@ -34,6 +42,19 @@ const MATRIX_WEIGHTS := {
 	MEADOW: {"feather_reed_grass": 150, "clover_turf": 150},
 }
 const WEIGHTS := {
+	MARSH: {"sedge": 100, "forget_me_not": 100, "plantain": 100, "cotton_grass": 32,
+		"bank_moss": 100, "sphagnum": 60, ARROWHEAD: 100, CRANBERRY: 60, IRIS: 40, WATERLILY: 40},
+	SHADE: {"wood_moss": 100, "wood_sorrel": 100, "valley_lily": 38, "astilbe": 60,
+		"hosta": 70, "heuchera": 56, "nightrider": 40, "fiddlehead": 100, "unfurling_fern": 100,
+		"emerald_fern": 100, "maidenhair": 60, "bronze_fern": 32, "lady_fern": 28},
+	NEEDLES: {"cyclamen": 60, "lingonberry": 100, "toadstools": 70, "ghost_pipe": 12,
+		"clubmoss": 100, "twinflower": 32, CRANBERRY: 60},
+	MEADOW: {"flower_grass": 100, "lavender": 68, "poppy": 38, "yarrow": 100, "violet_thistle": 60},
+	VINES: {BERRY: 45},
+}
+
+# Frozen 10G and 3C.2 intervals. Also retain their hash salt and spacing on restore.
+const REVISION_TWO_WEIGHTS := {
 	MARSH: {"sedge": 100, "forget_me_not": 100, "plantain": 100, "cotton_grass": 15,
 		"bank_moss": 100, "sphagnum": 45, IRIS: 40, WATERLILY: 40},
 	SHADE: {"wood_moss": 100, "wood_sorrel": 100, "valley_lily": 15, "astilbe": 35,
@@ -83,6 +104,8 @@ const SPECIES := {
 	VINES: ["porcelain_vine", "climbing_ivy", "nightshade", "honeysuckle"],
 }
 const NAMES := {
+	CRANBERRY: "Cranberry bush", ARROWHEAD: "Arrowhead", ROSE: "White groundcover rose",
+	IVY: "Variegated woodland ivy",
 	"soft_rush": "Soft Rush", "ribbon_sedge": "Ribbon Sedge", "woodland_millet": "Woodland Millet",
 	"shade_sedge": "Shade Sedge", "wavy_hair_grass": "Wavy Hair-Grass",
 	"feather_reed_grass": "Feather Reed-Grass", "clover_turf": "Clover Turf",
@@ -124,9 +147,11 @@ static func rarity(kind: String) -> StringName:
 	if kind in MYTHICS:
 		return &"mythic"
 	var units := weight(kind)
+	if units == 0:
+		return &"special"
 	if units >= 100:
 		return &"common"
-	return &"uncommon" if units >= 30 else &"rare"
+	return &"uncommon" if units >= 55 else &"rare"
 
 
 static func eligible(kind: String, context: SpawnContext) -> bool:
@@ -163,13 +188,23 @@ static func draw(pool: Dictionary, spot: Vector2, variation: int, revision := RE
 
 # Preserve the revision-2 matrix key for exact replay. It has no standalone sprite.
 static func matrix_kind(zone: String, spot: Vector2, variation: int) -> String:
-	return draw(MATRIX_WEIGHTS[zone], spot, hash(["matrix", variation]))
+	return draw(MATRIX_WEIGHTS[zone], spot, hash(["matrix", variation]), MATRIX_REVISION)
 
 
 static func scarce(kind: String, revision: int) -> bool:
 	if revision == MIXED_REVISION:
 		return kind in MYTHICS or kind in ["cyclamen", "bronze_fern", "lady_fern", "twinflower"]
+	if revision == MATRIX_REVISION:
+		return kind in MYTHICS or kind in ["cotton_grass", "valley_lily", "bronze_fern", "lady_fern", "twinflower", "poppy"]
 	return rarity(kind) in [&"rare", &"mythic"]
+
+
+static func is_pad(kind: String) -> bool:
+	return kind in [WATERLILY, ARROWHEAD]
+
+
+static func mobile_fraction(seed_charge: float) -> float:
+	return clampf(seed_charge / WalkerState.CAPACITY, 0.0, 1.0)
 
 
 # Append-only, derived from weave order. A 160 px query visits at most 6 × 6 cells.
@@ -206,7 +241,7 @@ class GroundIndex:
 		return result
 
 	func choose(zone: String, spot: Vector2, variation: int, charge: float,
-			spacing := ACCENT_DISTANCE) -> String:
+			spacing := OLD_ACCENT_DISTANCE) -> String:
 		var nearby := {}
 		var room := true
 		for patch in near(spot, maxf(SPECIES_DISTANCE, spacing)):
@@ -218,31 +253,42 @@ class GroundIndex:
 		return Botany.ground_species(zone, variation, charge, room, nearby)
 
 	func weighted(zone: String, spot: Vector2, variation: int, charge: float,
-			context: SpawnContext, water := Vector2.INF, revision := REVISION) -> String:
+			context: SpawnContext, water := Vector2.INF, revision := REVISION,
+			discoveries: Array[String] = []) -> String:
 		if zone == VINES:
 			return CARPET
-		var mixed := revision == MIXED_REVISION
-		if not mixed and charge < ACCENT_CHARGE:
+		var focal := Botany.mobile_fraction(charge) >= ACCENT_FRACTION
+		if revision != MIXED_REVISION and not focal:
 			return CARPET
-		var table: Dictionary = MIXED_WEIGHTS[zone] if mixed else WEIGHTS[zone]
+		var table: Dictionary = WEIGHTS[zone]
+		if revision == MIXED_REVISION:
+			table = MIXED_WEIGHTS[zone]
+		elif revision == MATRIX_REVISION:
+			table = REVISION_TWO_WEIGHTS[zone]
+		var radius := RARE_DISTANCE if revision == REVISION else OLD_RARE_DISTANCE
+		var neighbours := near(spot, radius)
 		var pool := {}
-		var neighbours := near(spot, RARE_DISTANCE)
 		for kind: String in table:
-			if not Botany.eligible(kind, context):
+			if not Botany.eligible(kind, context) or (not focal and kind not in MIXED_COVER):
 				continue
-			if mixed and charge < ACCENT_CHARGE and kind not in MIXED_COVER:
-				continue
-			if kind == WATERLILY:
-				if not water.is_finite() or not _fits(kind, water, near(water, RARE_DISTANCE), revision):
+			if Botany.is_pad(kind):
+				if not water.is_finite() or not _fits(kind, water, near(water, radius), revision):
 					continue
 			elif not _fits(kind, spot, neighbours, revision):
 				continue
-			pool[kind] = table[kind]
+			var units: int = table[kind]
+			# Even integer weights keep the 3:2 bonus exact. With an empty Book
+			# all species are equally novel, so preserve the base ticket intervals.
+			if revision == REVISION and not discoveries.is_empty() and kind not in discoveries:
+				units += units >> 1
+			pool[kind] = units
 		return Botany.draw(pool, spot, variation, revision)
 
 	func _fits(kind: String, spot: Vector2, neighbours: Array[Patch], revision := REVISION) -> bool:
 		var focal := revision != MIXED_REVISION or kind not in MIXED_COVER
 		var scarce_kind := Botany.scarce(kind, revision)
+		var spacing := ACCENT_DISTANCE if revision == REVISION else OLD_ACCENT_DISTANCE
+		var rare_gap := RARE_DISTANCE if revision == REVISION else OLD_RARE_DISTANCE
 		for patch in neighbours:
 			var gap := spot.distance_to(patch.position)
 			if gap < MATRIX_DISTANCE or (kind == patch.kind and gap < SPECIES_DISTANCE):
@@ -250,9 +296,9 @@ class GroundIndex:
 			if (focal or patch.accent) and gap < WalkerSettling.SEPARATION:
 				return false
 			if focal and patch.accent:
-				if gap < ACCENT_DISTANCE:
+				if gap < spacing:
 					return false
-				if scarce_kind and Botany.scarce(patch.kind, revision) and gap < RARE_DISTANCE:
+				if scarce_kind and Botany.scarce(patch.kind, revision) and gap < rare_gap:
 					return false
 		return true
 
@@ -295,7 +341,7 @@ static func species(zone: String, variation: int) -> String:
 
 
 static func ground_species(zone: String, variation: int, charge: float, room: bool, nearby: Dictionary) -> String:
-	var options: Array = SPECIES[zone] if room and charge >= ACCENT_CHARGE else COVER[zone]
+	var options: Array = SPECIES[zone] if room and mobile_fraction(charge) >= ACCENT_FRACTION else COVER[zone]
 	for offset in options.size():
 		var kind: String = options[(variation + offset) % options.size()]
 		if not nearby.has(kind):
@@ -323,6 +369,10 @@ static func habitat(ground: GardenGround, graph: CircuitGraph, spot: Vector2) ->
 
 
 static func reading(kind: String) -> String:
+	if kind == CRANBERRY:
+		return NAMES[kind] + "\nMarsh margin or needle bed"
+	if kind == ROSE or kind == IVY:
+		return NAMES[kind] + "\n" + NOTES[SHADE]
 	if kind == WATERLILY:
 		return NAMES[kind] + "\nPond shallows · Nymphaea ‘Opal-Nocturne’"
 	for zone in WEIGHTS:

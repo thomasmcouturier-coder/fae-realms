@@ -13,6 +13,7 @@ const SLOTS := [
 	"climbing_ivy", "nightshade", "honeysuckle", "stone", "shadow", "", # Four 80 px subtiles.
 	"soft_rush", "ribbon_sedge", "woodland_millet", "shade_sedge", "wavy_hair_grass", "feather_reed_grass",
 	"clover_turf", "violet_thistle", "bog_lantern_iris", "ghost_waterlily", "variegated_porcelain_berry",
+	Botany.CRANBERRY, Botany.ROSE, Botany.IVY, Botany.ARROWHEAD,
 ]
 static var _tiles: Dictionary[String, AtlasTexture] = {}
 

@@ -67,6 +67,8 @@ static func capture(model: GardenModel) -> Dictionary:
 			entry["revision"] = cluster.revision
 			entry["context"] = cluster.spawn.capture(cluster.revision)
 			if cluster.revision == Botany.REVISION:
+				entry["discovery_count"] = cluster.discovery_count
+			if cluster.revision >= Botany.MATRIX_REVISION:
 				entry["matrix_kind"] = cluster.matrix_kind
 			if cluster.water_anchor.is_finite():
 				entry["water_anchor"] = [cluster.water_anchor.x, cluster.water_anchor.y]
@@ -217,9 +219,16 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	if not clusters is Array:
 		return null
 	var previous_layout := Botany.GroundIndex.new()
+	var min_discoveries := 0
 	for entry in clusters:
 		if not _restore_material(model, entry, CLUSTER_FIELDS, previous_layout):
 			return null
+		if entry.get("revision") == Botany.REVISION:
+			if entry.discovery_count < min_discoveries:
+				return null
+			min_discoveries = int(entry.discovery_count)
+		if entry.get("colony", false):
+			min_discoveries = maxi(min_discoveries, model.discoveries().find(entry.kind) + 1)
 	for tree in model._plants.values():
 		if tree.vine_steps > 0 and not model.knows(tree.vine_kind):
 			return null
@@ -243,8 +252,10 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 			if entry.has("revision"):
 				fields = fields + ["revision", "context"]
 				if entry.revision == Botany.REVISION:
+					fields = fields + ["discovery_count"]
+				if entry.revision == Botany.MATRIX_REVISION or entry.revision == Botany.REVISION:
 					fields = fields + ["matrix_kind"]
-				if entry.get("kind") == Botany.WATERLILY:
+				if entry.get("kind") in [Botany.WATERLILY, Botany.ARROWHEAD]:
 					fields = fields + ["water_anchor"]
 		elif entry.has("accent"):
 			fields = fields + ["accent"]
@@ -290,11 +301,23 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 			# reservations may be queried again during replay.
 			var candidate := model._ground.shallow_anchor(spot) if zone == Botany.MARSH else Vector2.INF
 			var revision := int(entry.revision)
-			if revision == Botany.REVISION and entry.matrix_kind != Botany.matrix_kind(zone, spot, variation):
+			if revision >= Botany.MATRIX_REVISION and entry.matrix_kind != Botany.matrix_kind(zone, spot, variation):
 				return false
-			kind = model._patches.weighted(zone, spot, variation, charge, context, candidate, revision)
-			accent = kind != Botany.CARPET and (revision == Botany.REVISION or kind not in Botany.MIXED_COVER)
-			if kind == Botany.WATERLILY:
+			# The Book is append-only. Reconstruct the prefix at this draw, including
+			# discoveries made outside weaving, without rerolling against today's Book.
+			var known: Array[String] = []
+			if revision == Botany.REVISION:
+				if not _uint(entry.discovery_count, model._discoveries.size()):
+					return false
+				var count := int(entry.discovery_count)
+				var book := model.discoveries()
+				known = book.slice(0, count)
+				if entry.kind != Botany.CARPET and entry.kind not in known:
+					if count == book.size() or book[count] != entry.kind:
+						return false
+			kind = model._patches.weighted(zone, spot, variation, charge, context, candidate, revision, known)
+			accent = kind != Botany.CARPET and (revision >= Botany.MATRIX_REVISION or kind not in Botany.MIXED_COVER)
+			if Botany.is_pad(kind):
 				pad = _point(entry.get("water_anchor"))
 				if pad != candidate or not pad.is_finite():
 					return false
@@ -347,6 +370,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 		cluster.accent = accent
 		cluster.revision = int(entry.get("revision", 0))
 		cluster.matrix_kind = entry.get("matrix_kind", "")
+		cluster.discovery_count = int(entry.get("discovery_count", 0))
 		cluster.spawn = context
 		cluster.water_anchor = pad
 		model._record_cluster(cluster)
@@ -366,7 +390,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 
 
 static func _context(entry: Dictionary) -> SpawnContext:
-	if not _uint(entry.revision) or int(entry.revision) not in [Botany.MIXED_REVISION, Botany.REVISION]:
+	if not _uint(entry.revision) or int(entry.revision) not in [Botany.MIXED_REVISION, Botany.MATRIX_REVISION, Botany.REVISION]:
 		return null
 	var facts: Variant = entry.context
 	var schema := SpawnContext.new().capture(int(entry.revision))

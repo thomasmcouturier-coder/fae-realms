@@ -110,7 +110,8 @@ func _propose_growth(model: GardenModel) -> void:
 	for id in model._plants:
 		var plant := model._plants[id]
 		var life := plant.lifecycle
-		if life.ordinary_source_id.is_empty():
+		# Existing 3C.2 pines can mature. Sapling production waits for storms.
+		if life.ordinary_source_id.is_empty() and (plant.kind != "pine" or not life.is_mature()):
 			life = life.copy()
 			if life.advance_light():
 				offspring.append(id)
@@ -122,6 +123,9 @@ func _propose_growth(model: GardenModel) -> void:
 				bud_parent = id
 				seek_bud = false
 	for kind in model._recovery:
+		if kind == "pine":
+			recovery[kind] = model._recovery[kind]
+			continue
 		var progress := 0 if model.has_viable_lineage(kind) else model._recovery[kind] + 1
 		if progress == PlantLifecycle.RECOVERY_STEPS:
 			offers.append(kind)

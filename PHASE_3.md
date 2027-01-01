@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**[3C.2](#3c2-clearing-and-chronicle) switches F5 to the Phase 3 garden and v2 saves.**
+**[3C.3](#3c3-botanical-diversity-and-vine-growth) updates botanical variety and vine growth.**
 The [composition root](ARCHITECTURE.md#3-f5-composition-root) inherits the illustrated bank.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -76,7 +76,7 @@ The first bead depends on how much charge actually reached ground.
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
 | Settling | 8 light steps after matching | Rest for 2 s. Search a 6 px grid within 48 px, then in 24 px bands up to 144 px. |
 | Carpet | 96 light steps | Increase the horizontal radius from 4 to 39 px over 24 s. |
-| Accents | 110 px between colony centers, 96 px between identical species | From 0.15625 charge, a patch with room can grow a colony of 2–4 shoots. Ease from 20% to full size over 24 light steps (6 s). |
+| Accents | 80 px between colony centers, 96 px between identical species | From 0.15625 charge, a patch with room can grow a colony of 2–4 shoots. Ease from 20% to full size over 24 light steps (6 s). |
 | Climbers | 4 stages | Moss climbs the left side. The vine takes 12–17 minutes of connected light to fully cover its path. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
@@ -165,10 +165,10 @@ To try it in F6, plant at (526, 292), then plant the inland flower's renewed
 seed at (595, 143) at 12 s. In the [bank test](tests/bank_acceptance_test.gd)
 two visitors weave at 44.5 s. To try a dimmer donor, start over and leave
 the second flower at (526, 292). At 13.5 s offer its bead to the original
-broadleaf. Woodland moss appears first and the tree develops climbing ivy.
+broadleaf. Woodland plants appear and the tree develops climbing ivy.
 
 A patch selects low cover if the seed has less than 62.5% mobile charge or
-a nearby colony center is closer than 110 px. Otherwise the full habitat table is
+a nearby colony center is closer than 80 px. Otherwise the full habitat table is
 available. Skip any species already growing within 96 px. If all eligible
 kinds are taken, spread the habitat carpet alone. Each light step advances
 existing carpets once. The cached texture refreshes only after a change.
@@ -393,7 +393,38 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
+### 3C.3 Botanical diversity and vine growth
+
+F5 and F6 use the two fixed woodland margins for needle beds. Pine planting,
+renewal and recovery wait for Storm and Lightning. Older v2 files retain
+rooted pines and dormant saplings. The root offers red and broadleaf recovery.
+
+Selection revision 3 checks mobile charge against 0.25 capacity. From 62.5%,
+all habitat candidates enter the draw subject to spacing and ecological gates.
+Use 80 px between focal centres, 96 px between identical species and 130 px
+between Rare or Mythic pairs. An unseen species gets 1.5× its base weight.
+The saved discovery count identifies the Book prefix used for that weave.
+Earlier selectors retain their own spacing, weights, matrix keys and gate facts.
+
+[Botanical diversity](tests/botanical_diversity_test.gd) starts thirty walking
+seeds across four habitats in each of 64 deterministic gardens. It checks
+hosta, lily of the valley, poppy, arrowhead and cranberry, including a garden
+with all five and an exact v2 replay. No individual garden guarantees a species.
+
+[Botanical preparation](tools/art/README.md) adds three studies and an
+arrowhead pad. The rose stays a single reserved bloom. Four full, feathered
+sections replace the trunk wipe. Inspect the seven growth views and the
+116-patch [render benchmark](playtest/commit10g/README.md).
+
+Godot 4.8 passed headless import and 27 suites under isolated app data.
+In the 64 gardens, 42 grew hosta, 30 lily of the valley, 33 poppy, 38 arrowhead
+and 53 cranberry. Six grew all five. All five graphical trials measured 319
+draw calls at median, p95 and maximum. The seven rendered growth views
+showed no horizontal edge across the four climbing vines.
+
 ### 3C.2 Clearing and Chronicle
+
+The pine starter described below was limited to 3C.2.
 
 Run [clearing.tscn](clearing.tscn) with F5. The mature Solar Burgundy at
 (500, 222), sleeping broadleaf at (392, 290) and recovery root at (108, 480)

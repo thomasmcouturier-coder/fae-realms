@@ -95,6 +95,7 @@ func _run() -> void:
 	_check(GardenSnapshot.to_json(g) == before, "passive guide")
 	bank.free()
 	if DisplayServer.get_name() != "headless":
+		await _vine_studies()
 		await _wash_probe()
 		await _benchmark()
 	if failures.is_empty():
@@ -108,7 +109,7 @@ func _weave(g: GardenModel, kind: String, p: Vector2) -> void:
 	var pad := g._ground.shallow_anchor(p)
 	for seed in 4096:
 		var turf := kind in Botany.MATRIX
-		var drawn := Botany.matrix_kind(zone, p, seed) if turf else g._patches.weighted(zone, p, seed, 0.25, c, pad)
+		var drawn := Botany.matrix_kind(zone, p, seed) if turf else g._patches.weighted(zone, p, seed, 0.25, c, pad, Botany.REVISION, g.discoveries())
 		if drawn == kind:
 			_check(g.add_source(kind, "nursery", "red", traits, 0.10 if turf else 0.25, seed), "seed " + kind)
 			g._weave(g._sources[kind], p, kind == "nightrider")
@@ -123,6 +124,23 @@ func _shot(label: String) -> void:
 	for frame in 4:
 		await RenderingServer.frame_post_draw
 	_check(root.get_texture().get_image().save_png(DIR + label + ".png") == OK, "capture " + label)
+
+
+func _vine_studies() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var g := bank.model
+	for i in 4:
+		var kind: String = Botany.SPECIES[Botany.VINES][i]
+		var site := Vector2(186 + 252*i, 282)
+		_check(g.add_plant(kind, "broadleaf", traits, 1, i, site, true), "vine host " + kind)
+		g._plants[kind].vine_kind = kind
+		g.discover(kind)
+	for age in [0.25, 0.375, 0.50, 0.625, 0.75, 0.875, 1.0]:
+		for id in g.plant_ids():
+			g._plants[id].vine_light = age
+		bank._sync(true)
+		await _shot("vines-%03d" % roundi(age * 100))
+	bank.free()
 
 
 func _wash_probe() -> void:
@@ -177,7 +195,7 @@ func _benchmark() -> void:
 	var species := []
 	for zone in [Botany.MARSH, Botany.SHADE, Botany.NEEDLES, Botany.MEADOW]:
 		for kind in Botany.WEIGHTS[zone]:
-			if kind != Botany.WATERLILY:
+			if not Botany.is_pad(kind):
 				species.append([zone, kind])
 	for y in range(54, 620, 55):
 		for x in range(68, 1100, 66):

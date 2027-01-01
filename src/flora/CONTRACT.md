@@ -1,12 +1,12 @@
 # Flora | Phase 3+ target
 
-**3B Commit 10G.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3C.3.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Flower footprints are 12 px. Broadleaves and [pines](pine_view.gd) use 32 px.
 - [PlantLifecycle](plant_lifecycle.gd) counts 32 light steps to maturity, then 48 per empty place.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Planting,
   weaving or dissolution clears it. Planting and weaving preserve the seed's ID, traits, variation and charge.
 - Without a plant or source for 16 light steps, the starter root [offers](../../tests/garden_lifecycle_test.gd)
-  that red, broadleaf or F5 pine lineage with zero traits and charge. Offers stay attached until planted.
+  that red or broadleaf lineage with zero traits and charge. Offers stay attached until planted.
 - Flowers join the [circuit](../circuit/CONTRACT.md) after maturity. Dew, ordinary seed and
   side bud are independent. Sleeping trees retain charge. Only awake trees relay.
   Awakening lights root veins and crystals. Moving a tree updates poses and projections.
@@ -20,22 +20,25 @@ Keep every seed available to the wheel. Removing a seed updates the count on the
 Only active charging and weaving raise arms. Dormancy uses a tucked ember-eyed face. Burgundy petals keep the red kind and six cups.
 [Botany](botany.gd) ranks marsh, dry awake shade, conifer beds and meadow in order.
 [Blueprints](botanical_blueprint.gd) expose `layer`, `spawn_weight` and `rarity_tier`.
-Keep revision-2 weights in ordered integer hundredths. Preserve `matrix_kind`
+Use ordered integer hundredths. Revision 3 gives unseen species 1.5× weight.
+Use charge divided by walker capacity for the 62.5% threshold. Preserve `matrix_kind`
 for replay without creating a grass sprite. Only focal candidates enter the
 species draw after [SpawnContext](spawn_context.gd), seed charge and spacing
 filters. Hash revision, variation and garden coordinates. Only focal identities
 earn new ground discoveries. The model never reads artwork.
 [Atlas](botanical_atlas.gd) shares one tile per species across garden and Book.
 Focal colonies open over 24 light steps. Keep patch centres 24 px apart,
-named repeats 96 px apart and colonies 110 px apart.
-Two rare or Mythic focal centres require 160 px. Use the floating anchor for a lily.
-One seed yields 2–4 focal sprites spaced 18–34 px apart with 0.65–1.10 scale variation.
+named repeats 96 px apart and colonies 80 px apart.
+Two rare or Mythic focal centres require 130 px. Use the floating anchor for a lily or arrowhead.
+One land seed yields 2–4 focal sprites spaced 18–34 px apart with 0.65–1.10 scale variation.
 Interleave grass at root Y ± 2 and a shadow at Y − 1. All share the atlas and parent wind.
 Only opening plants need CPU animation. The [wind shader](undergrowth.gdshader) bends tips.
 [GroundCarpet](ground_carpet.gd) spreads the habitat tint from 4 to 88 px over 96 light
 steps. Include anonymous patches and the dry approach to a floating pad. Feather
 edges with stationary noise and cap the combined wash at 40% opacity. Refresh
 the viewport once per changed batch.
+The reserved white rose has one bloom and never enters a draw. Variegated ivy is a climber plate.
+Moss and vine art unfurls in four overlapping layers with tapered tips. Scale whole layers from the stem.
 Linked awake trees take 4096 light steps before bonuses. Preserve the first climber.
 A stage-3+ tree carrying at least 0.65 charge and two independent loops can add
 variegated porcelain berry once. Confine every climber to its trunk and boughs.

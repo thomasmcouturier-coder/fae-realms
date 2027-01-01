@@ -38,6 +38,129 @@ def tile(im):
     return rim(ImageEnhance.Brightness(out).enhance(1.13), 7)
 
 
+def vine_portrait(im):
+    """Taper cropped sprays into transparent paper. Keep the study's own fine ink."""
+    plant = feather(trim(im), 20)
+    plant.thumbnail((136, 132), Image.Resampling.LANCZOS)
+    plate = Image.new("RGBA", (160, 160))
+    plate.alpha_composite(ImageEnhance.Color(plant).enhance(1.16),
+                          ((160 - plant.width)//2, 146 - plant.height))
+    ink = Image.new("RGBA", plate.size, INK)
+    ink.putalpha(plate.getchannel("A").filter(ImageFilter.MaxFilter(3)).point(lambda a: a * .36))
+    return Image.alpha_composite(ink, ImageEnhance.Brightness(plate).enhance(1.12))
+
+
+def leaf(pen, foot, point, width, style="berry"):
+    """Two-value cel shadow and a short central vein, in 3x plate coordinates."""
+    base = np.array(foot)
+    axis = np.array(point) - base
+    normal = np.array([-axis[1], axis[0]]) * (width / np.linalg.norm(axis))
+
+    def at(t, v):
+        return tuple(np.rint(base + t*axis + v*normal).astype(int))
+
+    if style == "berry":
+        side = [(0, 0), (.12, .56), (.29, .88), (.53, 1), (.73, .87), (.89, .51), (1, 0)]
+        shadow, sun, vein = "#355646", "#80a44d", "#cace76"
+    elif style == "ivy":
+        side = [(0, 0), (-.04, .28), (-.03, .5), (-.13, .74), (.14, .67),
+                (.24, .5), (.32, .72), (.49, .8), (.6, 1), (.6, .63),
+                (.54, .32), (.76, .25), (1, 0)]
+        shadow, sun, vein = "#285451", "#629060", "#f3e1a2"
+    else:
+        side = [(0, 0), (-.19, .44), (-.36, .94), (-.06, 1), (.25, .88), (.56, .49), (1, 0)]
+        shadow, sun, vein = "#407964", "#91bc57", "#d3df8e"
+    left = [at(t, v) for t, v in side]
+    right = [at(t, -v) for t, v in side]
+    outline = left + right[-2:0:-1]
+    pen.polygon(outline, shadow)
+    pen.polygon(left, sun)
+    if style == "ivy":
+        for sign in (-1, 1):
+            pen.polygon([at(t, v*sign) for t, v in side[1:]] +
+                        [at(t, v*sign) for t, v in [(.69, .14), (.44, .18), (.49, .47),
+                                                    (.37, .35), (.28, .21), (.12, .47), (.08, .3)]], vein)
+            pen.line([at(.05, 0), at(.40, sign*.48)], vein, 3)
+            pen.line([at(.05, 0), at(.08, sign*.4)], vein, 2)
+    else:
+        for pos in (.24, .46):
+            pen.line([at(pos, 0), at(pos+.18, -.62)], "#94b859", 2)
+            pen.line([at(pos, 0), at(pos+.16, .58)], "#b0c958", 2)
+    pen.line(outline + [outline[0]], INK, 5, joint="curve")
+    pen.line([at(.04, 0), at(.73, 0)], vein, 3)
+
+
+def cranberry():
+    plant = Image.new("RGBA", (480, 480))
+    d = ImageDraw.Draw(plant)
+    stems = [[(243, 425), (188, 334), (104, 313), (65, 261)],
+             [(219, 420), (259, 304), (322, 251), (387, 240)],
+             [(243, 405), (201, 260), (226, 187), (197, 137)],
+             [(240, 409), (343, 356), (394, 337)]]
+    for stem in stems:
+        d.line(stem, INK, 11, joint="curve")
+        d.line(stem, "#9b7243", 5, joint="curve")
+        for i, (x, y) in enumerate(stem[1:]):
+            for sign in [-1, 1]:
+                leaf(d, (x, y), (x + sign*(44 + 5*i), y - 57 + 25*((i+sign) % 3)), 26)
+    for x, y, dx, dy in [(124, 302, 17, -67), (207, 300, -52, -6), (284, 287, 12, -62),
+                         (316, 366, 61, 8), (218, 390, 60, -52), (258, 370, -31, -68)]:
+        leaf(d, (x, y), (x+dx, y+dy), 27)
+    for x, y in [(88, 336), (144, 316), (219, 215), (268, 233), (331, 283), (370, 319), (187, 366)]:
+        d.circle((x, y), 32, "#922038", INK, 5)
+        d.circle((x-4, y-5), 23, "#df3640")
+        d.ellipse((x-19, y-18, x-4, y-8), "#ffbb82")
+        d.regular_polygon((x+7, y+6, 7), 5, fill="#602137")
+    return plant
+
+
+def ivy():
+    plant = Image.new("RGBA", (480, 480))
+    d = ImageDraw.Draw(plant)
+    path = [(163, 427), (226, 335), (198, 244), (286, 158), (277, 77), (325, 50)]
+    d.line(path, INK, 13, joint="curve")
+    d.line(path, "#9d9859", 6, joint="curve")
+    for stem, point in [(4, (193, 41)), (3, (404, 120)), (2, (78, 149)), (3, (355, 260)),
+                        (1, (94, 327)), (1, (357, 389))]:
+        leaf(d, path[stem], point, 70, "ivy")
+    return plant
+
+
+def arrowhead():
+    plant = Image.new("RGBA", (480, 480))
+    d = ImageDraw.Draw(plant)
+    for x, y in [(159, 324), (341, 311), (246, 357)]:
+        d.ellipse((x-92, y-37, x+92, y+37), "#23665388", "#93ddcbcc", 4)
+        d.ellipse((x-77, y-33, x+77, y+24), "#659853", INK, 5)
+        d.arc((x-64, y-26, x+60, y+13), 195, 310, "#b3c762", 5)
+    for x, y in [(122, 228), (186, 175), (329, 215), (291, 273)]:
+        d.line([(233, 337), (x, y)], INK, 11)
+        d.line([(233, 337), (x, y)], "#adc76b", 5)
+        leaf(d, (x, y), (x + (x-225)*.56, y-106), 53, "pad")
+    d.line([(239, 346), (253, 99)], INK, 10)
+    d.line([(239, 346), (253, 99)], "#acca59", 4)
+    for x, y in [(252, 99), (286, 149), (230, 182)]:
+        for a in np.arange(3)*2*np.pi/3:
+            center = (x+17*np.sin(a), y-17*np.cos(a))
+            d.circle(center, 22, "#f0d6ab", INK, 4)
+            d.circle((center[0]-2, center[1]-3), 16, "#fffce6")
+        d.circle((x, y), 11, "#f4b346", INK, 3)
+    return plant
+
+
+def rose():
+    # One open flower on the spreading study. Exclude the separate stem at upper right.
+    plant = paper("ground-rose-bush.png").crop((46, 244, 838, 682))
+    plant = cut(plant, [(0, 0), (608, 0), (608, 100), (667, 120), (790, 200),
+                        (790, 437), (0, 437)])
+    # The pale inner petals share paper values. Restore only the blossom interior.
+    core = Image.open(SHEETS / "ground-rose-bush.png").convert("RGB").crop((428, 297, 524, 381))
+    mask = Image.new("L", core.size)
+    ImageDraw.Draw(mask).ellipse((0, 0, 95, 83), 255)
+    plant.paste(core, (382, 53), mask)
+    return plant
+
+
 def bloom(sheet):
     im = sheet.crop((99, 110, 300, 360))
     arr = np.array(im)
@@ -95,6 +218,32 @@ def festoons(atlas):
             atlas.alpha_composite(plant, (960 + variant*160, 448 + kind*112))
 
 
+def growing_layers(atlas):
+    """Bake four overlapping sprays. Side shoots lag the scalloped, tapering tip."""
+    out = Image.new("RGBA", (1280, 896*4))
+    y, x = np.indices((448, 320))
+    for i in range(7):
+        col, row = (i % 4)*320, (i // 4)*448
+        art = feather(atlas.crop((col, row, col+320, row+448)), 24)
+        alpha = np.array(art.getchannel("A"))
+        # Root and crown margins differ between the full trunk and small moss studies.
+        bottom, length = (424, 365) if i < 4 else (369, 275)
+        height = bottom - y
+        center = 145 + 50*np.sin(y*.024 + i*1.8)
+        lag = .002*(x-center)**2 + 17*np.sin(x*.075+i) + 9*np.sin(x*.146 + y*.018)
+        distance = height + lag
+        for stage in range(4):
+            # Overlap the feathers a little so mature stems remain continuous.
+            base = (distance - length*stage/4 + 22)/24
+            tip = (length*(stage+1)/4 - distance + 22)/26
+            fade = np.minimum(1 if stage == 0 else base, 1 if stage == 3 else tip)
+            layer = art.copy()
+            layer.putalpha(Image.fromarray((alpha * np.clip(fade, 0, 1)).astype("uint8")))
+            out.alpha_composite(layer, (col, row+stage*896))
+    out.alpha_composite(atlas.crop((960, 448, 1280, 896)), (960, 448))
+    return out
+
+
 def climbers(moss):
     vines = paper("woodland-vine-chaotic.jpg")
     atlas = Image.new("RGBA", (4*320, 2*448))
@@ -127,7 +276,7 @@ def climbers(moss):
         layer.thumbnail((275, 300), Image.Resampling.LANCZOS)
         atlas.alpha_composite(rim(layer, 3), (i*320+(320-layer.width)//2, 448+(448-layer.height)//2))
     festoons(atlas)
-    save("flora/climbers", atlas)
+    save("flora/climbers", growing_layers(atlas))
     return tips
 
 
@@ -144,7 +293,7 @@ def feather(im, border=16):
     return im
 
 
-def ground_tile(im, grass, index):
+def ground_tile(im, grass, index, ink_size=5):
     """A single padded, mipmapped quad in play. The paint meets the ground at y=144."""
     plant = im.crop(im.getchannel("A").point(lambda a: 255 if a > 5 else 0).getbbox())
     plant.thumbnail((138, 131), Image.Resampling.LANCZOS)
@@ -154,7 +303,7 @@ def ground_tile(im, grass, index):
     layer = Image.new("RGBA", (160, 160))
     layer.alpha_composite(plant, ((160 - plant.width) // 2, 147 - plant.height))
     edge = Image.new("RGBA", layer.size, INK)
-    edge.putalpha(layer.getchannel("A").filter(ImageFilter.MaxFilter(5)).point(lambda a: a * .65))
+    edge.putalpha(layer.getchannel("A").filter(ImageFilter.MaxFilter(ink_size)).point(lambda a: a * .65))
     layer = Image.alpha_composite(edge, layer)
 
     # Let the actual terrain show through any painted paper shadow or little soil island.
@@ -261,6 +410,12 @@ def habitat_studies(atlas):
                       (232, 116), (232, 134), (215, 139), (221, 154), (193, 186),
                       (160, 205), (151, 230), (127, 255), (126, 281), (0, 281)])
     studies.append(tile(vine))
+    studies.append(ground_tile(cranberry(), pine[1], 11, 3))
+    studies.append(ground_tile(rose(), wood[1], 12, 3))
+    studies.append(vine_portrait(ivy()))
+    pad = Image.new("RGBA", (160, 160))
+    pad.alpha_composite(arrowhead().resize(pad.size, Image.Resampling.LANCZOS))
+    studies.append(pad)
     for i, study in enumerate(studies):
         atlas.alpha_composite(study, (160*(i % 6), 960 + 160*(i // 6)))
 
@@ -282,11 +437,12 @@ def main():
     meadow = paper("red-and-meadow.png")
     bloom(meadow)
     moss = paper("moss-study.jpg")
-    atlas = Image.new("RGBA", (960, 1280))
+    atlas = Image.new("RGBA", (960, 1440))
     ground = list(ground_studies(meadow, moss))
     assert len(ground) == 29
     subjects = [ground_tile(plant, grass, i) for i, (plant, grass) in enumerate(ground)]
-    subjects += [tile(im) for im in climbers(moss) + [moss.crop((58, 442, 442, 718))]]
+    subjects += [vine_portrait(im) for im in climbers(moss)]
+    subjects.append(tile(moss.crop((58, 442, 442, 718))))
     for i, subject in enumerate(subjects):
         atlas.alpha_composite(subject, (160*(i%6), 160*(i//6)))
     ground_stamps(atlas)

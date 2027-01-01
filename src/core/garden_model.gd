@@ -85,6 +85,7 @@ class Cluster extends PhysicalMaterial:
 	var spawn: SpawnContext
 	var revision := 0
 	var matrix_kind := ""
+	var discovery_count := 0
 	var water_anchor := Vector2.INF
 
 	func copy() -> Cluster:
@@ -96,6 +97,7 @@ class Cluster extends PhysicalMaterial:
 		result.spawn = spawn
 		result.revision = revision
 		result.matrix_kind = matrix_kind
+		result.discovery_count = discovery_count
 		result.water_anchor = water_anchor
 		return result
 
@@ -103,7 +105,7 @@ class Cluster extends PhysicalMaterial:
 class Plant extends PhysicalMaterial:
 	var vine_light := 0.0  # Normalized connected age, retained in the v2 progress field.
 	var vine_kind := ""
-	var berry_revision := Botany.REVISION
+	var berry_revision := Botany.MATRIX_REVISION
 	var berry_trial: SpawnContext
 	var berry_origin := Vector2.INF
 	var has_berries := false
@@ -221,17 +223,6 @@ func add_starter_root(pines := false) -> bool:
 	if pines:
 		_recovery["pine"] = 0
 	return true
-
-
-## F5 also supports earlier v2 banks whose starter had only two lineages.
-func enable_pines() -> void:
-	if _recovery.has("pine"):
-		return
-	if not _owners.has(STARTER_ROOT):
-		add_starter_root(true)
-	_recovery.get_or_add("pine", 0)
-	if not has_viable_lineage("pine") and _next_material_id < MAX_COUNTER:
-		_produce("pine", STARTER_ROOT, null)
 
 
 func remove_owner(id: String) -> bool:
@@ -478,6 +469,8 @@ func preview(action: Action) -> ActionResult:
 	if source == null or source.ownership != action._ownership:
 		return ActionResult.new(&"source_unavailable")
 	if action is Planting:
+		if source.kind == "pine":
+			return ActionResult.new(&"not_plantable")
 		return ActionResult.new(_planting_refusal(source.kind, source.charge, action.position))
 	if action is Transfer:
 		if action._target == null or _owners.get(action.target_id) != action._target:
@@ -712,15 +705,17 @@ func _weave(source: Source, spot: Vector2, night_phase := false) -> void:
 	var zone := Botany.habitat(_ground, _circuit(), spot)
 	var context := spawn_context(spot, night_phase)
 	var pad := _ground.shallow_anchor(spot) if zone == Botany.MARSH else Vector2.INF
-	var kind := _patches.weighted(zone, spot, source.variation_seed, source.charge, context, pad)
+	var kind := _patches.weighted(zone, spot, source.variation_seed, source.charge, context, pad,
+		Botany.REVISION, discoveries())
 	var cluster := Cluster.new(source.id, kind, source.traits, source.charge, source.variation_seed)
 	cluster.position = spot
 	cluster.zone = zone
 	cluster.spawn = context
 	cluster.revision = Botany.REVISION
+	cluster.discovery_count = _discoveries.size()
 	cluster.matrix_kind = Botany.matrix_kind(zone, spot, source.variation_seed)
 	cluster.accent = kind != Botany.CARPET
-	if kind == Botany.WATERLILY:
+	if Botany.is_pad(kind):
 		cluster.water_anchor = pad
 	_consume_source(source)
 	_record_cluster(cluster)

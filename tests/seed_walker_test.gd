@@ -55,13 +55,13 @@ func _copy(model: GardenModel) -> GardenModel:
 
 
 func _species() -> void:
-	var counts := {Botany.MARSH: 6, Botany.SHADE: 12, Botany.NEEDLES: 5, Botany.MEADOW: 5}
+	var counts := {Botany.MARSH: 8, Botany.SHADE: 12, Botany.NEEDLES: 6, Botany.MEADOW: 5}
 	var seen := {}
 	var patterns := {}
 	for zone in counts:
-		var target: int = seen.size() + counts[zone]
+		var local := {}
 		for number in 1024:
-			if seen.size() == target:
+			if local.size() == counts[zone]:
 				break
 			var terrain := ground
 			if zone != Botany.MEADOW:
@@ -78,7 +78,8 @@ func _species() -> void:
 				continue
 			var kind := patch.kind
 			_check(patch.zone == zone and kind in Botany.WEIGHTS[zone] and kind not in Botany.MYTHICS
-				and model.knows(kind) and Botany.reading(kind).contains(Botany.NOTES[zone]), "species " + kind)
+				and model.knows(kind) and (kind == Botany.CRANBERRY or Botany.reading(kind).contains(Botany.NOTES[zone])), "species " + kind)
+			local[kind] = true
 			if seen.has(kind):
 				continue
 			var blueprint := BotanicalBlueprint.lookup(kind)
@@ -99,7 +100,8 @@ func _species() -> void:
 			_check(model.cluster_by_id(id).kind == kind and model.cluster_by_id(id).position != Vector2.ZERO,
 				"cluster reads are detached")
 			_copy(model)
-	_check(seen.size() == 28 and patterns.size() == 28, "all ungated ground species")
+		_check(local.size() == counts[zone], "all local species " + zone)
+	_check(seen.size() == 30 and patterns.size() == 30, "all ungated ground species")
 	for retired in ["ivy", "ampelopsis", "unknown", Botany.CARPET] + Botany.SPECIES[Botany.VINES]:
 		_check(not seen.has(retired) and BotanicalBlueprint.lookup(retired) == null, "no ground fallback")
 	var edges := GardenModel.new(ground)
@@ -167,7 +169,7 @@ func _carpet() -> void:
 		_finish(copy, _visitor(copy, number))
 		if patch.accent:
 			for prior: Vector2 in accents:
-				_check(patch.position.distance_to(prior) >= 110, "colony spacing")
+				_check(patch.position.distance_to(prior) >= 80, "colony spacing")
 			accents.append(patch.position)
 		else:
 			cover += 1
@@ -410,6 +412,7 @@ func _validation() -> void:
 	saved.undergrowth.clear()
 	for i in 2:
 		var patch: Dictionary = GardenSnapshot.capture(model).undergrowth[0]
+		patch.erase("discovery_count")
 		patch.erase("matrix_kind")
 		patch.erase("revision")
 		patch.erase("context")
@@ -434,6 +437,7 @@ func _validation() -> void:
 	# A formerly detached 10C vine retains its material and charge but never paints a scrap.
 	saved = GardenSnapshot.capture(model)
 	saved.undergrowth[0].erase("colony")
+	saved.undergrowth[0].erase("discovery_count")
 	saved.undergrowth[0].erase("matrix_kind")
 	saved.undergrowth[0].erase("revision")
 	saved.undergrowth[0].erase("context")

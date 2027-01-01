@@ -31,7 +31,6 @@ func _initial_garden() -> GardenModel:
 	if loaded.model == null:
 		return _fresh()
 	var garden := loaded.model
-	garden.enable_pines()
 	if garden.chronicle == null:
 		garden.chronicle = GardenChronicle.new()
 		garden.chronicle.remember_existing(garden)
@@ -41,7 +40,6 @@ func _initial_garden() -> GardenModel:
 func _fresh() -> GardenModel:
 	var garden := super._initial_garden()
 	if garden != null:
-		garden.enable_pines()
 		garden.chronicle = GardenChronicle.new()
 	return garden
 

@@ -155,22 +155,28 @@ func _draw() -> void:
 	_draw_crown(_crown, size)
 
 
-# Anchor moss at the left root flare. Paint each new length upwards, behind the hollow.
+# Each section has its own feathered, leafy tip in the atlas. Unfurl the entire
+# section around its lower stem. The source rectangles never change with age.
+func _unfurl(cell: Vector2i, box: Rect2, age: float) -> void:
+	for stage in Botany.VINE_STAGES:
+		var progress := smoothstep(0.0, 1.0, age * Botany.VINE_STAGES - stage)
+		if progress <= 0:
+			break
+		var source := Rect2(cell.x * 320, cell.y * 448 + stage * 896, 320, 448)
+		var pivot := Vector2(0.5, 0.91 - stage * 0.20)
+		var size := box.size * Vector2(0.60 + 0.40 * progress, 0.24 + 0.76 * progress)
+		var spread := Rect2(box.position + (box.size - size) * pivot, size)
+		draw_texture_rect_region(CLIMBERS, spread, source, Color(Color.WHITE, progress))
+
+
 func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
-	var moss := _variation % 3
-	var rise := 0.17 + 0.83 * smoothstep(0.0, 0.86, _shown_age)
-	var patch := Rect2(320 * moss, 448 + 448 * (1 - rise), 320, 448 * rise)
 	var twist := sin(_variation % 97) * 0.09
 	draw_set_transform(Vector2(-17, -21) * size_factor, twist, Vector2.ONE * size_factor)
-	draw_texture_rect_region(CLIMBERS, Rect2(-22, 35 - 70 * rise, 44, 70 * rise), patch)
-	if _climber < 0 or _shown_age <= 0.25:
+	_unfurl(Vector2i(_variation % 3, 1), Rect2(-22, -35, 44, 70), 0.09 + 0.91 * _shown_age)
+	if _climber < 0:
 		return
-	var fraction := inverse_lerp(0.25, 1.0, _shown_age)
-	var crop := Rect2(320 * _climber, 448 * (1 - fraction), 320, 448 * fraction)
-	# The painted tangle follows the actual leaning trunk, including low shoreline poses.
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
-	var height := 105 * fraction
-	draw_texture_rect_region(CLIMBERS, Rect2(-36, 18 - height, 72, height), crop)
+	_unfurl(Vector2i(_climber, 0), Rect2(-36, -87, 72, 105), _shown_age)
 
 	if _berries:
 		var spray := BotanicalAtlas.tile(Botany.BERRY)
@@ -181,11 +187,11 @@ func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
 	# single strip along the lower branch, leaving the far crystal clear.
 	if _shown_age > 0.77:
 		var side := -1 if (_variation & 4) == 0 else 1
-		var width := 160.0 * smoothstep(0.77, 1.0, _shown_age)
-		var strip := Rect2(960 + 160 * ((_variation >> 1) & 1), 448 + 112 * _climber, width, 112)
+		var unfurl := smoothstep(0.77, 1.0, _shown_age)
+		var strip := Rect2(960 + 160 * ((_variation >> 1) & 1), 448 + 112 * _climber, 160, 112)
 		var stretch := Vector2(side / 3.5, (1.0 - 0.54 * _pose.low) / 3.0)
 		draw_set_transform(_fork * size_factor, 0, stretch * size_factor)
-		draw_texture_rect_region(CLIMBERS, Rect2(5, -16, width, 112), strip)
+		draw_texture_rect_region(CLIMBERS, Rect2(5, -16, 160 * unfurl, 112 * unfurl), strip)
 
 
 func _draw_crown(pose: Transform2D, size: float) -> void:

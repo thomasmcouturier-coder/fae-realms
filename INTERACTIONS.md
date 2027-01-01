@@ -33,14 +33,13 @@ after it fades. A gold dot marks new activity while folded. Milestones stay
 remembered after their lines expire. F5 restores the garden, Book and Chronicle
 from v2. New Garden asks for confirmation and keeps this garden open if saving fails.
 
-Find the first pine on the raised fork of the old root at (108, 480). Plant it
-near two linked blooms. At maturity its needles shelter pine-bed flora. Ghost-Pipes
-require a connection to the sampled component and at least 0.65 local charge.
-A pine cannot awaken or make dew. Mature pines supply new saplings. Removing
-the last pine and sapling starts a four-second recovery at the old root.
+The woodland margins shelter pine-bed flora. Ghost-Pipes require a connection
+to the sampled component and at least 0.65 local charge. Pine planting waits
+for Storm and Lightning. Gardens from 3C.2 keep existing pines and stored
+saplings. The root offers only red seeds and broadleaf saplings.
 
 The [bank scene](pond_bank.tscn) shares direct planting and the [field guide](src/ui_guide/CONTRACT.md).
-Its F6 session starts fresh without the Chronicle or a pine offer.
+Its F6 session starts fresh without the Chronicle.
 
 The illustrated bank shows physical sources on their actual owners. A red seed
 rests in one of six lotus cups on its burgundy parent. After a transfer to a walker the empty place
@@ -89,10 +88,11 @@ highlights of mature flowers have no ecological effect.
 | A visitor reaches the pond | It dissolves into a short ripple and starlight. Its parent can renew. No new flower, patch or bead appears. |
 | A walker weaves | The seed becomes one permanent cluster with its ID, traits, variation and charge. A short trail marks the handoff. Its parent can renew. A pending placement closes. A cluster never reproduces, conducts or reserves planting space. |
 | A patch qualifies for multiple habitats | Shore contact wins, then awake broadleaf shade, then a conifer needle bed, then open meadow. Tree reach is 160 px over dry ground. The west and east woodland margins shelter needle beds. |
-| A walker chooses a species | The weighted draw considers eligible focal species. Nearby repeats and closed Mythic gates leave the pool first. Common flowers appear more often than uncommon and rare ones. Selection is permanent. |
+| A walker chooses a species | The weighted draw considers eligible focal species. Nearby repeats and closed Mythic gates leave the pool first. A species missing from the Book gets 1.5 times its usual weight. Selection is permanent. |
 | A weave colours the ground | A feathered wash spreads from 4 to 88 px in radius over 24 s of light. It blends into neighbouring patches, from 36% opacity at a single centre to at most 40% in dense cover. The original light and shade show through. |
 | A patch takes on its habitat colour | The marsh bank turns damp sedge-teal, broadleaf shade deep moss-green, pine beds russet and meadow ground olive. Grass blades grow only at the roots of focal shoots. |
-| A focal colony grows | At 62.5% seed charge or more, a patch can grow a colony if every other colony centre is at least 110 px away. Two to four shoots grow 18–34 px apart, each with a root shadow. They share one discovery and unfurl from 20% to full size in 6 s of light. Rare and Mythic colonies need 160 px from one another. |
+| A focal colony grows | At 62.5% seed charge or more, a patch can grow a colony if every other colony centre is at least 80 px away. Two to four shoots grow 18–34 px apart, each with a root shadow. They share one discovery and unfurl from 20% to full size in 6 s of light. Rare and Mythic colonies need 130 px from one another. |
+| A seed weaves near water | Arrowhead pads can grow in the shallows without a Mythic gate. Cranberry bushes grow along the shore and on needle beds. |
 | A species already grows within 96 px | Exclude the repeat. An empty focal pool leaves the wash alone. The patch retains its charge and ID without adding a Book entry. |
 | Both blooms share a circuit | A mature Burgundy and a mature Moonbell make a pair anywhere in the same connected component. A mature Burgundy touching the shore also brings reflected night to that component. |
 | Mother-of-pearl clouds ripple over the pond | Each four-minute cycle has a 10% chance of opal bands at dusk. A strong pair in cool mist can reveal them earlier. Vacant contacts gather dew 50% faster from the same discharge. The first sighting adds a verse to the Book. |

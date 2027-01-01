@@ -31,13 +31,13 @@ input supplies night for the flower gates. Both inputs default to off.
 
 [ecology.gd](ecology.gd) samples 30,000 distinct coordinates with the same seed.
 The saved matrix key stays independent of the visible species. The meadow focal weights
-are 1.00 for common yarrow and 0.12 for rare poppy. The measured counts were
-9,830 and 1,222, a ratio of 8.04 against an expected 8.33. The suite checks
+are 1.00 for common yarrow and 0.38 for rare poppy. Revision 3 yielded
+8,146 and 3,145, a ratio of 2.59 against an expected 2.63 before novelty. The suite checks
 the wash colours and spread, anonymous fallback, every Mythic predicate at equality
 and with each required fact removed, spatial boundaries, component changes,
 immature blooms, cycles, connected pine terminals and exact v2 replay.
 
-Walker variations 0 and 9 pin the iris and waterlily draws with the same saved matrix key.
+Walker variations 50, 18 and 5 pin the iris, waterlily and arrowhead draws with the same saved matrix key.
 Reopen the garden one step before emergence and compare exact JSON at 30, 60
 and 120 FPS and during catch-up. Pre-weighting gardens keep their discoveries.
 New records reject invalid gates, revisions, aquatic anchors and bough outcomes.
@@ -63,6 +63,7 @@ five Mythics in an isolated bank. It also checks Book pagination and hover.
 | `nacreous.png`, `book-clouds.png` | Inspect the reflected bands and the atmospheric verse on Book page three. |
 | `pad.png` | The hover card identifies the lily at its floating anchor. |
 | `book-1.png`, `book-2.png` | Five gold Mythic names, distinct plates and readable habitat clues. |
+| `vines-025.png` through `vines-100.png` | Inspect all four trunk sprays at quarters and intermediate growth points. |
 | `field.png`, `visual.log` | Dense 116-patch bank and whole-scene measurements. |
 
 The GPU check samples the rendered pixels before and after the wash. It checks

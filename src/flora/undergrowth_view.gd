@@ -31,11 +31,11 @@ func setup(cluster: GardenModel.Cluster, ground: GardenGround = null) -> void:
 		blueprint = BotanicalBlueprint.lookup(kind)
 		assert(blueprint != null, "Unregistered ground flora: " + kind)
 	visible = blueprint != null
-	if kind == Botany.WATERLILY:
+	if Botany.is_pad(kind):
 		_width = 34.0
 	elif visible and blueprint.sprite != null:
 		y_sort_enabled = true
-		roots = Botany.rhizomes(cluster.variation_seed, position, ground)
+		roots = PackedVector3Array([Vector3(0, 0, 1)]) if kind == Botany.ROSE else Botany.rhizomes(cluster.variation_seed, position, ground)
 		for i in roots.size():
 			var root := roots[i]
 			var point := Vector2(root.x, root.y)
@@ -64,7 +64,7 @@ func _stamp(key: String, point: Vector2, width: float, height: float, side: floa
 
 
 func _draw() -> void:
-	if kind == Botany.WATERLILY:
+	if Botany.is_pad(kind):
 		draw_texture_rect(blueprint.sprite, Rect2(-18, -20, 36, 36), false)
 	elif blueprint != null and _stamps.is_empty():
 		BotanicalPainter.new(self, blueprint).paint()
@@ -86,7 +86,7 @@ func present(fraction: float) -> void:
 
 
 func hit_at(local: Vector2) -> bool:
-	if kind == Botany.WATERLILY:
+	if Botany.is_pad(kind):
 		return (local / Vector2(18, 11)).length() <= maxf(unfurl, 0.5)
 	var reach := clampf(radius * 0.45, 7, 15)
 	if local.length_squared() <= reach * reach:
