@@ -1,10 +1,10 @@
 # Flora | Phase 3+ target
 
-**3B Commit 9D.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B Commit 9E.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/` and `pond/forest_lake.gd`.
 - [PlantLifecycle](plant_lifecycle.gd) counts 32 light steps to maturity, then 48 per empty place.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Only
-  spending it clears the place. Ordinary offspring copy traits and start uncharged.
+  manual or autonomous planting clears it. The sprout keeps the seed's ID, traits, variation and charge.
 - Without a plant or source for 16 light steps, the starter root [offers](../../tests/garden_lifecycle_test.gd)
   that red or broadleaf lineage with zero traits and charge. Offers stay attached until planted.
 - Flowers join the [circuit](../circuit/CONTRACT.md) after maturity. Dew, ordinary seed and

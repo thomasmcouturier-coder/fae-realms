@@ -1,4 +1,4 @@
-# Field guide | Phase 3B Commit 9D
+# Field guide | Phase 3B Commit 9E
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
@@ -8,7 +8,7 @@
   its panels and buttons stop it. Local signals request Observe, Plant, Tend,
   a species filter or folding. Only one drawer opens. Folding keeps the plan.
 - Neutral clicks select one visible ripe material or inspect a subject. Observe
-  follows a seed through travel, stranding and charging. Plant includes mobile seeds.
+  follows travel, charging, rest, blocked soil and sprouting. Plant includes mobile seeds.
   Book is disabled.
 - Neutral selects dew directly. Tend also highlights beads. Keep the original
   token while aiming. Hover predicts dry relay links. Click the golden roots
@@ -30,7 +30,7 @@
   Shift can target the ground underneath during placement. Keep both gestures quiet.
 - A nonempty `selected_id` identifies one pending model command. Only update
   the destination on pointer movement. Keep the original token through commit.
-  Walking and charging preserve that plan. Departure or return invalidates it.
+  Motion, charging and rest preserve the plan. Departure, return or rooting invalidates it.
   Planting feedback starts at the interpolated anchor at the instant of the click.
   An explicit switch gets its own plan. Escape, a repeat click, an incompatible tool
   or stale ownership discards it. A blocked destination keeps the original plan.
@@ -40,7 +40,7 @@
 - [BankPreview](planting_preview.gd) draws the real radius and refusal. Only a valid
   flower ghost can predict a shoot via `CircuitGraph.contact_at`. It grants nothing.
 - [BankFeedback](pointer_feedback.gd) draws dry relay links, brightens nearby threads and
-  disturbs moss. `planted(origin, root)` starts one short settling motion.
+  disturbs moss. Manual planting and simultaneous settlements each leave a short root trail.
   Water owns the clipped pointer ripple. All use the bank's pausable visual time.
 - [Input tests](../../tests/pond_bank_input_test.gd) drive the viewport directly.
   The prototype still uses `ui/`, the fairy, inventory and `core/clearing.gd`.

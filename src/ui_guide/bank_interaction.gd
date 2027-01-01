@@ -303,8 +303,9 @@ func _fold() -> void:
 
 
 func _lost_source() -> void:
+	var rooted := _plan is GardenModel.Planting and selected_kind == "red" and _model.plant_by_id(selected_id) != null
 	_reset()
-	notice = "It has left its resting place."
+	notice = "The red seed has taken root." if rooted else "It has left its resting place."
 	_notice_until = _time + 2.25
 	_update_guide()
 

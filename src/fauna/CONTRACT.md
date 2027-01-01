@@ -1,9 +1,8 @@
 # Fauna | Phase 3+ target
 
-## Built in isolation through 3B Commit 9D
-- [Core](../core/CONTRACT.md) owns each ordinary red seed. Look up its owner ID
-  on the source, then use `walker_by_id` for detached [motion](walker_state.gd).
-  Empty registrations have no motion. The parent's place stays occupied.
+## Built in isolation through 3B Commit 9E
+- [Core](../core/CONTRACT.md) owns each seed. `walker_by_id(source.owner_id)` returns
+  detached [motion](walker_state.gd) or null. The parent's place stays occupied.
 - [WalkerSteering](walker_steering.gd) proposes one step against the stationary
   frame, including in darkness. Pick the highest reachable linked flower at
   least 0.125 above the current site. Earlier planting wins ties. Continue at
@@ -14,12 +13,14 @@
   step across corners. Reuse the stationary circuit through the entire walk.
 - [Trips](../../tests/garden_walker_test.gd) preserve ownership and charge during motion.
   [Charging](../../tests/garden_mobile_test.gd) can begin on the next step after arrival.
-  Full seeds stay at the flower and request zero. Only the physical seed stores charge.
+  A full visitor requests zero. Count eight light steps starting after arrival and filling.
+- [Settling](walker_settling.gd) tries reachable patches within 48 px on a 6 px grid.
+  Prefer the strongest future link, then shore contact, then seed variation. Retry blocked sites in light.
 - [WalkerSnapshot](../core/walker_snapshot.gd) rebuilds routes from the trip start
   and distance walked. Only legacy occupied IDs with living parents can recover
-  missing positions. A positioned orphan remains plantable.
+  missing positions. Only full visitors can retain positive rest. Losing the site or charge clears it.
 - [WalkerView](../flora/walker_view.gd) samples committed travel for drawing and picking.
-  Motion and charge preserve a planting plan. Autonomous settling and sprouting wait for 9E.
+  Motion and charge preserve a planting plan. Rooting spends the seed and retires the plan.
 
 Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 

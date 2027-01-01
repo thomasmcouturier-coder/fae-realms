@@ -2,6 +2,14 @@ class_name BankFeedback
 extends Node2D
 ## Under the flora. Each pair is a real dry thread. A settling root has no graph edge.
 
+const TRAIL_SECONDS := 0.55
+
+class RootTrail:
+	var origin: Vector2
+	var root: Vector2
+	var started: float
+
+
 var threads := PackedVector2Array()
 var roots := PackedVector2Array()
 var _relay_root := Vector2.INF
@@ -10,15 +18,15 @@ var _point := Vector2.INF
 var _moss := Vector2.INF
 var _time := 0.0
 var _moved := -1.0
-var _planted := -1.0
-var _origin := Vector2.ZERO
-var _root := Vector2.ZERO
+var _trails: Array[RootTrail] = []
 
 
 func present(time: float, point: Vector2, on_moss: bool, relay_root: Vector2, targets: PackedVector2Array) -> void:
 	_relay_root = relay_root
 	_targets = targets
 	_time = time
+	while not _trails.is_empty() and time - _trails[0].started >= TRAIL_SECONDS:
+		_trails.pop_front()
 	_point = point
 	if not on_moss:
 		_moss = Vector2.INF
@@ -28,10 +36,12 @@ func present(time: float, point: Vector2, on_moss: bool, relay_root: Vector2, ta
 	queue_redraw()
 
 
-func settle(origin: Vector2, root: Vector2) -> void:
-	_origin = origin
-	_root = root
-	_planted = _time
+func settle(origin: Vector2, root: Vector2, started := _time) -> void:
+	var trail := RootTrail.new()
+	trail.origin = origin
+	trail.root = root
+	trail.started = started
+	_trails.append(trail)
 
 
 func _draw_relay_preview() -> void:
@@ -78,12 +88,12 @@ func _draw() -> void:
 			var at := _moss + direction * (10 + (i % 3) * 5 + age * 15) + Vector2.UP * age * 10
 			var light := Color(1, 0.94, 0.61, (0.7 - age) * (0.7 + 0.3 * sin(i + _time * 4)))
 			draw_circle(at, 1.1 + (i % 2) * 0.5, light, true, -1, true)
-	var phase := (_time - _planted) / 0.55
-	if phase < 1:
+	for trail in _trails:
+		var phase := (_time - trail.started) / TRAIL_SECONDS
 		var path := PackedVector2Array()
-		var side := _origin.direction_to(_root).orthogonal()
+		var side := trail.origin.direction_to(trail.root).orthogonal()
 		for i in 29:
 			var t := i / 28.0
-			path.append(_origin.lerp(_root, t) + side * sin(t * PI) * (12 + sin(t * 16) * 4))
+			path.append(trail.origin.lerp(trail.root, t) + side * sin(t * PI) * (12 + sin(t * 16) * 4))
 		draw_polyline(path, Color(0.93, 0.68, 0.37, 0.88 * (1 - phase)), 2, true)
-		draw_arc(_root, 5 + phase * 14, 0, TAU, 32, Color(1, 0.89, 0.53, 1 - phase), 2, true)
+		draw_arc(trail.root, 5 + phase * 14, 0, TAU, 32, Color(1, 0.89, 0.53, 1 - phase), 2, true)

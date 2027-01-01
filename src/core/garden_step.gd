@@ -9,6 +9,7 @@ var recovery: Dictionary[String, int] = {}
 var offers: Array[String] = []
 var bud_parent := ""
 var motion: Dictionary[String, WalkerState] = {}  # Keyed by physical seed ID.
+var sprouts: Dictionary[String, Vector2] = {}  # Same IDs, new planting orders.
 
 
 static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
@@ -23,6 +24,10 @@ static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
 	if needed > GardenModel.MAX_COUNTER - model._next_material_id:
 		return null
 	step._propose_walkers(model, graph)
+	if full_light:
+		step._propose_settling(model, graph)
+		if step.sprouts.size() > GardenModel.MAX_COUNTER - model._next_planting_order:
+			return null
 	return step
 
 
@@ -96,3 +101,33 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		var next := steering.propose(current)
 		if model.is_walker(owner) or next.activity == WalkerState.Activity.WALKING:
 			motion[id] = next
+
+
+func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
+	# Only visitors already present at step start have a receipt entry. Read
+	# their old charge so neither arrival nor the final receipt earns rest.
+	var seeds := frame.mobile_receipts.keys()
+	seeds.sort()
+	for id in seeds:
+		var source := model._sources[id]
+		if source.charge != WalkerState.CAPACITY:
+			continue
+		var state := model._walkers[source.owner_id]
+		if state.rest_steps < WalkerState.REST_STEPS:
+			state = state.copy()
+			state.rest_steps += 1
+			motion[id] = state
+		if state.rest_steps == WalkerState.REST_STEPS:
+			var spot := WalkerSettling.choose(state.position, source.variation_seed, model._ground,
+				graph, frame.charge, _can_settle_at.bind(model, state.position))
+			if spot.is_finite():
+				sprouts[id] = spot
+				motion.erase(id)
+
+
+func _can_settle_at(spot: Vector2, model: GardenModel, origin: Vector2) -> bool:
+	for id in sprouts:
+		if spot.distance_to(sprouts[id]) < 2 * GardenGround.FLOWER_RADIUS:
+			return false
+	return (model._placement_refusal(spot, GardenGround.FLOWER_RADIUS).is_empty()
+		and model._walker_navigation().is_clear(origin, spot))

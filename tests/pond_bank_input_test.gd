@@ -39,6 +39,8 @@ func _run() -> void:
 	_test_charging_seed()
 	_test_stranded_seed()
 	_test_sheltered_walkers()
+	_test_settling()
+	_test_crowded_seed()
 	_test_guide()
 	_test_observation()
 	_test_awaken()
@@ -449,7 +451,7 @@ func _test_walking_seed() -> void:
 		and sprout.traits.to_array() == traits.to_array() and not model.is_walker(owner)
 		and model.plant_by_id("low").lifecycle.ordinary_source_id.is_empty()
 		and flora.view_for("child") is FlowerView and not flora.source_anchor("child").is_finite()
-		and bank._feedback._origin == origin and input.notice.is_empty(),
+		and bank._feedback._trails[-1].origin == origin and input.notice.is_empty(),
 		"mid-walk planting starts at the displayed point and spends the actual seed once")
 	bank.free()
 
@@ -565,6 +567,80 @@ func _test_sheltered_walkers() -> void:
 	_escape()
 	bank._process(0)
 	_check(tree.self_modulate.a == 1, "releasing the selection closes the crown")
+	bank.free()
+
+
+func _test_settling() -> void:
+	var bank := _bank()
+	var model := bank.model
+	var input := bank.interaction
+	var high := Vector2(595, 143)
+	_click(bank.flora.source_anchor("seed"))
+	_click(SHORE)
+	for i in 6:
+		bank._process(2)
+	_click(bank.flora.source_anchor("grown/1"))
+	_click(high)
+	# A third dry flower reaches saturation while the shore continues to drain.
+	for i in 28:
+		bank._process(2)
+	var id := model.plant_by_id("seed").lifecycle.ordinary_source_id
+	var owner := model.source_by_id(id).owner_id
+	for i in 16:
+		if model.source_by_id(id).charge == WalkerState.CAPACITY:
+			break
+		bank._process(0.25)
+	_check(model.source_by_id(id).charge == 0.25 and bank.flora.source_anchor(id) == high,
+		"ordinary bank planting and sunlight fully charge a visitor")
+	_click(OBSERVE)
+	_click(high)
+	_check(input.observation.contains("soft soil"), "Observe explains the brief rest")
+	_escape()
+	_move(high)
+	if input.hovered != id:
+		_click(high, false, MOUSE_BUTTON_WHEEL_DOWN)
+	_click(high)
+	var plan := input._plan
+	_move(INLAND)
+	bank._process(1.75)
+	_check(input.selected_id == id and input.preview.accepted and model.walker_by_id(owner).rest_steps == 7,
+		"the preview stays valid until the end of the rest window")
+	bank._process(0.25)
+	_check(input.selected_id.is_empty() and input.preview == null and not bank._preview.visible
+		and input.notice.contains("taken root") and model.preview(plan).reason == &"source_unavailable",
+		"rooting retires the command and hides its ghost on the same publication")
+	_check(bank.flora.view_for(id) is FlowerView and not bank.flora.source_anchor(id).is_finite()
+		and bank._feedback._trails.size() == 2 and not model.is_walker(owner),
+		"both visitors become separate sprouts with a trail from the original site")
+	_click(INLAND)
+	bank._process(0.6)
+	_check(model.plant_by_id(id).position != INLAND and bank._feedback._trails.is_empty(),
+		"a stale click cannot move the sprout and trails fade")
+	bank.free()
+
+
+func _test_crowded_seed() -> void:
+	var bank := _bank()
+	var model := bank.model
+	for side in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		_check(model.add_plant(str(side), "broadleaf", traits, 0, 4, PondBank.RED + side * 46),
+			"crowd the starter's roots")
+	_check(model.add_walker("visitor") and model.apply(model.plan_transfer("seed", "visitor")).accepted
+		and model.set_source_charge("seed", 0.25), "full visitor behind the canopy")
+	bank._process(2)
+	_click(OBSERVE)
+	_click(PondBank.RED, true)
+	_check(bank.interaction.observation.contains("no room"), "blocked visitor remains inspectable")
+	_click(PLANT)
+	_click(PondBank.RED)
+	var spot := Vector2(725, 165)
+	_move(spot)
+	bank._process(0.5)
+	_check(bank.interaction.selected_id == "seed" and bank.interaction.preview.accepted,
+		"another blocked search keeps the player's choice")
+	_click(spot)
+	_check(model.plant_by_id("seed").position == spot and model.plant_by_id("seed").charge == 0.25,
+		"the player can move a blocked seed beyond its local search")
 	bank.free()
 
 

@@ -89,6 +89,17 @@ static func root_can_link(ground: GardenGround, a: Vector2, b: Vector2) -> bool:
 	return a.distance_to(b) <= ROOT_REACH and not ground.crosses_water(a, b)
 
 
+## Strongest neighbour a mature flower here could reach in this frame.
+## A dry link at zero potential still ranks above no link.
+func flower_potential_at(ground: GardenGround, spot: Vector2, charge: PackedFloat64Array) -> float:
+	var candidate := Site.new("", spot, false)
+	var best := -1.0
+	for i in sites.size():
+		if charge[i] > best and _can_link(candidate, sites[i], ground):
+			best = charge[i]
+	return best
+
+
 func _can_link(a: Site, b: Site, ground: GardenGround) -> bool:
 	if a.relay or b.relay:
 		return root_can_link(ground, a.position, b.position)

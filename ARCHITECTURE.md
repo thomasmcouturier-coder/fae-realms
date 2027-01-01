@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Eleven isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Twelve isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -38,6 +38,8 @@ losses, stale commands, recovery and v2 after editing.
 mid-trip edits, charge limits, stale commands and atomic step refusal.
 [garden_mobile](tests/garden_mobile_test.gd) checks first receipts, competing
 walkers, full seeds, exact v2 continuation and legacy ID-only records.
+[garden_settling](tests/garden_settling_test.gd) checks full charge, rest, competition
+for soil, atomic refusal, blocked retries and continuity through a v2 reload.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -233,7 +235,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B through 9D are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B through 9E are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -319,7 +321,7 @@ the grid. Walking changes neither stationary links nor contacts.
 Like a detached Java value object, the copy returned by `walker_by_id(owner_id)`
 can be changed without moving the seed. The first departure replaces its ownership
 token. Further steps keep that token, including after a target disappears.
-Only explicit planting or return releases the automatic owner. A manually
+Planting, autonomous rooting or return releases the automatic owner. A manually
 registered walker remains reusable. The illustrated bank enables automatic departures.
 
 Only seeds already at a flower when the step begins enter the solver. Each
@@ -327,10 +329,27 @@ request is the positive potential difference divided by 16. The seed's
 potential equals its charge divided by 0.25. The solver orders requests by
 seed ID and applies the same donor factor to them, links and discharge.
 The donor pays the actual increase in seed storage. The first receipt can
-occur one step after arrival. A full seed requests zero and stays selectable.
+occur one step after arrival. At a saturated donor each step closes one quarter
+of the remaining gap. Eventually the increment rounds to zero in double precision.
+Only then does a full donor budget the final gap through the same transfer pass.
+A full seed requests zero and stays selectable while it rests.
+
+[WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid within 48 px
+of the visitor. After eight light steps begun at full charge, check a straight
+walker sweep and the normal flower footprint. Score each patch by the strongest
+potential it could link to as a mature flower in the proposed frame. A dry link
+at zero beats no link. Prefer shore contact at equal potential. The seed's variation
+indexes the tied patches in row order. No proposed sprout joins the current circuit.
+
+Like a Java transaction staging inserts, `GardenStep` reserves patches in seed ID
+order. It checks the whole batch against the remaining planting orders before
+anything commits. Each root reuses the manual planting operation after growth,
+so parent renewal and sprout growth start next step. A blocked seed keeps its
+place, charge and token and retries each light step. The guide clears a stale
+plan on publication. Each new root leaves a brief trail from its old anchor.
 
 [WalkerSnapshot](src/core/walker_snapshot.gd) validates the owner, seed reference,
-activity, position, last site, destination and departure potential. Automatic
+activity, position, last site, destination, rest and departure potential. Automatic
 owners retire after use. Only a moving seed stores its trip start and distance
 walked. Rebuild the route and advance that distance once. Reject a mismatch
 with the saved position. Trunk edits and destination moves replan from the

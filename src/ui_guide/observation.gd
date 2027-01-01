@@ -50,7 +50,9 @@ static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> S
 	if walker.activity == WalkerState.Activity.STRANDED:
 		return "A red seed waits on the moss.\nYou can still choose where it takes root."
 	if charge >= WalkerState.CAPACITY:
-		return "The red seed rests by the flower.\nIt holds all the light it can carry."
+		if walker.rest_steps == WalkerState.REST_STEPS:
+			return "The red seed has no room to take root.\nYou can choose a patch of moss for it."
+		return "The red seed holds all the light it can carry.\nIts roots are feeling for soft soil."
 	var flower := model.plant_by_id(walker.site_id)
 	if flower != null and flower.charge > charge / WalkerState.CAPACITY:
 		return "A red seed is charging at the flower.\nLight trickles into its little roots."

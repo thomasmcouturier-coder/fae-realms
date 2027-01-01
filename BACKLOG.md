@@ -64,8 +64,9 @@ preview, moonbell husks and softer night reflections. Commit 9B added ordinary
 red seed movement and navigation in the pure model. Commit 9C added shared
 donor budgets for charging and structured walker state in the v2 model.
 Commit 9D enabled departures in the illustrated bank. The player can observe
-or plant the seed while it walks or charges. Autonomous settling and sprouting
-remain for 9E.
+or plant the seed while it walks or charges. Commit 9E added a two-second
+rest in light for full visitors, followed by local rooting when soil is free.
+Step 10 is the full-bank acceptance pass.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

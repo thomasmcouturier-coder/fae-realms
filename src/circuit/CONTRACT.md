@@ -1,6 +1,6 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B Commit 9C
+## Built in isolation through 3B Commit 9E
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
@@ -9,6 +9,7 @@
   than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
   link to mature flowers and other relays over dry roots up to 160 px.
   `root_can_link` tests range and water for both preview and rebuild.
+  `flower_potential_at` ranks a future flower by its strongest valid link using the proposed frame.
 - `CircuitGraph.contact_at(ground, spot, footprint, reach)` returns the nearest
   pond point when `footprint < distance <= footprint + reach`. A flower has
   a 12 px footprint and 24 px of reach. Use `GardenGround.radius(kind)`
@@ -27,8 +28,8 @@
   receipts to previous free capacity. Debit only accepted flow. Add 1/32 per
   lit flower last. Relays generate nothing. Storage stays in [0, 1].
 - Mobile loads at the start of a step request `max(0, donor - stored / 0.25) / 16`.
-  Share the donor factor with links and ground. Debit the actual seed increase.
-  `Frame.mobile_receipts` uses seed IDs. Keep the stationary graph unchanged.
+  If a full donor's increment rounds away, request the final gap. Share the same donor
+  factor with links and ground. Debit actual increases in `Frame.mobile_receipts` by seed ID.
 - Old storage plus light equals new storage plus discharge and spill. Include seeds in both totals.
   Dark steps still move charge. See [conservation tests](../../tests/circuit_solver_test.gd).
 - Only actual discharge advances vacant contacts. At 1.5, clear progress and

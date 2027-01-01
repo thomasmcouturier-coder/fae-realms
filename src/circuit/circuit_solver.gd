@@ -60,6 +60,10 @@ static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bo
 		var seed := mobile[id]
 		var rise := stored[seed.donor] - seed.stored / MOBILE_CAPACITY
 		var request := minf(MOBILE_CAPACITY - seed.stored, maxf(0.0, rise) / 16.0)
+		# A saturated donor closes a quarter of the gap each step. Once that
+		# increment rounds away, budget the final representable gap in full.
+		if stored[seed.donor] == CAPACITY and seed.stored + request == seed.stored:
+			request = MOBILE_CAPACITY - seed.stored
 		frame.mobile_receipts[id] = request
 		outgoing[seed.donor] += request
 

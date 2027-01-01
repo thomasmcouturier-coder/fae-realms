@@ -153,6 +153,18 @@ func _test_mobile() -> void:
 	frame = CircuitSolver.step(graph, stored, true, vacant, visitors)
 	_check(frame.charge[0] == 1.0 and frame.mobile_receipts == {"empty": 0.0, "half": 0.0, "full": 0.0},
 		"incoming links and light cannot fund a mobile request in the same step")
+	# The ordinary request for the last two doubles below capacity rounds
+	# away. Only a saturated donor may pay the outstanding gap.
+	var almost := 0.25 - pow(2.0, -54)
+	var last: Dictionary[String, CircuitSolver.Mobile] = {"seed": CircuitSolver.Mobile.new(0, almost)}
+	stored[0] = 1.0 - pow(2.0, -53)
+	frame = CircuitSolver.step(graph, stored, true, {}, last)
+	_check(frame.mobile_receipts["seed"] == 0.0, "a weaker donor cannot round the seed up to full")
+	stored[0] = 1.0
+	frame = CircuitSolver.step(graph, stored, false, {}, last)
+	_check(frame.mobile_receipts["seed"] == 0.25 - almost
+		and frame.charge[0] == stored[0] - frame.discharge[0] - frame.mobile_receipts["seed"],
+		"the final gap goes through the donor budget")
 
 
 func _test_order() -> void:

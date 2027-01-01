@@ -5,10 +5,12 @@ extends RefCounted
 enum Activity { AT_SITE, WALKING, STRANDED }
 
 const CAPACITY := CircuitSolver.MOBILE_CAPACITY
+const REST_STEPS := 8
 
 var position: Vector2
 var activity := Activity.AT_SITE
 var site_id: String  # Last site reached, retained while away.
+var rest_steps := 0  # Whole light steps spent full at this site.
 var destination_id := ""
 var departure_potential := 0.0
 var route := PackedVector2Array()  # Remaining corners, including the destination.
@@ -27,6 +29,7 @@ func _init(site: String, spot: Vector2) -> void:
 func copy() -> WalkerState:
 	var state := WalkerState.new(site_id, position)
 	state.activity = activity
+	state.rest_steps = rest_steps
 	state.destination_id = destination_id
 	state.departure_potential = departure_potential
 	state.route = route.duplicate()
@@ -38,6 +41,7 @@ func copy() -> WalkerState:
 
 
 func follow(target: String, corners: PackedVector2Array) -> void:
+	rest_steps = 0
 	destination_id = target
 	route = corners.duplicate()
 	activity = Activity.WALKING
@@ -57,6 +61,7 @@ func replan(navigation: WalkerNavigation, target: Vector2) -> bool:
 
 
 func strand() -> void:
+	rest_steps = 0
 	destination_id = ""
 	route.clear()
 	activity = Activity.STRANDED

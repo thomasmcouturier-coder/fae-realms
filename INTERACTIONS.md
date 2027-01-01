@@ -53,7 +53,9 @@ highlights of mature flowers have no ecological effect.
 | The spirit clicks a walker | Observe follows the seed as it walks, waits or charges. Neutral and Plant select it for planting. A successful placement carries its current charge into the sprout and frees the parent’s place. |
 | The route changes or the target fades | Recheck the swept path. Continue at 0.0625 or more above the departure potential. Without a reachable rise the walker waits in place with its seed. Motion preserves charge and any planting plan made after departure. |
 | A walker reaches a flower | Starting on the next step the seed requests 1/16 of any positive potential difference. The flower shares its previous charge across links, pond discharge and visitors. The seed keeps its planting token. |
-| A walker holds 0.25 charge | It requests zero and stays at its destination, available for planting. A stronger neighbour cannot lure it away. |
+| A visitor reaches 0.25 charge | It requests zero and rests for eight light steps. Neither arrival nor the final receipt counts. The player can still plant it. A stronger neighbour cannot lure it away. |
+| A full visitor finishes resting | It seeks dry soil within 48 px, favouring the strongest possible link and then shore contact. A root trail leads to the sprout. Planting previews for that seed close. Its charge, traits and variation survive, and its parent can renew. |
+| No local patch is free | The charged seed stays selectable and retries each light step. It can still be planted farther away. Losing the flower or dropping below capacity clears rest. |
 | The spirit plants or moves a broadleaf | Its trunk must leave the full walker footprint clear. Affected routes restart from the last committed position. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
 

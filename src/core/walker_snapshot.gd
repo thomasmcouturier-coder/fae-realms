@@ -7,6 +7,7 @@ const OCCUPIED := EMPTY + [
 	"seed_id", "automatic", "position", "site_id", "destination_id", "departure_potential",
 ]
 const MOVING := OCCUPIED + ["trip_start", "trip_distance"]
+const RESTING := OCCUPIED + ["rest_steps"]
 
 var automatic := false
 var motion: WalkerState
@@ -29,6 +30,8 @@ static func capture(model: GardenModel, id: String, seed: String) -> Dictionary:
 	if state.activity == WalkerState.Activity.WALKING:
 		entry["trip_start"] = [state.trip_start.x, state.trip_start.y]
 		entry["trip_distance"] = state.trip_distance
+	elif state.activity == WalkerState.Activity.AT_SITE:
+		entry["rest_steps"] = state.rest_steps
 	return entry
 
 
@@ -51,8 +54,15 @@ static func decode(model: GardenModel, entry: Variant, seed: String, parent: Gar
 		return null
 	if seed.is_empty():
 		return walker if GardenSnapshot._matches(entry, EMPTY) and entry["activity"] == "empty" else null
-	var moving: bool = entry["activity"] == "walking"
-	if not GardenSnapshot._matches(entry, MOVING if moving else OCCUPIED):
+	var fields := MOVING if entry["activity"] == "walking" else OCCUPIED
+	# Older v2 visitors begin with no credited rest.
+	if entry["activity"] == "at_site" and entry.has("rest_steps"):
+		fields = RESTING
+		if not GardenSnapshot._uint(entry["rest_steps"], WalkerState.REST_STEPS):
+			return null
+		if entry["rest_steps"] > 0 and model._sources[seed].charge != WalkerState.CAPACITY:
+			return null
+	if not GardenSnapshot._matches(entry, fields):
 		return null
 	if not entry["seed_id"] is String or entry["seed_id"] != seed:
 		return null
@@ -95,6 +105,7 @@ static func _motion(model: GardenModel, entry: Dictionary, parent: GardenModel.P
 	elif entry["activity"] == "stranded":
 		state.strand()
 	elif entry["activity"] == "at_site" and not site.is_empty():
+		state.rest_steps = int(entry.get("rest_steps", 0))
 		var root := model._plants[site].position
 		if spot != root and (parent == null or parent.id != site or not nav.at_root(spot, root)):
 			return null

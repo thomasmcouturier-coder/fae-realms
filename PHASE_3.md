@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B through 9D built in isolation.** Bank settings are agreed.
+**3A complete. 3B through 9E built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -70,6 +70,7 @@ The first bead depends on how much charge actually reached ground.
 | Shore | 24 px of dry soil | The existing 12 px flower footprint must clear water. Require an outside root centre with nearest-edge distance greater than 12 px and at most 36 px. |
 | First bead | 5.5 s linked, 13 s isolated | Full-light reference cases from first grounded step, with empty storage in the new flower. |
 | Walker speed | 24 px/s, 6 px per step | Follow a clear route, carrying unused movement across corners. Interpolate between steps. |
+| Settling | 8 light steps at full charge | Rest for 2 s, then sample a 6 px grid within 48 px of the visitor. |
 
 Use garden coordinates for the footprint, preview, contact and reflection. At x = 526
 the current polygon gives eligible integer y positions 274–299 on the north bank
@@ -132,7 +133,21 @@ Walking cannot dirty stationary links. A seed holds up to 0.25 charge.
 Its potential is stored charge divided by 0.25. While at the destination,
 request `max(0, destination_potential - seed_potential) / 16` per step.
 Include that request in the same transfer budget as the stationary links.
-The donor loses exactly what the seed receives.
+The donor pays the actual increase in storage. If a saturated donor's request
+would round away on addition, include the remaining gap in its transfer budget.
+This lets a seed reach exactly 0.25 even with double precision.
+
+Begin counting on the next light step after both arrival and full charge.
+Darkness pauses rest. Losing the site or falling below capacity resets it.
+At eight steps, choose a reachable planting spot by strongest possible mature
+link, then shore contact and then the seed's variation. A blocked seed keeps
+its full rest and retries in light. Manual planting remains available throughout.
+
+To try it in F6, plant at (526, 292), then plant the inland flower's renewed
+seed at (595, 143) at 12 s. This third, dry flower can reach full potential.
+In the timed [bank test](tests/pond_bank_input_test.gd) two visitors reach
+capacity at 69.75 s and take separate patches at 71.75 s. An isolated pair
+with one shore drain can sustain a lower potential indefinitely.
 
 From (526, 292) to (500, 222), a clear 74.7 px trip takes 13 steps. A trunk at
 (488, 266) blocks that line. A clear detour via (540, 252) takes 16 steps.
@@ -220,7 +235,9 @@ contract changes in each small commit.
    restores motion and charge. **9D built.** The bank enables departures.
    [Walkers](src/flora/walker_view.gd) unfold their roots at full size. Observe
    or select the moving seed, then plant it even if it has since arrived and
-   charged. **9E** addresses autonomous settling and sprouting.
+   charged. **9E built.** [Full visitors](tests/garden_settling_test.gd) can
+   take root together. The same planting operation preserves their charge,
+   releases each parent's place and starts each new sprout at zero growth.
 10. Verify the full bank experience and document its boundaries.
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
@@ -271,6 +288,10 @@ position. Only an older v2 ID without motion data can use the living parent's
 root offset, 4 px above the centre when clear. Reject an occupied legacy ID
 without a parent. An empty registration carries no position.
 
+Step 9E adds `rest_steps` to visitors at a site. Accept integers from 0 through 8.
+Only a full visitor may carry positive rest. Older records start at zero.
+Patch choices and cosmetic trails are transient.
+
 Plants store positions and strictly increasing planting orders. Gaps survive
 reload, including after the last remaining plant. Save `next_planting_order`
 separately from `next_material_id`, which allocates IDs under `grown/`.
@@ -302,7 +323,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all eleven isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all twelve isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

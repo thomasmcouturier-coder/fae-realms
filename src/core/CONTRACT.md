@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 9D
+## Built in isolation through 3B Commit 9E
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -10,7 +10,7 @@
   Each source has one owner. Material records carry kind, traits, charge and a 32-bit
   unsigned variation seed. `source_by_id` and `plant_by_id` return detached values.
 - `plan_transfer(source_id, target_id)` and `plan_planting(source_id, position)` capture
-  ownership tokens. Moving a seed or replacing a destination invalidates earlier plans.
+  ownership tokens. Changing owners or replacing a destination invalidates earlier plans.
   `set_source_charge` preserves the token. Update the planting position as the pointer moves.
 - `preview` spends nothing. Discard to cancel. `apply` repeats validation and emits
   `action_resolved(result)` once with acceptance, reason and changed IDs. Planting
@@ -18,9 +18,9 @@
 - `discover`, `knows` and `discoveries` work independently of sources and UI.
 - `add_plant` registers an established plant. `add_walker` registers an empty owner for
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
-- `advance_step(full_light)` uses [GardenStep](garden_step.gd) to preflight [flow](../circuit/CONTRACT.md),
-  dew, renewal, recovery, the first moonbell bud and [walking](../fauna/CONTRACT.md) together.
-  Recheck viability before the first eligible red bears a bud, including at maturity.
+- [GardenStep](garden_step.gd) preflights flow, dew, growth, recovery, buds, walking and settling.
+  Reserve sprout footprints in seed ID order. Check planting orders separately from material IDs.
+  `advance_step(full_light)` shares the planting transaction and emits no player action.
 - The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
   Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
@@ -31,7 +31,7 @@
   `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
   `plan_compost` requires confirmation and identical ownership of all attached sources.
 - [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
-  charge, condensation and [walker state](walker_snapshot.gd). Use `to_json(model)` for
+  charge, condensation and [walker motion and rest](walker_snapshot.gd). Use `to_json(model)` for
   exact electrical values. `restore(data, ground)` validates before publication.
 
 ## Target responsibilities

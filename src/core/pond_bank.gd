@@ -54,12 +54,17 @@ func _on_action(result: GardenModel.ActionResult) -> void:
 		_sync(true)
 
 
-func _sync(snap: bool) -> void:
+func _sync(snap: bool, from_step := false) -> void:
 	var plants: Array[GardenModel.Plant] = []
 	var sources: Array[GardenModel.Source] = []
 	var walkers: Dictionary[String, WalkerState] = {}
 	for id in model.plant_ids():
-		plants.append(model.plant_by_id(id))
+		var plant := model.plant_by_id(id)
+		plants.append(plant)
+		# During simulation only a settling seed changes from source to root.
+		# Capture the old anchor before flora replaces its face with the sprout.
+		if from_step and flora.source_anchor(id).is_finite():
+			_feedback.settle(flora.source_anchor(id), plant.position, _visual_time)
 	for id in model.source_ids():
 		var source := model.source_by_id(id)
 		sources.append(source)
@@ -92,7 +97,7 @@ func _process(delta: float) -> void:
 	if clock.committed_steps > 0:
 		# Skip intermediate pictures after a hitch. Reset both interpolation endpoints
 		# to avoid blending across a skipped step or rewinding on the next frame.
-		_sync(clock.committed_steps > 1 or clock.has_backlog())
+		_sync(clock.committed_steps > 1 or clock.has_backlog(), true)
 	elif result == GardenClock.Result.OK:
 		_present()
 	match result:

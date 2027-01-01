@@ -271,6 +271,9 @@ func set_source_charge(id: String, charge: float) -> bool:
 	if source == null or not _valid_source_charge(source.owner_id, charge):
 		return false
 	source.charge = charge
+	var walker: WalkerState = _walkers.get(source.owner_id)
+	if walker != null and charge < WalkerState.CAPACITY:
+		walker.rest_steps = 0
 	return true
 
 
@@ -493,11 +496,7 @@ func apply(action: Action) -> ActionResult:
 			_changed_root(id)
 			result.changed_ids = [id]
 		elif action is Planting:
-			var source := _sources[id]
-			var plant := Plant.new(source.id, source.kind, source.traits, source.charge, source.variation_seed)
-			result.changed_ids = [source.id, source.owner_id]
-			_spend(source, result)
-			_root(plant, action.position)
+			result.changed_ids = _plant_source(_sources[id], action.position)
 		elif action is Transfer:
 			var source := _sources[id]
 			result.changed_ids = [source.id, source.owner_id, action.target_id]
@@ -526,7 +525,10 @@ func _changed_root(id: String) -> void:
 	_graph = null
 
 
-func _spend(source: Source, result: ActionResult) -> void:
+## Shared by validated player actions and preflighted settlements. No publication here.
+func _plant_source(source: Source, spot: Vector2) -> Array[String]:
+	var plant := Plant.new(source.id, source.kind, source.traits, source.charge, source.variation_seed)
+	var changed: Array[String] = [source.id, source.owner_id]
 	_sources.erase(source.id)
 	var parent: Plant = _plants.get(source.owner_id)
 	if is_walker(source.owner_id):
@@ -535,10 +537,12 @@ func _spend(source: Source, result: ActionResult) -> void:
 		for id in _plants:
 			if _plants[id].lifecycle.ordinary_source_id == source.id:
 				parent = _plants[id]
-				result.changed_ids.append(id)
+				changed.append(id)
 				break
 	if parent != null and parent.lifecycle.ordinary_source_id == source.id:
 		parent.lifecycle.ordinary_source_id = ""
+	_root(plant, spot)
+	return changed
 
 
 func _release_walker(id: String) -> void:
@@ -635,6 +639,8 @@ func advance_step(full_light: bool = true) -> bool:
 		_commit_growth(step)
 	for id in step.motion:
 		_commit_motion(_sources[id], step.motion[id])
+	for id in step.sprouts:
+		_plant_source(_sources[id], step.sprouts[id])
 	return true
 
 
