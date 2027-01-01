@@ -273,7 +273,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 					return false
 				if entry.revision >= Botany.BOOK_REVISION:
 					fields = fields + ["discovery_count"]
-				if entry.revision == Botany.REVISION and entry.has("shared_root"):
+				if entry.revision >= Botany.FORM_REVISION and entry.has("shared_root"):
 					fields = fields + ["shared_root"]
 				if entry.revision >= Botany.MATRIX_REVISION:
 					fields = fields + ["matrix_kind"]
@@ -388,7 +388,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 		# Trees may move after weaving. Only the fixed shoreline is still authoritative.
 		if CircuitGraph.contact_at(model._ground, spot).is_finite() != (zone == Botany.MARSH):
 			return false
-		var historical: bool = entry.get("revision", 0) < Botany.REVISION
+		var historical: bool = entry.get("revision", 0) < Botany.FORM_REVISION
 		for patch_near in model._patches.near(spot, WalkerSettling.SEPARATION, historical):
 			if entry.get("shared_root") == patch_near.id:
 				continue
@@ -423,7 +423,7 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 
 
 static func _context(entry: Dictionary) -> SpawnContext:
-	if not _uint(entry.revision) or int(entry.revision) not in [Botany.MIXED_REVISION, Botany.MATRIX_REVISION, Botany.BOOK_REVISION, Botany.REVISION]:
+	if not _uint(entry.revision, Botany.REVISION) or entry.revision < Botany.MIXED_REVISION:
 		return null
 	var facts: Variant = entry.context
 	var schema := SpawnContext.new().capture(int(entry.revision))

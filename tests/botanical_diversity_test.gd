@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_charge_and_weights()
 	_complementary_forms()
 	_legacy_wash()
+	_revision_four()
 	var found := {}
 	var complete := 0
 	for run in 64:
@@ -70,15 +71,27 @@ func _initialize() -> void:
 
 
 func _catalogue() -> void:
-	for kind in [Botany.ROSE, Botany.IVY, Botany.CRANBERRY, Botany.ARROWHEAD]:
+	for kind in [Botany.ROSE, Botany.IVY, Botany.CRANBERRY, Botany.ARROWHEAD,
+			"heuchera", Botany.BLUEBERRY, Botany.HELLEBORE]:
 		var plate := BotanicalBlueprint.lookup(kind)
 		_check(plate.sprite != null and plate.sprite.atlas == BotanicalAtlas.SHEET
 			and plate.sprite == BotanicalAtlas.tile(kind)
 			and plate.sprite.region.end.y <= BotanicalAtlas.SHEET.get_height(), "baked tile " + kind)
+	var seed := BotanicalAtlas.tile("white_rose_seed")
+	_check(seed != null and seed.atlas == BotanicalAtlas.SHEET and not Botany.NAMES.has("white_rose_seed"),
+		"sanctuary seed is an art slot only")
+	for row in [[Botany.BLUEBERRY, Botany.NEEDLES, 0.55, &"uncommon", &"broad_leaf"],
+			[Botany.HELLEBORE, Botany.SHADE, 0.35, &"rare", &"upright_bloom"]]:
+		var plate := BotanicalBlueprint.lookup(row[0])
+		_check(plate.spawn_weight == row[2] and plate.rarity_tier == row[3] and plate.growth_form == row[4]
+			and Botany.reading(row[0]).contains(Botany.NOTES[row[1]]), "Book and blueprint " + row[0])
+		for zone in Botany.WEIGHTS:
+			_check(Botany.WEIGHTS[zone].has(row[0]) == (zone == row[1]), "habitat " + row[0])
 	var rose := BotanicalBlueprint.lookup(Botany.ROSE)
 	_check(rose.flower_count == 1 and rose.spawn_weight == 0.0, "one reserved white bloom")
 	for zone in Botany.WEIGHTS:
-		_check(not Botany.WEIGHTS[zone].has(Botany.ROSE), "reserved rose stays outside random draws")
+		for reserved in [Botany.ROSE, Botany.IVY, "white_rose_seed"]:
+			_check(not Botany.WEIGHTS[zone].has(reserved), "outside random draws " + reserved)
 		for kind: String in Botany.WEIGHTS[zone]:
 			var plate := BotanicalBlueprint.lookup(kind)
 			if plate.rarity_tier == &"rare":
@@ -96,11 +109,16 @@ func _charge_and_weights() -> void:
 	var gate := SpawnContext.new(0.8, false, 0, 0, false, true)
 	var spot := Vector2(925, 160)
 	var known: Array[String] = ["cyclamen", "twinflower"]
-	var pool := {"cyclamen": 60, "lingonberry": 150, "toadstools": 105, "ghost_pipe": 18,
+	var legacy := {"cyclamen": 60, "lingonberry": 150, "toadstools": 105, "ghost_pipe": 18,
 		"clubmoss": 150, "twinflower": 32, Botany.CRANBERRY: 90}
+	var pool := {"cyclamen": 120, "lingonberry": 300, "toadstools": 210, "ghost_pipe": 36,
+		"clubmoss": 300, "twinflower": 64, Botany.CRANBERRY: 180, Botany.BLUEBERRY: 165}
 	var seen := {}
 	_check(grid.weighted(Botany.NEEDLES, spot, 0, 0.156249, gate) == Botany.CARPET, "below cutoff")
 	for i in 1024:
+		for revision in [Botany.BOOK_REVISION, Botany.FORM_REVISION]:
+			_check(grid.weighted(Botany.NEEDLES, spot, i, 0.25, gate, Vector2.INF, revision, known)
+				== Botany.draw(legacy, spot, i), "historical pine draws")
 		var expected := Botany.draw(pool, spot, i)
 		seen[expected] = true
 		for charge in [0.15625, 0.25]:
@@ -112,22 +130,41 @@ func _charge_and_weights() -> void:
 func _complementary_forms() -> void:
 	var grid := Botany.GroundIndex.new()
 	var spot := Vector2(290, 180)
-	grid.add(spot + Vector2.LEFT * 100, "lady_fern", true)
+	grid.add(spot + Vector2.LEFT * 100, "emerald_fern", true)
+	var rare := Botany.GroundIndex.new()
+	rare.add(spot, "lady_fern", true)
+	var neighbours := rare.near(spot, 130)
+	_check(not rare._fits(Botany.HELLEBORE, spot + Vector2.RIGHT * 120, neighbours)
+		and rare._fits(Botany.HELLEBORE, spot + Vector2.RIGHT * 130, neighbours), "rare spacing for hellebore")
 	var gate := SpawnContext.new()
-	var old_ferns := 0
-	var new_ferns := 0
+	var empty := Botany.GroundIndex.new()
+	var baseline_ferns := 0
+	var nearby_ferns := 0
 	for i in 512:
-		var old := grid.weighted(Botany.SHADE, spot, i, 0.25, gate, Vector2.INF, Botany.BOOK_REVISION)
+		var baseline := empty.weighted(Botany.SHADE, spot, i, 0.25, gate)
 		var current := grid.weighted(Botany.SHADE, spot, i, 0.25, gate)
-		if Botany.growth_form(old) == &"arching_fern":
-			old_ferns += 1
+		if Botany.growth_form(baseline) == &"arching_fern":
+			baseline_ferns += 1
 		if Botany.growth_form(current) == &"arching_fern":
-			new_ferns += 1
+			nearby_ferns += 1
 		var edge := spot + Vector2.RIGHT * 20
 		_check(grid.weighted(Botany.SHADE, edge, i, 0.25, gate)
-			== grid.weighted(Botany.SHADE, edge, i, 0.25, gate, Vector2.INF, Botany.BOOK_REVISION),
+			== empty.weighted(Botany.SHADE, edge, i, 0.25, gate),
 			"form pressure ends at 120 px")
-	_check(new_ferns * 2 < old_ferns and new_ferns > 0, "bonus counters six fern plates without banning ferns")
+	_check(nearby_ferns * 2 < baseline_ferns and nearby_ferns > 0, "bonus counters six fern plates without banning ferns")
+
+
+func _revision_four() -> void:
+	var g := GardenModel.new(ground)
+	g.add_owner("nursery")
+	for id in ["host", "shared"]:
+		g.add_source(id, "nursery", "red", traits, 0.25, 45)
+		g._weave(g._sources[id], Vector2(360, 120))
+	var data := GardenSnapshot.capture(g)
+	for entry in data.undergrowth:
+		entry.revision = Botany.FORM_REVISION
+	var copy := GardenSnapshot.restore(data, ground)
+	_check(copy != null and GardenSnapshot.capture(copy) == data, "revision 4 keeps shared roots")
 
 
 func _legacy_wash() -> void:

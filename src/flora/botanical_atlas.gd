@@ -4,6 +4,7 @@ extends RefCounted
 
 const SHEET := preload("res://art/flora/botany.png")
 const CELL := 160
+const WHITE_ROSE_SEED := "white_rose_seed"
 const SLOTS := [
 	"sedge", "forget_me_not", "plantain", "cotton_grass", "bank_moss", "sphagnum",
 	"wood_moss", "wood_sorrel", "valley_lily", "astilbe", "hosta", "heuchera",
@@ -13,7 +14,7 @@ const SLOTS := [
 	"climbing_ivy", "nightshade", "honeysuckle", "stone", "shadow", "", # Four 80 px subtiles.
 	"soft_rush", "ribbon_sedge", "woodland_millet", "shade_sedge", "wavy_hair_grass", "feather_reed_grass",
 	"clover_turf", "violet_thistle", "bog_lantern_iris", "ghost_waterlily", "variegated_porcelain_berry",
-	Botany.CRANBERRY, Botany.ROSE, Botany.IVY, Botany.ARROWHEAD,
+	Botany.CRANBERRY, Botany.ROSE, Botany.IVY, Botany.ARROWHEAD, Botany.BLUEBERRY, Botany.HELLEBORE, WHITE_ROSE_SEED,
 ]
 static var _tiles: Dictionary[String, AtlasTexture] = {}
 

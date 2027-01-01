@@ -55,7 +55,7 @@ func _copy(model: GardenModel) -> GardenModel:
 
 
 func _species() -> void:
-	var counts := {Botany.MARSH: 8, Botany.SHADE: 12, Botany.NEEDLES: 6, Botany.MEADOW: 5}
+	var counts := {Botany.MARSH: 8, Botany.SHADE: 13, Botany.NEEDLES: 7, Botany.MEADOW: 5}
 	var seen := {}
 	var patterns := {}
 	for zone in counts:
@@ -101,7 +101,7 @@ func _species() -> void:
 				"cluster reads are detached")
 			_copy(model)
 		_check(local.size() == counts[zone], "all local species " + zone)
-	_check(seen.size() == 30 and patterns.size() == 30, "all ungated ground species")
+	_check(seen.size() == 32 and patterns.size() == 32, "all ungated ground species")
 	for retired in ["ivy", "ampelopsis", "unknown", Botany.CARPET] + Botany.SPECIES[Botany.VINES]:
 		_check(not seen.has(retired) and BotanicalBlueprint.lookup(retired) == null, "no ground fallback")
 	var edges := GardenModel.new(ground)

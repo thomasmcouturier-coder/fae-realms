@@ -25,11 +25,15 @@ const PEARL_DISTANCE := 96.0
 const MIXED_REVISION := 1
 const MATRIX_REVISION := 2
 const BOOK_REVISION := 3
-const REVISION := 4
+const FORM_REVISION := 4
+const FLORA_REVISION := 5
+const REVISION := FLORA_REVISION
 const FORM_RADIUS := 120.0
 const NURSERY_RADIUS := 68.0
 const ARROWHEAD := "arrowhead"
+const BLUEBERRY := "blueberry"
 const CRANBERRY := "cranberry_bush"
+const HELLEBORE := "hellebore"
 const ROSE := "white_groundcover_rose"
 const IVY := "climbing_ivy_variegated"
 const IRIS := "bog_lantern_iris"
@@ -49,9 +53,9 @@ const WEIGHTS := {
 		"bank_moss": 100, "sphagnum": 60, ARROWHEAD: 100, CRANBERRY: 60, IRIS: 40, WATERLILY: 40},
 	SHADE: {"wood_moss": 100, "wood_sorrel": 100, "valley_lily": 38, "astilbe": 60,
 		"hosta": 70, "heuchera": 56, "nightrider": 40, "fiddlehead": 100, "unfurling_fern": 100,
-		"emerald_fern": 100, "maidenhair": 60, "bronze_fern": 32, "lady_fern": 28},
+		"emerald_fern": 100, "maidenhair": 60, "bronze_fern": 32, "lady_fern": 28, HELLEBORE: 35},
 	NEEDLES: {"cyclamen": 60, "lingonberry": 100, "toadstools": 70, "ghost_pipe": 12,
-		"clubmoss": 100, "twinflower": 32, CRANBERRY: 60},
+		"clubmoss": 100, "twinflower": 32, CRANBERRY: 60, BLUEBERRY: 55},
 	MEADOW: {"flower_grass": 100, "lavender": 68, "poppy": 38, "yarrow": 100, "violet_thistle": 60},
 	VINES: {BERRY: 45},
 }
@@ -107,6 +111,7 @@ const SPECIES := {
 	VINES: ["porcelain_vine", "climbing_ivy", "nightshade", "honeysuckle"],
 }
 const NAMES := {
+	BLUEBERRY: "Blueberry bush", HELLEBORE: "Hellebore",
 	CRANBERRY: "Cranberry bush", ARROWHEAD: "Arrowhead", ROSE: "White groundcover rose",
 	IVY: "Variegated woodland ivy",
 	"soft_rush": "Soft Rush", "ribbon_sedge": "Ribbon Sedge", "woodland_millet": "Woodland Millet",
@@ -143,7 +148,7 @@ static func growth_form(kind: String) -> StringName:
 	match kind:
 		"fiddlehead", "unfurling_fern", "emerald_fern", "maidenhair", "bronze_fern", "lady_fern":
 			return &"arching_fern"
-		"hosta", "heuchera", "plantain", "wood_sorrel", WATERLILY, ARROWHEAD, IVY, BERRY:
+		"hosta", "heuchera", "plantain", "wood_sorrel", WATERLILY, ARROWHEAD, IVY, BERRY, BLUEBERRY:
 			return &"broad_leaf"
 		"wood_moss", "bank_moss", "sphagnum", "clubmoss", "lingonberry", CRANBERRY, "clover_turf", "flower_grass":
 			return &"ground"
@@ -293,26 +298,30 @@ class GroundIndex:
 		elif revision == MATRIX_REVISION:
 			table = REVISION_TWO_WEIGHTS[zone]
 		var radius := RARE_DISTANCE if revision >= BOOK_REVISION else OLD_RARE_DISTANCE
-		var neighbours := near(spot, radius, revision < REVISION)
+		var neighbours := near(spot, radius, revision < FORM_REVISION)
 		var forms := {}
-		if revision == REVISION:
+		if revision >= FORM_REVISION:
 			for patch in neighbours:
 				if patch.accent and spot.distance_squared_to(patch.position) < FORM_RADIUS * FORM_RADIUS:
 					var form := Botany.growth_form(patch.kind)
 					forms[form] = forms.get(form, 0) + 1
 		var pool := {}
+		# Half-hundredths keep the 3:2 discovery bonus exact for 55 and 35.
+		# Preserve the existing ticket stream for older gardens and unaffected zones.
+		var bonus := revision >= BOOK_REVISION and not discoveries.is_empty()
+		var scale := 2 if revision >= FLORA_REVISION and bonus and zone in [NEEDLES, SHADE] else 1
 		for kind: String in table:
+			if revision < FLORA_REVISION and kind in [BLUEBERRY, HELLEBORE]:
+				continue
 			if not Botany.eligible(kind, context) or (not focal and kind not in MIXED_COVER):
 				continue
 			if Botany.is_pad(kind):
-				if not water.is_finite() or not _fits(kind, water, near(water, radius, revision < REVISION), revision):
+				if not water.is_finite() or not _fits(kind, water, near(water, radius, revision < FORM_REVISION), revision):
 					continue
 			elif not _fits(kind, spot, neighbours, revision):
 				continue
-			var units: int = table[kind]
-			# Even integer weights keep the 3:2 bonus exact. With an empty Book
-			# all species are equally novel, so preserve the base ticket intervals.
-			if revision >= BOOK_REVISION and not discoveries.is_empty() and kind not in discoveries:
+			var units: int = table[kind] * scale
+			if bonus and kind not in discoveries:
 				units += units >> 1
 			# Six fern species would otherwise dominate one hosta or lily.
 			if not forms.is_empty():

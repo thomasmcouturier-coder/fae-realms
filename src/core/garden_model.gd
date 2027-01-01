@@ -719,7 +719,7 @@ func _record_cluster(cluster: Cluster) -> void:
 		_patches.add(cluster.water_anchor, cluster.kind, true, cluster.id)
 		return
 	if not cluster.accent:
-		var older := cluster.revision < Botany.REVISION
+		var older := cluster.revision < Botany.FORM_REVISION
 		var key := cluster.matrix_kind if cluster.kind == Botany.CARPET else cluster.kind
 		cluster.wash_only = older and key in ["", "clover_turf"]
 		var best := INF

@@ -1,5 +1,5 @@
 """Prepare bank sheets at 4–5x game size. Run from any directory with Pillow and NumPy."""
-from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageEnhance
 import numpy as np
 from prepare_bank_art import ART, SHEETS, cut, save
 
@@ -50,114 +50,39 @@ def vine_portrait(im):
     return Image.alpha_composite(ink, ImageEnhance.Brightness(plate).enhance(1.12))
 
 
-def leaf(pen, foot, point, width, style="berry"):
-    """Two-value cel shadow and a short central vein, in 3x plate coordinates."""
-    base = np.array(foot)
-    axis = np.array(point) - base
-    normal = np.array([-axis[1], axis[0]]) * (width / np.linalg.norm(axis))
-
-    def at(t, v):
-        return tuple(np.rint(base + t*axis + v*normal).astype(int))
-
-    if style == "berry":
-        side = [(0, 0), (.12, .56), (.29, .88), (.53, 1), (.73, .87), (.89, .51), (1, 0)]
-        shadow, sun, vein = "#355646", "#80a44d", "#cace76"
-    elif style == "ivy":
-        side = [(0, 0), (-.04, .28), (-.03, .5), (-.13, .74), (.14, .67),
-                (.24, .5), (.32, .72), (.49, .8), (.6, 1), (.6, .63),
-                (.54, .32), (.76, .25), (1, 0)]
-        shadow, sun, vein = "#285451", "#629060", "#f3e1a2"
-    else:
-        side = [(0, 0), (-.19, .44), (-.36, .94), (-.06, 1), (.25, .88), (.56, .49), (1, 0)]
-        shadow, sun, vein = "#407964", "#91bc57", "#d3df8e"
-    left = [at(t, v) for t, v in side]
-    right = [at(t, -v) for t, v in side]
-    outline = left + right[-2:0:-1]
-    pen.polygon(outline, shadow)
-    pen.polygon(left, sun)
-    if style == "ivy":
-        for sign in (-1, 1):
-            pen.polygon([at(t, v*sign) for t, v in side[1:]] +
-                        [at(t, v*sign) for t, v in [(.69, .14), (.44, .18), (.49, .47),
-                                                    (.37, .35), (.28, .21), (.12, .47), (.08, .3)]], vein)
-            pen.line([at(.05, 0), at(.40, sign*.48)], vein, 3)
-            pen.line([at(.05, 0), at(.08, sign*.4)], vein, 2)
-    else:
-        for pos in (.24, .46):
-            pen.line([at(pos, 0), at(pos+.18, -.62)], "#94b859", 2)
-            pen.line([at(pos, 0), at(pos+.16, .58)], "#b0c958", 2)
-    pen.line(outline + [outline[0]], INK, 5, joint="curve")
-    pen.line([at(.04, 0), at(.73, 0)], vein, 3)
-
-
-def cranberry():
-    plant = Image.new("RGBA", (480, 480))
-    d = ImageDraw.Draw(plant)
-    stems = [[(243, 425), (188, 334), (104, 313), (65, 261)],
-             [(219, 420), (259, 304), (322, 251), (387, 240)],
-             [(243, 405), (201, 260), (226, 187), (197, 137)],
-             [(240, 409), (343, 356), (394, 337)]]
-    for stem in stems:
-        d.line(stem, INK, 11, joint="curve")
-        d.line(stem, "#9b7243", 5, joint="curve")
-        for i, (x, y) in enumerate(stem[1:]):
-            for sign in [-1, 1]:
-                leaf(d, (x, y), (x + sign*(44 + 5*i), y - 57 + 25*((i+sign) % 3)), 26)
-    for x, y, dx, dy in [(124, 302, 17, -67), (207, 300, -52, -6), (284, 287, 12, -62),
-                         (316, 366, 61, 8), (218, 390, 60, -52), (258, 370, -31, -68)]:
-        leaf(d, (x, y), (x+dx, y+dy), 27)
-    for x, y in [(88, 336), (144, 316), (219, 215), (268, 233), (331, 283), (370, 319), (187, 366)]:
-        d.circle((x, y), 32, "#922038", INK, 5)
-        d.circle((x-4, y-5), 23, "#df3640")
-        d.ellipse((x-19, y-18, x-4, y-8), "#ffbb82")
-        d.regular_polygon((x+7, y+6, 7), 5, fill="#602137")
-    return plant
-
-
-def ivy():
-    plant = Image.new("RGBA", (480, 480))
-    d = ImageDraw.Draw(plant)
-    path = [(163, 427), (226, 335), (198, 244), (286, 158), (277, 77), (325, 50)]
-    d.line(path, INK, 13, joint="curve")
-    d.line(path, "#9d9859", 6, joint="curve")
-    for stem, point in [(4, (193, 41)), (3, (404, 120)), (2, (78, 149)), (3, (355, 260)),
-                        (1, (94, 327)), (1, (357, 389))]:
-        leaf(d, path[stem], point, 70, "ivy")
-    return plant
-
-
-def arrowhead():
-    plant = Image.new("RGBA", (480, 480))
-    d = ImageDraw.Draw(plant)
-    for x, y in [(159, 324), (341, 311), (246, 357)]:
-        d.ellipse((x-92, y-37, x+92, y+37), "#23665388", "#93ddcbcc", 4)
-        d.ellipse((x-77, y-33, x+77, y+24), "#659853", INK, 5)
-        d.arc((x-64, y-26, x+60, y+13), 195, 310, "#b3c762", 5)
-    for x, y in [(122, 228), (186, 175), (329, 215), (291, 273)]:
-        d.line([(233, 337), (x, y)], INK, 11)
-        d.line([(233, 337), (x, y)], "#adc76b", 5)
-        leaf(d, (x, y), (x + (x-225)*.56, y-106), 53, "pad")
-    d.line([(239, 346), (253, 99)], INK, 10)
-    d.line([(239, 346), (253, 99)], "#acca59", 4)
-    for x, y in [(252, 99), (286, 149), (230, 182)]:
-        for a in np.arange(3)*2*np.pi/3:
-            center = (x+17*np.sin(a), y-17*np.cos(a))
-            d.circle(center, 22, "#f0d6ab", INK, 4)
-            d.circle((center[0]-2, center[1]-3), 16, "#fffce6")
-        d.circle((x, y), 11, "#f4b346", INK, 3)
-    return plant
+def study_tile(plant, centered=False, soil=False):
+    """Keep the study's own highlights and back its fine lines with warm ink."""
+    plant = trim(plant)
+    # At exposed edges replace residual white mixed into the ink by antialiasing.
+    edge = np.asarray(plant.getchannel("A").filter(ImageFilter.MinFilter(3))) == 0
+    pixels = np.array(plant)
+    pixels[edge & (pixels[:, :, :3].min(2) > 150), :3] = ImageColor.getrgb(INK)
+    plant = Image.fromarray(pixels)
+    plant.thumbnail((138, 132), Image.Resampling.LANCZOS)
+    plate = Image.new("RGBA", (160, 160))
+    top = (160 - plant.height) // 2 if centered else 146 - plant.height
+    plate.alpha_composite(plant, ((160 - plant.width) // 2, top))
+    plate = rim(plate, 3)
+    if soil:
+        # Blend just the painted soil into the terrain, below the lowest leaves.
+        fade = np.clip((148 - np.arange(160)) / 14, 0, 1)
+        alpha = np.asarray(plate.getchannel("A")) * fade[:, None]
+        plate.putalpha(Image.fromarray(alpha.astype("uint8")))
+    return plate
 
 
 def rose():
-    # One open flower on the spreading study. Exclude the separate stem at upper right.
+    # Keep only the spreading bush. The detached stalk sits above its right runner.
     plant = paper("ground-rose-bush.png").crop((46, 244, 838, 682))
     plant = cut(plant, [(0, 0), (608, 0), (608, 100), (667, 120), (790, 200),
                         (790, 437), (0, 437)])
-    # The pale inner petals share paper values. Restore only the blossom interior.
-    core = Image.open(SHEETS / "ground-rose-bush.png").convert("RGB").crop((428, 297, 524, 381))
-    mask = Image.new("L", core.size)
-    ImageDraw.Draw(mask).ellipse((0, 0, 95, 83), 255)
-    plant.paste(core, (382, 53), mask)
+    # Light petals share paper values. Fill inside the closed ink contour only.
+    blossom = Image.open(SHEETS / "ground-rose-bush.png").convert("RGB").crop((408, 272, 550, 401))
+    mask = Image.new("L", (blossom.width + 2, blossom.height + 2), 255)
+    mask.paste(blossom.convert("L").point(lambda l: 255 if l > 180 else 0), (1, 1))
+    ImageDraw.floodfill(mask, (0, 0), 128)
+    mask = mask.crop((1, 1, mask.width - 1, mask.height - 1))
+    plant.paste(blossom, (362, 28), mask.point(lambda v: 255 if v == 255 else 0))
     return plant
 
 
@@ -293,7 +218,7 @@ def feather(im, border=16):
     return im
 
 
-def ground_tile(im, grass, index, ink_size=5):
+def ground_tile(im, grass, index):
     """A single padded, mipmapped quad in play. The paint meets the ground at y=144."""
     plant = im.crop(im.getchannel("A").point(lambda a: 255 if a > 5 else 0).getbbox())
     plant.thumbnail((138, 131), Image.Resampling.LANCZOS)
@@ -303,7 +228,7 @@ def ground_tile(im, grass, index, ink_size=5):
     layer = Image.new("RGBA", (160, 160))
     layer.alpha_composite(plant, ((160 - plant.width) // 2, 147 - plant.height))
     edge = Image.new("RGBA", layer.size, INK)
-    edge.putalpha(layer.getchannel("A").filter(ImageFilter.MaxFilter(ink_size)).point(lambda a: a * .65))
+    edge.putalpha(layer.getchannel("A").filter(ImageFilter.MaxFilter(5)).point(lambda a: a * .65))
     layer = Image.alpha_composite(edge, layer)
 
     # Let the actual terrain show through any painted paper shadow or little soil island.
@@ -356,10 +281,11 @@ def ground_studies(meadow, moss):
     cushion = cut(cushion, [(0, 91), (52, 0), (153, 0), (164, 57), (182, 71),
                              (195, 66), (188, 87), (226, 83), (207, 100), (231, 120),
                              (230, 160), (0, 160)])
-    shade = row(paper("woodland-undergrowth.png"), [380, 530, 681, 853, 998, 1118, 1285])
+    shade = row(paper("woodland-undergrowth.png"), [380, 530, 681, 853])
     fern = paper("fern-variations.jpg")
     ferns = [fern.crop((x, y, x+404, bottom)) for y, bottom in [(55, 365), (375, 706)] for x in [62, 450, 861]]
-    woodland = [feather(cushion, 32), feather(sorrel)] + shade[:3] + [shade[-1], paper("lilium-nightrider.png")] + ferns
+    woodland = [feather(cushion, 32), feather(sorrel)] + shade
+    woodland += [paper("heuchera.png"), paper("lilium-nightrider.png")] + ferns
 
     pine = paper("pine-undergrowth.jpg")
     needles = [pine.crop((85, 50, 456, 363))]
@@ -389,7 +315,7 @@ def ground_stamps(atlas):
 
 
 def habitat_studies(atlas):
-    """Append two rows without moving any of the old plates or subtiles."""
+    """Fill the last three rows without moving any old plates or subtiles."""
     rush, wood, pine, field = [grass_studies(i) for i in range(4)]
     clover = field[0].crop((0, field[0].height - 61, field[0].width, field[0].height))
     y, x = np.indices((clover.height, clover.width))
@@ -410,12 +336,15 @@ def habitat_studies(atlas):
                       (232, 116), (232, 134), (215, 139), (221, 154), (193, 186),
                       (160, 205), (151, 230), (127, 255), (126, 281), (0, 281)])
     studies.append(tile(vine))
-    studies.append(ground_tile(cranberry(), pine[1], 11, 3))
-    studies.append(ground_tile(rose(), wood[1], 12, 3))
-    studies.append(vine_portrait(ivy()))
-    pad = Image.new("RGBA", (160, 160))
-    pad.alpha_composite(arrowhead().resize(pad.size, Image.Resampling.LANCZOS))
-    studies.append(pad)
+    studies.append(study_tile(paper("cranberry-bush.png"), soil=True))
+    studies.append(study_tile(rose()))
+    studies.append(study_tile(paper("ivy-variegata.png"), soil=True))
+    studies.append(study_tile(paper("arrowhead.png"), centered=True))
+    studies.append(study_tile(paper("blueberry-bush.png"), soil=True))
+    studies.append(study_tile(paper("hellebore.png"), soil=True))
+    # Reuse the calm brown walking seed, clear of the captions and charged pose.
+    seed = paper("white-groundcover-rosebush-rosehip-seed.png").crop((74, 72, 246, 322))
+    studies.append(study_tile(seed, centered=True))
     for i, study in enumerate(studies):
         atlas.alpha_composite(study, (160*(i % 6), 960 + 160*(i // 6)))
 
@@ -440,7 +369,9 @@ def main():
     atlas = Image.new("RGBA", (960, 1440))
     ground = list(ground_studies(meadow, moss))
     assert len(ground) == 29
-    subjects = [ground_tile(plant, grass, i) for i, (plant, grass) in enumerate(ground)]
+    # Slot 11 is the standalone heuchera study, with its own soil and no extra tuft.
+    subjects = [study_tile(plant, soil=True) if i == 11 else ground_tile(plant, grass, i)
+                for i, (plant, grass) in enumerate(ground)]
     subjects += [vine_portrait(im) for im in climbers(moss)]
     subjects.append(tile(moss.crop((58, 442, 442, 718))))
     for i, subject in enumerate(subjects):

@@ -51,6 +51,8 @@ static func lookup(kind: String) -> BotanicalBlueprint:
 # In plate coordinates the root is (0, 0). Spread is the radius of the foliage.
 static func _register() -> void:
 	_records = {
+		Botany.BLUEBERRY: new(Stem.ARCHING_STEM, Foliage.ROSETTE, Crown.CAP_CLUSTER, "69864b", "565f99", 20, 13, 8),
+		Botany.HELLEBORE: new(Stem.NODDING_STEM, Foliage.ROSETTE, Crown.NODDING_CUP, "59734c", "d49b9b", 21, 12, 5),
 		Botany.CRANBERRY: new(Stem.ARCHING_STEM, Foliage.CUSHION, Crown.CAP_CLUSTER, "5b8247", "c7314c", 14, 13, 7),
 		Botany.ROSE: new(Stem.ARCHING_STEM, Foliage.ROSETTE, Crown.STAR_BLOOM, "76864c", "fff6dd", 13, 14, 1),
 		Botany.IVY: new(Stem.ARCHING_STEM, Foliage.HEART_MARBLED, Crown.NONE, "4a795e", "ede7b2", 23, 10, 6),

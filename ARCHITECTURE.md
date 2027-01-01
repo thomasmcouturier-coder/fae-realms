@@ -453,16 +453,19 @@ pending clock time, so draining a backlog skips expired trails.
 [Botany](src/flora/botany.gd) resolves the dry weave position in priority order.
 Shore contact wins, followed by dry awake shade, conifer proximity and open meadow.
 The two fixed pine margins and awake broadleaves use 160 px of dry root reach.
-Revisions 2 through 4 share an independently hashed `matrix_kind` for v2 replay. The
+Revisions 2 through 5 share an independently hashed `matrix_kind` for v2 replay. The
 renderer uses the habitat directly for the wash. Only eligible focal plants
 compete for the visible species. Filter by gate, seed charge and spacing, then
 map the revision, variation and floored garden coordinates into cumulative
-integer weights in table order. Revisions 3 and 4 give undiscovered species
-a 1.5× boost. Revision 4 keeps the previous hash salt. When focal neighbours
+integer weights in table order. Revisions 3 through 5 give undiscovered species
+a 1.5× boost. Revisions 4 and 5 keep the revision 3 hash salt. When focal neighbours
 are present within 120 px, multiply weights by eight for missing growth forms,
 two for a single representative and one for more common forms.
 Uncommon weights range from 0.55 to 0.70, Rare from 0.28 to 0.38. Cranberry
-has weight 0.60 in both marsh and needle beds. An empty pool leaves anonymous `carpet`
+has weight 0.60 in both marsh and needle beds. Revision 5 adds blueberry
+(0.55) to needle beds and hellebore (0.35) to broadleaf shade. With a nonempty
+Book, these two habitats use half-hundredths to keep the bonus exact.
+An empty pool leaves anonymous `carpet`
 with the same wash. One patch owns the ID, traits, charge and age. Only
 the focal species can add a botanical discovery.
 The [blueprints](src/flora/botanical_blueprint.gd) publish layer, rarity and float

@@ -21,7 +21,9 @@ Only active charging and weaving raise arms. Dormancy uses a tucked ember-eyed f
 [Botany](botany.gd) ranks marsh, dry awake shade, conifer beds and meadow in order.
 [Blueprints](botanical_blueprint.gd) expose layer, weight, rarity and growth form.
 Use ordered integer hundredths. From revision 3 give unseen species 1.5× weight.
-Revision 4 also favours underrepresented growth forms within 120 px. Keep
+From revision 4 favour underrepresented growth forms within 120 px.
+Revision 5 adds blueberry to needle beds and hellebore to shade. Double
+ticket counts in those habitats before applying the discovery bonus. Keep
 the prior ticket stream and the original selector for each historical weave.
 Use charge divided by walker capacity for the 62.5% threshold. Preserve `matrix_kind`
 for replay. Each new land weave has shoots. Vary low sprays by seed and position,
@@ -47,6 +49,7 @@ steps. Include anonymous patches and the dry approach to a floating pad. Feather
 edges with stationary noise and cap the combined wash at 40% opacity. Refresh
 the viewport once per changed batch.
 The reserved white rose has one bloom and never enters a draw. Variegated ivy is a climber plate.
+Use `BotanicalAtlas.tile("white_rose_seed")` for the sanctuary seed. It has no Book entry.
 Moss and vine art unfurls in four overlapping layers with tapered tips. Scale whole layers from the stem.
 Linked awake trees take 4096 light steps before bonuses. Preserve the first climber.
 A stage-3+ tree carrying at least 0.65 charge and two independent loops can add
