@@ -50,6 +50,9 @@ highlights of mature flowers have no ecological effect.
 | A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. A walker can hold at most 0.25 charge. |
 | A linked flower is at least 0.125 above the current site | In the pure model an ordinary ripe red follows the strongest reachable rise at 6 px per step. Earlier planting breaks ties. A sapling, side bud or recovery offer stays attached. |
 | The route changes or the target fades | Recheck the swept path. Continue at 0.0625 or more above the departure potential. Without a reachable rise the walker waits in place with its seed. Motion preserves charge and any planting plan made after departure. |
+| A walker reaches a flower | Starting on the next step the seed requests 1/16 of any positive potential difference. The flower shares its previous charge across links, pond discharge and visitors. The seed keeps its planting token. |
+| A walker holds 0.25 charge | It requests zero and stays at its destination, available for planting. A stronger neighbour cannot lure it away. |
+| The spirit plants or moves a broadleaf | Its trunk must leave the full walker footprint clear. Affected routes restart from the last committed position. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
 
 Mature flowers exchange charge along dry 40–140 px threads. A third mature

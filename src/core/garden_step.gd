@@ -29,12 +29,23 @@ static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
 func _propose_circuit(model: GardenModel, graph: CircuitGraph, full_light: bool) -> void:
 	var stored := PackedFloat64Array()
 	var vacant: Dictionary[String, float] = {}
+	var flowers: Dictionary[String, int] = {}
 	for site in graph.sites:
 		var plant := model._plants[site.id]
+		if not site.relay and not model._walkers.is_empty():
+			flowers[site.id] = stored.size()
 		stored.append(plant.charge)
 		if site.contact.is_finite() and not model._holds(site.id, "dew"):
 			vacant[site.id] = plant.condensation
-	frame = CircuitSolver.step(graph, stored, full_light, vacant)
+	var mobile: Dictionary[String, CircuitSolver.Mobile] = {}
+	if not flowers.is_empty():
+		# Only previously committed arrivals can draw from this frame.
+		for id in model._sources:
+			var source := model._sources[id]
+			var state: WalkerState = model._walkers.get(source.owner_id)
+			if state != null and state.activity == WalkerState.Activity.AT_SITE and flowers.has(state.site_id):
+				mobile[id] = CircuitSolver.Mobile.new(flowers[state.site_id], source.charge)
+	frame = CircuitSolver.step(graph, stored, full_light, vacant, mobile)
 
 
 func _propose_growth(model: GardenModel) -> void:
@@ -74,6 +85,8 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		var source := model._sources[id]
 		var owner := source.owner_id
 		var current: WalkerState = model._walkers.get(owner)
+		if frame.mobile_receipts.has(id) and source.charge + frame.mobile_receipts[id] >= WalkerState.CAPACITY:
+			continue  # A full visitor stays at its flower, even if another rise appears.
 		if current == null:
 			if not model._automatic_departures or not model._departure_refusal(source).is_empty():
 				continue

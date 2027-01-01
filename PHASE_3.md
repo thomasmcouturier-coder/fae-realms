@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B through 9B built in isolation.** Bank settings are agreed.
+**3A complete. 3B through 9C built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -215,9 +215,11 @@ contract changes in each small commit.
    **9B built.** [Ordinary red seeds](tests/garden_walker_test.gd) follow reachable
    rises in the pure model. A step checks the full route and material budget
    before committing movement. The illustrated bank keeps departures off until
-   it can show and select walkers. **9C next.** Share the donor budget and
-   persist structured walker state in v2. **9D** adds rendering and picking
-   during a walk. **9E** addresses autonomous settling and sprouting.
+   it can show and select walkers. **9C built.** [Mobile loads](tests/garden_mobile_test.gd)
+   join the shared donor budget on the step after arrival. At capacity a
+   walker stays selectable at its destination with zero request. The v2 model
+   restores motion and charge. **9D next.** Add rendering and picking during a
+   walk. **9E** addresses autonomous settling and sprouting.
 10. Verify the full bank experience and document its boundaries.
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
@@ -261,6 +263,13 @@ until maturity and while the ordinary place holds a source ID. Only an ordinary
 red seed may have a walker owner and a living parent. The parent stores that
 reference. A walker can survive without a parent.
 
+Step 9C saves walker activity, the held seed ID, automatic or reusable ownership,
+position, last site, destination and exact departure potential. A moving walker
+also records trip start and distance. Rebuild its route and validate the resulting
+position. Only an older v2 ID without motion data can use the living parent's
+root offset, 4 px above the centre when clear. Reject an occupied legacy ID
+without a parent. An empty registration carries no position.
+
 Plants store positions and strictly increasing planting orders. Gaps survive
 reload, including after the last remaining plant. Save `next_planting_order`
 separately from `next_material_id`, which allocates IDs under `grown/`.
@@ -292,7 +301,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all ten isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all eleven isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

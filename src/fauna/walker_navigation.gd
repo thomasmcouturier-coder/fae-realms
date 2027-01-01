@@ -3,6 +3,8 @@ extends RefCounted
 ## One clearing's fixed terrain and current trunk positions. No scene or physics queries.
 
 const RADIUS := 8.0
+# The legacy resting place keeps the entire disc inside the flower footprint.
+const ROOT_OFFSET := Vector2.UP * (GardenGround.FLOWER_RADIUS - RADIUS)
 const CELL := 24.0
 const START := 0
 const GOAL := 1
@@ -27,6 +29,15 @@ func is_clear(a: Vector2, b: Vector2) -> bool:
 		if nearest.distance_squared_to(trunk) <= clearance * clearance:
 			return false
 	return true
+
+
+func root_position(root: Vector2) -> Vector2:
+	var offset := root + ROOT_OFFSET
+	return offset if is_clear(offset, offset) else root
+
+
+func at_root(spot: Vector2, root: Vector2) -> bool:
+	return spot == root or spot == root_position(root)
 
 
 ## Omit the starting point. Never snap an endpoint across a bank or trunk.

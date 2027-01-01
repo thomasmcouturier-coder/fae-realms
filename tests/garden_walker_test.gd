@@ -191,7 +191,7 @@ func _test_trip(detour: bool, steps: int) -> void:
 		model.advance_step()
 	_check(model.source_by_id("seed").charge == 0.1875
 		and model.plant_by_id("shore").lifecycle.ordinary_source_id == "seed",
-		"arrival neither charges nor releases the ordinary place")
+		"a weaker destination cannot drain the seed or release the ordinary place")
 	_check(model.apply(live).accepted and not model.is_walker(owner) and model.walker_by_id(owner) == null
 		and model.plant_by_id("shore").lifecycle.ordinary_source_id.is_empty(), "explicit planting retires the walk")
 

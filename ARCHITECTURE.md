@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Ten isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Eleven isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -36,6 +36,8 @@ geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 
 losses, stale commands, recovery and v2 after editing.
 [garden_walker](tests/garden_walker_test.gd) checks gradient choices, both bank routes,
 mid-trip edits, charge limits, stale commands and atomic step refusal.
+[garden_mobile](tests/garden_mobile_test.gd) checks first receipts, competing
+walkers, full seeds, exact v2 continuation and legacy ID-only records.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -231,7 +233,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B through 9B are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B through 9C are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -275,10 +277,11 @@ red wins even when several reach maturity together.
 [CircuitGraph](src/circuit/circuit_graph.gd) derives stationary links and shore
 contacts from garden geometry. Rooting and maturity invalidate the local cache.
 [CircuitSolver](src/circuit/circuit_solver.gd) reads previous storage in graph
-order. Each donor shares charge across links and ground. Each receiver then
-limits receipts to its previous free capacity. Light arrives last. The frame tracks charge,
-signed transfers, discharge, light input and spill. Each vacant contact gains
-only its actual discharge. Darkness still permits flow.
+order. Each donor shares charge across links, ground and visiting seeds.
+Each receiver limits receipts to its previous free capacity. Light arrives
+last. The frame tracks charge, signed transfers, discharge, mobile receipts,
+light input and spill. Each vacant contact gains only its actual discharge.
+Darkness still permits flow.
 
 **Dense transfer stability.** A conserved total can coexist with an oscillating
 voltage. At graph rebuild, let `d` be a site's link count, `m` the mean degree
@@ -318,11 +321,27 @@ can be changed without moving the seed. The first departure replaces its ownersh
 token. Further steps keep that token, including after a target disappears.
 Only explicit planting or return releases the automatic owner. A manually
 registered walker remains reusable. The bank keeps automatic departures off
-until walkers can be drawn and picked. The existing v2 owner list carries
-no position or route. Restored walker-held materials remain plantable.
+until walkers can be drawn and picked.
 
-The v2 dictionary keeps charge and condensation numeric. For JSON text,
-`GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
+Only seeds already at a flower when the step begins enter the solver. Each
+request is the positive potential difference divided by 16. The seed's
+potential equals its charge divided by 0.25. The solver orders requests by
+seed ID and applies the same donor factor to them, links and discharge.
+The donor pays the actual increase in seed storage. The first receipt can
+occur one step after arrival. A full seed requests zero and stays selectable.
+
+[WalkerSnapshot](src/core/walker_snapshot.gd) validates the owner, seed reference,
+activity, position, last site, destination and departure potential. Automatic
+owners retire after use. Only a moving seed stores its trip start and distance
+walked. Rebuild the route and advance that distance once. Reject a mismatch
+with the saved position. Trunk edits and destination moves replan from the
+current position before publication. A trunk cannot cover a walker. Losing a
+site clears the reference. Stranded seeds retain their positions and charge.
+An older occupied v2 walker ID requires a living parent to locate the seed.
+Empty registrations need no position.
+
+The v2 dictionary keeps charge, condensation and departure potential numeric.
+For JSON text, `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
 digits for the little-endian double. Even full-precision decimal JSON can
 shift a threshold by one representable value in Godot. Restore accepts both
 forms, checks bounds and rejects credit on occupied or ineligible plants.

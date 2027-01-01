@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 9B
+## Built in isolation through 3B Commit 9C
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -30,9 +30,9 @@
   `aim_awakening` keeps the bead token. `preview_relay` returns dry neighbours for `plan_awakening`.
   `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
   `plan_compost` requires confirmation and identical ownership of all attached sources.
-- [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
-  and `grown/` counters, wakefulness, charge and condensation. Use `to_json(model)`
-  for exact electrical values. `restore(data, ground)` validates before publication.
+- [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
+  charge, condensation and [walker state](walker_snapshot.gd). Use `to_json(model)` for
+  exact electrical values. `restore(data, ground)` validates before publication.
 
 ## Target responsibilities
 - Clearing-local commands, weather inputs, strike candidates, stable identity and saves.

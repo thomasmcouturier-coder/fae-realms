@@ -34,10 +34,11 @@ func _init(graph: CircuitGraph, potential: PackedFloat64Array, navigation: Walke
 func propose(current: WalkerState) -> WalkerState:
 	var next := current.copy()
 	if next.activity == WalkerState.Activity.AT_SITE:
-		if not _index.has(next.site_id) or _sites[_index[next.site_id]].position != next.position:
-			next.strand()
+		var i: int = _index.get(next.site_id, -1)
+		if i >= 0 and _navigation.at_root(next.position, _sites[i].position):
+			next.departure_potential = _potential[i]
 		else:
-			next.departure_potential = _potential[_index[next.site_id]]
+			next.strand()
 	if next.activity == WalkerState.Activity.WALKING and not _can_continue(next):
 		next.strand()
 	if next.activity != WalkerState.Activity.WALKING:
@@ -75,11 +76,7 @@ func _can_continue(state: WalkerState) -> bool:
 	var target := _sites[i].position
 	if not state.route.is_empty() and state.route[-1] == target and _route_clear(state):
 		return true
-	var route := _navigation.route(state.position, target)
-	if route.is_empty():
-		return false
-	state.follow(state.destination_id, route)
-	return true
+	return state.replan(_navigation, target)
 
 
 func _route_clear(state: WalkerState) -> bool:

@@ -1,6 +1,6 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B Commit 9A
+## Built in isolation through 3B Commit 9C
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
@@ -26,7 +26,10 @@
 - Scale outgoing requests including ground to previous storage, then proposed
   receipts to previous free capacity. Debit only accepted flow. Add 1/32 per
   lit flower last. Relays generate nothing. Storage stays in [0, 1].
-- Old storage plus light equals new storage plus discharge and spill.
+- Mobile loads at the start of a step request `max(0, donor - stored / 0.25) / 16`.
+  Share the donor factor with links and ground. Debit the actual seed increase.
+  `Frame.mobile_receipts` uses seed IDs. Keep the stationary graph unchanged.
+- Old storage plus light equals new storage plus discharge and spill. Include seeds in both totals.
   Dark steps still move charge. See [conservation tests](../../tests/circuit_solver_test.gd).
 - Only actual discharge advances vacant contacts. At 1.5, clear progress and
   propose a bead. Held beads block credit. Spending or detaching resets progress.
@@ -34,8 +37,6 @@
   See [garden tests](../../tests/garden_circuit_test.gd). Live v1 still uses `light/`.
 
 ## Later responsibilities
-- Sample mobile seeds against the field without rebuilding stationary links.
-  Account for their receipts in the same donor budget.
 - Extend the frame with phase and local resonance. Every closed path may
   participate. Avoid enumerating all simple cycles or requiring a pond ring.
 - Supply ContactSite data to reflection and read-only AudioHarmonyState

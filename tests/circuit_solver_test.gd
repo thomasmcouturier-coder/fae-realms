@@ -7,6 +7,7 @@ var failures: Array[String] = []
 func _initialize() -> void:
 	_test_pair()
 	_test_budgets()
+	_test_mobile()
 	_test_order()
 	_test_cycles()
 	_test_dense_ring(0.0)
@@ -114,6 +115,44 @@ func _test_budgets() -> void:
 	_check(_near(frame.charge[0], 0.8125), "receipt limited by previous free capacity despite discharge")
 	for i in range(1, 11):
 		_check(_near(frame.charge[i], 0.975), "rejected incoming charge stays with each donor")
+
+
+func _test_mobile() -> void:
+	var graph := _star(11)
+	graph.sites[0].contact = Vector2.ZERO
+	graph.rebuild_conductivity()
+	var stored := PackedFloat64Array()
+	stored.resize(11)
+	stored[0] = 1.0
+	var visitors: Dictionary[String, CircuitSolver.Mobile] = {
+		"full": CircuitSolver.Mobile.new(0, 0.25),
+		"half": CircuitSolver.Mobile.new(0, 0.125),
+		"empty": CircuitSolver.Mobile.new(0, 0.0),
+	}
+	var vacant: Dictionary[String, float] = {"0": 0.0}
+	var frame := CircuitSolver.step(graph, stored, true, vacant, visitors)
+	# In units of 1/32 the donor owes 40 to links, 8 to ground and 3 to seeds.
+	_check(_near(frame.discharge[0], 8.0 / 51) and _near(frame.condensation["0"], 8.0 / 51),
+		"seeds and stationary outlets share the same previous storage")
+	for flow in frame.flow:
+		_check(_near(flow, 4.0 / 51), "all stationary shares use the same donor factor")
+	var receipts := frame.mobile_receipts
+	_check(_near(receipts["empty"], 2.0 / 51) and _near(receipts["half"], 1.0 / 51)
+		and receipts["full"] == 0.0, "use seed potential without drawing for full seeds")
+	_check(_near(frame.charge[0], CircuitSolver.LIGHT) and stored[0] == 1 and visitors["half"].stored == 0.125,
+		"charge only from previous storage and leave the inputs alone")
+	_check(_near(_total(stored) + frame.light_input, _total(frame.charge) + _total(frame.discharge)
+		+ receipts["empty"] + receipts["half"] + frame.spill), "account for every receipt")
+	var reversed: Dictionary[String, CircuitSolver.Mobile] = {}
+	for id in ["empty", "half", "full"]:
+		reversed[id] = visitors[id]
+	var again := CircuitSolver.step(graph, stored, true, vacant, reversed)
+	_check(again.charge == frame.charge and again.mobile_receipts == receipts, "order-independent shares")
+	stored.fill(1.0)
+	stored[0] = 0.0
+	frame = CircuitSolver.step(graph, stored, true, vacant, visitors)
+	_check(frame.charge[0] == 1.0 and frame.mobile_receipts == {"empty": 0.0, "half": 0.0, "full": 0.0},
+		"incoming links and light cannot fund a mobile request in the same step")
 
 
 func _test_order() -> void:

@@ -217,13 +217,19 @@ func _test_recovery() -> void:
 	empty.advance_step()
 	_check(empty.source_ids().size() == 2 and empty.has_viable_lineage("broadleaf"), "recheck before producing")
 
-	# A valid post-removal fixture. The departed seed and its owner remain.
+	# A structured walker cannot claim to stand on a missing site. Compost
+	# clears that reference and preserves the seed's actual garden position.
 	var garden := _bank()
 	garden.apply(garden.plan_transfer("seed", "walker"))
 	var orphan := GardenSnapshot.capture(garden)
 	orphan["plants"].remove_at(0)
-	var lone := GardenSnapshot.restore(orphan, ground)
-	_check(lone != null, "no required back-reference to an absent parent")
+	_reject(orphan, "dangling walker site")
+	var remove := garden.plan_compost("flower")
+	remove.confirmed = true
+	_check(garden.apply(remove).accepted, "remove the parent of a positioned walker")
+	var lone := _reopen(garden)
+	_check(lone != null and lone.walker_by_id("walker").position == RED,
+		"no required back-reference to an absent parent")
 	if lone != null:
 		_advance(lone, 32)
 		_check(lone.source_ids() == ["seed", "sapling"], "a walker alone preserves red viability")

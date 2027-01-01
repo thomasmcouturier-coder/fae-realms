@@ -15,14 +15,23 @@ const PLANT_FIELDS := MATERIAL_FIELDS + [
 
 static func capture(model: GardenModel) -> Dictionary:
 	var owners: Array[String] = []
-	var walkers: Array[String] = []
+	var walkers := []
+	var cargo: Dictionary[String, String] = {}
+	var sources := []
+	for id in model.source_ids():
+		var source := model.source_by_id(id)
+		var entry := _material(source)
+		entry["owner_id"] = source.owner_id
+		sources.append(entry)
+		if model.is_walker(source.owner_id):
+			cargo[source.owner_id] = id
 	var plants := []
 	for id in model.owner_ids():
 		if id == GardenModel.STARTER_ROOT:
 			continue
 		var plant := model.plant_by_id(id)
 		if model.is_walker(id):
-			walkers.append(id)
+			walkers.append(WalkerSnapshot.capture(model, id, cargo.get(id, "")))
 		elif plant == null:
 			owners.append(id)
 		else:
@@ -35,12 +44,6 @@ static func capture(model: GardenModel) -> Dictionary:
 			entry["renewal_steps"] = plant.lifecycle.renewal_steps
 			entry["ordinary_source_id"] = plant.lifecycle.ordinary_source_id
 			plants.append(entry)
-	var sources := []
-	for id in model.source_ids():
-		var source := model.source_by_id(id)
-		var entry := _material(source)
-		entry["owner_id"] = source.owner_id
-		sources.append(entry)
 	return {
 		"version": VERSION,
 		"owners": owners,
@@ -73,6 +76,9 @@ static func to_json(model: GardenModel) -> String:
 		entry["condensation"] = _exact(entry["condensation"])
 	for entry in data["sources"]:
 		entry["charge"] = _exact(entry["charge"])
+	for entry in data["walkers"]:
+		if entry.has("departure_potential"):
+			entry["departure_potential"] = _exact(entry["departure_potential"])
 	return JSON.stringify(data, "", true, true)
 
 
@@ -116,7 +122,8 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	for id in data["owners"]:
 		if not id is String or not model.add_owner(id):
 			return null
-	for id in data["walkers"]:
+	for entry in data["walkers"]:
+		var id: Variant = entry.get("id") if entry is Dictionary else entry
 		if not id is String or not model.add_walker(id):
 			return null
 	for entry in data["plants"]:
@@ -128,7 +135,7 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	for entry in data["sources"]:
 		if not _restore_material(model, entry, false):
 			return null
-	if not _valid_origins(model):
+	if not _restore_origins(model, data["walkers"]):
 		return null
 	for kind in model._recovery:
 		var steps: Variant = recovery[kind]
@@ -177,11 +184,14 @@ static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) 
 	return true
 
 
-static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenModel.Plant) -> bool:
-	var xy: Variant = entry["position"]
+static func _point(xy: Variant) -> Vector2:
 	if not xy is Array or xy.size() != 2 or not _number(xy[0]) or not _number(xy[1]):
-		return false
-	var spot := Vector2(xy[0], xy[1])
+		return Vector2.INF
+	return Vector2(xy[0], xy[1])
+
+
+static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenModel.Plant) -> bool:
+	var spot := _point(entry["position"])
 	if not _uint(entry["planting_order"], GardenModel.MAX_COUNTER - 1):
 		return false
 	# Strictly increasing, with gaps allowed. A missing last plant can leave a trailing gap too.
@@ -214,8 +224,8 @@ static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenM
 	return true
 
 
-static func _valid_origins(model: GardenModel) -> bool:
-	var claimed := {}
+static func _restore_origins(model: GardenModel, walkers: Array) -> bool:
+	var claimed: Dictionary[String, GardenModel.Plant] = {}
 	for id in model._plants:
 		var plant := model._plants[id]
 		var seed := plant.lifecycle.ordinary_source_id
@@ -226,9 +236,9 @@ static func _valid_origins(model: GardenModel) -> bool:
 			return false
 		if source.owner_id != id and not model.is_walker(source.owner_id):
 			return false
-		claimed[seed] = true
+		claimed[seed] = plant
 
-	var occupied := {}
+	var occupied: Dictionary[String, String] = {}
 	for id in model._sources:
 		var source := model._sources[id]
 		var owner := source.owner_id
@@ -237,7 +247,7 @@ static func _valid_origins(model: GardenModel) -> bool:
 			# A walker can outlive its parent.
 			if source.kind != "red" or occupied.has(owner):
 				return false
-			occupied[owner] = true
+			occupied[owner] = id
 		elif owner == GardenModel.STARTER_ROOT:
 			if not model._valid_offer(source):
 				return false
@@ -250,9 +260,19 @@ static func _valid_origins(model: GardenModel) -> bool:
 			elif occupied.has(owner):
 				return false
 			else:
-				occupied[owner] = true
+				occupied[owner] = id
 		elif id.begins_with(GardenModel.GENERATED_PREFIX) and source.kind != "dew":
 			return false
+	# Only now are both the unique cargo and any living origin known.
+	for entry in walkers:
+		var owner: String = entry if entry is String else entry["id"]
+		var seed: String = occupied.get(owner, "")
+		var walker := WalkerSnapshot.decode(model, entry, seed, claimed.get(seed))
+		if walker == null:
+			return false
+		if walker.automatic:
+			model._owners[owner] = GardenModel.AutomaticWalker.new()
+		model._walkers[owner] = walker.motion
 	return true
 
 

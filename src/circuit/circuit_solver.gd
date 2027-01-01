@@ -3,8 +3,19 @@ extends RefCounted
 ## One fixed step from previous potentials. No plant records or material allocation.
 
 const CAPACITY := 1.0
+const MOBILE_CAPACITY := 0.25
 const LIGHT := 1.0 / 32.0
 const DEW_THRESHOLD := 1.5
+
+# One physical seed at one stationary site at the beginning of this step.
+class Mobile:
+	var donor: int
+	var stored: float
+
+	func _init(site_index: int, previous_charge: float) -> void:
+		donor = site_index
+		stored = previous_charge
+
 
 class Frame:
 	var charge := PackedFloat64Array()
@@ -15,11 +26,12 @@ class Frame:
 	var spill := 0.0
 	var condensation: Dictionary[String, float] = {}
 	var beads: Array[String] = []
+	var mobile_receipts: Dictionary[String, float] = {}
 
 
 ## Only vacant contacts supply progress. A held bead still drains to ground.
 static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bool,
-		vacant: Dictionary[String, float]) -> Frame:
+		vacant: Dictionary[String, float], mobile: Dictionary[String, Mobile] = {}) -> Frame:
 	var frame := Frame.new()
 	var outgoing := PackedFloat64Array()
 	var incoming := PackedFloat64Array()
@@ -41,6 +53,16 @@ static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bo
 		frame.flow[k] = request
 		outgoing[edge.x if request > 0 else edge.y] += absf(request)
 
+	# Source order in a save cannot give a walker priority over other loads.
+	var seeds := mobile.keys()
+	seeds.sort()
+	for id in seeds:
+		var seed := mobile[id]
+		var rise := stored[seed.donor] - seed.stored / MOBILE_CAPACITY
+		var request := minf(MOBILE_CAPACITY - seed.stored, maxf(0.0, rise) / 16.0)
+		frame.mobile_receipts[id] = request
+		outgoing[seed.donor] += request
+
 	# First share each donor's budget, then total the proposed receipts.
 	for i in count:
 		outgoing[i] = _factor(stored[i], outgoing[i])
@@ -60,6 +82,15 @@ static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bo
 		frame.flow[k] *= incoming[edge.y if frame.flow[k] > 0 else edge.x]
 		frame.charge[edge.x] -= frame.flow[k]
 		frame.charge[edge.y] += frame.flow[k]
+
+	# Each seed has a single donor. Debit only the representable increase,
+	# including when the last fraction of capacity rounds back to zero.
+	for id in seeds:
+		var seed := mobile[id]
+		var transfer := frame.mobile_receipts[id] * outgoing[seed.donor]
+		var receipt := minf(MOBILE_CAPACITY, seed.stored + transfer) - seed.stored
+		frame.mobile_receipts[id] = receipt
+		frame.charge[seed.donor] -= receipt
 
 	for i in count:
 		var site := graph.sites[i]

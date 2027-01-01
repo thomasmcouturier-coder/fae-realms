@@ -237,11 +237,11 @@ func _root(plant: Plant, spot: Vector2) -> void:
 	plant.planting_order = _next_planting_order
 	_next_planting_order += 1
 	_reset_recovery(plant.kind)
-	_graph = null
-	if plant.kind == "broadleaf":
-		_navigation = null
 	_plants[plant.id] = plant
 	_owners[plant.id] = RefCounted.new()
+	_graph = null
+	if plant.kind == "broadleaf":
+		_refresh_walkers(plant)
 
 
 func _available_id(id: String) -> bool:
@@ -461,6 +461,11 @@ func _placement_refusal(spot: Vector2, radius: float, moving := "") -> StringNam
 		var plant := _plants[id]
 		if spot.distance_to(plant.position) < radius + GardenGround.radius(plant.kind):
 			return &"occupied"
+	# A new trunk cannot invalidate a committed walker position between steps.
+	if radius == GardenGround.radius("broadleaf"):
+		for state: WalkerState in _walkers.values():
+			if state != null and spot.distance_to(state.position) <= radius + WalkerNavigation.RADIUS:
+				return &"occupied"
 	return &""
 
 
@@ -474,15 +479,15 @@ func apply(action: Action) -> ActionResult:
 			for key in action.attachments:
 				_sources.erase(key)
 				result.changed_ids.append(key)
-			if _plants[id].kind == "broadleaf":
-				_navigation = null
+			var removed := _plants[id]
 			_plants.erase(id)
 			_owners.erase(id)
 			_graph = null
+			_refresh_walkers(removed)
 		elif action is Transplant:
-			_plants[id].position = action.position
-			if _plants[id].kind == "broadleaf":
-				_navigation = null
+			if _plants[id].position != action.position:
+				_plants[id].position = action.position
+				_refresh_walkers(_plants[id])
 			if result.dissipates:
 				_plants[id].condensation = 0.0
 			_changed_root(id)
@@ -542,6 +547,29 @@ func _release_walker(id: String) -> void:
 		_owners.erase(id)
 	else:
 		_walkers[id] = null
+
+
+# A snapshot can be taken immediately after an edit. Retire lost references
+# and rebuild affected routes from the current position without taking a step.
+func _refresh_walkers(changed: Plant) -> void:
+	var trunk := changed.kind == "broadleaf"
+	if trunk:
+		_navigation = null
+	for state: WalkerState in _walkers.values():
+		if state == null:
+			continue
+		if state.site_id == changed.id:
+			if state.activity == WalkerState.Activity.AT_SITE:
+				state.strand()
+			state.site_id = ""
+		if state.activity != WalkerState.Activity.WALKING:
+			continue
+		if trunk or state.destination_id == changed.id:
+			var target: Plant = _plants.get(state.destination_id)
+			if target == null:
+				state.strand()
+			else:
+				state.replan(_walker_navigation(), target.position)
 
 
 func _walker_navigation() -> WalkerNavigation:
@@ -614,6 +642,8 @@ func _commit_circuit(frame: CircuitSolver.Frame) -> void:
 	var graph := _circuit()
 	for i in graph.sites.size():
 		_plants[graph.sites[i].id].charge = frame.charge[i]
+	for id in frame.mobile_receipts:
+		_sources[id].charge += frame.mobile_receipts[id]
 	for id in frame.condensation:
 		_plants[id].condensation = frame.condensation[id]
 	for id in frame.beads:

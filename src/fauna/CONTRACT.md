@@ -1,6 +1,6 @@
 # Fauna | Phase 3+ target
 
-## Built in isolation through 3B Commit 9B
+## Built in isolation through 3B Commit 9C
 - [Core](../core/CONTRACT.md) owns each ordinary red seed. Look up its owner ID
   on the source, then use `walker_by_id` for detached [motion](walker_state.gd).
   Empty registrations have no motion. The parent's place stays occupied.
@@ -12,10 +12,13 @@
 - [WalkerNavigation](walker_navigation.gd) sweeps an 8 px disc against terrain
   and trunks, including shortcuts and endpoint connections. Spend 6 px per
   step across corners. Reuse the stationary circuit through the entire walk.
-- [Tests](../../tests/garden_walker_test.gd) cover both bank trips and edits.
-  Motion preserves the physical seed's charge within its 0.25 capacity.
-  Charging and structured saves wait for 9C, drawing and picking for 9D,
-  autonomous settling and sprouting for 9E.
+- [Trips](../../tests/garden_walker_test.gd) preserve ownership and charge during motion.
+  [Charging](../../tests/garden_mobile_test.gd) can begin on the next step after arrival.
+  Full seeds stay at the flower and request zero. Only the physical seed stores charge.
+- [WalkerSnapshot](../core/walker_snapshot.gd) rebuilds routes from the trip start
+  and distance walked. Only legacy occupied IDs with living parents can recover
+  missing positions. A positioned orphan remains plantable. Drawing and picking
+  wait for 9D, autonomous settling and sprouting for 9E.
 
 Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 

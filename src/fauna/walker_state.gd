@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Activity { AT_SITE, WALKING, STRANDED }
 
-const CAPACITY := 0.25
+const CAPACITY := CircuitSolver.MOBILE_CAPACITY
 
 var position: Vector2
 var activity := Activity.AT_SITE
@@ -12,6 +12,9 @@ var site_id: String  # Last site reached, retained while away.
 var destination_id := ""
 var departure_potential := 0.0
 var route := PackedVector2Array()  # Remaining corners, including the destination.
+# One origin and scalar distance reproduce progress even around several corners.
+var trip_start: Vector2
+var trip_distance := 0.0
 var _segment_start: Vector2
 var _travelled := 0.0
 
@@ -27,6 +30,8 @@ func copy() -> WalkerState:
 	state.destination_id = destination_id
 	state.departure_potential = departure_potential
 	state.route = route.duplicate()
+	state.trip_start = trip_start
+	state.trip_distance = trip_distance
 	state._segment_start = _segment_start
 	state._travelled = _travelled
 	return state
@@ -36,14 +41,33 @@ func follow(target: String, corners: PackedVector2Array) -> void:
 	destination_id = target
 	route = corners.duplicate()
 	activity = Activity.WALKING
+	trip_start = position
+	trip_distance = 0.0
 	_segment_start = position
 	_travelled = 0.0
+
+
+func replan(navigation: WalkerNavigation, target: Vector2) -> bool:
+	var path := navigation.route(position, target)
+	if path.is_empty():
+		strand()
+		return false
+	follow(destination_id, path)
+	return true
 
 
 func strand() -> void:
 	destination_id = ""
 	route.clear()
 	activity = Activity.STRANDED
+	_clear_progress()
+
+
+func _clear_progress() -> void:
+	trip_start = Vector2.ZERO
+	trip_distance = 0.0
+	_segment_start = Vector2.ZERO
+	_travelled = 0.0
 
 
 ## Measure from a fixed corner. Adding rounded Vector2 displacements each
@@ -51,6 +75,7 @@ func strand() -> void:
 func advance(distance: float) -> void:
 	if activity != Activity.WALKING or distance <= 0.0 or not is_finite(distance):
 		return
+	trip_distance += distance
 	_travelled += distance
 	while not route.is_empty():
 		var length := _segment_start.distance_to(route[0])
@@ -64,4 +89,4 @@ func advance(distance: float) -> void:
 	site_id = destination_id
 	destination_id = ""
 	activity = Activity.AT_SITE
-	_travelled = 0.0
+	_clear_progress()
