@@ -20,17 +20,20 @@ var _scales := PackedVector2Array()
 
 func setup(cluster: GardenModel.Cluster, ground: GardenGround = null) -> void:
 	kind = cluster.kind
-	position = cluster.position
+	position = cluster.water_anchor if cluster.water_anchor.is_finite() else cluster.position
 	use_parent_material = true
 	var phase := (cluster.variation_seed % 991) * 0.41
 	_mirror = -1.0 if (cluster.variation_seed & 64) != 0 else 1.0
 	accent = cluster.accent
-	_width = GARDEN_SCALE * (29.0 + 2 * sin(phase) if accent else 19.0 + 2 * cos(phase))
-	if kind != Botany.CARPET:
+	_width = GARDEN_SCALE * (29.0 + 2 * sin(phase))
+	# Wash-only records keep their hover point, including legacy low cover.
+	if accent:
 		blueprint = BotanicalBlueprint.lookup(kind)
 		assert(blueprint != null, "Unregistered ground flora: " + kind)
 	visible = blueprint != null
-	if accent and visible and blueprint.sprite != null:
+	if kind == Botany.WATERLILY:
+		_width = 34.0
+	elif visible and blueprint.sprite != null:
 		y_sort_enabled = true
 		roots = Botany.rhizomes(cluster.variation_seed, position, ground)
 		for i in roots.size():
@@ -61,7 +64,9 @@ func _stamp(key: String, point: Vector2, width: float, height: float, side: floa
 
 
 func _draw() -> void:
-	if blueprint != null and roots.is_empty():
+	if kind == Botany.WATERLILY:
+		draw_texture_rect(blueprint.sprite, Rect2(-18, -20, 36, 36), false)
+	elif blueprint != null and _stamps.is_empty():
 		BotanicalPainter.new(self, blueprint).paint()
 
 
@@ -74,13 +79,15 @@ func sync_growth(steps: int, snap: bool) -> void:
 func present(fraction: float) -> void:
 	var age := lerpf(_previous, _steps, fraction)
 	unfurl = 0.2 + 0.8 * smoothstep(0, Botany.UNFURL_STEPS, age)
-	if roots.is_empty():
+	if _stamps.is_empty():
 		scale = Vector2(_mirror, 1) * (_width / 30.0) * unfurl
 	for i in _stamps.size():
 		_stamps[i].scale = _scales[i] * unfurl
 
 
 func hit_at(local: Vector2) -> bool:
+	if kind == Botany.WATERLILY:
+		return (local / Vector2(18, 11)).length() <= maxf(unfurl, 0.5)
 	var reach := clampf(radius * 0.45, 7, 15)
 	if local.length_squared() <= reach * reach:
 		return true

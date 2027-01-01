@@ -13,6 +13,17 @@ const GENERATED_PREFIX := "grown/"
 # Godot parses JSON numbers as doubles. Leave room for the next counter value.
 const MAX_COUNTER := 9007199254740991
 
+const CLOUDS := "nacreous_clouds"
+const DEFAULT_WEATHER_SEED := 55
+const CYCLE_STEPS := 960
+const DUSK_STEPS := 128
+const RESONANT_CHARGE := 0.75
+var _weather_seed: int
+var _weather_tick := 0
+var _nacreous := false
+var nacreous_clouds_active: bool:
+	get: return _nacreous
+
 var _ground: GardenGround
 var _undergrowth: Dictionary[String, Cluster] = {}
 var _patches := Botany.GroundIndex.new()
@@ -69,18 +80,32 @@ class Cluster extends PhysicalMaterial:
 	var growth_steps := 0
 	var accent := false
 
+	# A null context denotes a pre-weighting v2 patch.
+	var spawn: SpawnContext
+	var revision := 0
+	var matrix_kind := ""
+	var water_anchor := Vector2.INF
+
 	func copy() -> Cluster:
 		var result := Cluster.new(id, kind, traits, charge, variation_seed)
 		result.position = position
 		result.zone = zone
 		result.growth_steps = growth_steps
 		result.accent = accent
+		result.spawn = spawn
+		result.revision = revision
+		result.matrix_kind = matrix_kind
+		result.water_anchor = water_anchor
 		return result
 
 
 class Plant extends PhysicalMaterial:
 	var vine_light := 0.0  # Normalized connected age, retained in the v2 progress field.
 	var vine_kind := ""
+	var berry_revision := Botany.REVISION
+	var berry_trial: SpawnContext
+	var berry_origin := Vector2.INF
+	var has_berries := false
 	var vine_steps: int:
 		get:
 			return floori(vine_light * Botany.VINE_STAGES)
@@ -101,6 +126,10 @@ class Plant extends PhysicalMaterial:
 		plant.awake = awake
 		plant.vine_light = vine_light
 		plant.vine_kind = vine_kind
+		plant.berry_revision = berry_revision
+		plant.berry_trial = berry_trial
+		plant.berry_origin = berry_origin
+		plant.has_berries = has_berries
 		plant.condensation = condensation
 		return plant
 
@@ -139,6 +168,7 @@ class Transplant extends Placement:
 class Compost extends Action:
 	var attachments: Dictionary[String, RefCounted] = {}
 	var loses_vine := false
+	var loses_berries := false
 	var confirmed := false
 
 
@@ -153,7 +183,8 @@ class ActionResult:
 		reason = rejection
 
 
-func _init(ground: GardenGround = null, automatic_departures := true) -> void:
+func _init(ground: GardenGround = null, automatic_departures := true, weather_seed := DEFAULT_WEATHER_SEED) -> void:
+	_weather_seed = weather_seed & MAX_VARIATION_SEED
 	_ground = ground
 	_automatic_departures = automatic_departures
 
@@ -410,6 +441,7 @@ func plan_compost(id: String) -> Compost:
 	action._ownership = _owners.get(id)
 	action.attachments = _attachments(id)
 	action.loses_vine = _plants.has(id) and _plants[id].vine_steps > 0
+	action.loses_berries = _plants.has(id) and _plants[id].has_berries
 	return action
 
 
@@ -452,7 +484,8 @@ func _preview_edit(action: Action) -> ActionResult:
 	if plant == null or _owners[plant.id] != action._ownership:
 		return ActionResult.new(&"source_unavailable")
 	if action is Compost:
-		if action.attachments != _attachments(plant.id) or action.loses_vine != (plant.vine_steps > 0):
+		if action.attachments != _attachments(plant.id) or action.loses_vine != (plant.vine_steps > 0) \
+				or action.loses_berries != plant.has_berries:
 			return ActionResult.new(&"losses_changed")
 		return ActionResult.new() if action.confirmed else ActionResult.new(&"confirmation_required")
 	var move := action as Transplant
@@ -580,23 +613,86 @@ func _plant_source(source: Source, spot: Vector2) -> Array[String]:
 	return changed
 
 
-# Stable weave order includes any earlier claim in this same step.
-func _ground_kind(zone: String, spot: Vector2, variation: int, charge: float) -> String:
-	return _patches.choose(zone, spot, variation, charge)
+# Strongest dry root in range, stable planting-order ties. In shade the
+# sheltering broadleaf determines which component can feed this patch.
+func spawn_context(spot: Vector2, night_phase := false) -> SpawnContext:
+	if _ground == null:
+		return SpawnContext.new(0.0, false, 0, 0, night_phase)
+	var graph := _circuit()
+	var shelter := -1
+	if not CircuitGraph.contact_at(_ground, spot).is_finite():
+		for i in graph.sites.size():
+			var site := graph.sites[i]
+			if site.relay and CircuitGraph.root_can_link(_ground, spot, site.position):
+				shelter = i
+				break
+	var best := -1
+	var charge := -1.0
+	for i in graph.sites.size():
+		var site := graph.sites[i]
+		if shelter >= 0 and not graph.connected(shelter, i):
+			continue
+		var stored := _plants[site.id].charge
+		if stored > charge and CircuitGraph.root_can_link(_ground, spot, site.position):
+			best = i
+			charge = stored
+	return _sample(spot, best, shelter, maxf(charge, 0), night_phase)
+
+
+func _sample(spot: Vector2, best: int, shelter: int, charge: float, night_phase: bool) -> SpawnContext:
+	var graph := _circuit()
+	var red := false
+	var moonbell := false
+	var reflected := false
+	if best >= 0:
+		for i in graph.sites.size():
+			if not graph.connected(best, i):
+				continue
+			var site := graph.sites[i]
+			match _plants[site.id].kind:
+				"red":
+					red = true
+					reflected = reflected or site.contact.is_finite()
+				"moonbell":
+					moonbell = true
+	var pearl := false
+	for bead in _sources.values():
+		if bead.kind == "dew" and _plants.has(bead.owner_id) \
+				and _plants[bead.owner_id].position.distance_to(spot) <= Botany.PEARL_DISTANCE:
+			pearl = true
+			break
+	return SpawnContext.new(charge, red and moonbell,
+		graph.circuit_count(shelter) if shelter >= 0 else 0,
+		_plants[graph.sites[shelter].id].vine_steps if shelter >= 0 else 0,
+		night_phase, best >= 0 and graph.pine_link(_ground, spot, best), pearl, reflected, _nacreous)
 
 
 func _record_cluster(cluster: Cluster) -> void:
 	_undergrowth[cluster.id] = cluster
-	_patches.add(cluster.position, cluster.kind, cluster.accent)
+	if cluster.water_anchor.is_finite():
+		# The approach stays occupied for future weaves. The actual pad
+		# determines species and focal exclusion on both sides of the shore.
+		_patches.add(cluster.position, Botany.CARPET, false)
+		_patches.add(cluster.water_anchor, cluster.kind, true)
+	else:
+		_patches.add(cluster.position, cluster.kind, cluster.accent)
 
 
-func _weave(source: Source, spot: Vector2) -> void:
+# Stable weave order includes any earlier claim in this same step.
+func _weave(source: Source, spot: Vector2, night_phase := false) -> void:
 	var zone := Botany.habitat(_ground, _circuit(), spot)
-	var kind := _ground_kind(zone, spot, source.variation_seed, source.charge)
+	var context := spawn_context(spot, night_phase)
+	var pad := _ground.shallow_anchor(spot) if zone == Botany.MARSH else Vector2.INF
+	var kind := _patches.weighted(zone, spot, source.variation_seed, source.charge, context, pad)
 	var cluster := Cluster.new(source.id, kind, source.traits, source.charge, source.variation_seed)
 	cluster.position = spot
 	cluster.zone = zone
-	cluster.accent = kind != Botany.CARPET and kind not in Botany.COVER[zone]
+	cluster.spawn = context
+	cluster.revision = Botany.REVISION
+	cluster.matrix_kind = Botany.matrix_kind(zone, spot, source.variation_seed)
+	cluster.accent = kind != Botany.CARPET
+	if kind == Botany.WATERLILY:
+		cluster.water_anchor = pad
 	_consume_source(source)
 	_record_cluster(cluster)
 	if kind != Botany.CARPET:
@@ -726,20 +822,57 @@ func shore_contacts() -> Dictionary[String, Vector2]:
 	return contacts
 
 
+# Each four-minute cycle has one stable ticket, even if cool mist and
+# twilight overlap. Never sample shader time or advance a global RNG.
+func cloud_cycle(tick: int) -> bool:
+	var cycle := floori(tick / float(CYCLE_STEPS))
+	return posmod(hash([CLOUDS, cycle, _weather_seed]), 10) == 0
+
+
+static func at_dusk(tick: int) -> bool:
+	return tick % CYCLE_STEPS >= CYCLE_STEPS - DUSK_STEPS
+
+
+func _clouds_at(tick: int, cool_mist: bool) -> bool:
+	if tick == 0 or not cloud_cycle(tick):
+		return false
+	if at_dusk(tick):
+		return true
+	if not cool_mist:
+		return false
+	# The alternative trigger needs both mature flowers charged in the
+	# same component at the beginning of the frame.
+	var graph := _circuit()
+	var blooms := {}
+	for i in graph.sites.size():
+		var plant := _plants[graph.sites[i].id]
+		if graph.sites[i].relay or plant.charge < RESONANT_CHARGE:
+			continue
+		var component := graph.component_id(i)
+		if blooms.has(component) and blooms[component] != plant.kind:
+			return true
+		blooms[component] = plant.kind
+	return false
+
+
 ## Propose first. No charge, progress or physical material changes before preflight.
-func advance_step(full_light: bool = true) -> bool:
-	var step := GardenStep.preflight(self, full_light)
+func advance_step(full_light: bool = true, night_phase := false, cool_mist := false) -> bool:
+	var step := GardenStep.preflight(self, full_light, cool_mist)
 	if step == null:
 		return false
+	_weather_tick = step.weather_tick
+	_nacreous = step.nacreous
+	if _nacreous:
+		discover(CLOUDS)
 	_commit_circuit(step.frame)
 	if full_light:
-		_commit_growth(step)
+		_commit_growth(step, night_phase)
 	for site in step.closed_sites:
 		_closed_sites[site] = true
 	for id in step.motion:
 		_commit_motion(_sources[id], step.motion[id])
 	for id in step.clusters:
-		_weave(_sources[id], step.clusters[id])
+		_weave(_sources[id], step.clusters[id], night_phase)
 	for id in step.sublimations:
 		_consume_source(_sources[id])
 	for id in step.sublimations:
@@ -760,7 +893,7 @@ func _commit_circuit(frame: CircuitSolver.Frame) -> void:
 		_produce("dew", id, _plants[id])
 
 
-func _commit_growth(step: GardenStep) -> void:
+func _commit_growth(step: GardenStep, night_phase: bool) -> void:
 	for patch in _undergrowth.values():
 		patch.growth_steps = mini(Botany.CARPET_STEPS, patch.growth_steps + 1)
 	for id in step.vine_light:
@@ -769,6 +902,17 @@ func _commit_growth(step: GardenStep) -> void:
 		if tree.vine_kind.is_empty() and tree.vine_steps > 0:
 			tree.vine_kind = Botany.climber(tree.variation_seed, step.rich_trees.has(id))
 			discover(tree.vine_kind)
+	for id in step.berry_hosts:
+		var tree := _plants[id]
+		var host := step.berry_hosts[id]
+		var context := _sample(tree.position, host, host, tree.charge, night_phase)
+		if not Botany.eligible(Botany.BERRY, context):
+			continue
+		tree.berry_trial = context
+		tree.berry_origin = tree.position
+		tree.has_berries = Botany.berry_wins(tree.position, tree.variation_seed)
+		if tree.has_berries:
+			discover(Botany.BERRY)
 	for id in step.lifecycle:
 		if not _plants[id].lifecycle.is_mature() and step.lifecycle[id].is_mature():
 			_graph = null

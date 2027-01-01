@@ -7,7 +7,8 @@ Read this instead of the whole code. It describes the code as it is (Godot 4.8, 
 
 The main scene, `clearing.tscn`, runs the v1 garden where flowers link with light, trees
 wake, storms pass, seeds walk and creatures hatch. Scripts live in folders, scenes (`*.tscn`)
-in the project root, tests in `tests/`. `playtest/` is local bot tooling (not in git).
+in the project root, tests in `tests/`. The [10G verification scripts](playtest/commit10g/README.md)
+are tracked. Local screenshots, logs and other playtest sessions stay ignored.
 
 Run one suite and check both the exit code and output. `godot --headless --path . -s res://tests/<name>_test.gd`
 
@@ -287,8 +288,20 @@ contacts from garden geometry. Rooting and maturity invalidate the local cache.
 order. Each donor shares charge across links, ground and visiting seeds.
 Each receiver limits receipts to its previous free capacity. Light arrives
 last. The frame tracks charge, signed transfers, discharge, mobile receipts,
-light input and spill. Each vacant contact gains only its actual discharge.
-Darkness still permits flow.
+light input and spill. Only actual discharge contributes to condensation
+at a vacant contact. Each unit gives one unit of progress in ordinary weather
+and 1.5 under nacreous clouds. Darkness still permits flow. The extra yield
+does not change charge, the 1.5 bead threshold or the one-bead limit.
+
+Each successful 4 Hz step advances the bank weather clock. A four-minute cycle
+ends in 32 seconds of twilight. Hash the saved weather seed (default 55) and
+cycle number for one 10% chance throughout that cycle. A winning cycle gives
+nacreous clouds at twilight, or during a supplied cool mist when a connected
+mature red and moonbell each hold at least 0.75 at the start of the step.
+Preflight weather alongside the circuit and reserve any extra bead IDs before
+commit. Keep the seed, tick, active flag and first atmospheric discovery in v2.
+Older gardens start at tick zero. BankWater sets `u_nacreous_strength` on the
+existing sky shader. No rendered colour, hover or visibility controls the gate.
 
 **Dense transfer stability.** A conserved total can coexist with an oscillating
 voltage. At graph rebuild, let `d` be a site's link count, `m` the mean degree
@@ -353,7 +366,7 @@ the charge clears rest. Darkness pauses rest and weaving.
 
 [WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid around
 the arrival flower after eight full light steps. Check a 12 px dry footprint,
-a straight walker sweep and 24 px spacing between patches. Search within
+a straight walker sweep and 24 px between patch centres. Search within
 48 px first, then expand by 24 px at a time up to 144 px. The nearest awake
 relay in dry reach pulls the seed toward its trunk. Otherwise rank shore
 contact first and then the strongest possible link. The variation seed breaks
@@ -371,28 +384,56 @@ It cannot prevent starter recovery. The guide closes a stale preview when
 the walker weaves. Date the brief root trail from the weave, including any
 pending clock time, so draining a backlog skips expired trails.
 
-[Botany](src/flora/botany.gd) chooses the first matching habitat at the
-committed patch. Shore contact precedes dry awake shade, optional conifer
-proximity and finally open meadow. Both tree checks use the 160 px dry relay
-rule. Only the terrain supplies conifer centres. Index a fixed habitat
-table by seed variation modulo its length. Charge below 0.15625 (62.5% of
-mobile capacity) or an existing colony center closer than 110 px restricts the
-choice to low cover. Higher charge with room opens the full species table.
-Starting at the seeded index, try each eligible species once. Skip any
-kind already within 96 px. Count earlier weaves in the same step. A full
-neighbourhood still accepts a terminal material of kind `carpet`, carrying
-its charge and identity without a sprig or discovery. Woodland moss and
-wood sorrel occupy the two former runner slots.
+[Botany](src/flora/botany.gd) resolves the dry weave position in priority order.
+Shore contact wins, followed by dry awake shade, conifer proximity and open meadow.
+The two fixed pine margins and awake broadleaves use 160 px of dry root reach.
+Revision 2 keeps an independently hashed `matrix_kind` for v2 replay. The
+renderer uses the habitat directly for the wash. Only eligible focal plants
+compete for the visible species. Filter by gate, seed charge and spacing, then
+map the revision, variation and floored garden coordinates into cumulative
+integer weights in table order. An empty pool leaves anonymous `carpet`
+with the same wash. One patch owns the ID, traits, charge and age. Only
+the focal species can add a botanical discovery.
+The [blueprints](src/flora/botanical_blueprint.gd) publish layer, rarity and float
+weight for inspection. The model reads only pure tables and domain records.
 
-[Botany.GroundIndex](src/flora/botany.gd) is a per-garden spatial hash.
-Like a Java HashMap keyed by cell coordinates, it holds compact patch records.
-Register patches on weave and rebuild in weave order on restore. The 64 px
-grid visits at most 25 cells for the 110 px exclusion. The 24 px patch gap
-bounds occupancy, so the expected query cost is constant in garden size.
-Probe only the buckets around each candidate for the 24 px gap. Cache an
-exhausted search at a donor root only if no temporary reservation influenced
-it. Permanent patches cannot reopen a site. Structural edits clear the cache
-on graph rebuild. The hash and cached misses have no snapshot identity.
+| Habitat | Forest-floor wash | Focal Mythic and weight | Additional conditions |
+| --- | --- | --- | --- |
+| Marsh | Sedge-teal `#3b5e54` | Bog-Lantern Iris 0.40 | Charge ≥ 0.70, pair, nearby pearl |
+| Pond shallows | Marsh wash on dry bank | Ghost-Waterlily 0.40 | Charge ≥ 0.70, nearby pearl, valid pad and night, reflected night or nacreous clouds |
+| Broadleaf shade | Moss-green `#38593d` | Nightrider 0.40 | Charge ≥ 0.75, pair, night or reflected night |
+| Needle bed | Russet `#5c4938` | Ghost-Pipes 0.12 | Charge ≥ 0.65, connected sheltering pine |
+| Meadow | Olive `#4c6b42` | No random Mythic | Violet thistle is uncommon at 0.35 |
+| Trunk and boughs | Separate from ground | Variegated Porcelain Berry 0.45 | Host charge ≥ 0.65, age stage ≥ 3, at least two independent loops |
+
+A read-only [SpawnContext](src/flora/spawn_context.gd) samples the strongest committed
+site within dry reach, breaking ties by planting order. In shade use the component
+of the first sheltering relay. A bough samples its own host. The pair requires
+mature red and moonbell flowers in that same connected component. A mature
+red shore contact there supplies reflected night. The model accepts independent
+phase and cool mist inputs through `advance_step(full_light, night_phase, cool_mist)`.
+PondBank passes the optional `night_phase` and `cool_mist` inputs through
+GardenClock. Both default to false. Reflected night and twilight work without
+either input. The bank supplies full light, while dark model steps pause weaving.
+An attached physical dew source counts within 96 px of the dry weave point,
+measured at the owning plant. The pearl stays available.
+
+The graph indexes connected components on rebuild. A fixed pine taps the nearest
+linked site within dry reach and cannot bridge components or conduct power.
+Count independent cycles through a host by subtracting the number of connected
+neighbour groups after host removal from its degree. Cache that count until the
+next structural change. Once a tree qualifies, a single 45 to 100 draw competes
+with leaving the extra bough bare. Keep the original climber in either case.
+
+[GroundIndex](src/flora/botany.gd) stores committed patches in 64 × 64 px cells.
+A 160 px query touches at most 36 cells. Keep 24 px between physical patches,
+96 px between identical named patches,
+110 px between focal colonies and 160 px between any two rare or Mythic colonies.
+Focal candidates need at least 0.15625 seed charge. Earlier weaves in the same
+step count immediately. A lily retains the dry approach and claims focal
+spacing at a verified shallow anchor inside the polygon. Its wash stays on the bank.
+Cache closed donor sites only after a search free of temporary reservations.
+Structural edits clear cached misses. All spatial indexes rebuild on restore.
 
 Only awake trees with a dry link gain connected age in light. Each step adds
 1/4096 of a lifetime, boosted by 12.5% each for a second flower, a third
@@ -427,8 +468,11 @@ Light steps also count consecutive inactivity. A payment above 0.000001,
 walking, rest progress or a successful weave breaks dormancy. Smaller payments
 still count in the electrical budget. Charge and weave each have eight bright
 steps. Pausing hides the pulse without refilling it. Blocked soil tucks the
-walker immediately. After 128 dormant steps, retry regular movement or weaving
-before seeking the nearest shore. Route the dry disc to within 8.25 px,
+walker immediately. After 128 dormant steps, retry regular movement or weaving.
+Only the excess above four active seed carriers can start pond trips. Subtract
+visitors already returning and weaves completing this step. Empty registrations
+never count. Allocate available trips in seed ID order and keep the allowance
+if routing fails. Route the dry disc to within 8.25 px,
 trying alternative edge samples if blocked. A sealed walker stays plantable.
 Trunk edits invalidate cached navigation and replan pond trips.
 
@@ -445,7 +489,16 @@ step checks the path again. Restore validates each cluster against the saved
 habitat, variation, fixed shoreline, spacing, material ID and discoveries.
 Positive rest must match the saved qualifying voltage. Store cluster ages
 as 0–96 light steps. Validate the `colony` flag and chosen species in weave
-order. Check older `accent` records against a separate 52 px index, then
+order. Revision 2 records both `matrix_kind` and focal `kind`, the historical
+context including night, reflection and cloud facts, and the optional lily anchor.
+Revision 1 preserves the original mixed draw, old rarity weights, combined night
+flag and 22 px low-cover exception. Recompute the anchor from terrain and replay the filtered
+draw using historical facts. Preserve both winning and losing bough trials
+with their original coordinates, revision and context. Encode context charge
+with the same exact double format as other stores. Reject unknown revisions,
+invalid gates and mismatched choices. Unversioned colonies use the frozen
+10E–10F modulo selector, retaining earlier Nightrider and ghost-pipe discoveries.
+Check older `accent` records against a separate 52 px index, then
 reselect at 110 px without losing IDs, charge, growth or prior discoveries.
 Records from 10B and 10C lack either flag. Validate their old table
 entries, then reselect with the new spacing and ground table. Retain earlier
@@ -479,15 +532,19 @@ Only committed model state goes into v2. A fresh clock starts with no pending ti
 The isolated scene publishes detached plant, source and walker values on startup,
 accepted actions and batches of committed steps. [FloraRenderer](src/flora/flora_renderer.gd)
 indexes local views by material ID. A seed becomes a sprout or cluster under that ID.
-[GroundCarpet](src/flora/ground_carpet.gd) works like a Java BufferedImage
-with a dirty flag. The bank updates seeded stamps only when installed or
-grown. One SubViewport refresh after the whole batch caches the blended
-result below water. Adjacent unchanged frames reuse one texture. The shader
-feathers each stamp over 96 light steps from a radius of 4 to 39 px.
-No carpet drawing depends on hover, wind or a render-frame delta.
+[GroundCarpet](src/flora/ground_carpet.gd) caches one forest-floor wash below
+the water. Each dry patch contributes a tinted rectangle with a radius growing
+from 4 to 88 px over 96 light steps. The [shader](src/flora/carpet.gdshader)
+uses garden-space noise to break up the feathered edge. A single centre has
+90% coverage in the cache. The bank scales the premultiplied result by 0.40,
+giving a single centre 36% opacity and limiting dense overlaps to 40%.
+Refresh the SubViewport once after each batch of changes. Hover, wind and
+frame time leave the cache alone.
 
-Each [accent](src/flora/undergrowth_view.gd) eases from 20% to full size
-over 24 light steps. It then leaves the CPU animation list. A single
+One Y-sorted group shares the UndergrowthWind material. Wash-only records
+keep a small hover target without drawing any grass. Each [focal colony](src/flora/undergrowth_view.gd)
+eases from 20% to full size over 24 light steps and leaves the CPU animation
+list at full size. A single
 [vertex shader](src/flora/undergrowth.gdshader) per bank uses root position
 and the bank's pausable clock to bend the tips. Hover, wind and unfurling
 preserve the root coordinates and the cached carpet.
@@ -501,7 +558,8 @@ sprites. The gallery and garden still share one species record. Every shoot
 inspects the same patch. None becomes an independent seed or physical target.
 
 In Java terms each [BotanicalBlueprint](src/flora/botanical_blueprint.gd) is a
-shared Flyweight. All 29 ground species have a transparent [atlas region](src/flora/botanical_atlas.gd).
+shared Flyweight. All 38 dry species, the lily and the variegated berry have
+transparent [atlas regions](src/flora/botanical_atlas.gd).
 Think of it as a shared BufferedImage with a source rectangle per species.
 The [painter](src/flora/botanical_painter.gd) also supports composing stem,
 foliage and crown when a new blueprint lacks painted art. An unknown species
@@ -526,7 +584,7 @@ projects tree proportions from the nearest bank and maps blooms separately.
 The model publishes a detached map of mature contacts to both flora and water.
 A red contact anchors a night patch. Its bud adds a crescent until spent.
 One [night-dew shader](src/flora/night_dew.gdshader) shapes the tear from
-interpolated discharge divided by 1.5. Two cubic segments follow the contact
+interpolated condensation divided by 1.5. Two cubic segments follow the contact
 runner, stem and swaying leaf. A turned leaf and its preview use the same edge
 correction. At commitment the partial sprite hides and the actual attachment
 uses the same shader at full progress. All three effects can be reconstructed after a skipped frame.
@@ -589,7 +647,7 @@ Hovering never writes a discovery. Exposed clusters are the last candidates
 after all physical subjects. A click on a seed, bud, sapling, walker or
 dew takes it up immediately. Escape or right-click cancels. Plant clicks,
 successful plantings and offerings can record discoveries. Book unlocks on
-the first botanical discovery and shows four entries per page. The view
+the first botanical or atmospheric discovery and shows four entries per page. The view
 owns page state. Model discovery order survives reload and compost.
 
 `GardenModel.thread_segments()` projects committed flower edges in garden

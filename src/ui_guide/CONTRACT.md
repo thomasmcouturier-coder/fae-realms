@@ -1,4 +1,4 @@
-# Field guide | Phase 3B Commit 10D
+# Field guide | Phase 3B Commit 10G
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) receives garden-local GUI coordinates.
@@ -9,8 +9,14 @@
   Hover any exposed material, flower, tree or patch to see its name and status.
   Read the committed percentage on seeds and walkers. Leaving clears the reading.
   Hovering never selects, spends or discovers. Folding keeps the current hold.
-- Book unlocks on the first botanical discovery and pages through four entries.
+- Book unlocks on the first botanical or atmospheric discovery and shows four entries per page.
   The model owns ordered discoveries. The page stays local. Entries cannot be planted.
+  Only focal patches and climbers earn new botanical entries. Preserve older discoveries.
+  Draw Mythic names in gold with species notes. The first committed nacreous event adds
+  the Mother-of-Pearl Clouds verse, including when it is the first Book entry.
+  The floating pad accepts neutral hover after physical targets miss. New variegated
+  berries share the host hit and require fresh compost review. Each woven ID yields
+  at most one entry regardless of the number of shoots.
 - A neutral click picks up a seed, side bud, sapling, walker or dew directly.
   Clicking another source switches holds. Another click on the same one cancels.
   Shift reaches through a canopy or targets bare ground during placement.

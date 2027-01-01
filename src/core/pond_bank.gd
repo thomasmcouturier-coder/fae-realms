@@ -7,6 +7,11 @@ const RED := Vector2(500, 222)
 const BROADLEAF := Vector2(392, 290)
 const STARTER_SITE := Vector2(108, 480)
 
+@export var weather_seed := GardenModel.DEFAULT_WEATHER_SEED
+# Optional sky inputs. The bank still supplies light for growth and weaving.
+@export var night_phase := false
+@export var cool_mist := false
+
 var ground: GardenGround
 var model: GardenModel
 var clock: GardenClock
@@ -24,8 +29,10 @@ var _visual_time := 0.0
 
 func _ready() -> void:
 	var boundary := water.transform * water.polygon
-	ground = GardenGround.new(BOUNDS, boundary)
-	var garden := GardenModel.new(ground)
+	# The two woodland margins can shelter a needle bed. A dry connection
+	# to a live circuit is needed for ghost-pipes, even beneath a pine.
+	ground = GardenGround.new(BOUNDS, boundary, PackedVector2Array([Vector2(132, 214), Vector2(1008, 259)]))
+	var garden := GardenModel.new(ground, true, weather_seed)
 	if not _register_starters(garden):
 		set_process(false)
 		push_error("Could not establish the pond bank starters.")
@@ -84,7 +91,12 @@ func _sync(snap: bool, from_step := false) -> void:
 			var age := clock.pending_seconds() + cluster.growth_steps * GardenModel.STEP_SECONDS
 			if age < BankFeedback.TRAIL_SECONDS:
 				_feedback.settle(flora.source_anchor(id), cluster.position, _visual_time - age)
-		flora.add_cluster(carpet, $Undergrowth, cluster, ground)
+		var layer: Node2D = $Undergrowth
+		if cluster.kind == Botany.WATERLILY:
+			layer = water.pads
+		elif cluster.kind == Botany.IRIS:
+			water.reflect_iris(ground.nearest_water(cluster.position))
+		flora.add_cluster(carpet, layer, cluster, ground)
 	carpet.flush()
 	for id in model.source_ids():
 		var source := model.source_by_id(id)
@@ -93,7 +105,7 @@ func _sync(snap: bool, from_step := false) -> void:
 			walkers[source.owner_id] = model.walker_by_id(source.owner_id)
 	var contacts := model.shore_contacts()
 	flora.sync(plants, sources, ground, STARTER_SITE, snap, BOUNDS, contacts, walkers)
-	water.sync(plants, sources, contacts, flora.projections())
+	water.sync(plants, sources, contacts, flora.projections(), model.nacreous_clouds_active)
 	_feedback.sync_links(model, snap)
 	interaction.sync()
 	_present()
@@ -115,7 +127,7 @@ func _process(delta: float) -> void:
 	# Publish the frame endpoint first so a ripple can be backdated through catch-up.
 	var before := _visual_time
 	_visual_time += delta
-	var result := clock.advance(delta)
+	var result := clock.advance(delta, night_phase, cool_mist)
 	if result != GardenClock.Result.OK:
 		_visual_time = before
 	if clock.committed_steps > 0:

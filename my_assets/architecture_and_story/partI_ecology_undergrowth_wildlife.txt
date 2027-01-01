@@ -1,0 +1,69 @@
+# Fae Realms — Part I Ecology, Undergrowth & Wildlife Architecture Spec
+
+> **Visual Reference Sheets (`my_assets/character-designs/`):**
+> - Centerpiece Burgundy Bloom & Meadow/Broadleaf Undergrowth
+> - 6 Fractal Fern Variations (Fiddleheads -> Emerald, Blue-Teal, Bronze, Silver-Sage)
+> - Pond-Side / Marshy Margin & Pine Needle-Bed Undergrowth (including *Cyclamen purpurascens*)
+> - Chaotic Climbing Vines (*Ampelopsis elegans* Porcelain Berry, Ivy, Bittersweet Nightshade, Honeysuckle)
+> - Shady Trunk, Stone & Aquatic Mosses
+> - 4-Stage Opalescent Night-Dew Pearl & Dew-Bearer Stag Beetle
+> - Cute-Creepy Woodland Creatures (Spore-Back Toad, Hollow Moon-Owlet, Star-Bellied Newt, Static-Spined Hedgehog)
+> - Margay/Kodkod, Pallas's Cat & Spirit Fox Antics
+
+---
+
+## 1. Architectural Alignment (Pure 4 Hz Domain vs. Reactive Views)
+
+All new ecological systems follow the established Phase 3 architecture:
+- **`GardenModel` (Single Mutable Authority, 4 Hz):** Owns deterministic emergence rolls (keyed by `variation_seed` + spatial state), resource scarcity foraging, and wildlife state machines (`zone_id`, `activity`, `position`, `target_id`).
+- **`GardenSnapshot` v2 (Exact Serialization):** Persists emergent undergrowth tuples, trunk-vine progression, discovered `Book` species IDs, and wildlife state without storing transient animation frames.
+- **View Layer (`FloraRenderer` / `UndergrowthView` / `FaunaView`):** Purely reactive `Node2D` components styled with uniform rounded `#3b3532` dark-charcoal ink outlines, smooth cel-shaded fills, 2.5D root-Y sorting, and frame-rate interpolation via `GardenClock.step_fraction()`.
+
+---
+
+## 2. Emergent 4-Habitat Undergrowth & Circuit-Charge Tiering
+
+Autonomous walking seeds do **not** clone infinite centerpiece flowers. Upon reaching full mobile charge (`0.25`) and completing their resting window, they weave deterministic **non-plantable undergrowth** based on **(1) Settled Habitat Zone**, **(2) Local Circuit Potential**, and **(3) `variation_seed`**:
+
+| Habitat Zone | Trigger Geometry | Base / Pioneer Tier | High-Charge / High-Moisture Tier |
+|---|---|---|---|
+| **A. Pond-Side / Marsh** | Within shore-contact band (`footprint < d <= footprint + reach`) | Flowering sedges/rushes, trailing aquatic moss, miniature water-plantain | Pastel blue forget-me-nots, white cotton-grass puffs, dew-dotted chartreuse/blush sphagnum cushions |
+| **B. Broadleaf Shade** | Within an awake broadleaf's `160 px` relay radius | Running ivy, blue-green hostas, plum-brown heuchera, coiled fiddleheads, sage & emerald ferns | Deep burgundy-black *Lilium 'Nightrider'*, *Ampelopsis elegans* porcelain berries, white lily of the valley, pastel astilbe, blue-teal/bronze/silver-sage fractal ferns |
+| **C. Pine Needle-Bed** | Within pine wireless coil / conifer needle radius | Mossy lingonberry cushions, spotted toadstools, blue-green staghorn clubmoss | Woodland cyclamens (*Cyclamen purpurascens*), pale ghost-pipes (*Monotropa uniflora*) & coral fungi, twinflower bell pairs |
+| **D. Sunlit Meadow** | Open ground near flowers outside tree shade | Blossom-dotted grass tufts, slender violet lavender stalks | Nodding purple-plum poppies, pastel cream/blush yarrows |
+
+### Progressive Tree Dressing (Awakened Broadleaves & Pines)
+- **One-Sided Trunk Moss:** Deterministic cushion moss, golden-amber sporophyte sheet moss, or silver-mint pincushion tufts anchored asymmetrically on the shady side of trunks and lakeside stones.
+- **Chaotic Climbing Vines:** As walkers settle inside an awake tree's `160 px` relay zone, wild asymmetric vines (*Ampelopsis elegans* porcelain berries, ivy, bittersweet nightshade, honeysuckle) progressively climb the trunk and hang in loose festoons.
+- **Field Guide (`Book`) Integration:** Each newly emerged undergrowth or vine species unlocks a non-plantable herbarium entry in the `Book` and can be inspected via `Observe`.
+
+---
+
+## 3. Opalescent Night-Dew Pearl & Emergent Scarcity
+
+### Visual Condensation Progression (`condensation / DEW_THRESHOLD`)
+1. **0–25%:** Single dark indigo-black shadow droplet emerges from water at the stem base.
+2. **25–60%:** Single slender twilight-violet droplet creeps upward along the stem.
+3. **60–85%:** Pearlescent lavender-turquoise translucent drop forms near the leaf tip.
+4. **100%:** Luminous iridescent **opalescent pearl** housing a swirling dark purple-black night-sky core and pinpoint star glint.
+
+### Wildlife Resource Scarcity (Anti-Clutter Ecology)
+- Unharvested dew pearls and ordinary seeds that remain unattended beyond a deterministic grace window (e.g., `16–24` light steps) become eligible for **wildlife foraging**—preventing infinite resource pile-ups while keeping newly formed items safe for the player.
+- **Invariant:** Wildlife foraging never consumes the last viable seed of a lineage (`has_viable_lineage` protection).
+
+---
+
+## 4. Habitat Wildlife & Feline/Fox Antics (Part I, Chapters I–II)
+
+Wildlife emerge deterministically when a habitat reaches required undergrowth density and circuit charge, roaming within their home zone and unlocking `Book` pages:
+
+| Creature | Emergence Habitat | Circuit / Ecological Role | Signature Behavior & Antics |
+|---|---|---|---|
+| **Margay / Kodkod** *(South American Tree-Cat)* | Awake broadleaf + shade ferns/vines | **Conductor Familiar:** Hums harmonic resonance (`AudioHarmonyState`); gazes toward unawakened trees or unbridged circuit gaps | Hangs upside-down by rotatable ankles batting night-dew pearls; tangles happily in porcelain-berry vines; play-pounces walking seeds without harming them |
+| **Pallas's Cat (*Manul*)** | Mossy stones / 3-arch henges near pines | **Resonance Indicator:** Fur puffs with static sparks as a closed loop approaches lightning/fulgurite threshold | Curls into a grumpy-cute static-fur loaf on mossy stones; bats sparks |
+| **Spirit Fox & Spectral Twin** | Awake broadleaf root hollow | **Day/Night Bridge:** Translucent cyan shadow-twin reflects the *Other Wood* state | Dives head-first into fern/lavender patches with tail sticking out; plays tag in circles with its own shadow-twin |
+| **Dew-Bearer Stag Beetle** | Dense fern & porcelain-berry undergrowth | **Scarcity Recycler:** Carries unattended night-dew pearls to dormant roots to accelerate rare undergrowth emergence | Plump charcoal-plum beetle with feathered moth antennae carrying a glowing pearl in its mandibles |
+| **Spore-Back Garden Toad** | High-charge pond moss & toadstools | **Biological Capacitor:** Stabilizes shoreline moisture/charge | Hops slowly between moss cushions with two tiny glowing mushrooms on its back |
+| **Hollow Moon-Owlet** | Awake broadleaf trunk hollow | **Relay Sentinel:** Chimes softly when walkers traverse the `160 px` relay zone | Miniature puffed owlet with oversized pale-gold eyes and a third crescent-eye mark |
+| **Star-Bellied Crested Newt** | Shoreline *Nightrider* / night-reflection edge | **Littoral Bridge:** Connects water reflection to shoreline roots (foreshadowing Chapter IV) | Dark-indigo crested newt speckled with drifting starlight |
+| **Static-Spined Pine Hedgehog** | Pine needle-bed + cyclamens | **Coil Field Sensor:** Quills glow turquoise proportional to wireless pine-coil coupling | Curled in pine needles with softly glowing turquoise quill tips |

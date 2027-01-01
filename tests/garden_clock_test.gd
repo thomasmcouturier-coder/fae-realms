@@ -4,8 +4,8 @@ extends SceneTree
 class CountingGarden extends GardenModel:
 	var steps := 0
 
-	func advance_step(full_light: bool = true) -> bool:
-		if not super.advance_step(full_light):
+	func advance_step(full_light: bool = true, night_phase := false, cool_mist := false) -> bool:
+		if not super.advance_step(full_light, night_phase, cool_mist):
 			return false
 		steps += 1
 		return true

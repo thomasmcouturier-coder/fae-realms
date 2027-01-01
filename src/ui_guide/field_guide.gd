@@ -13,6 +13,13 @@ const GOLD := Color("e5c587")
 const IVORY := Color("fff1ca")
 const QUIET := Color("8ea89a")
 const NAMES := {"red": "Burgundy flower", "broadleaf": "Broadleaf", "moonbell": "Moonbell"}
+const MYTHIC_NOTES := {
+	Botany.IRIS: "Iris ‘Star-Mirror’ · dew and paired blooms",
+	Botany.WATERLILY: "Nymphaea ‘Opal-Nocturne’ · ice clouds or night",
+	"nightrider": "Black Lily · paired blooms in night shade",
+	"ghost_pipe": "Monotropa uniflora · connected pine roots",
+	Botany.BERRY: "Ampelopsis elegans · two loops in old wood",
+}
 const BAR := Rect2(0, 0, 370, 46)
 const DRAWER := Rect2(0, -99, 370, 92)
 const NOTE := Rect2(-38, -76, 408, 69)
@@ -94,7 +101,7 @@ func show_state(tool: Tool, known: Array[String], reading: String, confirming: b
 		review: bool, inspect_at: Vector2) -> void:
 	_entries.clear()
 	for key in known:
-		if Botany.NAMES.has(key):
+		if Botany.NAMES.has(key) or key == GardenModel.CLOUDS:
 			_entries.append(key)
 	_buttons[2].disabled = _entries.is_empty()
 	_book.visible = tool == Tool.BOOK and not collapsed
@@ -209,6 +216,20 @@ func _turn_page(delta: int) -> void:
 	queue_redraw()
 
 
+func _draw_clouds(at: Vector2) -> void:
+	for i in 4:
+		var stripe := PackedVector2Array()
+		for x in 45:
+			stripe.append(at + Vector2(6 + x, 23 + i * 5 + 4 * sin(x * 0.14 + i * 0.35)))
+		var colour: Color = [Color("83cecd"), Color("fff2ca"), Color("e7abcc"), Color("adadee")][i]
+		draw_polyline(stripe, colour, 4, true)
+	draw_string(_font, at + Vector2(64, 19), "Mother-of-Pearl Clouds", HORIZONTAL_ALIGNMENT_LEFT, 305, 16, GOLD)
+	draw_string(_font, at + Vector2(64, 37), "High above the dark wood, ice remembers the sun",
+		HORIZONTAL_ALIGNMENT_LEFT, 305, 12, IVORY)
+	draw_string(_font, at + Vector2(64, 52), "long after the roots have gone to sleep.",
+		HORIZONTAL_ALIGNMENT_LEFT, 305, 12, IVORY)
+
+
 func _draw_book() -> void:
 	_paper(BOOK)
 	_label(BOOK.position + Vector2(0, 33), "Woodland discoveries", BOOK.size.x, GOLD, 21)
@@ -221,6 +242,9 @@ func _draw_book() -> void:
 		var kind := _entries[i]
 		var at := BOOK.position + Vector2(18, 49 + row * 61)
 		draw_line(at, at + Vector2(370, 0), Color("506d5c"))
+		if kind == GardenModel.CLOUDS:
+			_draw_clouds(at)
+			continue
 		var blueprint := BotanicalBlueprint.lookup(kind)
 		var study := blueprint.sprite if blueprint != null else BotanicalAtlas.tile(kind)
 		if study != null:
@@ -230,7 +254,14 @@ func _draw_book() -> void:
 			BotanicalPainter.new(self, blueprint).paint()
 			draw_set_transform(Vector2.ZERO)
 		var lines := Botany.reading(kind).split("\n")
-		draw_string(_font, at + Vector2(64, 25), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 305, 17, IVORY)
+		var tint := IVORY
+		if blueprint != null:
+			if blueprint.rarity_tier == &"mythic":
+				tint = GOLD
+				lines[1] = MYTHIC_NOTES[kind]
+			elif blueprint.layer == &"matrix":
+				tint = Color("c6dfab")
+		draw_string(_font, at + Vector2(64, 25), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 305, 17, tint)
 		draw_string(_font, at + Vector2(64, 45), lines[1], HORIZONTAL_ALIGNMENT_LEFT, 305, 13, Color("bbd2bf"))
 	for turn in [_back, _next]:
 		var rect := Rect2(BOOK.position + turn.position, turn.size)

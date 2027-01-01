@@ -1,6 +1,6 @@
 # Fauna | Phase 3+ target
 
-## Built in isolation through 3B Commit 10E
+## Built in isolation through 3B Commit 10G
 - [Core](../core/CONTRACT.md) owns each seed. `walker_by_id(source.owner_id)` returns
   detached [motion](walker_state.gd) or null. The parent's place stays occupied.
 - [WalkerSteering](walker_steering.gd) ranks reachable rises of at least 0.125.
@@ -18,12 +18,16 @@
   The last receipt earns no rest. The first credited step records the qualifying voltage.
 - [Settling](walker_settling.gd) tries reachable patches within 48 px on a 6 px grid.
   Prefer the nearest dry awake trunk within 160 px, otherwise shore then strong links.
-  Seed variation breaks ties. Expand in 24 px bands through 144 px. Keep patches 24 px apart.
+  Seed variation breaks ties. Expand in 24 px bands through 144 px. Keep simultaneous
+  reservations and permanent patch centres 24 px apart. A visitor always
+  lands on dry soil, including the approach to a future lily pad.
   Walk toward shade or the outer patch at 6 px per light step. Retry blocked patches in light.
 - Charge and weave pulses last at most eight light steps each. A blocked or idle visitor
   tucks immediately. Any actual payment still transfers, even below the 0.000001 quiet cutoff.
-  After 128 consecutive dormant light steps, retry before walking to the nearest reachable
-  bank. Use the ordinary swept path. Trunk edits replan. Keep the seed selectable until arrival.
+  After 128 consecutive dormant light steps, retry normal activities before returning.
+  Reserve trips only for the excess above four occupied walkers, in seed ID order.
+  Ignore empty registrations, existing trips and weaves completing now. A failed route
+  leaves the trip available to another eligible seed. Use the ordinary swept path. Trunk edits replan. Keep the seed selectable until arrival.
 - Save nonzero pulse and idle counters. Rebuild a pond route from the trip start and distance.
 - [WalkerSnapshot](../core/walker_snapshot.gd) rebuilds routes from the trip start
   and distance walked. Only legacy occupied IDs with living parents can recover

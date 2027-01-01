@@ -31,7 +31,7 @@ class Frame:
 
 ## Only vacant contacts supply progress. A held bead still drains to ground.
 static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bool,
-		vacant: Dictionary[String, float], mobile: Dictionary[String, Mobile] = {}) -> Frame:
+		vacant: Dictionary[String, float], mobile: Dictionary[String, Mobile] = {}, nacreous := false) -> Frame:
 	var frame := Frame.new()
 	var outgoing := PackedFloat64Array()
 	var incoming := PackedFloat64Array()
@@ -106,7 +106,9 @@ static func step(graph: CircuitGraph, stored: PackedFloat64Array, full_light: bo
 			frame.spill += maxf(0.0, charge - CAPACITY)
 		frame.charge[i] = minf(CAPACITY, charge)
 		if vacant.has(site.id):
-			var progress := vacant[site.id] + frame.discharge[i]
+			# Ice-cloud light raises condensation yield only. No extra
+			# charge enters the solver and a dry contact still earns zero.
+			var progress := vacant[site.id] + frame.discharge[i] * (1.5 if nacreous else 1.0)
 			if progress >= DEW_THRESHOLD:
 				frame.beads.append(site.id)
 				progress = 0.0

@@ -10,7 +10,9 @@ const SLOTS := [
 	"nightrider", "fiddlehead", "unfurling_fern", "emerald_fern", "maidenhair", "bronze_fern",
 	"lady_fern", "cyclamen", "lingonberry", "toadstools", "ghost_pipe", "clubmoss",
 	"twinflower", "flower_grass", "lavender", "poppy", "yarrow", "porcelain_vine",
-	"climbing_ivy", "nightshade", "honeysuckle", "stone", "shadow",
+	"climbing_ivy", "nightshade", "honeysuckle", "stone", "shadow", "", # Four 80 px subtiles.
+	"soft_rush", "ribbon_sedge", "woodland_millet", "shade_sedge", "wavy_hair_grass", "feather_reed_grass",
+	"clover_turf", "violet_thistle", "bog_lantern_iris", "ghost_waterlily", "variegated_porcelain_berry",
 ]
 static var _tiles: Dictionary[String, AtlasTexture] = {}
 
@@ -18,6 +20,8 @@ static var _tiles: Dictionary[String, AtlasTexture] = {}
 static func tile(kind: String) -> AtlasTexture:
 	if _tiles.is_empty():
 		for i in SLOTS.size():
+			if SLOTS[i].is_empty():
+				continue
 			var texture := AtlasTexture.new()
 			texture.atlas = SHEET
 			texture.region = Rect2(Vector2(i % 6, floori(i / 6.0)) * CELL, Vector2.ONE * CELL)

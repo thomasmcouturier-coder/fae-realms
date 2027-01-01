@@ -39,7 +39,7 @@ highlights of mature flowers have no ecological effect.
 | Open the guide | Choose Move, Compost or Book. Folding leaves hover inspection and direct planting available. |
 | Click a plant, plant a seed or spend dew | The guide remembers the kind. Hovering alone leaves the record unchanged. |
 | Choose a bead directly | Hover over a mature sleeping tree to preview dry links within 160 px. Click its golden roots to spend the bead. Light reaches the crystals. Links conduct on the next step. |
-| A flower gives up dew | Its progress resets to zero. The next bead takes 1.5 units of fresh discharge. |
+| A flower gives up dew | Its progress resets to zero. The next bead takes 1.5 units of fresh condensation. Nacreous clouds increase the yield from each discharge. |
 | Move | The plant stays put until valid soil is chosen. Its history and attached materials travel with it. A move out of reach of the pond warns before clearing unfinished condensation. Right-click or Escape cancels. |
 | Compost | A ring marks the selected plant. Review the listed losses and confirm explicitly. Changed attachments require another review. A seed held by a walker survives. |
 | The pointer crosses a control | Garden hover and previews stop. Inspection cards let clicks through. Folding keeps the selected source and hides notices. Unfolding restores any unexpired notice. |
@@ -59,19 +59,28 @@ highlights of mature flowers have no ecological effect.
 | An awake broadleaf has a dry link to a saturated flower | The flower can feed its own ordinary red visitor even on level potential. The tree supplies no free energy. Moss starts at the root flare and creeps up the shaded side. |
 | A visitor holds at least 0.0625 and its potential reaches the flower's potential minus 0.01 | Stop drawing charge. Raise arms, light eyes and rest for eight light steps even if the donor brightens. Arrival and the final payment earn no rest. |
 | A visitor finishes resting | Seek reachable dry soil within 48 px. An awake tree pulls the visitor toward its trunk. Otherwise favour shore contact, then the strongest link. A pulled seed walks to its patch. |
-| Local soil is crowded | Leave 24 px between patches. Walk out to the first available 24 px band through 144 px. If blocked, stay selectable and retry in light. Losing the flower or charge clears progress. |
+| Local soil is crowded | Leave 24 px between patch centres. Walk out to the first available 24 px band through 144 px. If blocked, stay selectable and retry in light. Losing the flower or charge clears progress. |
 | A seed charges or starts weaving | A golden pulse and raised arms last up to eight light steps for each activity. Waiting visitors tuck their legs, lower their arms and keep a soft ember in their eyes. |
-| A visitor stays idle or blocked | After 128 quiet light steps (32 s), it seeks the nearest reachable pond edge. A new opening or charge can wake it before departure. It stays plantable through the walk. A sealed route keeps the seed safe. |
+| A visitor stays idle or blocked | After 128 quiet light steps (32 s), it retries its usual activity. If more than four walkers remain, only the excess can start trips to the pond. The others stay tucked until something changes. A new opening or charge can wake it before departure. It stays plantable through the walk. A sealed route keeps the seed safe. |
 | A visitor reaches the pond | It dissolves into a short ripple and starlight. Its parent can renew. No new flower, patch or bead appears. |
 | A walker weaves | The seed becomes one permanent cluster with its ID, traits, variation and charge. A short trail marks the handoff. Its parent can renew. A pending placement closes. A cluster never reproduces, conducts or reserves planting space. |
-| A patch qualifies for multiple habitats | Shore contact wins, then awake broadleaf shade, then a conifer needle bed, then open meadow. Tree reach is 160 px over dry ground. Pine positions are an optional terrain input for tests and future pines. |
-| A patch begins to grow | A soft carpet creeps from 4 to 39 px in horizontal radius over 24 s of light. At 62.5% seed charge or more, a patch can grow a colony if every other colony center is at least 110 px away. Two to four shoots share a discovery and grow 18–34 px apart. The colony unfurls from 20% to full size in 6 s of light. |
-| A species already grows within 96 px | Walk the habitat table from the seeded choice. When every eligible kind is taken, add only carpet. The material retains its charge and ID without a new Book entry. |
+| A patch qualifies for multiple habitats | Shore contact wins, then awake broadleaf shade, then a conifer needle bed, then open meadow. Tree reach is 160 px over dry ground. The west and east woodland margins shelter needle beds. |
+| A walker chooses a species | The weighted draw considers eligible focal species. Nearby repeats and closed Mythic gates leave the pool first. Common flowers appear more often than uncommon and rare ones. Selection is permanent. |
+| A weave colours the ground | A feathered wash spreads from 4 to 88 px in radius over 24 s of light. It blends into neighbouring patches, from 36% opacity at a single centre to at most 40% in dense cover. The original light and shade show through. |
+| A patch takes on its habitat colour | The marsh bank turns damp sedge-teal, broadleaf shade deep moss-green, pine beds russet and meadow ground olive. Grass blades grow only at the roots of focal shoots. |
+| A focal colony grows | At 62.5% seed charge or more, a patch can grow a colony if every other colony centre is at least 110 px away. Two to four shoots grow 18–34 px apart, each with a root shadow. They share one discovery and unfurl from 20% to full size in 6 s of light. Rare and Mythic colonies need 160 px from one another. |
+| A species already grows within 96 px | Exclude the repeat. An empty focal pool leaves the wash alone. The patch retains its charge and ID without adding a Book entry. |
+| Both blooms share a circuit | A mature Burgundy and a mature Moonbell make a pair anywhere in the same connected component. A mature Burgundy touching the shore also brings reflected night to that component. |
+| Mother-of-pearl clouds ripple over the pond | Each four-minute cycle has a 10% chance of opal bands at dusk. A strong pair in cool mist can reveal them earlier. Vacant contacts gather dew 50% faster from the same discharge. The first sighting adds a verse to the Book. |
+| A pearl hangs within 96 px of a marsh weave | At 70% local charge the pair can bring a Bog-Lantern Iris. At the same charge, night, reflected night or nacreous clouds can bring a Ghost-Waterlily on a pad just inside the pond. The pearl remains usable. Planting on water still fails. |
+| A walker weaves under an awake broadleaf | At 75% local charge, a pair at night or in reflected night can bring the black lily Nightrider. |
+| A pine reaches a live circuit | At 65% local charge Ghost-Pipes can appear under the connected pine. Needles alone support ordinary species. |
 | An awake broadleaf stays connected | Moss starts at the root flare. The first vine takes about 3–4 minutes of connected light. Full growth takes about 12–17 minutes depending on flower count and diversity. Moving carries the vine. Compost lists it and leaves ground cover in place. A first vine requires review. |
 | A climber emerges | At least two linked flowers and tree charge of 0.625 or more permit porcelain berry or nightshade. Otherwise grow ivy or honeysuckle. The climber stays on the trunk and lower boughs. |
+| A tree at vine stage 3 or 4 holds 65% charge and two loops pass through it | The tree has one chance to add Variegated Porcelain Berry. Its first climber stays. Moving the tree keeps both the outcome and the vine. A new berry cluster prompts compost review. |
 | A dry link conducts | A glint travels with the flow and fades as transfer drops. Mean charge lights the path. Balanced links stop pulsing. |
-| The first patch or vine of a kind appears | The model remembers it. Book opens once there is an entry and lists four discoveries per page. No entry becomes planting stock. |
-| Hover over exposed ground cover | Read the botanical name and habitat. Walkers, attachments and plants keep priority. Hover over a tree to read its vine stage. Moving away clears the card. |
+| The first focal colony or vine of a kind appears | The model remembers it. Book opens once there is an entry and lists four discoveries per page. No entry becomes planting stock. |
+| Hover over exposed ground cover | Read the botanical name and habitat. The floating pad can also be inspected on the water. Walkers, attachments and plants keep priority. Hover over a tree to read its vine stage. Moving away clears the card. |
 | The spirit plants or moves a broadleaf | Its trunk must leave the full walker footprint clear. Affected routes restart from the last committed position. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
 
@@ -83,7 +92,7 @@ its charge. An established awake tree can relay through dry root links up
 to 160 px and generates no charge.
 
 A mature bloom on dry soil more than 12 and at most 36 px from water drains
-charge into the pond. At 1.5 units of cumulative discharge it holds one
+charge into the pond. At 1.5 units of condensation it holds one
 uncharged bead with its traits. The occupied bloom keeps draining without
 saving credit. Planting immediately at (526, 292) gives the first bead at
 13.5 seconds. See the [circuit trial](PHASE_3.md#circuit-trial) for inputs

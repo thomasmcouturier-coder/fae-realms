@@ -32,7 +32,7 @@ func has_backlog() -> bool:
 
 
 ## Even a zero delta can drain previously accumulated time.
-func advance(delta: float) -> Result:
+func advance(delta: float, night_phase := false, cool_mist := false) -> Result:
 	committed_steps = 0
 	var total := _pending + delta
 	# Above double's exact integer range, subtracting one step can stop making progress.
@@ -42,7 +42,7 @@ func advance(delta: float) -> Result:
 	for i in MAX_STEPS_PER_FRAME:
 		if _pending < GardenModel.STEP_SECONDS - ROUNDING_SECONDS:
 			break
-		if not _model.advance_step():
+		if not _model.advance_step(true, night_phase, cool_mist):
 			return Result.STEP_REFUSED
 		_pending -= GardenModel.STEP_SECONDS
 		committed_steps += 1

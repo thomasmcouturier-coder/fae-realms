@@ -14,6 +14,7 @@ const FORK_GROWTH := BroadleafContext.FORK_GROWTH
 const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
 var vine_steps := 0
+var _berries := false
 var _climber := -1
 var _prior_age := 0.0
 var _age := 0.0
@@ -47,6 +48,7 @@ func sync(plant: GardenModel.Plant, snap: bool) -> void:
 	awake = plant.awake
 	_variation = plant.variation_seed
 	vine_steps = plant.vine_steps
+	_berries = plant.has_berries
 	_climber = Botany.SPECIES[Botany.VINES].find(plant.vine_kind)
 	_prior_age = plant.vine_light if snap else _age
 	_age = plant.vine_light
@@ -169,6 +171,11 @@ func _dress_trunk(trunk: Transform2D, size_factor: float) -> void:
 	draw_set_transform_matrix(trunk.scaled(Vector2.ONE * size_factor))
 	var height := 105 * fraction
 	draw_texture_rect_region(CLIMBERS, Rect2(-36, 18 - height, 72, height), crop)
+
+	if _berries:
+		var spray := BotanicalAtlas.tile(Botany.BERRY)
+		draw_texture_rect(spray, Rect2(-32, -63, 39, 39), false)
+		draw_texture_rect(spray, Rect2(-5, -85, -42, 42), false)
 
 	# The spare atlas cell holds two hanging lengths per climber. Reveal a
 	# single strip along the lower branch, leaving the far crystal clear.

@@ -67,6 +67,7 @@ func has_cluster(id: String) -> bool:
 func add_cluster(carpet: GroundCarpet, layer: Node2D, cluster: GardenModel.Cluster, ground: GardenGround) -> void:
 	var view := UndergrowthView.new()
 	view.setup(cluster, ground)
+	# Even a floating pad shades the dry approach to the water.
 	carpet.add_patch(cluster)
 	if view.visible and view.unfurl < 1.0:
 		_unfurling.append(view)

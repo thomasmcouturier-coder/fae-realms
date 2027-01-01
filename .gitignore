@@ -26,4 +26,9 @@ mono_crash.*.json
 
 .env
 my_assets/inspo/
-playtest/
+playtest/*
+!playtest/commit10g/
+playtest/commit10g/*
+!playtest/commit10g/.gdignore
+!playtest/commit10g/*.gd
+!playtest/commit10g/README.md

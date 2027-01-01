@@ -42,12 +42,15 @@ It keeps the six socket transforms in FlowerView and prepares the botanical art 
 | `lakeside-marshy-undergrowth.png`, `moss-study.jpg` | Six marsh tiles, woodland moss, stone and three trunk patches |
 | `pine-undergrowth.png` and `.jpg`, `ghost-pipes.png` | Six needle-bed tiles |
 | `woodland-vine-chaotic.jpg` | Four irregular climbers and Book details |
-| `pond-marsh-grasses.png`, `woodland-grasses.png`, `pine-forest-grasses.png`, `meadow-grasses.png` | Local grass at each root and on the carpet |
+| `pond-marsh-grasses.png`, `woodland-grasses.png`, `pine-forest-grasses.png`, `meadow-grasses.png` | Atlas studies and the two blades of grass at each focal root |
+| `kiara-sanctuary.jpg`, `bog-lantern-iris.png`, `nymphaea-ghost-waterlily.png`, `ampelopsis.png` | Violet thistle, bank iris, lily with pad and the hanging variegated berry spray |
 
 The 160 px tiles in `botany.png` follow [BotanicalAtlas.SLOTS](../../src/flora/botanical_atlas.gd),
 six across. Ground studies occupy 0–28, climber portraits 29–32 and the
 shoreline stone 33. Slot 34 contains a soft ground shadow and slot 35 contains
-four 80 px grass stamps in marsh, woodland, needle and meadow order. Preserve padding for mipmaps. Ground subjects meet
+four 80 px grass stamps in marsh, woodland, needle and meadow order.
+Slots 36–42 preserve the seven matrix studies for earlier discoveries. Slots 43–46 hold the thistle, iris,
+lily and variegated berry. The expanded sheet measures 960 × 1280. Preserve padding for mipmaps. Ground subjects meet
 the soil around (80, 144). Feather any painted soil and tuck grass over it.
 The 34 px drawing box includes the transparent margin around the 30 px plate.
 
@@ -56,9 +59,7 @@ from the bottom upward. The lower row holds three moss patches and a
 320 × 448 cell for boughs. It holds two variants across and four species
 down. A tree reveals one strip progressively as it ages.
 
-The fourth script bakes a 4 × 4 atlas in `art/flora/carpet.png`. From the
-top, the rows are marsh, shade, needle litter and meadow. Each has four
-irregular variants with upright grass from the same sheets. Use mipmaps.
-The [shader](../../src/flora/carpet.gdshader) uses sprite alpha for the
-radius. [GroundCarpet](../../src/flora/ground_carpet.gd) selects the variant,
-lean and horizontal flip by seed and caches the composite below water.
+The fourth script reproduces the older `art/flora/carpet.png` for reference.
+The current [GroundCarpet](../../src/flora/ground_carpet.gd) draws tinted rectangles
+in one cached viewport. The [shader](../../src/flora/carpet.gdshader) feathers
+their edges using garden coordinates. Only focal roots carry grass sprites.

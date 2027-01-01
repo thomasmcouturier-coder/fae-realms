@@ -77,7 +77,7 @@ func _test_window() -> void:
 	copy.advance_step()
 	var patch := model.cluster_by_id("seed")
 	_check(events.is_empty() and patch != null and patch.position == step.clusters["seed"]
-		and patch.charge == 0.25 and patch.variation_seed == 13 and patch.kind == "forget_me_not"
+		and patch.charge == 0.25 and patch.variation_seed == 13 and patch.kind in Botany.WEIGHTS[Botany.MARSH] and patch.spawn != null
 		and patch.traits.to_array() == traits.to_array() and patch.zone == Botany.MARSH,
 		"eighth light step weaves the actual seed without a player event")
 	_check(model.source_by_id("seed") == null and not model.is_walker(owner)

@@ -1,47 +1,61 @@
 class_name GroundCarpet
 extends Sprite2D
-## Each bank owns one transparent texture. Commit all changed radii in one paint.
+## One cached, premultiplied wash beneath the pond and all focal colonies.
 
-const CARPET := preload("res://art/flora/carpet.png")
-const ROWS := [Botany.MARSH, Botany.SHADE, Botany.NEEDLES, Botany.MEADOW]
-const TILE := 320
-var _tiles: Dictionary[String, Sprite2D] = {}
-var _ages: Dictionary[String, int] = {}
+const MAX_RADIUS := 88.0
+const OPACITY := 0.40
+const TINTS := {
+	Botany.MARSH: Color("3b5e54"),
+	Botany.SHADE: Color("38593d"),
+	Botany.NEEDLES: Color("5c4938"),
+	Botany.MEADOW: Color("4c6b42"),
+}
+
+class Wash:
+	var center: Vector2
+	var tint: Color
+	var age := -1
+
+var _patches: Dictionary[String, Wash] = {}
 var _dirty := false
 var revisions := 0
+@onready var _paint: Node2D = $Canvas/Paint
+
+
+func _ready() -> void:
+	# Limit the opacity of the combined surface, including dense overlaps.
+	self_modulate = Color(OPACITY, OPACITY, OPACITY, OPACITY)
+	_paint.draw.connect(_draw_wash)
 
 
 static func radius(steps: int) -> float:
-	return 4.0 + 35.0 * steps / Botany.CARPET_STEPS
+	return lerpf(4.0, MAX_RADIUS, clampf(float(steps) / Botany.CARPET_STEPS, 0.0, 1.0))
 
 
 func add_patch(cluster: GardenModel.Cluster) -> void:
-	var tile := Sprite2D.new()
-	var variation := cluster.variation_seed
-	tile.texture = CARPET
-	tile.position = cluster.position
-	tile.region_enabled = true
-	var cell := Vector2(variation % 4, ROWS.find(cluster.zone))
-	tile.region_rect = Rect2(cell * TILE, Vector2.ONE * TILE)
-	tile.scale = Vector2(0.25, 0.19 + 0.003 * ((variation >> 4) % 9))
-	tile.rotation = 0.06 * (((variation >> 2) % 13) - 6)
-	tile.flip_h = (variation & 64) != 0
-	tile.use_parent_material = true
-	$Canvas/Paint.add_child(tile)
-	_tiles[cluster.id] = tile
+	var wash := Wash.new()
+	wash.center = cluster.position
+	wash.tint = TINTS[cluster.zone]
+	_patches[cluster.id] = wash
 	grow(cluster.id, cluster.growth_steps)
 
 
 func grow(id: String, steps: int) -> void:
-	if _ages.get(id, -1) == steps:
-		return
-	_ages[id] = steps
-	_tiles[id].self_modulate.a = radius(steps) / 40.0
-	_dirty = true
+	var wash := _patches[id]
+	if wash.age != steps:
+		wash.age = steps
+		_dirty = true
+
+
+func _draw_wash() -> void:
+	for wash in _patches.values():
+		var extent := Vector2.ONE * radius(wash.age)
+		_paint.draw_rect(Rect2(wash.center - extent, extent * 2.0), wash.tint)
 
 
 func flush() -> void:
 	if _dirty:
+		_paint.queue_redraw()
 		$Canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
 		visible = true
 		_dirty = false

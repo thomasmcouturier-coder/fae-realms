@@ -58,17 +58,19 @@ func _meadow_replay() -> void:
 		_play(bank, 33, fps)
 		_check(model.cluster_ids().size() == 2 and model.plant_ids().size() == 4, "first natural pair")
 		var layer := bank.get_node("Undergrowth") as Node2D
-		_check(layer.y_sort_enabled and layer.get_index() < bank.flora.get_index(), "separate root-sorted cover")
+		_check(layer.y_sort_enabled and layer.get_index() < bank.flora.get_index()
+			and layer.get_child_count() == model.cluster_ids().size(), "one root-sorted view per patch")
 		for id in model.cluster_ids():
 			var patch := model.cluster_by_id(id)
 			var view := bank.flora.view_for(id) as UndergrowthView
-			_check(patch.zone == Botany.MEADOW and model.knows(patch.kind) and view != null
+			_check(patch.zone == Botany.MEADOW and model.knows(patch.kind) == patch.accent and view != null
+				and view.visible == patch.accent and not model.knows(patch.matrix_kind)
 				and view.position == patch.position and view.get_parent() == layer, "meadow publication")
 		var saved := GardenSnapshot.to_json(model)
 		var copy := GardenSnapshot.restore(JSON.parse_string(saved), bank.ground)
 		_check(copy != null and GardenSnapshot.to_json(copy) == saved, "woven bank reopens exactly")
 		var first := bank.flora.view_for(model.cluster_ids()[0]) as UndergrowthView
-		_check(first.accent and first.unfurl > 0.2 and first.unfurl < 0.25, "small initial accent")
+		_check(first.unfurl > 0.2 and first.unfurl < 0.25, "small initial shoot")
 		var radius := first.radius
 		var version := bank.carpet.revisions
 		_move(first.position)
@@ -81,28 +83,26 @@ func _meadow_replay() -> void:
 		_play(bank, 6, 0)
 		_check(bank._feedback._trails.is_empty(), "expired trails stay gone")
 		_check(bank.carpet.revisions == version + 3, "one refresh for each changed eight-step batch")
-		_check(first.unfurl == 1.0 and first.radius > radius and first.radius < 15,
+		_check(first.unfurl == 1.0 and first.radius > radius and first.radius < 29,
 			"six-second accent over a slower carpet")
 		_play(bank, 114, 0)
-		_check(first.radius == 39.0, "bounded spread")
+		_check(first.radius == 88.0, "bounded spread")
 		_check(first not in bank.flora._unfurling, "mature plants leave the CPU animation loop")
 		for id in model.cluster_ids():
 			var patch := model.cluster_by_id(id)
 			var view := bank.flora.view_for(id) as UndergrowthView
-			if view.blueprint == null or view.unfurl < 1:
+			if not patch.accent:
+				_check(not view.visible and view.get_child_count() == 0 and view.hit_at(Vector2.ZERO),
+					"wash-only patch has a local hover point and no blades")
 				continue
-			var phase := (patch.variation_seed % 991) * 0.41
-			var old_width := 29.0 + 2 * sin(phase) if patch.accent else 19.0 + 2 * cos(phase)
-			if patch.accent:
-				_check(view.roots.size() in [2, 3, 4] and view._stamps.size() == view.roots.size() * 4,
-					"each colony shares atlas plants, two tufts and one shadow per root")
-				for item in view._stamps:
-					_check(item.use_parent_material and item.texture.atlas == BotanicalAtlas.SHEET, "one batch")
+			_check(view.visible and view.blueprint.layer == &"focal", "only focal shoots")
+			_check(view.roots.size() in [2, 3, 4] and view._stamps.size() == view.roots.size() * 4,
+				"each colony shares atlas plants, two tufts and one shadow per root")
+			for item in view._stamps:
+				_check(item.use_parent_material and item.texture.atlas == BotanicalAtlas.SHEET, "one batch")
+			if view.unfurl >= 1:
 				for root in view.roots:
 					_check(view.hit_at(Vector2(root.x, root.y) + Vector2.UP * 14 * root.z), "inspect every shoot")
-			else:
-				_check(is_equal_approx(absf(view.scale.y) * 30, old_width * 1.18), "larger garden illustration")
-				_check(view.hit_at(Vector2.UP * view.blueprint.height * absf(view.scale.y)), "inspect enlarged crown")
 		var recent := 0
 		for id in model.cluster_ids():
 			if model.cluster_growth(id) * GardenModel.STEP_SECONDS < BankFeedback.TRAIL_SECONDS:
@@ -191,14 +191,15 @@ func _book_pages() -> void:
 	var before := GardenSnapshot.capture(bank.model)
 	_click(BOOK)
 	var guide := bank.guide
-	_check(guide._entries.size() == 33 and guide._back.disabled, "first page")
-	for i in 8:
+	_check(guide._entries.size() == Botany.NAMES.size() and guide._back.disabled, "first page")
+	var last := ceili(float(Botany.NAMES.size()) / FieldGuide.PAGE_SIZE) - 1
+	for i in last:
 		_click(Vector2(1068, 548))
 		_check(guide._page == i + 1 and guide._book.visible, "turn page")
 	_click(Vector2(1068, 548))
-	_check(guide._page == 8 and guide._next.disabled, "final partial page")
+	_check(guide._page == last and guide._next.disabled, "final page")
 	_click(Vector2(786, 548))
-	_check(guide._page == 7 and not guide._next.disabled, "previous")
+	_check(guide._page == last - 1 and not guide._next.disabled, "previous")
 	_click(FOLD)
 	_check(guide.collapsed and not guide._book.visible and bank.interaction.tool == Tool.NEUTRAL, "fold Book")
 	_click(TAB)

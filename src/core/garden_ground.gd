@@ -26,7 +26,10 @@ func _init(bounds: Rect2, pond: PackedVector2Array, conifers := PackedVector2Arr
 		_pond_bounds = _pond_bounds.expand(point)
 
 
-## Terrain input for future pines. No dependency on live v1 trees or scene groups.
+func conifers() -> PackedVector2Array:
+	return _conifers.duplicate()
+
+
 func has_needles(spot: Vector2) -> bool:
 	for tree in _conifers:
 		if CircuitGraph.root_can_link(self, spot, tree):
@@ -72,6 +75,29 @@ func nearest_water(spot: Vector2) -> Vector2:
 			closest = nearest
 		start = end
 	return closest
+
+
+## Continue the dry approach into the polygon. Reject thin spits or reflex
+## corners where a pad would straddle land. Keep the dry reservation separate.
+func shallow_anchor(spot: Vector2) -> Vector2:
+	var shore := CircuitGraph.contact_at(self, spot)
+	if not shore.is_finite():
+		return Vector2.INF
+	var inward := spot.direction_to(shore)
+	for turn: float in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2]:
+		var pad := shore + inward.rotated(turn) * 18.0
+		if not _bounds.has_point(pad) or not Geometry2D.is_point_in_polygon(pad, _pond):
+			continue
+		var clear := true
+		var start := _pond[-1]
+		for end in _pond:
+			if pad.distance_to(Geometry2D.get_closest_point_to_segment(pad, start, end)) < FLOWER_RADIUS:
+				clear = false
+				break
+			start = end
+		if clear:
+			return pad
+	return Vector2.INF
 
 
 # Alternate landings when a trunk blocks the closest bank. Polygon order

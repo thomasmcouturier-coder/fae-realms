@@ -43,6 +43,13 @@ static func capture(model: GardenModel) -> Dictionary:
 			entry["vine_steps"] = plant.vine_steps
 			entry["vine_light"] = plant.vine_light
 			entry["vine_kind"] = plant.vine_kind
+			if plant.berry_trial != null:
+				entry["bough"] = {
+					"revision": plant.berry_revision,
+					"origin": [plant.berry_origin.x, plant.berry_origin.y],
+					"context": plant.berry_trial.capture(plant.berry_revision),
+					"berries": plant.has_berries,
+				}
 			entry["condensation"] = plant.condensation
 			entry["growth_steps"] = plant.lifecycle.growth_steps
 			entry["renewal_steps"] = plant.lifecycle.renewal_steps
@@ -56,9 +63,17 @@ static func capture(model: GardenModel) -> Dictionary:
 		entry["zone"] = cluster.zone
 		entry["growth_steps"] = cluster.growth_steps
 		entry["colony"] = cluster.accent
+		if cluster.spawn != null:
+			entry["revision"] = cluster.revision
+			entry["context"] = cluster.spawn.capture(cluster.revision)
+			if cluster.revision == Botany.REVISION:
+				entry["matrix_kind"] = cluster.matrix_kind
+			if cluster.water_anchor.is_finite():
+				entry["water_anchor"] = [cluster.water_anchor.x, cluster.water_anchor.y]
 		undergrowth.append(entry)
 	return {
 		"version": VERSION,
+		"weather": {"seed": model._weather_seed, "tick": model._weather_tick, "nacreous": model.nacreous_clouds_active},
 		"undergrowth": undergrowth,
 		"owners": owners,
 		"walkers": walkers,
@@ -89,8 +104,13 @@ static func to_json(model: GardenModel) -> String:
 		entry["charge"] = _exact(entry["charge"])
 		entry["condensation"] = _exact(entry["condensation"])
 		entry["vine_light"] = _exact(entry["vine_light"])
+		if entry.has("bough"):
+			entry.bough.context.local_charge = _exact(entry.bough.context.local_charge)
 	for entry in data["sources"] + data["undergrowth"]:
 		entry["charge"] = _exact(entry["charge"])
+	for entry in data["undergrowth"]:
+		if entry.has("context"):
+			entry.context.local_charge = _exact(entry.context.local_charge)
 	for entry in data["walkers"]:
 		if entry.has("departure_potential"):
 			entry["departure_potential"] = _exact(entry["departure_potential"])
@@ -119,8 +139,9 @@ static func _electrical(value: Variant) -> float:
 ## Build a private candidate. Check cross-references before returning it to the caller.
 static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	# Earlier v2 dictionaries predate both the cluster list and tree counters.
-	var legacy := _matches(data, FIELDS)
-	if not legacy and not _matches(data, FIELDS + ["undergrowth"]):
+	var fields_root := FIELDS + ["weather"] if data is Dictionary and data.has("weather") else FIELDS
+	var legacy := _matches(data, fields_root)
+	if not legacy and not _matches(data, fields_root + ["undergrowth"]):
 		return null
 	if not _number(data["version"]) or data["version"] != VERSION:
 		return null
@@ -130,6 +151,20 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	if not _uint(data["next_planting_order"]) or not _uint(data["next_material_id"]):
 		return null
 	var model := GardenModel.new(ground)
+	if data.has("weather"):
+		var weather: Variant = data.weather
+		if not _matches(weather, ["seed", "tick", "nacreous"]) or not _uint(weather.seed, GardenModel.MAX_VARIATION_SEED) \
+				or not _uint(weather.tick, GardenModel.MAX_COUNTER - 1) \
+				or not weather.nacreous is bool:
+			return null
+		model._weather_seed = int(weather.seed)
+		model._weather_tick = int(weather.tick)
+		model._nacreous = weather.nacreous
+		var winning := model.cloud_cycle(model._weather_tick)
+		if model._nacreous and (not winning or model._weather_tick == 0 or GardenModel.CLOUDS not in data.discoveries):
+			return null
+		if winning and GardenModel.at_dusk(model._weather_tick) and not model._nacreous:
+			return null
 	model._next_material_id = int(data["next_material_id"])
 	var recovery: Variant = data["recovery"]
 	if not recovery is Dictionary:
@@ -151,6 +186,8 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 			fields = fields + ["vine_light"]
 			if entry.has("vine_kind"):
 				fields = fields + ["vine_kind"]
+				if entry.has("bough"):
+					fields = fields + ["bough"]
 		if not _restore_material(model, entry, fields):
 			return null
 	if data["next_planting_order"] < model._next_planting_order:
@@ -181,6 +218,8 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 	for tree in model._plants.values():
 		if tree.vine_steps > 0 and not model.knows(tree.vine_kind):
 			return null
+		if tree.has_berries and not model.knows(Botany.BERRY):
+			return null
 	return model
 
 
@@ -191,6 +230,12 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 		fields = fields + ["growth_steps"]
 		if entry.has("colony"):
 			fields = fields + ["colony"]
+			if entry.has("revision"):
+				fields = fields + ["revision", "context"]
+				if entry.revision == Botany.REVISION:
+					fields = fields + ["matrix_kind"]
+				if entry.get("kind") == Botany.WATERLILY:
+					fields = fields + ["water_anchor"]
 		elif entry.has("accent"):
 			fields = fields + ["accent"]
 	if not _matches(entry, fields):
@@ -222,8 +267,33 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 			return false
 		if model._ground == null or not model._ground.refusal(spot, GardenGround.FLOWER_RADIUS).is_empty():
 			return false
-		var kind := model._ground_kind(zone, spot, variation, charge)
-		var accent: bool = kind != Botany.CARPET and kind not in Botany.COVER[zone]
+		var context: SpawnContext
+		var pad := Vector2.INF
+		var kind: String
+		var accent: bool
+		var separation := float(WalkerSettling.SEPARATION)
+		if entry.has("revision"):
+			context = _context(entry)
+			if context == null:
+				return false
+			# Dynamic facts are historical. Only fixed terrain and earlier
+			# reservations may be queried again during replay.
+			var candidate := model._ground.shallow_anchor(spot) if zone == Botany.MARSH else Vector2.INF
+			var revision := int(entry.revision)
+			if revision == Botany.REVISION and entry.matrix_kind != Botany.matrix_kind(zone, spot, variation):
+				return false
+			kind = model._patches.weighted(zone, spot, variation, charge, context, candidate, revision)
+			accent = kind != Botany.CARPET and (revision == Botany.REVISION or kind not in Botany.MIXED_COVER)
+			if kind == Botany.WATERLILY:
+				pad = _point(entry.get("water_anchor"))
+				if pad != candidate or not pad.is_finite():
+					return false
+			# Only the first weighted table allowed low patch centres at 22 px.
+			if revision == Botany.MIXED_REVISION and (not accent or pad.is_finite()):
+				separation = Botany.MATRIX_DISTANCE
+		else:
+			kind = model._patches.choose(zone, spot, variation, charge)
+			accent = kind != Botany.CARPET and kind not in Botany.COVER[zone]
 		if entry.has("colony"):
 			if entry["kind"] != kind or not entry["colony"] is bool or entry["colony"] != accent:
 				return false
@@ -257,13 +327,18 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 		# Trees may move after weaving. Only the fixed shoreline is still authoritative.
 		if CircuitGraph.contact_at(model._ground, spot).is_finite() != (zone == Botany.MARSH):
 			return false
-		if not model._patches.near(spot, WalkerSettling.SEPARATION).is_empty():
-			return false
+		for patch_near in model._patches.near(spot, WalkerSettling.SEPARATION):
+			if patch_near.accent or spot.distance_to(patch_near.position) < separation:
+				return false
 		var cluster := GardenModel.Cluster.new(id, kind, traits, charge, variation)
 		cluster.position = spot
 		cluster.zone = zone
 		cluster.growth_steps = int(age)
 		cluster.accent = accent
+		cluster.revision = int(entry.get("revision", 0))
+		cluster.matrix_kind = entry.get("matrix_kind", "")
+		cluster.spawn = context
+		cluster.water_anchor = pad
 		model._record_cluster(cluster)
 		return true
 	if fields != SOURCE_FIELDS:
@@ -278,6 +353,27 @@ static func _restore_material(model: GardenModel, entry: Variant, fields: Array,
 	var source := GardenModel.Source.new(id, entry["kind"], traits, charge, variation)
 	model._store_source(source, entry["owner_id"])
 	return true
+
+
+static func _context(entry: Dictionary) -> SpawnContext:
+	if not _uint(entry.revision) or int(entry.revision) not in [Botany.MIXED_REVISION, Botany.REVISION]:
+		return null
+	var facts: Variant = entry.context
+	var schema := SpawnContext.new().capture(int(entry.revision))
+	if not _matches(facts, schema.keys()):
+		return null
+	var charge := _electrical(facts.local_charge)
+	if not is_finite(charge) or charge < 0 or charge > CircuitSolver.CAPACITY:
+		return null
+	if not _uint(facts.distinct_circuit_count) or not _uint(facts.tree_age_stage, Botany.VINE_STAGES):
+		return null
+	for key in schema:
+		if schema[key] is bool and not facts[key] is bool:
+			return null
+	return SpawnContext.new(charge, facts.has_sol_luna_pair, int(facts.distinct_circuit_count),
+		int(facts.tree_age_stage), facts.get("is_night", facts.get("is_night_or_reflected", false)),
+		facts.has_pine_link, facts.has_nearby_dew_pearl,
+		facts.get("has_reflected_night", false), facts.get("nacreous_clouds_active", false))
 
 
 static func _point(xy: Variant) -> Vector2:
@@ -331,6 +427,20 @@ static func _restore_plant(model: GardenModel, entry: Dictionary, plant: GardenM
 			return false
 	elif plant.vine_steps > 0:
 		plant.vine_kind = Botany.species(Botany.VINES, plant.variation_seed)
+	if entry.has("bough"):
+		var bough: Variant = entry.bough
+		if not _matches(bough, ["revision", "context", "origin", "berries"]) or not bough.berries is bool:
+			return false
+		plant.berry_trial = _context(bough)
+		plant.berry_origin = _point(bough.origin)
+		if plant.berry_trial == null or not Botany.eligible(Botany.BERRY, plant.berry_trial) \
+				or plant.berry_trial.tree_age_stage > plant.vine_steps or model._ground == null \
+				or not model._ground.refusal(plant.berry_origin, GardenGround.radius("broadleaf")).is_empty():
+			return false
+		plant.berry_revision = int(bough.revision)
+		plant.has_berries = Botany.berry_wins(plant.berry_origin, plant.variation_seed)
+		if plant.has_berries != bough.berries:
+			return false
 	if plant.vine_light > 0 and not plant.awake:
 		return false
 	plant.condensation = _electrical(entry["condensation"])

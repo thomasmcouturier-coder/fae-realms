@@ -42,6 +42,7 @@ func _run() -> void:
 	_test_sheltered_walkers()
 	_test_settling()
 	_test_crowded_seed()
+	_test_clouds()
 	_test_guide()
 	_test_observation()
 	_test_awaken()
@@ -603,6 +604,16 @@ func _test_sublimation() -> void:
 		var remove := model.plan_compost(id)
 		remove.confirmed = true
 		_check(model.apply(remove).accepted, "clear the charging pair")
+	# Four more idle seeds share the glade. Only the earliest excess ID returns.
+	for i in 4:
+		var key := "reserve%d" % i
+		_check(model.add_plant(key, "red", traits, 0, i, Vector2(120 + 110 * i, 115))
+			and model.add_source(key + "seed", key, "red", traits, 0, i)
+			and model.add_walker(key + "walker")
+			and model.apply(model.plan_transfer(key + "seed", key + "walker")).accepted, "extra walker")
+		var retire := model.plan_compost(key)
+		retire.confirmed = true
+		_check(model.apply(retire).accepted, "strand extra visitor")
 	_play(bank, 32, 0)
 	var walker := bank.flora.view_for("child").get_parent() as FloraRenderer.WalkerView
 	_check(walker.tucked and not walker.celebrating and walker.face.texture == walker.TUCKED
@@ -765,6 +776,28 @@ func _test_crowded_seed() -> void:
 	_click(spot)
 	_check(model.plant_by_id("seed").position == spot and model.plant_by_id("seed").charge == 0.25,
 		"the player can move a blocked seed beyond its local search")
+	bank.free()
+
+
+func _test_clouds() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var g := bank.model
+	_check(g.add_plant("sol", "red", traits, 0.75, 1, Vector2(500, 220))
+		and g.add_plant("luna", "moonbell", traits, 0.75, 2, Vector2(580, 220)), "resonant pair")
+	# The second cycle of the default seed wins. Mist can reveal it before dusk.
+	g._weather_tick = GardenModel.CYCLE_STEPS
+	bank.cool_mist = true
+	bank.water.hide()
+	bank._process(0.25)
+	_check(g.nacreous_clouds_active and g.discoveries() == [GardenModel.CLOUDS],
+		"mist is a bank input independent of water visibility")
+	_click(BOOK)
+	_check(bank.interaction.tool == Tool.BOOK and bank.guide._entries == [GardenModel.CLOUDS],
+		"atmosphere can open the first page")
+	bank.cool_mist = false
+	bank._process(0.25)
+	_check(not g.nacreous_clouds_active and bank.guide._entries == [GardenModel.CLOUDS],
+		"the entry persists after the mist clears")
 	bank.free()
 
 

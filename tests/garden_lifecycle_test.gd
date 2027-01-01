@@ -71,6 +71,7 @@ func _test_light() -> void:
 	_check(model.apply(model.plan_planting("sapling", FAR)).accepted, "plant tree")
 	var just_planted := GardenSnapshot.capture(model)
 	_advance(model, 80, false)
+	just_planted.weather.tick += 80
 	_check(GardenSnapshot.capture(model) == just_planted, "charge cannot substitute for light")
 	_advance(model, 31)
 	for id in ["seed", "sapling"]:
@@ -96,6 +97,7 @@ func _test_light() -> void:
 	var settled := GardenSnapshot.capture(model)
 	_life(model, "seed").ordinary_source_id = ""
 	_advance(model, 96)
+	settled.weather.tick += 96
 	_check(GardenSnapshot.capture(model) == settled, "detached lifecycle and no stockpiling")
 
 

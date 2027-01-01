@@ -1,6 +1,6 @@
 # Fae Realms · Part I ecology, rarity, night-dew and sanctuary
 
-**Design baseline** · Godot 4.8 · `responseve-circuits` · `54a1c13` · isolated [pond bank](../../pond_bank.tscn)
+**Design baseline** · Godot 4.8 · `responseve-circuits` · `8c5fe5d` · isolated [pond bank](../../pond_bank.tscn)
 
 A grass head bends beside a flower. A bead climbs the stem. A seed crosses the bank
 and leaves a little stand of ferns. Over time the garden becomes a place where an
@@ -8,8 +8,8 @@ animal might choose to sleep. The pond is where a player can catch that animal d
 
 | Part I | Player experience | Status |
 | --- | --- | --- |
-| I · A reflection answers | Tend a flower by water, watch one pearl form, follow a seed and find what grew. | Dew, walkers, four habitat rules, colonies and the Book work in the bank. Weighted selection is proposed. |
-| II · The stones remember | Cultivate habitat, recognize rare conditions, notice a visitor and its reflection. | Wildlife, Mythic conditions and the optional sanctuary are upcoming designs. |
+| I · A reflection answers | Tend a flower by water, watch one pearl form, follow a seed and find what grew. | The bank supports dew, walkers, four habitat washes, weighted focal colonies, five Mythic gates and the Book. |
+| II · The stones remember | Cultivate habitat, recognize rare conditions, notice a visitor and its reflection. | Wildlife and the optional sanctuary are upcoming passes. |
 | II–III · Storm and crossing | Read an approaching eclipse, raise a henge and meet the keeper of the crossing. | Deferred to the Henges/Sovereign pass. The sanctuary is independent of the ending. |
 
 Follow the [Part I work order](../../BACKLOG.md#agreed-work-order) and [story](../../CONCEPT.md).
@@ -51,7 +51,7 @@ The physical bead takes over at the same leaf tip. Its occupied place blocks fur
 credit. Moving an unfinished contact inland loses that progress. The reflected shoot
 and its stars cannot supply a second bead.
 
-### Calm AFK equilibrium
+### Calm AFK equilibrium & overcrowding-gated sublimation
 
 1. A walker carries **one physical seed**. Its parent's ordinary place stays reserved.
    Arrival earns no immediate charge or rest. At `Q >= 0.0625` and
@@ -65,9 +65,11 @@ and its stars cannot supply a second bead.
    blocked soil or an idle stranded visitor can enter it. Arms lower and the halo
    goes out. A pause cannot refill the pulse.
 4. After **128 consecutive dormant light steps** (32 s of light), retry the ordinary
-   action first on step 129. If still idle, `TO_POND` follows the nearest reachable
-   dry landing at 6 px per light step. An impassable route leaves the seed available.
-   Planting can intercept it until arrival.
+   action first on step 129. If still idle **and active walkers in the glade exceed 4**
+   (`active_walkers > 4`), `TO_POND` follows the nearest reachable dry landing at
+   6 px per light step. Keeping a calm baseline of 3–4 tucked seeds ensures future
+   3-arch henges and storm processions always have local participants without overcrowding.
+   An impassable route leaves the seed available, and planting can intercept it until arrival.
 5. At arrival the model consumes that seed once, releases the parent's place if it
    survives and emits `sublimated(seed_id, shore)`. BankWater clips a star and ripple
    to the pond for 1.8 s, retaining at most twelve. The effect grants no charge,
@@ -78,96 +80,92 @@ Walking and returning faces span 15.4 px before the shore fade, raised faces 19.
 and tucked faces 14 px. Keep the unlifted 15 px hit radius, full-size ×2 count and
 wheel access to each coincident ID. Hover reports charge without locking selection.
 
-## 3. Two layers of undergrowth
+## 3. Forest-floor wash and focal colonies
 
-**Current rules.** A successful weave preserves ID, traits, charge and
-`variation_seed` in a terminal cluster. It produces no seed, obstacle or circuit site.
-Botany rotates through 29 ground species by seed and eligibility. Today the habitat
-tufts are decorative atlas stamps. The weights below describe the next selection
-policy.
+Every successful weave preserves the seed’s ID, traits, charge and `variation_seed`
+in one terminal patch. It produces no seed, obstacle or circuit site. The ground
+takes on the habitat’s colour. Only an eligible `&"focal"` colony adds visible
+shoots and a botanical discovery. Grass blades and shadows belong at those roots.
 
-**Proposed rules.** A quiet `&"matrix"` of grasses, rushes, moss or litter connects
-the garden. A `&"focal"` colony breaks its rhythm. Keep one patch record and one
-charge store per weave. Draw matrix detail beneath either outcome. Only the selected
-botanical identity earns a Book entry. Repeated decorative blades never count as
-independent plants.
+### Habitat order and ground colour
 
-### Habitat order and matrix weights
+Read this table from the top down at the settled spot. Each weave needs a dry
+footprint, including the bank approach to a floating waterlily.
 
-Read this table from the top down at the settled spot. A dry ground footprint is
-required throughout. The weights express relative abundance inspired by each
-habitat. They are game tuning values, independent of measured population frequencies.
+| Priority and zone | Geometry in the bank | Forest-floor wash |
+| --- | --- | --- |
+| A · Pond / `marsh` | Shore contact, nearest water distance `12 < d <= 36` px | Damp sedge-teal `#3b5e54` |
+| B · Broadleaf / `shade` | Dry root link to an awake broadleaf within 160 px | Cool moss-green `#38593d` |
+| C · Pine / `needles` | Conifer proximity via `has_needles` | Warm russet needle litter `#5c4938` |
+| D · Meadow / `meadow` | Remaining open ground | Warm meadow-olive `#4c6b42` |
 
-| Priority and zone | Geometry in the bank | Proposed matrix species | Relative weight |
-| --- | --- | --- | --- |
-| A · Pond / `marsh` | Shore contact, nearest water distance `12 < d <= 36` px | Soft Rush and Ribbon Sedge | 1.40 each |
-| B · Broadleaf / `shade` | Dry root link to an awake broadleaf within 160 px | Woodland Millet | 1.30 |
-| C · Pine / `needles` | Conifer proximity via `has_needles`. Live pine circuits come later. | Wavy Hair-Grass | 1.10 |
-| D · Meadow / `meadow` | Remaining open ground | Feather Reed-Grass | 1.50 |
+[GroundCarpet](../../src/flora/ground_carpet.gd) spreads from a radius of 4 to
+**88 px** over **96 light steps** (24 s). The [shader](../../src/flora/carpet.gdshader)
+feathers each edge with noise fixed in garden coordinates. Overlapping weaves
+merge on one cached surface below the pond. Keep the underlying painted shadows
+and light visible. Aim for 0.32–0.42 opacity in the interior, with 0.36 at a single
+centre, a 0.40 cap at overlaps and a smooth fade to zero at the edge.
+
+Keep the existing `matrix_kind` key and weights for deterministic v2 replay.
+They never create standalone grass sprites, satellite tufts or Book entries.
+The wash uses the patch’s zone and age. A colour change cannot alter a focal draw.
+
+### Focal rarity tiers (`layer = &"focal"`)
 
 | Focal rarity | Weight per eligible species | Suggested visual distribution |
 | --- | --- | --- |
-| Common | ~1.0 | Familiar patches of yarrow, fiddleheads or forget-me-nots |
-| Uncommon | 0.30–0.50 | Scattered astilbe or violet thistle |
-| Rare | 0.08–0.18 | Occasional cyclamen or silver lady fern |
-| Mythic | Conditional | Require the ecological gate before considering a weight. A weight of 0.12 alone cannot grant Mythic status. |
+| Common | ~1.0 | Familiar patches of yarrow, fiddleheads, sedges or forget-me-nots |
+| Uncommon | 0.30–0.50 | Scattered astilbe, woodland cyclamen, toadstools or violet thistle |
+| Rare | 0.08–0.18 | Occasional cotton-grass, lily of the valley, nodding poppies or silver lady fern |
+| Mythic | Conditional | Each species has an explicit ecological/circuit gate. The sanctuary rose comes exclusively from a plantable shoot and has no random weight. |
 
-### Proposed selection procedure
+### Selection procedure
 
-1. Use an ordered, versioned table of stable species IDs, habitat, layer, integer
-   weight in hundredths and predicate. Filter before drawing. Keep 24 px between
-   patch centres and 96 px between identical named patches. A focal candidate also
-   needs seed charge ≥ 0.15625 and ≥ 110 px to every other colony centre.
+1. Use an ordered, versioned focal table of stable species IDs, habitat,
+   integer weight in hundredths and `SpawnContext` predicate. Keep 24 px between patch
+   centres and 96 px between identical named patches. A focal candidate requires seed
+   charge `>= 0.15625` and `>= 110 px` to every other focal colony centre (enforcing a
+   **`160 px` exclusion radius** between any two `&"rare"` or `&"mythic"` focal colonies).
    Reuse the derived 64 px spatial hash, including earlier reservations this step.
-2. Draw once across eligible matrix and focal entries. Use a deterministic integer
-   derived from the seed and table revision, mapped into the sum of eligible weights.
-   Walk cumulative weights in table order. For example, a pool containing only
-   millet (130) and a fern (100) gives millet 130 of 230 outcomes. A matrix result
-   leaves breathing room. An empty pool yields anonymous `carpet`. Never reroll on
-   hover, reload, camera movement or a change in art.
-3. [UndergrowthView](../../src/flora/undergrowth_view.gd) already places 2–4 shoots
-   per colony, 18–34 px apart, at 0.65–1.10× local size. Preserve the 0.2× to 1.0×
-   unfurl over 24 light steps and [carpet](../../src/flora/ground_carpet.gd) spread
-   over 96. A shadow at root Y − 1 and tufts at Y − 2 and Y + 2 ground the stems.
-   Share `art/flora/botany.png` and the parent wind material. Update the carpet cache
-   only on change. Keep hover behind physical targets.
+2. Hash the selection revision, seed variation and garden coordinates, then
+   walk the cumulative weights of eligible focal species in table order. An
+   empty focal pool yields anonymous `carpet` and the habitat wash alone.
+   Hover, reload, camera movement and changes to the art never reroll the choice.
+3. [UndergrowthView](../../src/flora/undergrowth_view.gd) places 2–4 shoots per dry focal
+   colony, 18–34 px apart, at 0.65–1.10× local size. Preserve the 0.2× to 1.0× unfurl
+   over 24 light steps and [carpet](../../src/flora/ground_carpet.gd) spread over 96.
+   A shadow at root Y − 1 and tufts at Y − 2 and Y + 2 ground the stems. Share
+   `art/flora/botany.png` and the parent wind material. Update the carpet cache only on
+   change. Keep hover behind physical targets.
 
-### Conditional Mythic unlocks · upcoming
+### Conditional Mythic unlocks
+
+Define `has_sol_luna_pair == true` when the local connected circuit component contains
+**both** at least one mature Solar Burgundy bloom (`red`) and at least one mature Lunar
+Moonbell (`moonbell`).
 
 | Discovery | Required place and condition | How to resolve it |
 | --- | --- | --- |
-| Iris ‘Star-Mirror’ | Pond bank inside the marsh contact band | Root the violet iris on dry ground. Let its reflected gold mark touch the water. |
-| Nymphaea ‘Opal-Nocturne’ | Pond water surface | Give the lily a persistent aquatic anchor inside the polygon and a floating pad. Keep terrestrial planting refusals intact. A reflected image cannot unlock it. |
-| Lilium ‘Nightrider’ | Awake broadleaf shade **at night with the Sol & Luna pair** | Use a committed pair and night predicate. The night patch that accompanies a daylight moonbell is insufficient. |
-| *Monotropa uniflora* · ghost-pipes | Needle bed on a **connected pine circuit** | Check the circuit membership of the sheltering pine. A terrain hint alone can support ordinary needle flora. |
-| Variegated *Ampelopsis elegans* · porcelain berries | An **age-3+ multi-circuit trunk** | Require `vine_steps >= 3` and multiple circuits through the host. Reveal cream foliage around pastel berries only on that trunk or its boughs. |
-
-A connected awake tree currently ages over 4096 light steps before count and
-diversity bonuses. It keeps its first climber. At least two flower neighbours and
-charge ≥ 0.625 give access to the rich climber pool. Two links alone do not prove
-two circuits. A proposed multi-circuit test counts independent loops through the
-host, cached after topology edits.
+| Iris ‘Star-Mirror’ | Pond bank inside the marsh contact band (`12 < d <= 36` px) | Requires `local_charge >= 0.70`, `has_sol_luna_pair == true`, and `has_nearby_dew_pearl == true` (`weight = 0.40` once eligible). |
+| Nymphaea ‘Opal-Nocturne’ | Shallow pond water surface (`BankWater`) | Give the lily a persistent aquatic anchor inside the polygon and a floating pad. Requires `local_charge >= 0.70`, `has_nearby_dew_pearl == true`, and domain `is_night == true`, `has_reflected_night == true`, or `nacreous_clouds_active == true` (`weight = 0.40` once eligible). A visual shader alone cannot unlock it. |
+| Lilium ‘Nightrider’ | Awake broadleaf shade (`160 px` relay zone) | Requires `local_charge >= 0.75`, `has_sol_luna_pair == true`, and either `is_night == true` **or** active shore night-reflection (`has_reflected_night == true`) so it remains achievable in Part I (`weight = 0.40` once eligible). |
+| *Monotropa uniflora* · ghost-pipes | Needle bed on a **connected pine circuit** | Requires `local_charge >= 0.65` and `has_pine_link == true` (`weight = 0.12`). |
+| Variegated *Ampelopsis elegans* · porcelain berries | An **age-3+ multi-circuit trunk** | Require `vine_steps >= 3`, `distinct_circuit_count >= 2` (cached independent loops/branches through host), and `local_charge >= 0.65` (`weight = 0.45` once eligible). Reveal cream-edged foliage around pastel berries only on that trunk or its boughs. |
 
 **Compatibility.** Existing gardens can already contain `nightrider`, `ghost_pipe`
 and ordinary `porcelain_vine`. Retain those plants and discoveries. Apply new gates
 to future emergence under the revised rules. Give the variegated form its own
 discovery key. Keep all climbers on trunks and boughs.
 
-**Night timing needs a domain decision.** Weaving currently advances only in light.
-One option is to reserve a dormant shade bud during a qualifying weave, then test
-for the pair and open it on a committed night step. Persist a pending bud if it
-can influence a future step. Define the Sol & Luna identities and pair range
-before enabling this rule. Never infer them from palette or sprite proximity.
-
 ## 4. Wildlife and warmth-seeking felines · upcoming pass
 
 A player should be able to follow a cat's gaze to a dark branch, or see a change
 in the current by watching a quill. Start with one readable gesture per visitor.
 Use local habitat facts and the committed circuit frame. Warmth-seekers prefer a
-sunlit resting place, finish their settling motion and linger through small changes.
-Break equal choices by stable site ID. A missing perch triggers a new choice.
-Register a visitor once in the Book when it first arrives. Its reflection shares
-that discovery.
+sunlit or warm high-current resting place, finish their settling motion and linger
+through small changes. Break equal choices by stable site ID. A missing perch triggers
+a new choice. Register a visitor once in the Book when it first arrives. Its
+reflection shares that discovery.
 
 | Visitor and home | Surface gesture and ecological role | The Wood Beneath the Water |
 | --- | --- | --- |
@@ -208,51 +206,64 @@ option if profiling supports it. Part I hints at the other wood through one pond
 *The kitten sleeps with one orange paw in the sunshine. In the pond, that paw
 is just about to catch a star.*
 
-Let the player notice one pale-edged ivy leaf first. Leave the kitten time to
-settle beside the rose. The moment is complete even if the player never opens
-the Book. Keep it free of costs, timers, quest prompts and progress requirements.
+An ivory shoot appears at the edge of a sunlit patch. The player chooses where
+to plant it. When the rose takes root inside the triangle, a pale edge traces
+one ivy stalk and the kitten steps out to curl beside the bloom. Let the plants
+tell the story without a timer, quest prompt or required visit to the Book.
 
 | Botanical ID | Rarity and relative weight | Required detail |
 | --- | --- | --- |
 | `yarrow` | Existing species | A living patch of pale umbels |
 | `violet_thistle` | Uncommon · **0.35** | A violet tuft above a thorny green cup |
-| `white_groundcover_rose` | Mythic · **0.12** | Strictly **`flower_count == 1`** for this patch. Draw one white bloom in the entire colony. Other shoots carry leaves only. |
 | `climbing_ivy` | Existing woodland ivy | At least one real stalk attached to a broadleaf |
+| `white_groundcover_rose` | Mythic · player-planted only | One ivory white-rose shoot produces exactly one white bloom per plant (`flower_count == 1`). All other growth is foliage. |
 
-### Recognition rule
+### 1. The patch offers a shoot
 
-When all four coexist **within 120 px**, in **warm sunlight** with
-**`local_charge >= 0.50`**, mark **one** ivy stalk `is_variegated = true` and
-welcome one kitten. Use living botanical records. A Book entry, decorative tuft,
-porcelain vine or extra rendered shoot cannot stand in for one of the four.
+When **yarrow, violet thistle and at least one woodland ivy stalk** grow
+**within 140 px** during an **active daylight step** with **`local_charge >= 0.50`**,
+one plantable **ivory white-rose shoot** emerges at the patch margin. This offer is
+guaranteed. Exclude the rose from all weighted undergrowth draws. The shoot
+alone leaves the ivy green and the kitten hidden.
 
-The following interpretations are proposed so the rule can be tested.
+Measure from the ivy's attachment at the trunk base to each living patch
+centre, including exactly 140 px. Use garden coordinates and the host relay's
+committed charge. Because woodland ivy only grows on broadleaf trunks, active
+daylight at `local_charge >= 0.50` satisfies the warm-sunlight condition without
+excluding the host broadleaf's own shade radius. Decorative tufts, porcelain
+vines and Book entries cannot qualify. Include the 140 px boundary explicitly.
 
-1. Centre the inclusive 120 px circle on the ivy's attachment at the trunk base.
-   Compare squared garden distances to patch centres, ignoring animation. Sample
-   warm sunlight at that resting spot and the host relay's committed normalized
-   charge for `local_charge`. A mobile seed tops out at 0.25. Neither its raw charge
-   nor the brightness of a shader can supply this reading.
-2. Check coexistence after a step's botanical changes, using a single consistent
-   set of facts. Search nearby patches with the spatial index and include the
-   exact boundary. The current `GroundIndex.near` uses a strict comparison, so an
-   inclusive query needs its own boundary test. Preserve existing spacing rules.
-3. Give a stalk a stable key such as `(tree_id, stalk_slot)`. Today the model has
-   one `vine_kind` per tree and the view paints a tangle. Add an identifiable
-   stalk and a selective art mask before implementing the tribute. Among eligible
-   stalks choose the earliest planted host, then lowest slot. Commit the chosen key,
-   variegation and one resident ID together. Repeated checks reuse that identity.
-4. Let shade soften the hum and the kitten's pose. Keep the mark and the encounter
-   remembered. If the host is removed, clear its live reference, let the kitten
-   retreat gently and allow the same resident to return when a site qualifies again.
+Register the shoot as a physical source with a stable ID. Bind it to the
+yarrow and thistle IDs and the chosen ivy stalk's `(tree_id, stalk_slot)`.
+For overlapping candidates, prefer a triangle with room to plant. Break ties
+by host planting order, stalk slot and stable patch IDs. Repeated steps and
+reloads preserve the same offer. A passing shadow cannot take it away.
 
-**Geometric example.** Three meadow colonies can precede the tree. Relative to
-the future ivy base, place yarrow at `(0, -65)`, thistle at `(-56, 32)` and rose
-at `(56, 32)`. Their centres are roughly 112 px apart, clear the trunk and fit
-inside 120 px. Awaken a broadleaf there, let it grow ivy and allow a shaft of
-sun to reach its base. The 160 px relay zone classifies **new** weaves. It cannot erase an old
-meadow patch or turn the entire circle into permanent darkness. This layout
-also lets the rose arise before the sanctuary so its own unlock is never circular.
+### 2. The player plants the rose
+
+Pick up the shoot directly. While it is held, let a soft glimmer show where
+the rose can take root **inside the thistle–ivy–yarrow triangle**. Its vertices
+are the two patch centres and the chosen stalk's base. Use the same live
+positions for preview and planting. Check the rose's root point against the
+triangle interior and apply ordinary dry-ground and root clearance rules.
+The 110 px spacing between autonomous colonies does not apply to this hand-planted rose.
+
+Keep the shoot available on cancellation, blocked ground, an edge or outside
+click, or a triangle with no area. If an anchor disappears, clear the stale
+binding and reuse the same shoot when another trio qualifies.
+
+On a valid planting, turn the shoot into the single-bloom rose, set
+**`is_variegated = true`** on **only the chosen woodland ivy stalk** and call
+out **one petite dark tortoiseshell kitten** in the same transaction.
+Record the encounter once so the trio cannot keep producing shoots.
+Use a separate mask for that stalk so its neighbours keep their colour.
+Keep the encounter and resident ID across shade changes and reloads. If the
+host is removed, clear its live reference and let the kitten retreat gently.
+
+**Geometric example.** Relative to the ivy base at `(0, 0)`, thistle at
+`(-60, 100)` and yarrow at `(60, 100)` lie about 117 px from the ivy and 120 px apart.
+Planting at `(0, 65)` places the rose inside the triangle, clear of the trunk.
+The meadow patches can grow before the broadleaf awakens.
 
 ### Portrait, sound and reflection
 
@@ -303,13 +314,12 @@ exact electrical values. File startup and rotation still belong to v1.
 | Save now | Add only with the relevant future pass | Rebuild after restore |
 | --- | --- | --- |
 | Stable owners, material IDs, lineage slots, traits, variation, charge, condensation, order, growth, recovery and discoveries | A rules revision and any phase, pending choice or eligibility fact required to reproduce future decisions | Graph, grove facts, habitat queries and 64 px index |
-| Patch kind, zone, centre, growth and `colony`. Tree `vine_light`, `vine_steps` and `vine_kind` | Chosen forms, single-bloom constraint, aquatic anchors, selected ivy key, variegation and encounter identity | Atlas regions, individual shoot transforms, wind, carpet cache and Book layout |
+| Patch kind, zone, centre, growth, `colony`, selection revision, historical context, `matrix_kind` and optional aquatic anchor. Tree `vine_light`, `vine_steps`, `vine_kind` and bough trial | Pending shoot or planted rose ID, triangle references, single-bloom constraint, stalk variegation and encounter identity | Atlas regions, individual shoot transforms, wind, carpet cache and Book layout |
 | [Walker](../../src/core/walker_snapshot.gd) activity, motion references, rest, pulse, dormant count, weave target or trip start and distance | Resident ID, home, position, activity, target, timers and material ownership wherever they affect play | Paths, part rigs, reflection proxies, glints, ripple history, hover and harmony mix |
 
 The current reader checks exact field sets and replays species choice in weave
-order. Freeze that selector for existing v2 records before adding a weighted
-table. Introduce explicit schema branches with validated defaults for older
-gardens. Track the selection revision per patch in a mixed garden. Preserve any
+order. Keep the earlier selectors for existing v2 records and use explicit
+schema branches with validated defaults for older gardens. Track the selection revision per patch in a mixed garden. Preserve any
 historical gate facts that later moves or weather could invalidate. Reject
 unknown revisions and dangling owners before swapping models. Never replay a
 discovery, handoff, hum onset or hatch as a load side effect.
@@ -317,21 +327,45 @@ discovery, handoff, hum onset or hatch as a load side effect.
 ### Checks for each upcoming pass
 
 - **Replay.** Compare uninterrupted and reopened runs at 30, 60 and 120 FPS
-  and after catch-up. Include the last rest step, dormant step 128, a pond trip,
-  first Mythic emergence and the sanctuary reveal. Match exact JSON, IDs and
+  and after catch-up. Include the last rest step, dormant step 128 (`active_walkers > 4`),
+  a pond trip, first Mythic emergence and the sanctuary reveal. Match exact JSON, IDs and
   discovery order. Use [bank acceptance](../../tests/bank_acceptance_test.gd) as the pattern.
-- **Ecology.** Exercise each habitat boundary and exact 24, 96 and 110 px distances.
-  Verify cumulative weight intervals with fixed seeds, zero chance for a closed
-  gate, and one charge store for four shoots. Reopen a pre-weighting garden with
-  Nightrider, ghost-pipes and porcelain berries.
-- **Sanctuary.** Test 120 and 120.01 px, 0.50 and just below, sunlight and shade,
-  each missing species, zero or two rose blooms, and two eligible ivy stalks.
-  A qualifying garden gets one marked stalk, one kitten and one chord. Verify
-  paw sides in both facings, host removal and repeated restore.
+- **Ecology.** Exercise each habitat boundary and exact 24, 96, 110 and 160 px distances.
+  Verify cumulative focal weight intervals with fixed seeds,
+  zero chance for a closed gate, and one charge store for four shoots. Reopen a
+  pre-weighting garden with Nightrider, ghost-pipes and porcelain berries.
+- **Forest floor.** Check all four tints, the 88 px radius and continuous shading
+  across closely spaced patches. A wash alone has no grass sprite. Each focal root
+  keeps its blades and shadow. Compare [matching views](../../playtest/commit10g/README.md)
+  and keep the 116-patch benchmark at or below 319 whole-scene draw calls.
+- **Sanctuary.** Test 140 and 140.01 px, 0.50 and just below, daylight and darkness,
+  each missing prerequisite and two eligible ivy stalks. Vary the seed and verify
+  one guaranteed shoot with no early reveal. Test cancellation, blocked ground,
+  edges, outside points and collinear anchors. Planting inside yields one bloom,
+  one marked stalk, one kitten and one chord. Restore before and after planting
+  without duplicating the shoot or replaying the encounter. Check paw sides in
+  both facings and host removal.
 - **Wildlife and water.** Contest a pearl between player and beetle, remove a
   perch, and hide the reflection layer. Assert unique cargo, protected lineages
   and identical domain results with water rendering disabled. Check both banks
   at 1152 × 648 and profile a dense garden before adding a render pass.
+
+## 8. Rare Atmospheric Event: Mother-of-Pearl (Nacreous) Twilight Clouds
+
+Inspired by real-world polar stratospheric ("Mother-of-Pearl") clouds—high-altitude ice-crystal clouds that catch sunlight after the sun has dipped below the horizon—this rare domain weather state bridges **Sol & Luna Coniunctio**, **Opalescent Night-Dew Pearls**, and **Ghost-Waterlily (*Nymphaea 'Opal-Nocturne'*)**.
+
+### 1. Domain Weather State & Pond Sky Shader (`GardenModel` -> `bank_sky.gdshader`)
+- **Domain Trigger:** During **Twilight / Dusk** ticks (or high-resonance **Sol & Luna** circuit states in cool/misty weather), `GardenModel` rolls a rare deterministic chance (`~10%` per qualifying twilight cycle) to activate `nacreous_clouds_active = true`.
+- **Zero-Draw-Call Rendering:** `BankWater` reads that detached state into a single `u_nacreous_strength` (`0.0–1.0`) uniform in `bank_sky.gdshader`, rendering undulating thin-film opal, rose-violet, and turquoise bands across the reflected sky.
+- **Gameplay & Ecological Effect:** Because these high-altitude clouds catch sunlight while the ground sits in shadow, `nacreous_clouds_active == true` accelerates **Night-Dew Pearl** condensation along the bank and—alongside `is_night` and `has_reflected_night`—satisfies the sky-phase requirement for **Ghost-Waterlily (*Nymphaea 'Opal-Nocturne'*)** on its shallow aquatic anchor (`local_charge >= 0.70` + nearby Night-Dew pearl).
+
+### 2. Nacreous Drizzelknot Variant (Chapter III — Dew-Maw Sovereign)
+- **Emergence Condition:** When the **Dew-Maw Sovereign** exhales a temporary **Drizzelknot** cloud while carrying high **Night-Dew** and **Storm** material provenance (`TraitVector.dew >= 0.75` and `TraitVector.storm >= 0.65`), there is a rare deterministic chance (`~10%`) the pocket cloud manifests as a **Nacreous Drizzelknot**.
+- **Behavior & Visuals:** Shimmers with pastel mother-of-pearl edges rather than plain storm-grey; its drizzle imparts a subtle opalescent dew sheen to watered blooms and unlocks a unique **Mother-of-Pearl Postcard** memory.
+
+### 3. Field Guide (`Book`) Fragment
+- Unlocks an atmospheric entry upon first sighting in the pond reflection or sky:
+  > *"High above the dark wood, ice remembers the sun long after the roots have gone to sleep."*
 
 **Local art references** · Under `my_assets/inspo/character-designs/`, use
 `kiara-sanctuary.jpg` for the curl and botanical grouping, `dew-formation2.png`

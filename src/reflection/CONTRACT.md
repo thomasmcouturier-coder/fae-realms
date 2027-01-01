@@ -1,6 +1,6 @@
 # Reflection | Phase 3+ target
 
-**3B Commit 10E.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
+**3B Commit 10G.** [BankWater](bank_water.gd) clips sky, ripples, mapped mature flower
 highlights and directional broadleaf silhouettes with the existing Water polygon.
 A static translucent shelf and broken glints sit inside that mask below the reflections.
 [PondBank](../core/pond_bank.gd) passes the same garden-space vertices to the
@@ -12,6 +12,14 @@ The shelf covers the fixed polygon in local space. Blend the transparent
 shelf and reeds with premultiplied alpha. Keep the sky and reflection live.
 Each bank owns its shader parameters and receives visual time from PondBank.
 Moves and removals publish the updated tree projections and contacts immediately.
+Use the detached cloud flag to set `u_nacreous_strength` on the existing sky
+material. The shader adds rose-violet and turquoise ice bands in the same draw.
+The model owns cloud timing, dew yield, the Book entry and the aquatic gate.
+A waterlily is one committed material with a persistent shallow anchor. `Pads`
+cancels the polygon transform so garden-space picking and drawing agree. The mask
+clips the shared atlas plate. The iris stays dry and casts a gold mark at the shore.
+Only the model tests for a mature red contact in the local component. Hiding this
+layer cannot affect eligibility, charge, plantability or Book history.
 The optional garden-space pointer drives one local ripple under the same clip.
 Vector2.INF suppresses it. A committed seed return adds one clipped ripple and star at
 the shore for 1.8 seconds. Keep at most twelve live returns. Discard expired effects on catch-up. Neither the ripple nor the tree anchor grants contact.

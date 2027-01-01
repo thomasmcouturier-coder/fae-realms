@@ -97,6 +97,9 @@ position = Vector2(256, 128)
 
 [node name="Reflection" type="Node2D" parent="Water"]
 
+[node name="Pads" type="Node2D" parent="Water"]
+y_sort_enabled = true
+
 [node name="Reeds" type="Sprite2D" parent="."]
 material = SubResource("PremultipliedInk")
 texture = SubResource("ReedTexture")

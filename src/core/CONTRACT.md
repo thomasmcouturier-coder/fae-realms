@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 10E
+## Built in isolation through 3B Commit 10G
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -21,10 +21,19 @@
 - [GardenStep](garden_step.gd) preflights flow, dew, growth, recovery, buds, walking and settling.
   Reserve patches by seed ID. Weaving shares the release path with planting, without allocating an order.
   `cluster_ids()` and detached `cluster_by_id(id)` expose terminal records. They never block a root.
-  A derived 64 px spatial index records patches at weave and restore. Colony centers
-  stay 110 px apart. Reopen older accent records under their original rules first.
+  A 64 px spatial hash records earlier claims in weave order. Patch centres need 24 px,
+  focal centres 110 px and rare or Mythic pairs 160 px. Index floating pads at their
+  actual water anchors and keep the dry approach reserved.
+  `spawn_context(spot, night_phase)` samples the strongest dry site within 160 px,
+  restricted to the sheltering component in shade. Resolve mature red and moonbell,
+  reflected night and a real dew source within 96 px. A tree samples its own charge.
+  `advance_step(full_light, night_phase, cool_mist)` accepts phase and mist separately
+  from light. PondBank supplies optional night and mist inputs through GardenClock.
+  One saved weather seed and cycle determine a 10% cloud chance.
+  Apply it in the last 128 of 960 committed steps or to a cool, misty pair with
+  ≥ 0.75 charge on both blooms. Preflight any accelerated dew before publication.
   Pond arrival spends the same seed and emits `sublimated(seed_id, shore)` after commit.
-  Weaves respect colony and species distances. Surplus seeds make carpet only. Lit steps age linked trees.
+  Weaves respect colony and species distances. A weave without a focal species retains its ID, charge and habitat wash. Lit steps age linked trees.
 - The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
   Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
@@ -32,10 +41,14 @@
 - [Tending](../../tests/garden_tending_test.gd) replaces root tokens on moves and awakening.
   `aim_awakening` keeps the bead token. `preview_relay` returns dry neighbours for `plan_awakening`.
   `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
-  `plan_compost` requires confirmation and unchanged attachments and vine presence.
+  `plan_compost` requires confirmation and unchanged attachments, vine and berry status.
 - [GardenSnapshot](garden_snapshot.gd) saves lifecycle, roles, order, counters, wakefulness,
   charge, condensation, [motion and weave targets](walker_snapshot.gd), patch ages, connected tree age, vine kind
-  and ordered discoveries. Use `to_json` for exact charge. `restore` validates before publication.
+  and ordered discoveries. Record the weather seed, tick and cloud state. Store the matrix
+  kind, selector revision, historical context, optional
+  pad and first eligible bough trial, including misses. Validate in weave order with the
+  correct table for each patch. Preserve modulo and mixed-pool outcomes on older patches.
+  Use `to_json` for exact charge. `restore` validates before publication.
 
 ## Phase 3C Commit 1 · V2 disk persistence
 

@@ -16,6 +16,58 @@ const CARPET_STEPS := 96
 const UNFURL_STEPS := 24
 const ACCENT_DISTANCE := 110.0
 const ACCENT_CHARGE := 0.15625
+const MATRIX_DISTANCE := 22.0
+const RARE_DISTANCE := 160.0
+const PEARL_DISTANCE := 96.0
+const MIXED_REVISION := 1
+const REVISION := 2
+const IRIS := "bog_lantern_iris"
+const WATERLILY := "ghost_waterlily"
+const BERRY := "variegated_porcelain_berry"
+
+# Ordered integer hundredths. Changing this order, weights or predicates requires
+# a new selection revision. The shallows compete only at a usable marsh edge.
+const MATRIX_WEIGHTS := {
+	MARSH: {"soft_rush": 140, "ribbon_sedge": 140},
+	SHADE: {"woodland_millet": 130, "shade_sedge": 130},
+	NEEDLES: {"wavy_hair_grass": 110},
+	MEADOW: {"feather_reed_grass": 150, "clover_turf": 150},
+}
+const WEIGHTS := {
+	MARSH: {"sedge": 100, "forget_me_not": 100, "plantain": 100, "cotton_grass": 15,
+		"bank_moss": 100, "sphagnum": 45, IRIS: 40, WATERLILY: 40},
+	SHADE: {"wood_moss": 100, "wood_sorrel": 100, "valley_lily": 15, "astilbe": 35,
+		"hosta": 40, "heuchera": 30, "nightrider": 40, "fiddlehead": 100, "unfurling_fern": 100,
+		"emerald_fern": 100, "maidenhair": 40, "bronze_fern": 18, "lady_fern": 12},
+	NEEDLES: {"cyclamen": 35, "lingonberry": 100, "toadstools": 50, "ghost_pipe": 12,
+		"clubmoss": 100, "twinflower": 16},
+	MEADOW: {"flower_grass": 100, "lavender": 50, "poppy": 12, "yarrow": 100, "violet_thistle": 35},
+	VINES: {BERRY: 45},
+}
+const MATRIX := ["soft_rush", "ribbon_sedge", "woodland_millet", "shade_sedge",
+	"wavy_hair_grass", "feather_reed_grass", "clover_turf"]
+
+# The first weighted v2 records used one pool and admitted low cover
+# below the focal threshold. Keep their intervals and rarity exclusions intact.
+const MIXED_WEIGHTS := {
+	MARSH: {"soft_rush": 140, "ribbon_sedge": 140, "sedge": 100, "forget_me_not": 100,
+		"plantain": 100, "cotton_grass": 40, "bank_moss": 100, "sphagnum": 45,
+		IRIS: 40, WATERLILY: 40},
+	SHADE: {"woodland_millet": 130, "shade_sedge": 130, "wood_moss": 100, "wood_sorrel": 100,
+		"valley_lily": 45, "astilbe": 35, "hosta": 40, "heuchera": 30, "nightrider": 40,
+		"fiddlehead": 100, "unfurling_fern": 100, "emerald_fern": 100, "maidenhair": 40,
+		"bronze_fern": 18, "lady_fern": 12},
+	NEEDLES: {"wavy_hair_grass": 110, "cyclamen": 12, "lingonberry": 100, "toadstools": 50,
+		"ghost_pipe": 12, "clubmoss": 100, "twinflower": 16},
+	MEADOW: {"feather_reed_grass": 150, "clover_turf": 150, "flower_grass": 100,
+		"lavender": 50, "poppy": 40, "yarrow": 100, "violet_thistle": 35},
+	VINES: {BERRY: 45},
+}
+const MIXED_COVER := MATRIX + ["bank_moss", "sphagnum",
+	"plantain", "wood_moss", "wood_sorrel", "lingonberry", "clubmoss", "flower_grass"]
+const MYTHICS := [IRIS, WATERLILY, "nightrider", "ghost_pipe", BERRY]
+
+# Frozen 10B–10F tables. Old v2 gardens replay their original modulo choices.
 const COVER := {
 	MARSH: ["bank_moss", "sphagnum", "plantain"],
 	SHADE: ["wood_moss", "wood_sorrel"],
@@ -31,6 +83,11 @@ const SPECIES := {
 	VINES: ["porcelain_vine", "climbing_ivy", "nightshade", "honeysuckle"],
 }
 const NAMES := {
+	"soft_rush": "Soft Rush", "ribbon_sedge": "Ribbon Sedge", "woodland_millet": "Woodland Millet",
+	"shade_sedge": "Shade Sedge", "wavy_hair_grass": "Wavy Hair-Grass",
+	"feather_reed_grass": "Feather Reed-Grass", "clover_turf": "Clover Turf",
+	"violet_thistle": "Violet Thistle", IRIS: "Bog-Lantern Iris", WATERLILY: "Ghost-Waterlily",
+	BERRY: "Variegated Porcelain Berry",
 	"sedge": "Flowering sedge", "forget_me_not": "Water forget-me-not",
 	"plantain": "Water plantain", "cotton_grass": "Cotton grass",
 	"bank_moss": "Trailing bank moss", "sphagnum": "Copper sphagnum",
@@ -40,7 +97,7 @@ const NAMES := {
 	"unfurling_fern": "Unfurling sage fern", "emerald_fern": "Emerald rosette fern",
 	"maidenhair": "Teal maidenhair", "bronze_fern": "Autumn fern", "lady_fern": "Silver lady fern",
 	"cyclamen": "Woodland cyclamen", "lingonberry": "Lingonberry",
-	"toadstools": "Spotted toadstools", "ghost_pipe": "Ghost pipes and coral fungi",
+	"toadstools": "Spotted toadstools", "ghost_pipe": "Ghost-Pipes",
 	"clubmoss": "Staghorn clubmoss", "twinflower": "Twinflower",
 	"flower_grass": "Flowering grass", "lavender": "Lavender", "poppy": "Plum poppy",
 	"yarrow": "Blush yarrow", "porcelain_vine": "Climbing porcelain berry",
@@ -56,8 +113,66 @@ const NOTES := {
 }
 
 
-# Append-only, derived from weave order. A 24 px minimum patch spacing bounds
-# occupancy per bucket. Even the largest exclusion visits at most 5 × 5 cells.
+static func weight(kind: String) -> int:
+	for table: Dictionary in (MATRIX_WEIGHTS if kind in MATRIX else WEIGHTS).values():
+		if table.has(kind):
+			return table[kind]
+	return 0
+
+
+static func rarity(kind: String) -> StringName:
+	if kind in MYTHICS:
+		return &"mythic"
+	var units := weight(kind)
+	if units >= 100:
+		return &"common"
+	return &"uncommon" if units >= 30 else &"rare"
+
+
+static func eligible(kind: String, context: SpawnContext) -> bool:
+	match kind:
+		IRIS:
+			return context.local_charge >= 0.70 and context.has_sol_luna_pair and context.has_nearby_dew_pearl
+		WATERLILY:
+			return context.local_charge >= 0.70 and context.has_nearby_dew_pearl \
+				and (context.is_night_or_reflected or context.nacreous_clouds_active)
+		"nightrider":
+			return context.local_charge >= 0.75 and context.has_sol_luna_pair and context.is_night_or_reflected
+		"ghost_pipe":
+			return context.local_charge >= 0.65 and context.has_pine_link
+		BERRY:
+			return context.tree_age_stage >= 3 and context.distinct_circuit_count >= 2 and context.local_charge >= 0.65
+	return true
+
+
+# Hash integer garden coordinates, variation and revision together. The pool is
+# ordered by the table above, never by hash bucket, scene or discovery order.
+static func draw(pool: Dictionary, spot: Vector2, variation: int, revision := REVISION) -> String:
+	if pool.is_empty():
+		return CARPET
+	var total := 0
+	for units: int in pool.values():
+		total += units
+	var ticket := posmod(hash([revision, variation, floori(spot.x), floori(spot.y)]), total)
+	for kind: String in pool:
+		ticket -= int(pool[kind])
+		if ticket < 0:
+			return kind
+	return CARPET
+
+
+# Preserve the revision-2 matrix key for exact replay. It has no standalone sprite.
+static func matrix_kind(zone: String, spot: Vector2, variation: int) -> String:
+	return draw(MATRIX_WEIGHTS[zone], spot, hash(["matrix", variation]))
+
+
+static func scarce(kind: String, revision: int) -> bool:
+	if revision == MIXED_REVISION:
+		return kind in MYTHICS or kind in ["cyclamen", "bronze_fern", "lady_fern", "twinflower"]
+	return rarity(kind) in [&"rare", &"mythic"]
+
+
+# Append-only, derived from weave order. A 160 px query visits at most 6 × 6 cells.
 class Patch:
 	var position: Vector2
 	var kind: String
@@ -101,6 +216,45 @@ class GroundIndex:
 			if patch.accent and square < spacing * spacing:
 				room = false
 		return Botany.ground_species(zone, variation, charge, room, nearby)
+
+	func weighted(zone: String, spot: Vector2, variation: int, charge: float,
+			context: SpawnContext, water := Vector2.INF, revision := REVISION) -> String:
+		if zone == VINES:
+			return CARPET
+		var mixed := revision == MIXED_REVISION
+		if not mixed and charge < ACCENT_CHARGE:
+			return CARPET
+		var table: Dictionary = MIXED_WEIGHTS[zone] if mixed else WEIGHTS[zone]
+		var pool := {}
+		var neighbours := near(spot, RARE_DISTANCE)
+		for kind: String in table:
+			if not Botany.eligible(kind, context):
+				continue
+			if mixed and charge < ACCENT_CHARGE and kind not in MIXED_COVER:
+				continue
+			if kind == WATERLILY:
+				if not water.is_finite() or not _fits(kind, water, near(water, RARE_DISTANCE), revision):
+					continue
+			elif not _fits(kind, spot, neighbours, revision):
+				continue
+			pool[kind] = table[kind]
+		return Botany.draw(pool, spot, variation, revision)
+
+	func _fits(kind: String, spot: Vector2, neighbours: Array[Patch], revision := REVISION) -> bool:
+		var focal := revision != MIXED_REVISION or kind not in MIXED_COVER
+		var scarce_kind := Botany.scarce(kind, revision)
+		for patch in neighbours:
+			var gap := spot.distance_to(patch.position)
+			if gap < MATRIX_DISTANCE or (kind == patch.kind and gap < SPECIES_DISTANCE):
+				return false
+			if (focal or patch.accent) and gap < WalkerSettling.SEPARATION:
+				return false
+			if focal and patch.accent:
+				if gap < ACCENT_DISTANCE:
+					return false
+				if scarce_kind and Botany.scarce(patch.kind, revision) and gap < RARE_DISTANCE:
+					return false
+		return true
 
 
 # One visual colony, one owner. The third coordinate is a relative plant scale.
@@ -149,6 +303,11 @@ static func ground_species(zone: String, variation: int, charge: float, room: bo
 	return CARPET
 
 
+# One extra bough at the first eligible step. The original climber persists.
+static func berry_wins(spot: Vector2, variation: int) -> bool:
+	return draw({"bare": 100, BERRY: WEIGHTS[VINES][BERRY]}, spot, variation, MIXED_REVISION) == BERRY
+
+
 static func climber(variation: int, rich: bool) -> String:
 	var choices := ["porcelain_vine", "nightshade"] if rich else ["climbing_ivy", "honeysuckle"]
 	return choices[(variation >> 1) % 2]
@@ -164,7 +323,9 @@ static func habitat(ground: GardenGround, graph: CircuitGraph, spot: Vector2) ->
 
 
 static func reading(kind: String) -> String:
-	for zone in SPECIES:
-		if kind in SPECIES[zone]:
+	if kind == WATERLILY:
+		return NAMES[kind] + "\nPond shallows · Nymphaea ‘Opal-Nocturne’"
+	for zone in WEIGHTS:
+		if kind in WEIGHTS[zone] or kind in SPECIES[zone] or (zone != VINES and kind in MATRIX_WEIGHTS[zone]):
 			return NAMES[kind] + "\n" + NOTES[zone]
 	return ""

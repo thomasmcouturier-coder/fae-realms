@@ -247,6 +247,12 @@ func _test_pond_return() -> void:
 	_check(model.add_plant("red", "red", traits, 0.125, 1, SHORE)
 		and model.add_source("seed", "red", "red", traits, 0.05, 2), "steady shore")
 	_carrier(model)
+	for i in 4:
+		var key := "z%d" % i
+		_check(model.add_plant(key, "red", traits, 0.125, 1, SHORE + Vector2.RIGHT * 55 * (i + 1))
+			and model.add_source(key + "seed", key, "red", traits, 0.05, i)
+			and model.add_walker(key + "walker")
+			and model.apply(model.plan_transfer(key + "seed", key + "walker")).accepted, "crowded shore")
 	var held := model.plan_planting("seed", OPEN)
 	for tick in 128:
 		model.advance_step()
@@ -258,6 +264,11 @@ func _test_pond_return() -> void:
 		var bad := data.duplicate(true)
 		bad.walkers[0][key] = 129
 		_check(GardenSnapshot.restore(bad, ground) == null, "reject inconsistent " + key)
+	var calm := _reopen(model)
+	_check(calm.apply(calm.plan_planting("z3seed", OPEN)).accepted, "retain four plus an empty registration")
+	for tick in 10:
+		calm.advance_step()
+	_check(calm.walker_by_id("carrier").dormant_steps == 128, "four quiet seeds stay indefinitely")
 	var copy := _reopen(model)
 	model.advance_step()
 	copy.advance_step()
@@ -265,6 +276,8 @@ func _test_pond_return() -> void:
 	_check(trip.activity == WalkerState.Activity.TO_POND and not trip.glowing()
 		and trip.position == SHORE + Vector2.DOWN * 6 and model.preview(held).accepted
 		and GardenSnapshot.capture(copy) == GardenSnapshot.capture(model), "step 129 heads to the closest shore")
+	for i in 4:
+		_check(model.walker_by_id("z%dwalker" % i).dormant_steps == 128, "only excess leaves in seed order")
 	var planted := _reopen(model)
 	_check(planted.apply(planted.plan_planting("seed", OPEN)).accepted and planted.advance_step()
 		and planted.plant_by_id("seed").charge == 0.05, "planting wins before dissolution")

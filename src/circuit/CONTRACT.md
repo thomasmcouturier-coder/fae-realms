@@ -1,10 +1,16 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B Commit 10D
+## Built in isolation through 3B Commit 10G
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
   planting order. Rebuild after rooting, maturity, tending or restore. No scene queries.
+- Cache adjacency and component membership alongside the links. `connected(a, b)`
+  compares site indices. `circuit_count(host)` counts independent loops through the
+  host as degree minus neighbour groups reachable with the host removed.
+  Each fixed conifer taps the closest linked site within dry reach. `pine_link`
+  requires that same component and a patch beneath that pine. A passive tap
+  adds no solver site, current or connection between otherwise separate groups.
 - Mature flowers link over 40–140 px of dry ground. Another mature flower closer
   than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
   link to mature flowers and other relays over dry roots up to 160 px.
@@ -32,7 +38,9 @@
   factor with links and ground. Debit actual increases in `Frame.mobile_receipts` by seed ID.
 - Old storage plus light equals new storage plus discharge and spill. Count seeds and woven stores.
   Dark steps still move charge. See [conservation tests](../../tests/circuit_solver_test.gd).
-- Only actual discharge advances vacant contacts. At 1.5, clear progress and
+- Only actual discharge advances vacant contacts. Multiply condensation progress by
+  1.5 during the model’s nacreous event. Keep electrical discharge unchanged.
+  At 1.5 accumulated progress, clear progress and
   propose a bead. Held beads block credit. Spending or detaching resets progress.
   [Core](../core/CONTRACT.md) commits the frame and owns all physical sources.
   See [garden tests](../../tests/garden_circuit_test.gd). Live v1 still uses `light/`.

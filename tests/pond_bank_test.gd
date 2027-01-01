@@ -80,6 +80,7 @@ func _test_starters() -> void:
 	var before := GardenSnapshot.capture(garden)
 	for i in 20:
 		bank._process(1.0)
+	before.weather.tick = 80
 	before["plants"][0]["charge"] = 1.0
 	_check(GardenSnapshot.capture(garden) == before, "only the flower charges, occupied places earn no credit")
 	bank.free()

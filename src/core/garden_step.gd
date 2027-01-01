@@ -2,6 +2,9 @@ class_name GardenStep
 extends RefCounted
 ## One unpublished proposal. Only GardenModel installs it or allocates materials.
 
+const LOCAL_WALKERS := 4
+var weather_tick: int
+var nacreous: bool
 var frame: CircuitSolver.Frame
 var lifecycle: Dictionary[String, PlantLifecycle] = {}
 var offspring: Array[String] = []
@@ -16,12 +19,16 @@ var closed_sites: Array[String] = []
 var _weaving: Array[String] = []
 var _donors: Dictionary[String, int] = {}
 var vine_light: Dictionary[String, float] = {}
+var berry_hosts: Dictionary[String, int] = {}
 var rich_trees: Dictionary[String, bool] = {}
 
 
-static func preflight(model: GardenModel, full_light: bool) -> GardenStep:
+static func preflight(model: GardenModel, full_light: bool, cool_mist := false) -> GardenStep:
 	var step := GardenStep.new()
 	var graph := model._circuit()
+	if model._ground != null:
+		step.weather_tick = (model._weather_tick + 1) % GardenModel.MAX_COUNTER
+		step.nacreous = model._clouds_at(step.weather_tick, cool_mist)
 	step._propose_circuit(model, graph, full_light)
 	if full_light:
 		step._propose_growth(model)
@@ -62,7 +69,7 @@ func _propose_circuit(model: GardenModel, graph: CircuitGraph, full_light: bool)
 					continue
 				_donors[id] = donor
 				mobile[id] = CircuitSolver.Mobile.new(donor, source.charge)
-	frame = CircuitSolver.step(graph, stored, full_light, vacant, mobile)
+	frame = CircuitSolver.step(graph, stored, full_light, vacant, mobile, nacreous)
 
 
 # One increment per connected, awake tree per light step. Even a burst on a
@@ -76,7 +83,7 @@ func _propose_vines(model: GardenModel, graph: CircuitGraph) -> void:
 			neighbours.get_or_add(edge.y, []).append(edge.x)
 	for i in neighbours:
 		var tree := model._plants[graph.sites[i].id]
-		if tree.vine_steps == Botany.VINE_STAGES:
+		if tree.vine_steps == Botany.VINE_STAGES and tree.berry_trial != null:
 			continue
 		var count := 0
 		var kinds := {}
@@ -87,6 +94,10 @@ func _propose_vines(model: GardenModel, graph: CircuitGraph) -> void:
 				kinds[model._plants[other.id].kind] = true
 		var rate := 1.0 + 0.125 * clampi(count - 1, 0, 2) + 0.125 * maxi(0, kinds.size() - 1)
 		vine_light[tree.id] = minf(1.0, tree.vine_light + rate / Botany.AGE_STEPS)
+		var stage := floori(vine_light[tree.id] * Botany.VINE_STAGES)
+		# Avoid a full context scan on permanently single-circuit hosts.
+		if stage >= 3 and tree.berry_trial == null and graph.circuit_count(i) >= 2:
+			berry_hosts[tree.id] = i
 		if count >= 2 and frame.charge[i] >= Botany.RICH_CHARGE:
 			rich_trees[tree.id] = true
 
@@ -195,7 +206,15 @@ func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
 # A receipt and a weave each have a finite display window. An idle visitor
 # retries before ageing, so a newly opened patch wins even on light step 129.
 func _propose_activity(model: GardenModel) -> void:
-	for id in model._sources:
+	# Reserve only the excess. Empty owners, weaves and visitors already
+	# returning to water cannot send another tucked seed away.
+	var excess := -LOCAL_WALKERS - clusters.size()
+	for state: WalkerState in model._walkers.values():
+		if state != null and state.activity != WalkerState.Activity.TO_POND:
+			excess += 1
+	var ids := model._sources.keys()
+	ids.sort()
+	for id in ids:
 		if clusters.has(id):
 			continue
 		var owner := model._sources[id].owner_id
@@ -222,7 +241,9 @@ func _propose_activity(model: GardenModel) -> void:
 		else:
 			# A pause suppresses the light without refilling the pulse budget.
 			next.dormant_steps = mini(current.dormant_steps + 1, WalkerState.DORMANT_LIMIT)
-			if current.dormant_steps == WalkerState.DORMANT_LIMIT and next.to_pond(model._walker_navigation()):
+			if excess > 0 and current.dormant_steps == WalkerState.DORMANT_LIMIT \
+					and next.to_pond(model._walker_navigation()):
+				excess -= 1
 				_approach_pond(id, next, model)
 				continue
 		motion[id] = next

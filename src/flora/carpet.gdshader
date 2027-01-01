@@ -1,16 +1,33 @@
 shader_type canvas_item;
 
-// All stamps share one material. Vertex alpha carries the committed radius.
-varying float radius;
+// Keep the broken edge in garden space so neighbouring patches share
+// the same grain and the soil stays still while a wash spreads.
+varying vec2 garden;
+
 void vertex() {
-	radius = COLOR.a;
-	COLOR.a = 1.0;
+	garden = VERTEX;
+}
+
+float grain(vec2 cell) {
+	vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float noise_at(vec2 point) {
+	vec2 cell = floor(point);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(point));
+	return mix(mix(grain(cell), grain(cell + vec2(1.0, 0.0)), f.x),
+		mix(grain(cell + vec2(0.0, 1.0)), grain(cell + vec2(1.0)), f.x), f.y);
 }
 
 void fragment() {
-	vec2 p = fract(UV * 4.0) * 2.0 - 1.0;
-	float contour = length(p) * (1.0 + 0.11 * sin(9.0*p.x + 6.0*p.y)
-		+ 0.08 * cos(13.0*p.y - 8.0*p.x) + 0.05 * sin(27.0*p.x) * sin(21.0*p.y));
-	COLOR.a *= (1.0 - smoothstep(radius * 0.49, radius, contour))
-		* (1.0 - smoothstep(0.82, 1.0, max(abs(p.x), abs(p.y))));
+	float d = length(UV * 2.0 - 1.0);
+	float roughness = noise_at(garden / 33.0) - 0.5
+		+ 0.48 * (noise_at(garden / 11.0) - 0.5)
+		+ 0.18 * (noise_at(garden / 4.0) - 0.5);
+	// Perturb only the feather. The centre keeps its habitat colour and
+	// the mask reaches zero before the outside of the drawing rectangle.
+	float edge = d + roughness * d * max(0.0, 1.0 - d);
+	COLOR.a = 0.90 * (1.0 - smoothstep(0.12, 1.0, edge));
 }

@@ -39,6 +39,9 @@ static func subject(model: GardenModel, id: String) -> String:
 		if not plant.awake:
 			return "Sleeping broadleaf\nOffer dew at the roots to wake the tree."
 		if plant.vine_steps > 0:
+			if plant.has_berries:
+				return "Variegated Porcelain Berry\n%s · vine stage %d of %d" % [
+					Botany.NAMES[plant.vine_kind], plant.vine_steps, Botany.VINE_STAGES]
 			var vine := plant.vine_kind
 			return "Awake broadleaf\n%s · vine stage %d of %d" % [
 				Botany.NAMES[vine], plant.vine_steps, Botany.VINE_STAGES]
@@ -90,7 +93,7 @@ static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) 
 	var title := "Losses changed" if review else "Compost"
 	var kind: String = FieldGuide.NAMES[plant.kind]
 	if plan.loses_vine:
-		items.append("climbing vine")
+		items.append("vine and berries" if plan.loses_berries else "climbing vine")
 	if plant.awake:
 		kind = "Awake broadleaf"
 	return "%s · %s #%d\n%s" % [title, kind, plant.planting_order + 1,

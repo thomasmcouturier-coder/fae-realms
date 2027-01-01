@@ -15,11 +15,15 @@ var _touch := Vector2.INF
 var _ripple := -1.0
 const STAR_SECONDS := 1.8
 var _returns: Array[Vector3] = []
+var _iris_marks := PackedVector2Array()
+@onready var pads: Node2D = $Pads
 @onready var _shallows: Node2D = $Shallows/Canvas/Paint
 @onready var _surface: Node2D = $Reflection
 
 
 func _ready() -> void:
+	# Children hold garden-space anchors while the polygon clips their pads.
+	pads.transform = transform.affine_inverse()
 	_sky.shader = SKY
 	material = _sky
 	_shallows.draw.connect(_draw_shallows)
@@ -35,7 +39,8 @@ func _ready() -> void:
 
 
 func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
-		contacts: Dictionary[String, Vector2], trees: Array[Dictionary]) -> void:
+		contacts: Dictionary[String, Vector2], trees: Array[Dictionary], nacreous := false) -> void:
+	_sky.set_shader_parameter(&"u_nacreous_strength", 1.0 if nacreous else 0.0)
 	_stars.clear()
 	_nights.clear()
 	for plant in plants:
@@ -163,6 +168,10 @@ func _draw_returns() -> void:
 		_surface.draw_line(center - Vector2.RIGHT * r, center + Vector2.RIGHT * r, silver, 1.5, true)
 
 
+func reflect_iris(shore: Vector2) -> void:
+	_iris_marks.append(transform.affine_inverse() * shore)
+
+
 func _draw_surface() -> void:
 	for id in _nights:
 		if id != _crescent:
@@ -202,6 +211,12 @@ func _draw_surface() -> void:
 		_surface.draw_circle(Vector2(0, -1), 8.5, Color("78a975"))
 		_surface.draw_line(Vector2.ZERO, Vector2(8, -4), Color("435867"), 1.5, true)
 	_surface.draw_set_transform(Vector2.ZERO)
+	for mark in _iris_marks:
+		var inward := (-mark * Vector2(0.25, 1)).normalized()
+		for i in 3:
+			var center := mark + inward * (4 + 4 * i) + Vector2(sin(_time + i), 0)
+			var span := Vector2(5 - i, 0)
+			_surface.draw_line(center - span, center + span, Color("ffda8eb0"), 1.5, true)
 	_draw_returns()
 	for star in _stars:
 		var center := Vector2(star.x, star.y)

@@ -18,6 +18,9 @@ var spread: float
 var count: int
 var detail: Detail
 var sprite: AtlasTexture
+var layer: StringName
+var spawn_weight: float
+var rarity_tier: StringName
 
 static var _records: Dictionary[String, BotanicalBlueprint] = {}
 
@@ -45,6 +48,17 @@ static func lookup(kind: String) -> BotanicalBlueprint:
 # In plate coordinates the root is (0, 0). Spread is the radius of the foliage.
 static func _register() -> void:
 	_records = {
+		"soft_rush": new(Stem.UPRIGHT_STALK, Foliage.GRASS_TUFT, Crown.SPIKE, "96ac64", "d7b779", 23, 10, 5),
+		"ribbon_sedge": new(Stem.NONE, Foliage.GRASS_TUFT, Crown.NONE, "aac569", "b1bb67", 20, 12, 6),
+		"woodland_millet": new(Stem.ARCHING_STEM, Foliage.GRASS_TUFT, Crown.PLUME, "79905b", "c6c68a", 24, 10, 4),
+		"shade_sedge": new(Stem.NONE, Foliage.GRASS_TUFT, Crown.NONE, "6fa355", "97b376", 16, 11, 8),
+		"wavy_hair_grass": new(Stem.ARCHING_STEM, Foliage.GRASS_TUFT, Crown.PLUME, "858557", "d5c6ad", 22, 10, 7),
+		"feather_reed_grass": new(Stem.UPRIGHT_STALK, Foliage.GRASS_TUFT, Crown.PLUME, "a9b755", "e9bf66", 25, 10, 5),
+		"clover_turf": new(Stem.NONE, Foliage.TRIFOIL, Crown.PUFF, "8ba553", "ffe3dc", 7, 13, 6),
+		"violet_thistle": new(Stem.UPRIGHT_STALK, Foliage.ROSETTE, Crown.PUFF, "829363", "cc88de", 23, 8, 1),
+		Botany.IRIS: new(Stem.UPRIGHT_STALK, Foliage.GRASS_TUFT, Crown.STAR_BLOOM, "74945c", "a888f4", 25, 11, 2),
+		Botany.WATERLILY: new(Stem.NONE, Foliage.ROUND_PAD, Crown.STAR_BLOOM, "60958e", "faeafb", 12, 13, 1),
+		Botany.BERRY: new(Stem.ARCHING_STEM, Foliage.HEART_MARBLED, Crown.CAP_CLUSTER, "d9dcb0", "b3cdff", 22, 10, 6),
 		"sedge": new(Stem.UPRIGHT_STALK, Foliage.GRASS_TUFT, Crown.SPIKE, "81a253", "d8ae78", 24, 9, 3, Detail.REED),
 		"forget_me_not": new(Stem.ARCHING_STEM, Foliage.ROSETTE, Crown.STAR_BLOOM, "629779", "91caff", 14, 10, 3),
 		"plantain": new(Stem.NONE, Foliage.ROUND_PAD, Crown.NONE, "6dab84", "b3dd88", 10, 11, 4),
@@ -80,5 +94,8 @@ static func _register() -> void:
 	}
 	for kind in _records:
 		var record := _records[kind]
+		record.layer = &"matrix" if kind in Botany.MATRIX else &"focal"
+		record.spawn_weight = Botany.weight(kind) / 100.0
+		record.rarity_tier = Botany.rarity(kind)
 		if record.sprite == null:
 			record.sprite = BotanicalAtlas.tile(kind)

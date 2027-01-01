@@ -239,6 +239,32 @@ def ground_stamps(atlas):
                                      800 + (zone // 2)*80 + 74-tuft.height))
 
 
+def habitat_studies(atlas):
+    """Append two rows without moving any of the old plates or subtiles."""
+    rush, wood, pine, field = [grass_studies(i) for i in range(4)]
+    clover = field[0].crop((0, field[0].height - 61, field[0].width, field[0].height))
+    y, x = np.indices((clover.height, clover.width))
+    fade = np.clip((y - 23 + 9*np.sin(x*.08)) / 12, 0, 1)
+    clover.putalpha(Image.fromarray((np.asarray(clover.getchannel("A")) * fade).astype("uint8")))
+    grasses = [rush[0], rush[2], wood[0], wood[4], pine[0], field[2], feather(clover, 10)]
+    studies = [ground_tile(im, grasses[i], i) for i, im in enumerate(grasses)]
+    studies.append(ground_tile(paper("kiara-sanctuary.jpg").crop((646, 885, 811, 1092)), field[1], 7))
+    studies.append(ground_tile(paper("bog-lantern-iris.png"), rush[1], 8))
+    lily = trim(paper("nymphaea-ghost-waterlily.png"))
+    lily.thumbnail((146, 136), Image.Resampling.LANCZOS)
+    pad = Image.new("RGBA", (160, 160))
+    pad.alpha_composite(lily, ((160-lily.width)//2, (160-lily.height)//2))
+    studies.append(rim(ImageEnhance.Color(pad).enhance(1.25), 3))
+    # The hanging spray on the left is free of the painted host.
+    vine = paper("ampelopsis.png").crop((80, 48, 312, 329))
+    vine = cut(vine, [(0, 0), (209, 0), (213, 58), (197, 75), (211, 120),
+                      (232, 116), (232, 134), (215, 139), (221, 154), (193, 186),
+                      (160, 205), (151, 230), (127, 255), (126, 281), (0, 281)])
+    studies.append(tile(vine))
+    for i, study in enumerate(studies):
+        atlas.alpha_composite(study, (160*(i % 6), 960 + 160*(i // 6)))
+
+
 def tucked_seed():
     """Lowered eyelids with just a trace of ember underneath."""
     seed = ImageEnhance.Color(Image.open(ART / "materials/red.png").convert("RGBA")).enhance(.72)
@@ -256,7 +282,7 @@ def main():
     meadow = paper("red-and-meadow.png")
     bloom(meadow)
     moss = paper("moss-study.jpg")
-    atlas = Image.new("RGBA", (960, 960))
+    atlas = Image.new("RGBA", (960, 1280))
     ground = list(ground_studies(meadow, moss))
     assert len(ground) == 29
     subjects = [ground_tile(plant, grass, i) for i, (plant, grass) in enumerate(ground)]
@@ -264,6 +290,7 @@ def main():
     for i, subject in enumerate(subjects):
         atlas.alpha_composite(subject, (160*(i%6), 160*(i//6)))
     ground_stamps(atlas)
+    habitat_studies(atlas)
     save("flora/botany", atlas)
     charged = paper("seeds-cultist-mode.jpg").crop((512, 243, 832, 540))
     charged.paste((0, 0, 0, 0), (0, 0, 93, 100))

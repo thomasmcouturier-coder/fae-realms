@@ -31,6 +31,10 @@ class Site:
 var sites: Array[Site] = []
 var links: Array[Vector2i] = []
 var conductivity := PackedFloat64Array()  # One symmetric coefficient per link.
+var _neighbours: Array[Array] = []
+var _component := PackedInt32Array()
+var _loops: Dictionary[int, int] = {}
+var _pine_links: Dictionary[Vector2, int] = {}
 
 
 ## Geometry only. The caller decides which species and lifecycle stages can ground.
@@ -56,6 +60,77 @@ func rebuild(ground: GardenGround) -> void:
 			if _can_link(sites[j], site, ground):
 				links.append(Vector2i(j, i))
 	rebuild_conductivity()
+	_index_components(ground)
+
+
+# Component queries never add a current path. Each fixed conifer is a passive
+# terminal of the closest connected root within dry reach, with planting-order ties.
+func _index_components(ground: GardenGround) -> void:
+	_neighbours.clear()
+	_loops.clear()
+	_pine_links.clear()
+	_component.resize(sites.size())
+	_component.fill(-1)
+	for i in sites.size():
+		_neighbours.append([])
+	for edge in links:
+		_neighbours[edge.x].append(edge.y)
+		_neighbours[edge.y].append(edge.x)
+	for i in sites.size():
+		if _component[i] >= 0:
+			continue
+		for j: int in _flood(i, {}):
+			_component[j] = i
+	if ground == null:
+		return
+	for pine in ground.conifers():
+		var best := INF
+		for i in sites.size():
+			var distance := pine.distance_to(sites[i].position)
+			if distance < best and not _neighbours[i].is_empty() and root_can_link(ground, pine, sites[i].position):
+				best = distance
+				_pine_links[pine] = _component[i]
+
+
+func _flood(start: int, visited: Dictionary) -> Dictionary:
+	var pending := [start]
+	visited[start] = true
+	while not pending.is_empty():
+		var i: int = pending.pop_back()
+		for j: int in _neighbours[i]:
+			if not visited.has(j):
+				visited[j] = true
+				pending.append(j)
+	return visited
+
+
+func component_id(index: int) -> int:
+	return _component[index]
+
+
+func connected(a: int, b: int) -> bool:
+	return _component[a] == _component[b]
+
+
+func pine_link(ground: GardenGround, spot: Vector2, index: int) -> bool:
+	for pine in _pine_links:
+		if _pine_links[pine] == _component[index] and root_can_link(ground, spot, pine):
+			return true
+	return false
+
+
+## Independent cycles lost on deleting the host = degree minus the number
+## of remaining neighbour groups. A branch or a remote loop contributes zero.
+func circuit_count(host: int) -> int:
+	if not _loops.has(host):
+		var count := _neighbours[host].size()
+		var seen := {host: true}
+		for neighbour: int in _neighbours[host]:
+			if not seen.has(neighbour):
+				_flood(neighbour, seen)
+				count -= 1
+		_loops[host] = count
+	return _loops[host]
 
 
 ## Run once after establishing links and contacts, including for synthetic graphs.
