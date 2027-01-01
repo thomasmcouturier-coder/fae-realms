@@ -178,7 +178,7 @@ func _carpet() -> void:
 		var here := model.cluster_by_id(id)
 		if here.kind == Botany.CARPET:
 			bare = true
-			_check(not here.accent and not model.knows(here.kind), "empty carpet has no generic sprig or discovery")
+			_check(not here.accent and not model.knows(here.kind), "low cover has no focal identity or discovery")
 			continue
 		for other_id in model.cluster_ids():
 			var other := model.cluster_by_id(other_id)

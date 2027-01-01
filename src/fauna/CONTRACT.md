@@ -19,9 +19,10 @@
   [Charging](../../tests/garden_mobile_test.gd) can begin on the next step after arrival.
   At Q ≥ 0.0625 and Q / 0.25 ≥ donor − 0.01, draw nothing and rest for eight light steps.
   The last receipt earns no rest. The first credited step records the qualifying voltage.
-- [Settling](walker_settling.gd) tries reachable patches within 48 px on a 6 px grid.
-  Prefer the nearest dry awake trunk within 160 px, otherwise shore then strong links.
-  Seed variation breaks ties. Expand in 24 px bands through 144 px. Keep simultaneous
+- [Settling](walker_settling.gd) searches a 6 px grid in bands from 48 to 144 px.
+  Within 160 dry pixels of an awake Broadleaf or pine, compare bands by density
+  within 80 px, travel cost and trunk distance. Include earlier reservations.
+  Else use the first open band, shore then strong links. Variation breaks ties. Keep simultaneous
   reservations and permanent patch centres 24 px apart. A visitor always
   lands on dry soil, including the approach to a future lily pad.
   Walk toward shade or the outer patch at 6 px per light step. Retry blocked patches in light.

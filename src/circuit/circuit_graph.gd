@@ -34,7 +34,7 @@ var conductivity := PackedFloat64Array()  # One symmetric coefficient per link.
 var _neighbours: Array[Array] = []
 var _component := PackedInt32Array()
 var _loops: Dictionary[int, int] = {}
-var _planted_pines := PackedVector2Array()
+var _pines := PackedVector2Array()
 var _pine_links: Dictionary[Vector2, int] = {}
 
 
@@ -53,7 +53,8 @@ static func contact_at(ground: GardenGround, spot: Vector2,
 
 ## Supply all mature flowers and awake relays before testing flower obstruction.
 func rebuild(ground: GardenGround, pines := PackedVector2Array()) -> void:
-	_planted_pines = pines.duplicate()
+	_pines = ground.conifers() if ground != null else PackedVector2Array()
+	_pines.append_array(pines)
 	links.clear()
 	for i in sites.size():
 		var site := sites[i]
@@ -85,7 +86,7 @@ func _index_components(ground: GardenGround) -> void:
 			_component[j] = i
 	if ground == null:
 		return
-	for pine in ground.conifers() + _planted_pines:
+	for pine in _pines:
 		var best := INF
 		for i in sites.size():
 			var distance := pine.distance_to(sites[i].position)
@@ -114,11 +115,16 @@ func connected(a: int, b: int) -> bool:
 	return _component[a] == _component[b]
 
 
+func nearest_pine(ground: GardenGround, spot: Vector2) -> Vector2:
+	var target := Vector2.INF
+	for pine in _pines:
+		if spot.distance_squared_to(pine) < spot.distance_squared_to(target) and root_can_link(ground, spot, pine):
+			target = pine
+	return target
+
+
 func has_needles(ground: GardenGround, spot: Vector2) -> bool:
-	for pine in _planted_pines:
-		if root_can_link(ground, spot, pine):
-			return true
-	return ground.has_needles(spot)
+	return nearest_pine(ground, spot).is_finite()
 
 
 func pine_link(ground: GardenGround, spot: Vector2, index: int) -> bool:

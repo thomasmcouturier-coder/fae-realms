@@ -43,7 +43,8 @@ func pull_towards(graph: CircuitGraph, origin: Vector2) -> Vector2:
 			if distance < nearest:
 				target = site.position
 				nearest = distance
-	return target
+	# As in habitat selection, awake shade takes precedence over needle beds.
+	return target if target.is_finite() else graph.nearest_pine(_ground, origin)
 
 
 func root_position(root: Vector2) -> Vector2:

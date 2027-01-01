@@ -189,9 +189,14 @@ func _preview_settling(model: GardenModel, graph: CircuitGraph, id: String, walk
 	if not spot.is_finite():
 		return WalkPreview.new(walker.position, "Waiting for room to weave. Click to plant.")
 	var origin := model._plants[walker.site_id].position
-	var canopy := model._walker_navigation().pull_towards(graph, origin).is_finite()
-	return WalkPreview.new(walker.position,
-		"Seeking open soil beneath the Broadleaf." if canopy else "Seeking open soil to weave.",
+	var pull := model._walker_navigation().pull_towards(graph, origin)
+	var canopy := pull.is_finite() and CircuitGraph.root_can_link(model._ground, spot, pull)
+	var reason := "Seeking open soil to weave."
+	if canopy:
+		reason = "Seeking open soil beneath the Broadleaf."
+		if pull == graph.nearest_pine(model._ground, origin):
+			reason = "Seeking open soil beneath the pines."
+	return WalkPreview.new(walker.position, reason,
 		WalkPreview.Destination.CANOPY if canopy else WalkPreview.Destination.PATCH, PackedVector2Array([spot]))
 
 
@@ -241,7 +246,7 @@ func _propose_settling(model: GardenModel, graph: CircuitGraph) -> void:
 		var spot := state.weave_target
 		if not spot.is_finite() or not _can_weave(spot, model, state.position):
 			spot = WalkerSettling.choose(origin, source.variation_seed, model._ground, graph, frame.charge,
-				_can_weave.bind(model, state.position), pull)
+				_can_weave.bind(model, state.position), pull, model._patches, _reserved)
 		if not spot.is_finite():
 			# Occupied soil only increases until a structural edit. Never cache
 			# a temporary reservation or a failed path from out on the fringe.

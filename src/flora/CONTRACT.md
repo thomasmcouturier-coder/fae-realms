@@ -22,7 +22,7 @@ Only active charging and weaving raise arms. Dormancy uses a tucked ember-eyed f
 [Blueprints](botanical_blueprint.gd) expose `layer`, `spawn_weight` and `rarity_tier`.
 Use ordered integer hundredths. Revision 3 gives unseen species 1.5× weight.
 Use charge divided by walker capacity for the 62.5% threshold. Preserve `matrix_kind`
-for replay without creating a grass sprite. Only focal candidates enter the
+for replay and render its tufts when no focal species wins. Only focal candidates enter the
 species draw after [SpawnContext](spawn_context.gd), seed charge and spacing
 filters. Hash revision, variation and garden coordinates. Only focal identities
 earn new ground discoveries. The model never reads artwork.
@@ -31,7 +31,7 @@ Focal colonies open over 24 light steps. Keep patch centres 24 px apart,
 named repeats 96 px apart and colonies 80 px apart.
 Two rare or Mythic focal centres require 130 px. Use the floating anchor for a lily or arrowhead.
 One land seed yields 2–4 focal sprites spaced 18–34 px apart with 0.65–1.10 scale variation.
-Interleave grass at root Y ± 2 and a shadow at Y − 1. All share the atlas and parent wind.
+Interleave grass at focal roots Y ± 2. All shoots share shadows at Y − 1, the atlas and parent wind.
 Only opening plants need CPU animation. The [wind shader](undergrowth.gdshader) bends tips.
 [GroundCarpet](ground_carpet.gd) spreads the habitat tint from 4 to 88 px over 96 light
 steps. Include anonymous patches and the dry approach to a floating pad. Feather

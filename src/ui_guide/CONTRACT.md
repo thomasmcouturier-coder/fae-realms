@@ -35,6 +35,7 @@
   attachments and vines. Changed losses require review and fresh confirmation.
 - [BankPreview](planting_preview.gd) draws a real footprint and contact prediction.
   [BankFeedback](pointer_feedback.gd) shows links, ground motes and short root trails.
+  Reuse feathered Line2D paths and rings. Batch glints, motes, stars and footsteps in one MultiMesh.
   Link brightness tracks mean potential. Signed flow directs the travelling pulse.
   Water owns the clipped ripple. The bank supplies pausable presentation time.
 - [Input tests](../../tests/pond_bank_input_test.gd) drive real viewport events.

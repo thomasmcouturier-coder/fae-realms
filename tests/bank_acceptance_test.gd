@@ -64,7 +64,7 @@ func _meadow_replay() -> void:
 			var patch := model.cluster_by_id(id)
 			var view := bank.flora.view_for(id) as UndergrowthView
 			_check(patch.zone == Botany.MEADOW and model.knows(patch.kind) == patch.accent and view != null
-				and view.visible == patch.accent and not model.knows(patch.matrix_kind)
+				and view.visible and not model.knows(patch.matrix_kind)
 				and view.position == patch.position and view.get_parent() == layer, "meadow publication")
 		var saved := GardenSnapshot.to_json(model)
 		var copy := GardenSnapshot.restore(JSON.parse_string(saved), bank.ground)
@@ -92,8 +92,8 @@ func _meadow_replay() -> void:
 			var patch := model.cluster_by_id(id)
 			var view := bank.flora.view_for(id) as UndergrowthView
 			if not patch.accent:
-				_check(not view.visible and view.get_child_count() == 0 and view.hit_at(Vector2.ZERO),
-					"wash-only patch has a local hover point and no blades")
+				_check(view.visible and view.get_child_count() == view.roots.size() * 2 and view.hit_at(Vector2.ZERO)
+					and view.blueprint.layer == &"matrix", "low tufts with contact shadows")
 				continue
 			_check(view.visible and view.blueprint.layer == &"focal", "only focal shoots")
 			_check(view.roots.size() in [2, 3, 4] and view._stamps.size() == view.roots.size() * 4,
@@ -178,8 +178,10 @@ func _shore_donor() -> void:
 		_check(patch.charge >= WalkerState.MIN_CHARGE and patch.charge < WalkerState.CAPACITY,
 			"natural patch retains the real partial charge")
 		var view := bank.flora.view_for(id) as UndergrowthView
-		_check(bank.carpet.revisions > 0 and view.radius > 4,
-			"ground spreads beneath water and flora")
+		_check(bank.carpet.revisions > 0 and view.radius > 4 and view.is_visible_in_tree()
+			and not patch.accent and view.roots.size() >= 2 and view._stamps.size() == 2 * view.roots.size() and view.unfurl == 1.0
+			and view._stamps[1].texture == BotanicalAtlas.tile(patch.matrix_kind)
+			and not model.knows(patch.matrix_kind), "dim shore seeds grow real cover without a discovery")
 	bank.free()
 
 

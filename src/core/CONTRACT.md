@@ -21,7 +21,8 @@
 - [GardenStep](garden_step.gd) preflights flow, dew, growth, recovery, buds, walking and settling.
   Reserve patches by seed ID. Weaving shares the release path with planting, without allocating an order.
   `cluster_ids()` and detached `cluster_by_id(id)` expose terminal records. They never block a root.
-  A 64 px spatial hash records earlier claims in weave order. Patch centres need 24 px,
+  A 64 px spatial hash records earlier claims in weave order. Canopy settlement samples
+  that index and the current step’s reservations across distance bands. Patch centres need 24 px,
   focal centres 80 px and Rare or Mythic pairs 130 px. Index floating pads at their
   actual water anchors and keep the dry approach reserved.
   `spawn_context(spot, night_phase)` samples the strongest dry site within 160 px,

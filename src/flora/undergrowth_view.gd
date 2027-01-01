@@ -26,25 +26,31 @@ func setup(cluster: GardenModel.Cluster, ground: GardenGround = null) -> void:
 	_mirror = -1.0 if (cluster.variation_seed & 64) != 0 else 1.0
 	accent = cluster.accent
 	_width = GARDEN_SCALE * (29.0 + 2 * sin(phase))
-	# Wash-only records keep their hover point, including legacy low cover.
-	if accent:
-		blueprint = BotanicalBlueprint.lookup(kind)
-		assert(blueprint != null, "Unregistered ground flora: " + kind)
-	visible = blueprint != null
+	# A dim or crowded weave still grows its saved ground cover. Older
+	# patches predate matrix keys, so recover their art without changing v2.
+	var art := cluster.matrix_kind if kind == Botany.CARPET else kind
+	if art.is_empty():
+		art = Botany.matrix_kind(cluster.zone, position, cluster.variation_seed)
+	blueprint = BotanicalBlueprint.lookup(art)
+	assert(blueprint != null, "Unregistered ground flora: " + art)
 	if Botany.is_pad(kind):
 		_width = 34.0
-	elif visible and blueprint.sprite != null:
+	elif blueprint.sprite != null:
 		y_sort_enabled = true
+		if not accent:
+			_width *= 0.86
 		roots = PackedVector3Array([Vector3(0, 0, 1)]) if kind == Botany.ROSE else Botany.rhizomes(cluster.variation_seed, position, ground)
 		for i in roots.size():
 			var root := roots[i]
 			var point := Vector2(root.x, root.y)
 			var side := _mirror if i % 2 == 0 else -_mirror
 			var factor := root.z * _width / 30.0
-			_stamp(cluster.zone, point + Vector2(-6 * side, -2), 16, 12, side, factor)
+			if accent:
+				_stamp(cluster.zone, point + Vector2(-6 * side, -2), 16, 12, side, factor)
 			_stamp("shadow", point + Vector2.UP, 33, 10, 1, factor)
-			_stamp(kind, point, 34, 34, side, factor)
-			_stamp(cluster.zone, point + Vector2(4 * side, 2), 13, 8, -side, factor)
+			_stamp(art, point, 34, 34, side, factor)
+			if accent:
+				_stamp(cluster.zone, point + Vector2(4 * side, 2), 13, 8, -side, factor)
 	sync_growth(cluster.growth_steps, true)
 	present(1.0)
 

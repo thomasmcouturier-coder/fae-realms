@@ -432,17 +432,28 @@ func _test_walk_preview() -> void:
 		and bank.guide._text.contains(preview.reason) and input.observation.contains("0% charge")
 		and feedback._walk_path == PackedVector2Array([Vector2(650, 212), Vector2(750, 212)])
 		and feedback._halo == BankFeedback.AMBER, "the ripe seed and card share one uphill route")
+	bank._process(0)
+	var buffer := feedback._particles.multimesh
+	var capacity := buffer.instance_count
+	var nodes := feedback.get_child_count()
+	_check(feedback._destination.visible and feedback._destination.position == preview.target_position
+		and buffer.visible_instance_count >= 12 and feedback._links[0].visible,
+		"retained halo, thread and batched footsteps")
 	var card := bank.guide._note.get_global_rect()
 	_check(not card.has_point(preview.target_position + Vector2.UP * 42),
 		"the card leaves the destination petals visible")
 	for i in 6:
 		_move(point + Vector2(i % 2, 0))
 		bank._process(1.0 / 60)
+	_check(feedback._particles.multimesh == buffer and buffer.instance_count == capacity
+		and feedback.get_child_count() == nodes, "presentation reuses route nodes and instance storage")
 	_check(input.walk_preview == preview and GardenSnapshot.to_json(model) == before,
 		"pointer motion and presentation reuse the reading without a simulation tick")
 	_move(MOVE)
 	_check(input.walk_preview == null and feedback._walk_path.is_empty() and not bank.guide._note.visible,
 		"entering a guide control clears the path, halo and card immediately")
+	_check(not feedback._destination.visible and buffer.visible_instance_count == feedback._particles.route_start,
+		"exit hides geometry and route instances before the next presentation")
 	_move(point)
 	_click(point)
 	_check(input.selected_id == "child" and input.walk_preview == null and feedback._walk_path.is_empty(),

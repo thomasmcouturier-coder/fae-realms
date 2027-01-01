@@ -15,6 +15,8 @@ func _initialize() -> void:
 	_test_window()
 	_test_charging()
 	_test_choice()
+	_test_canopy_distribution()
+	_test_canopy_reservations()
 	_test_narrow_bank()
 	_test_competition()
 	_test_blocked()
@@ -142,6 +144,80 @@ func _test_choice() -> void:
 	_check(graph.flower_potential_at(ground, ORIGIN, charge) == 0.5
 		and graph.flower_potential_at(ground, ORIGIN + Vector2(0, 48), charge) == 1.0,
 		"a third bloom blocks the stronger potential only on the obstructed thread")
+
+
+func _test_canopy_distribution() -> void:
+	var origin := Vector2(320, 200)
+	var tree := origin + Vector2.LEFT * CircuitGraph.ROOT_REACH
+	for pine in [false, true]:
+		var conifers := PackedVector2Array()
+		if pine:
+			conifers.append(tree)
+		var terrain := GardenGround.new(Rect2(0, 0, 640, 500), PackedVector2Array([
+			Vector2(100, 400), Vector2(500, 400), Vector2(500, 470), Vector2(100, 470)
+		]), conifers)
+		var model := GardenModel.new(terrain)
+		if not pine:
+			_check(model.add_plant("oak", "broadleaf", traits, 1, 0, tree, true), "awake canopy")
+		_check(model.add_plant("donor", "red", traits, 1, 0, origin)
+			and model.add_walker("carrier"), "donor at the dry reach boundary")
+		var bands := {}
+		var focal := 0
+		for i in 8:
+			var id := "seed%d" % i
+			_check(model.add_source(id, "donor", "red", traits, 0.25, i)
+				and model.apply(model.plan_transfer(id, "carrier")).accepted, "repeat full visitor")
+			_advance(model, 7)
+			var before := GardenSnapshot.to_json(model)
+			var preview := model.preview_walk(id)
+			var spot := preview.target_position
+			_check(preview.destination == WalkPreview.Destination.CANOPY
+				and preview.reason.contains("pines" if pine else "Broadleaf")
+				and GardenSnapshot.to_json(model) == before, "read canopy without reserving")
+			var distance := origin.distance_to(spot)
+			bands[maxi(0, ceili((distance - 48) / 24))] = true
+			_check(distance <= 144 and spot.distance_to(tree) <= 160, "stay sheltered within reach")
+			if i == 0:
+				_check(distance <= 48, "modest travel cost keeps the first weave local")
+			if i == 1:
+				_check(distance > 48 and model.preview(model.plan_planting(id, origin + Vector2.DOWN * 36)).accepted,
+					"skip available but crowded inner soil")
+			var copy := GardenSnapshot.restore(JSON.parse_string(before), terrain)
+			_check(copy != null and copy.preview_walk(id).target_position == spot, "same choice after reload")
+			for step in 25:
+				if model.source_by_id(id) == null:
+					break
+				_check(model.advance_step(), "walk to canopy")
+			var patch := model.cluster_by_id(id)
+			_check(patch != null and patch.position == spot and patch.zone == (Botany.NEEDLES if pine else Botany.SHADE),
+				"commit the previewed patch")
+			if patch.accent:
+				focal += 1
+			for prior in i:
+				var other := model.cluster_by_id("seed%d" % prior)
+				var gap := spot.distance_to(other.position)
+				_check(gap >= 24, "physical separation")
+				if patch.accent and other.accent:
+					_check(gap >= 80 and (patch.kind != other.kind or gap >= 96), "focal and species separation")
+					if Botany.scarce(patch.kind, patch.revision) and Botany.scarce(other.kind, other.revision):
+						_check(gap >= 130, "scarce pair separation")
+		_check(bands.size() >= 3 and focal >= 4, "spread colonies across at least three bands")
+
+
+func _test_canopy_reservations() -> void:
+	var index := Botany.GroundIndex.new()
+	var local := DEST + Vector2.LEFT * 36
+	var far := DEST + Vector2(-48, -72)
+	var candidates := func(point: Vector2) -> bool: return point == local or point == far
+	var pull := DEST + Vector2.LEFT * 120
+	var earlier := local + Vector2(24, 12)
+	var choose := func(reserved: PackedVector2Array) -> Vector2:
+		return WalkerSettling.choose(DEST, 7, ground, CircuitGraph.new(), PackedFloat64Array(),
+			candidates, pull, index, reserved)
+	_check(choose.call(PackedVector2Array()) == local, "no competing claim")
+	_check(choose.call(PackedVector2Array([earlier])) == far, "earlier seed reservation affects density")
+	index.add(earlier, Botany.CARPET, false)
+	_check(choose.call(PackedVector2Array()) == far, "low cover counts across hash cells")
 
 
 func _test_narrow_bank() -> void:

@@ -13,6 +13,10 @@ const SAPLING := preload("res://art/materials/sapling.png")
 const FORK_GROWTH := BroadleafContext.FORK_GROWTH
 const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
+# One shared soft shadow replaces seven concentric antialiased discs.
+static var _shadow := _root_shadow()
+
+
 var vine_steps := 0
 var _berries := false
 var _climber := -1
@@ -40,6 +44,21 @@ var _blink: bool
 var _previous: float
 var _growth: float
 var _shown: float
+
+
+static func _root_shadow() -> GradientTexture2D:
+	var texture := GradientTexture2D.new()
+	texture.width = 128
+	texture.height = 128
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1, 0.5)
+	texture.gradient = Gradient.new()
+	texture.gradient.offsets = PackedFloat32Array([0, 0.5, 0.8, 1])
+	texture.gradient.colors = PackedColorArray([
+		Color("10252f94"), Color("10252f94"), Color("10252f56"), Color("10252f00")
+	])
+	return texture
 
 
 func sync(plant: GardenModel.Plant, snap: bool) -> void:
@@ -115,8 +134,7 @@ func _in_crown(local: Vector2, pose: Transform2D) -> bool:
 func _draw() -> void:
 	var size := _size
 	draw_set_transform(Vector2.ZERO, 0, Vector2(size * _pose.root_spread, size * 0.25))
-	for radius in range(63, 31, -5):
-		draw_circle(Vector2.ZERO, radius, Color("10252f1e"), true, -1, true)
+	draw_texture_rect(_shadow, Rect2(-64, -64, 128, 128), false)
 	draw_set_transform(Vector2.ZERO)
 	if _shown < FORK_GROWTH:
 		var height := 30 + 90 * _shown

@@ -46,7 +46,11 @@ func _run() -> void:
 				and view.radius == GroundCarpet.radius(age), "one wash at the dry approach " + id)
 			if id in Botany.MATRIX:
 				_check(patch.matrix_kind == id and patch.kind == Botany.CARPET and not g.knows(id)
-					and not view.visible and view.get_child_count() == 0, "wash alone " + id)
+					and view.visible and view.blueprint.layer == &"matrix" and view.roots.size() >= 2
+					and view._stamps.size() == view.roots.size() * 2
+					and view._stamps[1].texture == BotanicalAtlas.tile(id)
+					and is_equal_approx(view.unfurl, 0.2 + 0.8 * smoothstep(0, 24, age)),
+					"saved ground cover grows without a Book entry " + id)
 				continue
 			_check(is_equal_approx(view.unfurl, 0.2 + 0.8 * smoothstep(0, 24, age)), "focal unfurl " + id)
 			if id == Botany.WATERLILY:
@@ -65,7 +69,7 @@ func _run() -> void:
 						_check(stamp.texture == BotanicalAtlas.tile(keys[j]) and stamp.use_parent_material
 							and is_equal_approx(stamp.position.y, root_y + [-2, -1, 0, 2][j]), "root stamp " + id)
 		_check(bank.get_node("Undergrowth").get_child_count() == g.cluster_ids().size() - 1,
-			"no independent matrix layers or sprites")
+			"one view per dry weave")
 		if age in [10, 96]:
 			await _shot("bank-%d" % age)
 	if g.cluster_ids().has(Botany.WATERLILY):
@@ -238,6 +242,24 @@ func _benchmark() -> void:
 			baseline = calls[120]
 		if trial >= 3:
 			_check(calls[120] == baseline, "nacreous sky adds zero draws")
-		_check(calls[120] > 0 and calls[-1] <= 319, "whole bank draw budget")
+		_check(calls[120] > 0 and calls[-1] <= 306, "whole bank draw budget")
+	# Same grid, with a bent route crossing the canopy. One closed line
+	# plus one particle draw regardless of the number of footprints.
+	var feedback := bank._feedback
+	feedback.show_walk(WalkPreview.new(Vector2(400, 170), "", WalkPreview.Destination.CANOPY,
+		PackedVector2Array([Vector2(485, 160), Vector2(600, 290)])))
+	for i in 60:
+		bank._visual_time += 1.0 / 60
+		bank._process(0)
+		await RenderingServer.frame_post_draw
+	var active := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	print("Active route draws ", active)
+	_check(active == baseline + 2 and feedback._particles.count >= 30, "one halo and one particle pass")
+	await _shot("route")
+	feedback._particles.hide()
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	_check(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)) == active - 1,
+		"all footsteps and travelling glints cost exactly one draw")
 	_check(revision == bank.carpet.revisions, "no steady carpet updates")
 	bank.free()

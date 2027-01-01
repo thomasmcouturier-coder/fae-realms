@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**[3C.4](#3c4-walking-seed-route-previews) shows where a seed will walk and why.**
+**[3C.5](#3c5-density-aware-canopy-settlement) spreads visible undergrowth beneath trees.**
 The [composition root](ARCHITECTURE.md#3-f5-composition-root) inherits the illustrated bank.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -392,6 +392,42 @@ Validate identifiers, ownership, trait bounds and references before mutating a s
 Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
+
+### 3C.5 Density-aware canopy settlement
+
+Plant at (526, 292), offer the first pearl at 13.5 s and leave the bloom at
+the shore. At 63.5 s both visitors have woven at about 36% charge. Before
+3C.5 the renderer hid both plants. Look for woodland millet and ribbon sedge
+now. A weave below 62.5% or without room for a focal colony shows the saved
+ground cover, with shadows, wind and six seconds of growth. The Book still
+records only focal species and climbers among garden plants. Reopening v2
+also reveals existing cover without changing the stored material or charge.
+
+[Settling tests](tests/garden_settling_test.gd) repeat eight full visitors at
+the 160 px limit for both an awake Broadleaf and a fixed pine. They check
+three or more bands, at least four focal colonies, dry reach, reservations,
+preview and replay. The open meadow retains its first available band.
+Plantable pines still wait for Storm and Lightning.
+
+The [116-patch benchmark](playtest/commit10g/README.md) ran in Godot 4.8
+Compatibility on the RTX A1000 Laptop GPU at 1152 × 648 with VSync off.
+
+| Whole scene | 695bf10 | 3C.5 |
+|---|---:|---:|
+| Idle across five trials, median, p95 and maximum | 319 | 306 |
+| Same field with a bent canopy route at frame 60 | 493 | 308 |
+
+The idle fixture has no active pointer effects. One shared radial texture
+replaces seven layered Broadleaf shadow discs. The active route adds one
+feathered Line2D halo and one MultiMesh draw. Hiding the particle node alone
+removed one draw. The input suite checks reuse of nodes and buffer capacity.
+In a separate active link and route check, Godot reported zero net change in
+static memory across 5,000 presentations after warmup.
+
+Godot 4.8 stable passed headless import and all 27 suites with isolated
+app data. Each process exited zero with no script errors or failed checks.
+The 64 diversity gardens grew hosta in 46, lily of the valley in 31, poppy
+in 29, arrowhead in 38 and cranberry in 56. Five gardens grew all five.
 
 ### 3C.4 Walking seed route previews
 

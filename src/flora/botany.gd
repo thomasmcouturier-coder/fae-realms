@@ -186,7 +186,7 @@ static func draw(pool: Dictionary, spot: Vector2, variation: int, revision := RE
 	return CARPET
 
 
-# Preserve the revision-2 matrix key for exact replay. It has no standalone sprite.
+# Preserve the revision-2 key for exact replay and low-cover artwork.
 static func matrix_kind(zone: String, spot: Vector2, variation: int) -> String:
 	return draw(MATRIX_WEIGHTS[zone], spot, hash(["matrix", variation]), MATRIX_REVISION)
 

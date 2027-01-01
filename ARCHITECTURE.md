@@ -412,10 +412,15 @@ the charge clears rest. Darkness pauses rest and weaving.
 [WalkerSettling](src/fauna/walker_settling.gd) samples a 6 px grid around
 the arrival flower after eight full light steps. Check a 12 px dry footprint,
 a straight walker sweep and 24 px between patch centres. Search within
-48 px first, then expand by 24 px at a time up to 144 px. The nearest awake
-relay in dry reach pulls the seed toward its trunk. Otherwise rank shore
-contact first and then the strongest possible link. The variation seed breaks
-ties in row order. A pulled visitor or one going beyond 48 px walks 6 px per
+48 px first, then expand by 24 px at a time up to 144 px. Outside canopy
+reach, stop at the first open band and rank shore contact before link strength.
+Within 160 dry pixels prefer the nearest awake Broadleaf, then a fixed or
+mature saved pine. Compare sheltered candidates across bands. Count earlier
+claims within 80 px using the 64 px spatial hash. Low cover costs 48 points,
+focal centres and current reservations 96. Add five per outer band and one
+per full 6 px of trunk distance. Shore wins an otherwise equal cost. Keep a
+dry fallback if all sheltered routes fail. Variation breaks ties in band
+and row order. A pulled visitor or one going beyond 48 px walks 6 px per
 light step toward the reserved point. Recheck before moving. A blocked seed
 keeps its charge, full rest and planting token and retries in light.
 
@@ -589,10 +594,12 @@ giving a single centre 36% opacity and limiting dense overlaps to 40%.
 Refresh the SubViewport once after each batch of changes. Hover, wind and
 frame time leave the cache alone.
 
-One Y-sorted group shares the UndergrowthWind material. Wash-only records
-keep a small hover target without drawing any grass. Each [focal colony](src/flora/undergrowth_view.gd)
-eases from 20% to full size over 24 light steps and leaves the CPU animation
-list at full size. A single
+One Y-sorted group shares the UndergrowthWind material. When there is no
+focal species, [UndergrowthView](src/flora/undergrowth_view.gd) draws the
+saved matrix art and a shadow at each shoot. Older named cover keeps its
+own illustration. Anonymous older patches derive the matrix art from saved
+habitat, position and variation. Both low cover and focal colonies ease
+from 20% to full size over 24 light steps and leave the CPU animation list at full size. A single
 [vertex shader](src/flora/undergrowth.gdshader) per bank uses root position
 and the bank's pausable clock to bend the tips. Hover, wind and unfurling
 preserve the root coordinates and the cached carpet.
@@ -703,7 +710,12 @@ coordinates during sync. Pass `true` for dry relay links. Pointer feedback reads
 the detached pairs and interpolates `link_signals(roots)` in the same order.
 Mean endpoint charge controls the quiet line. A glint travels with signed
 accepted flow and fades at equilibrium. A graph rebuild clears old flow.
-The signal is transient and never feeds the solver.
+The signal is transient and never feeds the solver. [BankFeedback](src/ui_guide/pointer_feedback.gd)
+reuses feathered Line2D strips and rings. [One particle buffer](src/ui_guide/feedback_particles.gd)
+shares a quad across all glints, footsteps, stars and motes. Routes occupy
+the last slots so leaving can hide them without erasing circuit pulses.
+Reserve capacity on geometry changes and celebrations. Presentation updates
+transforms, colours and the visible count.
 `CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
 root after planting is cosmetic. No pointer action runs a simulation step.
 

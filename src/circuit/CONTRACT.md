@@ -9,7 +9,8 @@
   compares site indices. `circuit_count(host)` counts independent loops through the
   host as degree minus neighbour groups reachable with the host removed.
   Each fixed conifer or mature planted pine taps the closest linked site within dry reach. `pine_link`
-  requires that same component and a patch beneath that pine. A passive tap
+  requires that same component and a patch beneath that pine. `nearest_pine` reads
+  the same fixed and mature centres for settlement without requiring current. A passive tap
   adds no solver site, current or connection between otherwise separate groups.
 - Mature flowers link over 40–140 px of dry ground. Another mature flower closer
   than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
