@@ -18,6 +18,9 @@ var selected_id: String:
 	get:
 		return _plan.source_id if _plan != null else ""
 var marked_root := Vector2.INF
+var relay_root := Vector2.INF
+var relay_targets := PackedVector2Array()
+var _relay_id := ""
 var preview: GardenModel.ActionResult
 var anticipated := Vector2.INF
 var filter_kind := ""
@@ -115,8 +118,11 @@ func _candidates() -> Array[FloraRenderer.Target]:
 		return hits
 	if _plan is GardenModel.Transplant or _plan is GardenModel.Compost:
 		return hits
-	for hit in _flora.targets_at(pointer, hovered):
-		if tool == Tool.TEND:
+	var offering := _plan is GardenModel.Awakening
+	for hit in _flora.targets_at(pointer, hovered, offering):
+		if tool == Tool.TEND or offering:
+			if tool == Tool.NEUTRAL and hit.covered and hit.id != selected_id:
+				continue
 			if task == Task.AWAKEN:
 				if hit.kind == "dew" or (_plan != null and _flora.view_for(hit.id) is BroadleafView):
 					hits.append(hit)
@@ -136,7 +142,7 @@ func _candidates() -> Array[FloraRenderer.Target]:
 func cycle(direction: int) -> void:
 	var ids: Array[String] = []
 	for hit in _candidates():
-		if not hit.owner_id.is_empty() or tool == Tool.TEND:
+		if not hit.owner_id.is_empty() or tool == Tool.TEND or _plan is GardenModel.Awakening:
 			ids.append(hit.id)
 	if ids.size() >= 2:
 		_cycled = ids[posmod(ids.find(hovered) + direction, ids.size())]
@@ -165,8 +171,15 @@ func _resolve() -> void:
 	anticipated = Vector2.INF
 	if _plan is GardenModel.Awakening:
 		_model.aim_awakening(_plan, hovered)
-		if _stale():
+		var result := _model.preview(_plan)
+		if result.reason == &"source_unavailable":
 			_lost_source()
+		elif not result.accepted:
+			_clear_relay()
+		elif hovered != _relay_id:
+			_relay_id = hovered
+			relay_root = _model.plant_by_id(hovered).position
+			relay_targets = _model.preview_relay(_plan)
 		return
 	if not _plan is GardenModel.Placement or not pointer.is_finite() or not hovered.is_empty():
 		return
@@ -178,8 +191,15 @@ func _resolve() -> void:
 		anticipated = CircuitGraph.contact_at(_ground, pointer, GardenGround.radius(selected_kind))
 
 
+func _clear_relay() -> void:
+	_relay_id = ""
+	relay_root = Vector2.INF
+	relay_targets = PackedVector2Array()
+
+
 ## Called on the bank's committed publications, even with the pointer over the guide.
 func sync() -> void:
+	_clear_relay()
 	if _stale():
 		_lost_source()
 	elif _plan is GardenModel.Compost and _model.preview(_plan).reason == &"losses_changed":
@@ -205,7 +225,9 @@ func present(time: float) -> void:
 	elif tool == Tool.TEND and task == Task.AWAKEN:
 		highlight = "dew"
 	marked_root = Vector2.INF
-	if tool == Tool.TEND:
+	if _plan is GardenModel.Awakening:
+		marked_root = relay_root
+	elif tool == Tool.TEND:
 		var editing := _plan is GardenModel.Transplant or _plan is GardenModel.Compost
 		var view := _flora.view_for(selected_id if editing else hovered)
 		if view is FlowerView or view is BroadleafView:
@@ -218,11 +240,16 @@ func _update_guide() -> void:
 	if filter_kind not in available:
 		filter_kind = ""
 	var reading := _tend_text() if tool == Tool.TEND else observation
+	if tool == Tool.NEUTRAL and _plan is GardenModel.Awakening and not _guide.collapsed:
+		reading = "Spend this bead to wake a broadleaf.\nTouch the golden roots of a sleeping tree."
+		if not _flora.has_sleeping_tree():
+			reading = "No sleeping broadleaf is ready.\nLet a sapling grow before offering dew."
 	_guide.show_state(tool, filter_kind, available, _model.discoveries(),
 		notice if not notice.is_empty() else reading, task, _plan is GardenModel.Compost, _review)
 
 
 func _reset() -> void:
+	_clear_relay()
 	_plan = null
 	_review = false
 	marked_root = Vector2.INF
@@ -286,7 +313,7 @@ func press() -> void:
 	if _stale():
 		_lost_source()
 		return
-	if tool == Tool.TEND:
+	if tool == Tool.TEND or _plan is GardenModel.Awakening:
 		_tend()
 		_update_guide()
 		return
@@ -294,7 +321,10 @@ func press() -> void:
 		cancel()
 		return
 	var source := _model.source_by_id(hovered)
-	if tool != Tool.OBSERVE and source != null and GardenGround.radius(source.kind) > 0:
+	if tool == Tool.NEUTRAL and source != null and source.kind == "dew":
+		_reset()
+		_plan = _model.plan_awakening(source.id)
+	elif tool != Tool.OBSERVE and source != null and GardenGround.radius(source.kind) > 0:
 		_reset()
 		# Capture ownership exactly once per deliberate selection, including a switch.
 		_plan = _model.plan_planting(source.id, pointer)
@@ -336,7 +366,9 @@ func _tend_text() -> String:
 	if task == Task.AWAKEN:
 		if _plan == null:
 			return "Choose a dew bead on a leaf"
-		return "Spend this bead on a mature sleeping tree"
+		if not _flora.has_sleeping_tree():
+			return "No mature sleeping tree is ready"
+		return "Spend this bead at a sleeping tree’s roots"
 	if task == Task.TRANSPLANT:
 		return "Choose a plant to move" if _plan == null else "Choose new soil. All attachments travel too."
 	if _plan == null:
@@ -357,8 +389,16 @@ func _tend() -> void:
 			cancel()
 		elif _model.source_by_id(hovered) != null:
 			notice = ""
+			_clear_relay()
 			_plan = _model.plan_awakening(hovered)
-		elif not _commit() and _plan != null:
+		elif not _touching_roots():
+			notice = "Touch the roots at the foot of the tree."
+			_notice_until = _time + 1.5
+		elif _commit():
+			_model.discover("dew")
+			notice = "The sleeping roots stir.\nThey carry light between plants now."
+			_notice_until = _time + 3.5
+		elif _plan != null:
 			notice = "Only mature sleeping broadleaves can wake"
 			_notice_until = _time + 2.25
 	elif task == Task.TRANSPLANT:
@@ -369,6 +409,11 @@ func _tend() -> void:
 		_plan = _model.plan_compost(hovered)
 		_guide.collapsed = false
 		_resolve()
+
+
+func _touching_roots() -> bool:
+	var tree := _flora.view_for(hovered) as BroadleafView
+	return tree != null and tree.root_hit(pointer - tree.position)
 
 
 func _refresh_losses() -> void:

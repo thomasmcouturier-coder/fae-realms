@@ -30,6 +30,23 @@ const FORMS := [
 		"from": Vector2(0, -5), "bend": Vector2(4, -3)},
 ]
 
+# Same Shoot order as the lotus forms. A pendant hangs from the tip of
+# the arch. Other stems meet the calyx below the open, paper-thin husk.
+const HUSKS := [
+	{"at": Vector2(41, -28), "tilt": 0.14, "size": Vector2(1, 0.96),
+		"from": Vector2(-3, -16), "bend": Vector2(16, -3)},
+	{"at": Vector2(-35, -24), "tilt": -0.12, "size": Vector2(-1, 1.06),
+		"from": Vector2(-4, -29), "bend": Vector2(-15, -55)},
+	{"at": Vector2(40, -15), "tilt": 0.19, "size": Vector2(0.98, 0.94),
+		"from": Vector2(-1, -10), "bend": Vector2(10, -1)},
+	{"at": Vector2(-35, -46), "tilt": -0.23, "size": Vector2(-1, 1.1),
+		"from": Vector2(-4, -19), "bend": Vector2(-18, -14)},
+	{"at": Vector2(46, -43), "tilt": 0.09, "size": Vector2(1.04, 1),
+		"from": Vector2(-4, -37), "bend": Vector2(2, -82)},
+	{"at": Vector2(-38, -17), "tilt": 0.12, "size": Vector2(-1.04, 0.96),
+		"from": Vector2(-1, -7), "bend": Vector2(-18, -1)},
+]
+
 var _shoot: Shoot
 var _pod := Transform2D.IDENTITY
 var is_moonbell := false
@@ -52,10 +69,10 @@ var socket_pose := Transform2D.IDENTITY
 func sync(plant: GardenModel.Plant, snap: bool, shore: Vector2) -> void:
 	contact = shore - plant.position
 	is_moonbell = plant.kind == "moonbell"
-	if not is_moonbell:
-		_shoot = (plant.variation_seed % FORMS.size()) as Shoot
-		var form: Dictionary = FORMS[_shoot]
-		_pod = Transform2D(form.tilt, form.size, 0, form.at)
+	var forms := HUSKS if is_moonbell else FORMS
+	_shoot = (plant.variation_seed % forms.size()) as Shoot
+	var form: Dictionary = forms[_shoot]
+	_pod = Transform2D(form.tilt, form.size, 0, form.at)
 	_phase = (plant.variation_seed % 127) * 0.37
 	_previous = _current
 	_current = Vector3(plant.lifecycle.growth_steps, plant.charge, plant.condensation / CircuitSolver.DEW_THRESHOLD)
@@ -79,15 +96,18 @@ func present(time: float, fraction: float) -> void:
 	var growth := lerpf(0.24, 1.0, shown.x / PlantLifecycle.MATURITY_STEPS)
 	var lean := 0.033 * sin(_phase + time * 1.6) + 0.038 * cos(_phase)
 	_stem = Transform2D(lean, Vector2.ONE * growth, 0.0, Vector2.ZERO)
-	if not is_moonbell:
-		socket_pose = _stem * _pod
-		if socket_edge.is_finite():
-			socket_pose.origin = socket_edge * growth
+	socket_pose = _stem * _pod
+	if socket_edge.is_finite():
+		socket_pose.origin = socket_edge * growth
 	queue_redraw()
 
 
+func in_socket(kind: String) -> bool:
+	return kind == ("moonbell" if is_moonbell else "red")
+
+
 func attachment(kind: String) -> Vector2:
-	if kind == "red":
+	if in_socket(kind):
 		return socket_pose.origin
 	return _stem * resting_offset(kind)
 
@@ -95,12 +115,12 @@ func attachment(kind: String) -> Vector2:
 func resting_offset(kind: String) -> Vector2:
 	if kind == "dew":
 		if is_moonbell:
-			return Vector2(-13, -19)
+			return Vector2(12, -13) if _pod.origin.x < 0 else Vector2(-13, -19)
 		# Leave room for the bud and bead hit circles plus the 3 px hover margin.
 		return Vector2(13, -14) if _pod.origin.x < 0 else Vector2(-10, -13)
 	if kind == "moonbell" and not is_moonbell:
 		return Vector2(32, -36) if _pod.origin.x < 0 else Vector2(-28, -36)
-	return Vector2(27, -22) if is_moonbell else _pod.origin
+	return _pod.origin
 
 
 func hit_at(point: Vector2) -> bool:
@@ -188,15 +208,43 @@ func _draw_condensation() -> void:
 
 func _draw_bell() -> void:
 	draw_texture_rect(MOONBELL, Rect2(-18, -59, 49, 59), false)
-	var base := Vector2(0, -8)
-	var tip := Vector2(40, -17)
-	var curve := PackedVector2Array([base, tip + Vector2(-24, 4), tip + Vector2(-14, 3),
-		tip + Vector2(-6, 4), tip, tip + Vector2(-5, 8), tip + Vector2(-13, 12),
-		tip + Vector2(-23, 12), base + Vector2(0, 3)])
-	draw_colored_polygon(curve, Color("84b96b"))
-	curve.append(base)
-	draw_polyline(curve, Color("304136"), 1.5, true)
-	draw_line(base, tip + Vector2(-6, 5), Color("465e3a"), 1.0, true)
+	if _pod.origin.x < 0:
+		_leaf(Vector2(-1, -5), Vector2(24, -5))
+	var heel := Vector2(-3.5, 12)
+	var tip := Vector2(5.7, -19)
+	var form: Dictionary = HUSKS[_shoot]
+	var hanging := _shoot in [Shoot.PENDANT, Shoot.LEAF] and not socket_edge.is_finite()
+	var base := _stem.affine_inverse() * (socket_pose * (tip if hanging else heel))
+	var side := signf(base.x)
+	var bend: Vector2 = Vector2(side * 12, -4) if socket_edge.is_finite() else form.bend
+	var turn := base + (Vector2(-side * 8, -17) if hanging else Vector2(-side * 9, 9))
+	var stem := _curve(form.from, bend, turn, base)
+	draw_polyline(stem, INK, 2.8, true)
+	draw_polyline(stem, Color("a3bc80"), 1.4, true)
+	_leaf(stem[5], Vector2(side * 7, 7 if hanging else -8))
+	if _shoot in [Shoot.LEAF, Shoot.SPIRE]:
+		_leaf(stem[8], Vector2(-side * 9, -3))
+	draw_set_transform_matrix(socket_pose)
+	# Two papery ribs meet above the curled sprout. Daylight shows through.
+	var left := _curve(heel, Vector2(-14, 5), Vector2(-11, -7), Vector2(-6, -12))
+	left.append_array(_curve(left[-1], Vector2(-2, -16), Vector2(3, -16), tip).slice(1))
+	var right := _curve(heel, Vector2(2, 9), Vector2(10, 9), Vector2(10.6, 0))
+	right.append_array(_curve(right[-1], Vector2(11, -7), Vector2(5.8, -11), tip).slice(1))
+	draw_polyline(left, INK, 2.6, true)
+	draw_polyline(right, INK, 2.6, true)
+	draw_polyline(left, Color("fff0bc"), 1.35, true)
+	draw_polyline(right, Color("daba80"), 1.45, true)
+	draw_polyline(right.slice(6, 15), Color("fff0cc"), 0.9, true)
+	if not hanging:
+		draw_line(tip, tip + Vector2(2.7, -2.4), Color("f8e7aa"), 1.1, true)
+	_leaf(heel + Vector2(-1, 1), Vector2(5, -5))
+
+
+static func _curve(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	for i in 13:
+		path.append(a.bezier_interpolate(b, c, d, i / 12.0))
+	return path
 
 
 func _draw_shoot() -> void:
@@ -271,13 +319,18 @@ func _draw_socket() -> void:
 	_draw_rim(self, false)
 
 
-# The empty cup and the lip in front of an occupied cup share one contour.
+# Overlay the red lip or highlight the open husk when the seed lifts.
 func draw_socket_front(canvas: Node2D, lifted: bool) -> void:
 	# The attachment has already translated to the anchor. Only the lip tilts with the stalk.
 	var basis := socket_pose
 	basis.origin = Vector2.ZERO
 	canvas.draw_set_transform_matrix(basis)
-	_draw_rim(canvas, lifted)
+	if is_moonbell:
+		if lifted:
+			canvas.draw_polyline(_curve(Vector2(-8, 6), Vector2(-3, 13), Vector2(5, 10),
+				Vector2(8, 5)), Color("ffe884d0"), 1.3, true)
+	else:
+		_draw_rim(canvas, lifted)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 

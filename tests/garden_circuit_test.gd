@@ -113,6 +113,15 @@ func _test_threads() -> void:
 		model.add_plant("b", "red", traits, 0, 1, Vector2(300, 280))
 		model.advance_step(false)
 		_check(model.plant_by_id("b").charge == 0, "water blocks threads and roots")
+	var preview := GardenModel.new(ground)
+	preview.add_plant("oak", "broadleaf", traits, 0, 1, Vector2(180, 280))
+	preview.add_plant("across", "red", traits, 1, 1, Vector2(300, 280))
+	preview.add_plant("far", "red", traits, 1, 2, Vector2(19, 280))
+	preview.add_source("drop", "across", "dew", traits, 0, 4)
+	var wake := preview.plan_awakening("drop", "oak")
+	_check(preview.preview(wake).accepted and preview.preview_relay(wake).is_empty()
+		and preview.apply(wake).accepted and preview.thread_segments(true).is_empty(),
+		"neither the preview nor the real relay links across water or beyond 160 px")
 
 
 func _test_trees() -> void:

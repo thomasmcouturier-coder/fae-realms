@@ -1,6 +1,6 @@
 # Circuit | Phase 3+ target
 
-## Built in isolation through 3B step 8
+## Built in isolation through 3B Commit 9A
 - [TraitVector](trait_vector.gd) holds finite values from 0 to 1 in storm, dew,
   shadow, bloom order. Copy it on inheritance. Charge belongs to the material.
 - [CircuitGraph](circuit_graph.gd) derives sites, links and contact points in
@@ -8,6 +8,7 @@
 - Mature flowers link over 40–140 px of dry ground. Another mature flower closer
   than 10 px to the segment blocks it. Crossings do not join. Awake broadleaves
   link to mature flowers and other relays over dry roots up to 160 px.
+  `root_can_link` tests range and water for both preview and rebuild.
 - `CircuitGraph.contact_at(ground, spot, footprint, reach)` returns the nearest
   pond point when `footprint < distance <= footprint + reach`. A flower has
   a 12 px footprint and 24 px of reach. Use `GardenGround.radius(kind)`
@@ -28,7 +29,7 @@
 - Old storage plus light equals new storage plus discharge and spill.
   Dark steps still move charge. See [conservation tests](../../tests/circuit_solver_test.gd).
 - Only actual discharge advances vacant contacts. At 1.5, clear progress and
-  propose a bead. Held beads block replacement credit while discharge continues.
+  propose a bead. Held beads block credit. Spending or detaching resets progress.
   [Core](../core/CONTRACT.md) commits the frame and owns all physical sources.
   See [garden tests](../../tests/garden_circuit_test.gd). Live v1 still uses `light/`.
 

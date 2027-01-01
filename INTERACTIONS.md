@@ -35,15 +35,16 @@ highlights of mature flowers have no ecological effect.
 | A placement is blocked | Water, occupied roots and bounds keep the original plan valid. Loss of ownership cancels it even if the material returns. |
 | The proposed flower could reach the pond | A broken shoot anticipates future contact. A growing plant has no electrical contact. Broadleaves have no such preview. |
 | Plant opens | Actual plantable sources are highlighted. An illustration filters them. Previously discovered species without a source appear dormant. |
-| The spirit inspects a subject or plants successfully | The guide remembers the kind. Observe can inspect a ripe source without selecting it. Neutral inspects dew. |
-| Tend opens on Awaken | Choose a bead, then a mature sleeping broadleaf. The bead disappears and its place opens. Light follows the roots. Dry relay links appear immediately and conduct on the next step. |
+| The spirit inspects, plants or spends dew | The guide remembers the kind. Observe inspects seeds and dew without selecting them. |
+| Choose a bead directly or through Tend | Hover over a mature sleeping tree to preview dry links within 160 px. Click its golden roots to spend the bead. Light reaches the crystals. Links conduct on the next step. Escape or a second click on the bead cancels. |
+| A flower gives up dew | Its progress resets to zero. The next bead takes 1.5 units of fresh discharge. |
 | Transplant | The plant stays put until valid soil is chosen. Its history and attached materials travel with it. A move out of reach of the pond warns before clearing unfinished condensation. |
 | Compost | A ring marks the selected plant. Review the listed losses and confirm explicitly. Changed attachments require another review. A seed held by a walker survives. |
 | The pointer crosses a panel | Garden hover and previews stop. Folding keeps the selected source and uncovers the moss. |
 | The scene tree pauses | Progress and pending time stay put. Only active frames supply time on resume. |
 | A red, moonbell or broadleaf takes root | It matures on step 32. With an empty place, its first ordinary seed or sapling ripens on step 80. |
 | A mature red reaches water | A patch of night surrounds its reflected shoot. When no moonbell plant or source survives, the earliest planted eligible red grows one uncharged violet bud with its traits. A crescent marks that shoot. |
-| The spirit plants the violet bud | The bud becomes a moonbell sprout. The crescent disappears and the stars remain. Dew and ordinary seeds keep their places. The moonbell will ripen its own seeds. |
+| The spirit plants the violet bud | The bud becomes a moonbell sprout. The crescent disappears and the stars remain. Dew and ordinary seeds keep their places. The moonbell ripens its own seed in an open husk. |
 | A mature plant spends its ordinary seed | A replacement takes 48 new steps. It copies the parent's traits at ripening, starts uncharged and gets its own stable ID and variation seed. |
 | A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. Movement comes later. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |

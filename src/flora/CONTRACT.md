@@ -1,6 +1,6 @@
 # Flora | Phase 3+ target
 
-**3B step 8.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
+**3B Commit 9A.** [Core](../core/CONTRACT.md) owns transactions and rooted records.
 Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/` and `pond/forest_lake.gd`.
 - [PlantLifecycle](plant_lifecycle.gd) counts 32 light steps to maturity, then 48 per empty place.
 - `ordinary_source_id` blocks renewal even while a walker owns the red seed. Only
@@ -18,11 +18,11 @@ Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/`
 
 For [interaction](../ui_guide/CONTRACT.md), `targets_at(point, retained_id)` returns detached hits.
 `source_anchor(id)` gives the unlifted garden position or Vector2.INF. `visible_kinds()` lists attachments.
-[FlowerView](flower_view.gd) derives each red socket's side and height from its parent's variation seed.
+[FlowerView](flower_view.gd) derives lotus cups and open moonbell husks from the parent's variation seed.
 The socket, resting seed and hit target share one centre through sway and inward turns at the edge.
 Seeds draw at 60% with a 15 px hit radius. Dew uses 11 px. All six mature shore forms
 clear both radii plus the 3 px hover margin between resting anchors at native scale.
-Violet buds have sepals and a hit on red stems. Ordinary moonbell seeds rest on leaves.
+Violet buds have sepals on red stems. All six moonbell husks clear dew by at least 29 px.
 Interpolate discharge progress between adjacent steps. The halves shimmer once as they
 merge. Snap on catch-up or restore. Only the finished bead replaces them and accepts hits.
 Call `focus` after `present`. Cosmetic lift and glints never change picking, footprints or ownership.

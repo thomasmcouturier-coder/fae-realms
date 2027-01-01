@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B steps 1–8 built in isolation.** Bank settings are agreed.
+**3A complete. 3B through 9A built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -44,8 +44,9 @@ wallet, magnetic collection or timed gift queue. Keep New Garden separate from e
   creating a bud. Existing moonbells reproduce from their own ordinary sources.
 - **Dew.** Grounded flowers condense dew from actual discharge. Show two halves
   joining at the contact. Hold one physical bead per source. While occupied, drain
-  excess without banking progress for another. Tend transfers the bead once to a
-  mature sleeping broadleaf. Light follows its roots as it becomes a relay.
+  excess without banking progress for another. Choose the bead directly or
+  through Tend, then touch the roots of a mature sleeping broadleaf.
+  Light follows its roots as it becomes a relay.
 - **Edit.** Transplant moves the same plant with its history and attachments.
   It stays put until a valid move commits. Uprooting requires confirmation and
   composts the plant and listed attachments. Refresh confirmation if the losses
@@ -99,6 +100,9 @@ before adding this step's light. Commit all changes together.
   through the plant, so it can exceed what the flower stores at any instant.
   Each bead copies the flower's traits and starts uncharged with its own ID and
   deterministic variation. A held bead cannot prepay its replacement.
+  Spending or detaching it resets the donor to zero. Replacement needs
+  another 1.5 units of discharge. Spend the linked reference bead as soon
+  as it appears at 13.5 s to see a replacement 26 steps (6.5 s) later.
 
 Use mature flower threads from 40 through 140 px. Water blocks a thread, as
 does another mature flower closer than 10 px to it. Crossing threads share no
@@ -204,7 +208,11 @@ contract changes in each small commit.
    precedes its loss inland. Compost compares the marked plant and its actual
    attachments at confirmation. A change requires review and fresh confirmation.
    An ordinary red seed on a walker survives its parent.
-9. Let ordinary red seeds follow reachable rises in potential.
+9. **9A built.** Select dew directly. Hover previews the sleeping broadleaf's
+   dry links. Click its roots to wake it. Moonbells have six open husks.
+   Reflected night blends across nearby shore reds. Daylight stays fixed
+   in this bank. Full time-of-day cycling is deferred to Chapter IV.
+   **Next.** Let ordinary red seeds follow reachable rises in potential.
 10. Verify the full bank experience and document its boundaries.
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire

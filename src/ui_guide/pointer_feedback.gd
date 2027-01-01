@@ -4,6 +4,8 @@ extends Node2D
 
 var threads := PackedVector2Array()
 var roots := PackedVector2Array()
+var _relay_root := Vector2.INF
+var _targets := PackedVector2Array()
 var _point := Vector2.INF
 var _moss := Vector2.INF
 var _time := 0.0
@@ -13,7 +15,9 @@ var _origin := Vector2.ZERO
 var _root := Vector2.ZERO
 
 
-func present(time: float, point: Vector2, on_moss: bool) -> void:
+func present(time: float, point: Vector2, on_moss: bool, relay_root: Vector2, targets: PackedVector2Array) -> void:
+	_relay_root = relay_root
+	_targets = targets
 	_time = time
 	_point = point
 	if not on_moss:
@@ -30,7 +34,22 @@ func settle(origin: Vector2, root: Vector2) -> void:
 	_planted = _time
 
 
+func _draw_relay_preview() -> void:
+	# The dotted reach is a distance guide. Only the dashed paths are possible links.
+	for i in 80:
+		var angle := TAU * i / 80.0
+		var at := _relay_root + Vector2.from_angle(angle) * CircuitGraph.ROOT_REACH
+		if PondBank.BOUNDS.has_point(at):
+			draw_circle(at, 1.35, Color("ffefaf90"), true, -1, true)
+	for target in _targets:
+		draw_dashed_line(_relay_root, target, Color("20423599"), 4, 6, true, true)
+		draw_dashed_line(_relay_root, target, Color("aaffec"), 1.8, 6, true, true)
+		draw_arc(target, 11, 0, TAU, 32, Color("c1ffdc"), 1.6, true)
+
+
 func _draw() -> void:
+	if _relay_root.is_finite():
+		_draw_relay_preview()
 	for i in range(0, roots.size(), 2):
 		var start := roots[i]
 		var end := roots[i + 1]

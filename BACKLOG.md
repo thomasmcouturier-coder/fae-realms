@@ -59,7 +59,9 @@ responsive broadleaf, reflected sky and physical starters. Step 6 added direct
 planting, the compact guide, Observe and spirit pointer feedback. Step 7 added
 reflected night, the first moonbell bud and joining dew. Check how easily the
 bud can be spotted in play. Step 8 added one-bead awakening, transplanting
-and confirmed composting. Step 9 will let ordinary red seeds walk.
+and confirmed composting. Commit 9A added direct dew selection, a dry root
+preview, moonbell husks and softer night reflections. Ordinary red seed walking
+is the remaining work in step 9.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

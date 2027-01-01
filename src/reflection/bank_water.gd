@@ -3,6 +3,7 @@ extends Polygon2D
 ## This polygon clips both the reflected sky and the painted proxies to playable water.
 
 const SKY := preload("res://src/reflection/bank_sky.gdshader")
+const NIGHT_SPREAD := 1.35
 var _sky := ShaderMaterial.new()
 var _stars: Array[Vector3] = []
 var _trees: Array[Dictionary] = []
@@ -22,9 +23,9 @@ func _ready() -> void:
 	_shallows.draw.connect(_draw_shallows)
 	_surface.draw.connect(_draw_surface)
 	var dusk := Gradient.new()
-	dusk.offsets = PackedFloat32Array([0.0, 0.47, 0.72, 1.0])
+	dusk.offsets = PackedFloat32Array([0.0, 0.32, 0.56, 0.76, 0.9, 1.0])
 	dusk.colors = PackedColorArray([Color("202345"), Color("323564f5"),
-		Color("625399ae"), Color("7776bb00")])
+		Color("544c8dc0"), Color("6964aa63"), Color("7776bb1c"), Color("7776bb00")])
 	_night_sky.gradient = dusk
 	_night_sky.fill = GradientTexture2D.FILL_RADIAL
 	_night_sky.fill_from = Vector2(0.5, 0.5)
@@ -104,6 +105,7 @@ func _draw_night(anchor: Vector2, budding: bool) -> void:
 	if anchor.y > 25:
 		center.x += 24 if anchor.x < 0 else -24
 	var extent := Vector2(78 + 2 * drift, 43) if budding else Vector2(60 + 3 * drift, 33)
+	extent *= NIGHT_SPREAD
 	var tint := Color.WHITE if budding else Color("ffffffb0")
 	_surface.draw_texture_rect(_night_sky, Rect2(center - extent * 0.5, extent), false, tint)
 	var tip := center + Vector2(drift, 0)

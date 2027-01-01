@@ -26,13 +26,15 @@ tree, too. You can plant anywhere the roots fit.
   A parent ripens another seed or sapling in twelve. Mature flowers can link.
 - Try planting the first red just above the pond where the turquoise shoot
   appears. At maturity, look for a crescent in the reflection and a violet bud
-  on the flower. Click the bud, then open moss to grow a moonbell.
+  on the flower. Click the bud, then open moss to grow a moonbell. Its own
+  violet seed ripens in a delicate, open husk.
 - Watch the water and leaf each give up half a drop. Once the halves join
-  and settle on the leaf, click the bead to inspect it. A linked bloom can
-  fill the bead sooner than an isolated one.
-- **Tend** opens on **Awaken**. Click a finished bead, then a mature sleeping
-  broadleaf. The tree spends that bead once. Follow the light along its roots.
-  Turquoise links carry charge across dry ground up to 160 px.
+  and settle on the leaf, click the finished bead. Hover over a sleeping
+  broadleaf. The dotted circle shows its 160 px reach. Dashed lines predict
+  which neighbours its roots can reach over dry ground.
+- Touch the golden roots to spend the bead. Watch the light reach the crystals.
+  The flower needs fresh discharge into the pond to grow another bead.
+  **Observe** still inspects dew. **Tend** opens on **Awaken** and helps find beads.
 - **Transplant** moves a plant with everything it holds. Pick the plant, then
   open soil. A finished bead travels with it. Unfinished dew evaporates if the
   flower leaves the shore. A warning appears before you move it.

@@ -26,7 +26,7 @@ func place(offset: Vector2, turned: bool, kind: String) -> void:
 	position = offset
 	_turned = turned
 	var flower := get_parent() as FlowerView
-	_socket = flower if not turned and kind == "red" else null
+	_socket = flower if flower != null and flower.in_socket(kind) else null
 	_bud = kind == "moonbell" and flower != null and not flower.is_moonbell
 	face.position = Vector2.ZERO
 

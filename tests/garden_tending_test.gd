@@ -20,6 +20,7 @@ func _run() -> void:
 	bank.free()
 	_test_awaken()
 	_test_replacement()
+	_test_recondensation()
 	_test_move()
 	_test_compost()
 	_test_walker()
@@ -80,11 +81,16 @@ func _test_awaken() -> void:
 	model.action_resolved.connect(func(result: GardenModel.ActionResult) -> void: events.append(result))
 	_check(model.preview(wake).accepted and events.is_empty() and model._circuit() == graph
 		and not model.plant_by_id("oak").awake, "preview has no side effects")
+	var targets := model.preview_relay(wake)
+	_check(targets == PackedVector2Array([Vector2(100, 130)]), "include 160 px, exclude growing trees")
+	targets.clear()
+	_check(model.preview_relay(wake).size() == 1 and model._circuit() == graph, "detached relay preview")
 	_check(model.apply(wake).accepted and events.size() == 1 and events[0].changed_ids == ["drop", "red", "oak"]
 		and model.source_by_id("drop") == null and model.plant_by_id("oak").awake
 		and model.thread_segments(true).size() == 2 and model._circuit() != graph, "one publication and a dry link at 160")
 	_refuse(model, spend, &"source_unavailable")
 	_refuse(model, wake, &"source_unavailable")
+	_check(model.preview_relay(wake).is_empty(), "a spent bead cannot preview a relay")
 	_check(model.add_source("next", "red", "dew", traits, 0, 6), "bead place reopened")
 	_refuse(model, model.plan_awakening("next", "oak"), &"cannot_awaken")
 	_refuse(model, model.plan_awakening("next", "red"), &"already_owned")
@@ -123,6 +129,34 @@ func _test_replacement() -> void:
 	_advance(model, 1)
 	_check(model.plant_by_id("red").condensation == 0.25, "donor can immediately condense again")
 	_restore(model)
+
+
+func _test_recondensation() -> void:
+	var model := GardenModel.new(ground)
+	model.add_plant("bell", "moonbell", traits, 1, 5, SHORE)
+	model.add_plant("tree", "broadleaf", traits, 0, 6, PondBank.BROADLEAF)
+	model.add_owner("altar")
+	_advance(model, 60)
+	var bead := model.source_by_id("grown/0")
+	_check(bead != null and bead.kind == "dew", "hold real shore dew")
+	_check(model.apply(model.plan_awakening(bead.id, "tree")).accepted
+		and model.plant_by_id("bell").condensation == 0 and not model.has_viable_lineage("dew"),
+		"no credit at awakening")
+	model = _restore(model)
+	var discharged := 0.0
+	for i in 60:
+		discharged += model.plant_by_id("bell").charge * CircuitGraph.DISCHARGE
+		_advance(model, 1)
+		if discharged >= CircuitSolver.DEW_THRESHOLD:
+			break
+		_check(not model.has_viable_lineage("dew") and model.plant_by_id("bell").condensation == discharged,
+			"fresh discharge alone advances the replacement")
+	_check(model._holds("bell", "dew") and model.plant_by_id("bell").condensation == 0,
+		"a new bead forms only on crossing the threshold")
+	for id in model.source_ids():
+		if model.source_by_id(id).kind == "dew":
+			_check(id != bead.id and model.apply(model.plan_transfer(id, "altar")).accepted
+				and model.plant_by_id("bell").condensation == 0, "detachment also leaves an empty contact")
 
 
 func _test_move() -> void:

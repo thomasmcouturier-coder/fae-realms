@@ -315,6 +315,17 @@ func aim_awakening(action: Awakening, target_id: String) -> void:
 		action._target = _owners.get(target_id)
 
 
+## Eligible neighbours only. No hypothetical site enters the live graph.
+func preview_relay(action: Awakening) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	if preview(action).accepted:
+		var root := _plants[action.target_id].position
+		for site in _circuit().sites:
+			if CircuitGraph.root_can_link(_ground, root, site.position):
+				points.append(site.position)
+	return points
+
+
 func plan_transplant(id: String, position: Vector2) -> Transplant:
 	var action := Transplant.new(id, null)
 	action._ownership = _owners.get(id)
@@ -452,6 +463,9 @@ func apply(action: Action) -> ActionResult:
 		elif action is Transfer:
 			var source := _sources[id]
 			result.changed_ids = [source.id, source.owner_id, action.target_id]
+			# Both ordinary detachment and awakening reopen an empty bead place.
+			if source.kind == "dew" and _plants.has(source.owner_id):
+				_plants[source.owner_id].condensation = 0.0
 			if action is Awakening:
 				_sources.erase(id)
 				_plants[action.target_id].awake = true

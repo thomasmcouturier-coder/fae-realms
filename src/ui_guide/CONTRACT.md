@@ -1,4 +1,4 @@
-# Field guide | Phase 3B step 8
+# Field guide | Phase 3B Commit 9A
 
 ## Built in the isolated bank
 - [BankInteraction](bank_interaction.gd) is the garden-sized Control. Godot routes
@@ -9,16 +9,17 @@
   a species filter or folding. Only one drawer opens. Folding keeps the plan.
 - Neutral clicks select one visible ripe material or inspect a subject. Observe
   inspects even ripe sources. Plant highlights real attachments. Book is disabled.
-- Tend opens on Awaken. Highlight physical beads. Keep the selected ownership
-  token while aiming. Show the cost before spending one bead on a sleeping adult.
+- Neutral selects dew directly. Tend also highlights beads. Keep the original
+  token while aiming. Hover predicts dry relay links. Click the golden roots
+  to spend the bead. A whisper explains the relay. Observe only inspects.
   Transplant marks the old root. Warn before losing unfinished dew inland.
   Compost lists actual attachments and marks one plant. Changes require review
   and explicit confirmation. A garden press cannot confirm.
 - The real violet side bud is plantable beside ordinary seeds and dew.
   Observe distinguishes a bud on a red flower from a moonbell's ordinary
   seed. The crescent and joining halves are purely visual.
-- The palette combines visible plantable kinds with model discoveries. Inspection
-  and successful planting call `discover`. Known species stay dormant without a
+- The palette combines visible plantable kinds with model discoveries. Inspection,
+  planting and awakening call `discover`. Known species stay dormant without a
   source. Opening the guide, pointing and cancelling never record progress.
 - [Flora](../flora/CONTRACT.md) supplies detached hits. A foreground tree shields
   covered sources in Neutral and Observe. Plant can reveal them through the tree.

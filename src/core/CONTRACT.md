@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B step 8
+## Built in isolation through 3B Commit 9A
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -26,7 +26,7 @@
   returns a detached map of all current contacts keyed by plant ID.
 - `thread_segments()` copies flower endpoint pairs. Pass `true` for dry relay links.
 - [Tending](../../tests/garden_tending_test.gd) replaces root tokens on moves and awakening.
-  `plan_awakening` spends one bead on a mature sleeping broadleaf. `aim_awakening` keeps its token.
+  `aim_awakening` keeps the bead token. `preview_relay` returns dry neighbours for `plan_awakening`.
   `plan_transplant` preserves identity and attachments. Preview flags unfinished dew lost inland.
   `plan_compost` requires confirmation and identical ownership of all attached sources.
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order

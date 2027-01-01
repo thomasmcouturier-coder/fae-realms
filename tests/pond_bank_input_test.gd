@@ -32,11 +32,13 @@ func _run() -> void:
 	_test_planting()
 	_test_socket_renewal()
 	_test_socket_targets()
+	_test_husks()
 	_test_shore_clearance()
 	_test_ownership()
 	_test_guide()
 	_test_observation()
 	_test_awaken()
+	_test_direct_dew()
 	_test_transplant()
 	_test_compost()
 	_test_overlap()
@@ -253,6 +255,69 @@ func _test_socket_targets() -> void:
 	bank.free()
 
 
+func _test_husks() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var flora := bank.flora
+	var positions := {}
+	for i in FlowerView.HUSKS.size():
+		var id := "bell" + str(i)
+		_check(bank.model.add_plant(id, "moonbell", traits, 0, i, Vector2(202 + 120 * i, 230))
+			and bank.model.add_source(id + "seed", id, "moonbell", traits, 0, 12)
+			and bank.model.add_source(id + "dew", id, "dew", traits, 0, 17), "moonbell fixture")
+	bank._process(0.25)
+	for i in FlowerView.HUSKS.size():
+		var id := "bell" + str(i)
+		var bell := flora.view_for(id) as FlowerView
+		positions[bell.resting_offset("moonbell")] = true
+		var seed := id + "seed"
+		var center := flora.source_anchor(seed)
+		var outward := Vector2.RIGHT * signf(center.x - bell.position.x)
+		_move(center + outward * 15.1)
+		_check(bank.interaction.hovered != seed, "15.1 px misses moonbell variant " + id)
+		_move(center + outward * 14.9)
+		_check(bank.interaction.hovered == seed, "14.9 px hits moonbell variant " + id)
+		for frame in 8:
+			flora.present(frame * 0.5, 0)
+			var at := bell.position + bell.socket_pose.origin
+			_move(at)
+			bank.interaction.present(frame * 0.5)
+			_check(flora.source_anchor(seed) == at and bank.interaction.hovered == seed
+				and flora.view_for(seed).global_position.is_equal_approx(at + Vector2.UP * 3)
+				and at.distance_to(flora.source_anchor(id + "dew")) > 29, "husks follow sway and clear dew")
+		_click(flora.source_anchor(seed))
+		_check(bank.interaction.selected_id == seed, "select ordinary moonbell seed")
+		_escape()
+	_check(positions.size() == 6, "six distinct husks")
+	for i in FlowerView.HUSKS.size():
+		var id := "bell" + str(i)
+		var bell := flora.view_for(id) as FlowerView
+		var original := bell.position
+		for corner in [Vector2(12, 12), Vector2(1139, 40), Vector2(12, 635), Vector2(1139, 635)]:
+			_check(bank.model.apply(bank.model.plan_transplant(id, corner)).accepted, "edge move")
+			for frame in 12:
+				flora.present(frame * 0.4, 0)
+				var center := flora.source_anchor(id + "seed")
+				_check(center == bell.position + bell.socket_pose.origin and PondBank.BOUNDS.grow(-20).has_point(center)
+					and center.distance_to(flora.source_anchor(id + "dew")) >= 29, "edge husk and dew clearance")
+		bank.model.apply(bank.model.plan_transplant(id, original))
+	var edge := Vector2(12, 12)
+	bank.model.apply(bank.model.plan_transplant("bell1", edge))
+	var flower := flora.view_for("bell1") as FlowerView
+	var anchor := flora.source_anchor("bell1seed")
+	_check(anchor == edge + flower.socket_pose.origin and anchor.x > edge.x
+		and anchor.distance_to(flora.source_anchor("bell1dew")) > 29, "edge turns the whole husk inward")
+	_click(anchor)
+	_click(INLAND)
+	_check(bank.model.plant_by_id("bell1seed") != null and not flora.source_anchor("bell1seed").is_finite(),
+		"an empty husk loses its hit")
+	for i in 6:
+		bank._process(2)
+	var next := bank.model.plant_by_id("bell1").lifecycle.ordinary_source_id
+	_check(next != "bell1seed" and flora.source_anchor(next) == edge + flower.socket_pose.origin,
+		"renewed seed rests in the same husk")
+	bank.free()
+
+
 func _test_shore_clearance() -> void:
 	for form in FlowerView.FORMS.size():
 		var bank := _bank()
@@ -284,7 +349,7 @@ func _test_shore_clearance() -> void:
 		var dew := flora.source_anchor(ids["dew"])
 		_move(bud)
 		_click(dew + dew.direction_to(bud) * 10.9)
-		_check(bank.interaction.selected_id.is_empty() and bank.interaction.observation.contains("dew"),
+		_check(bank.interaction.selected_id == ids["dew"] and bank.interaction.preview == null,
 			"the edge of dew is safe even after hovering the bud on form %d" % form)
 		bank.free()
 
@@ -402,10 +467,10 @@ func _test_observation() -> void:
 	model.add_source("pearl", "flower", "dew", traits, 0, 98)
 	bank._process(0.25)
 	_check_attachment_sizes(bank)
+	_click(OBSERVE)
 	_click(bank.flora.source_anchor("pearl"))
 	_check(input.selected_id.is_empty() and input.observation.contains("dew") and model.knows("dew"),
 		"dew is inspectable, never plantable")
-	_click(OBSERVE)
 	for sample in [[bank.flora.source_anchor("sapling"), "sapling"], [PondBank.BROADLEAF, "broadleaf"],
 			[PondBank.STARTER_SITE, "old root"], [PondBank.RED, "petals"],
 			[Vector2(620, 365), "pond"], [SHORE, "reflection"], [INLAND, "moss"]]:
@@ -465,6 +530,56 @@ func _test_awaken() -> void:
 		and bank._feedback.roots.size() == 4 and input.selected_id.is_empty(), "spend once, publish both root links")
 	_click(PondBank.BROADLEAF)
 	_check(input.observation.contains("relays") and model.source_by_id("sapling") != null, "inspect an awake tree")
+	bank.free()
+
+
+func _test_direct_dew() -> void:
+	var offset := Vector2(14, 8)
+	var bank := _bank(offset)
+	var input := bank.interaction
+	var tree := bank.flora.view_for("tree") as BroadleafView
+	_click(bank.flora.source_anchor("seed") + offset)
+	_click(SHORE + offset)
+	for i in 6:
+		bank._process(2)
+	bank._process(1.5)
+	var bead := bank.flora.source_anchor("grown/2") + offset
+	var before := GardenSnapshot.capture(bank.model)
+	_click(bead)
+	bank._process(0)
+	_check(input.selected_id == "grown/2" and input.tool == Tool.NEUTRAL and tree.offering
+		and bank.guide._text.contains("roots"), "direct dew shows root targets and cost")
+	_click(bead)
+	_check(input.selected_id.is_empty() and GardenSnapshot.capture(bank.model) == before, "repeat cancels dew")
+	_click(bead)
+	var plan := input._plan
+	var graph := bank.model._circuit()
+	_move(PondBank.BROADLEAF + Vector2.UP * 120 + offset)
+	bank._process(0)
+	_check(input.relay_root == PondBank.BROADLEAF and input.relay_targets == PackedVector2Array([PondBank.RED, SHORE])
+		and tree.aimed and bank.model._circuit() == graph and bank._feedback.roots.is_empty(),
+		"hover over the crown predicts two real dry links without changing the circuit")
+	_click(PondBank.BROADLEAF + Vector2.UP * 120 + offset)
+	_click(WET + offset)
+	_check(not input.relay_root.is_finite() and input.relay_targets.is_empty(), "leaving the tree clears the preview")
+	_check(input._plan == plan and GardenSnapshot.capture(bank.model) == before, "crown and pond cannot spend dew")
+	var end := tree.position + tree._feeder(1)[-1] * tree._size
+	_click(end + offset)
+	_check(tree.awake and input.notice.contains("carry light") and input.selected_id.is_empty()
+		and bank.model.knows("dew"), "direct offering at a feeder tip explains the relay")
+	var donor := bank.flora.view_for("seed") as FlowerView
+	_check(donor.shown_dew == 0 and bank.model.plant_by_id("seed").condensation == 0, "empty leaf after use")
+	for i in 25:
+		bank._process(0.25)
+		_check(not bank.model.has_viable_lineage("dew"), "only fresh discharge can replace dew")
+	_check(donor.shown_dew > 0.9 and not bank.model.has_viable_lineage("dew"), "replacement still joining")
+	bank._process(0.25)
+	_check(bank.model._holds("seed", "dew") and bank.flora.source_anchor("grown/3").is_finite(),
+		"first replacement arrives 26 steps after use")
+	_click(bank.flora.source_anchor("grown/3") + offset)
+	_check(bank.guide._text.contains("No sleeping"), "explain why there are no eligible roots")
+	_click(end + offset)
+	_check(input.selected_id == "grown/3" and bank.model._holds("seed", "dew"), "awake tree cannot take another bead")
 	bank.free()
 
 

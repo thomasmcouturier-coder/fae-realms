@@ -85,10 +85,14 @@ func rebuild_conductivity() -> void:
 		conductivity[k] = minf(limits[edge.x], limits[edge.y])
 
 
+static func root_can_link(ground: GardenGround, a: Vector2, b: Vector2) -> bool:
+	return a.distance_to(b) <= ROOT_REACH and not ground.crosses_water(a, b)
+
+
 func _can_link(a: Site, b: Site, ground: GardenGround) -> bool:
-	var distance := a.position.distance_to(b.position)
 	if a.relay or b.relay:
-		return distance <= ROOT_REACH and not ground.crosses_water(a.position, b.position)
+		return root_can_link(ground, a.position, b.position)
+	var distance := a.position.distance_to(b.position)
 	if distance < THREAD_MIN or distance > THREAD_MAX or ground.crosses_water(a.position, b.position):
 		return false
 	# Threads may cross each other. Only a third flower can obstruct a dry thread.

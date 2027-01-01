@@ -229,7 +229,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B steps 1–8 are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B through 9A are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -295,7 +295,8 @@ beads, ordinary offspring, recovery offers and the possible side bud due togethe
 It creates them in that order and rechecks moonbell viability before making
 the bud. A growing plant or existing source counts. Dew and the side bud
 each inherit the flower's traits and start uncharged with independent IDs.
-Transferring dew frees the contact. A sprout can hold transferred material.
+Spending or transferring dew frees the contact and explicitly zeros the
+donor's progress. A sprout can hold transferred material.
 
 The v2 dictionary keeps charge and condensation numeric. For JSON text,
 `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex
@@ -370,6 +371,12 @@ with visible plantable materials. Its buttons only filter physical sources.
 coordinates during sync. Pass `true` for dry relay links. Pointer feedback reads
 the detached pairs. `CircuitGraph.contact_at` predicts a valid flower ghost's shore reach. A transient
 root after planting is cosmetic. No pointer action runs a simulation step.
+
+Direct dew selection and Tend share one awakening command. Like a Java query
+returning a detached list, `preview_relay` reads existing sites and returns
+garden positions. It uses the same `CircuitGraph.root_can_link` as the solver's
+graph. Hover can show future links without registering a site. Root hits use
+the same feeder curves as the drawing. The activation wave is local to the view.
 
 Two clearing-local counters survive reload. Planting order advances on first
 rooting. The separate `grown/` sequence names new materials, including seeds

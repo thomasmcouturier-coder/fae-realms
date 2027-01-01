@@ -76,7 +76,8 @@ func _present() -> void:
 	var point := interaction.pointer
 	var on_water := point.is_finite() and ground.nearest_water(point) == point
 	water.present(_visual_time, point if on_water else Vector2.INF)
-	_feedback.present(_visual_time, point, point.is_finite() and not on_water)
+	_feedback.present(_visual_time, point, point.is_finite() and not on_water,
+		interaction.relay_root, interaction.relay_targets)
 	_preview.present(interaction)
 
 

@@ -14,6 +14,8 @@ const CROWN_RECT := Rect2(-81, -119, 158, 124)
 
 var mature := false
 var awake := false
+var offering := false
+var aimed := false
 var _time := 0.0
 var _awakened := -INF
 var _pulse := 0.0
@@ -162,39 +164,71 @@ func _draw_branch(side: int) -> void:
 	_bud(loop[9])
 
 
+func _feeder(side: int) -> PackedVector2Array:
+	var end := Vector2(side * 46 * _pose.root_spread + 8 * facing.x,
+		14 - 7 * _pose.water_opening + side * _pose.root_skew)
+	end.y += maxf(0, facing.y) * 9
+	var start := Vector2(side * 10, -10)
+	var bend := Vector2(side * 38 * _pose.root_spread, -27 + 8 * _pose.water_opening)
+	var path := PackedVector2Array()
+	for i in 17:
+		path.append(start.bezier_interpolate(bend, end - Vector2(side * 13, 4), end, i / 16.0))
+	return path
+
+
+## Only used when offering dew. Include the foot of the trunk and both painted roots.
+func root_hit(point: Vector2) -> bool:
+	if (point / Vector2(34, 20)).length_squared() <= 1:
+		return true
+	if _shown < FORK_GROWTH or absf(point.x) > 100 or absf(point.y) > 54:
+		return false
+	for side: int in [-1, 1]:
+		for sample in _feeder(side):
+			if point.distance_squared_to(sample * _size) <= 12 * 12:
+				return true
+	return false
+
+
 func _draw_feeders() -> void:
 	for side: int in [-1, 1]:
-		var end := Vector2(side * 46 * _pose.root_spread + 8 * facing.x,
-			14 - 7 * _pose.water_opening + side * _pose.root_skew)
-		end.y += maxf(0, facing.y) * 9
-		var start := Vector2(side * 10, -10)
-		var bend := Vector2(side * 38 * _pose.root_spread, -27 + 8 * _pose.water_opening)
-		var path := PackedVector2Array()
-		for i in 17:
-			var t := i / 16.0
-			path.append(start.bezier_interpolate(bend, end - Vector2(side * 13, 4), end, t))
+		var path := _feeder(side)
 		draw_polyline(path, Color("3b3035"), 7, true)
 		draw_polyline(path, Color("926653"), 4.5, true)
 		if awake:
 			_light(path)
+		elif offering and mature:
+			if aimed:
+				draw_polyline(path, Color(1, 0.84, 0.36, 0.38 * _pulse), 11, true)
+			draw_polyline(path, Color(1, 0.91, 0.56, _pulse), 1.8, true)
+			draw_arc(path[-1], 10 + _pulse * 2, -2.8, 2.4, 24, Color("ffe7a5"), 1.6, true)
 		for i in [6, 9, 10]:
 			draw_circle(path[i] + Vector2(-2, -2), 2.4, Color("668149"))
-		_bud(end)
+		_bud(path[-1], 0.68)
 
 
 func _light(path: PackedVector2Array) -> void:
 	var reached := clampf((_time - _awakened) / 0.7, 0, 1)
-	var lit := path.slice(0, 1 + int(reached * (path.size() - 1)))
+	var index := reached * (path.size() - 1)
+	var lit := path.slice(0, 1 + int(index))
+	if reached < 1:
+		lit.append(lit[-1].lerp(path[lit.size()], index - int(index)))
 	if lit.size() > 1:
 		draw_polyline(lit, Color(0.17, 1, 0.75, _pulse * 0.32), 6, true)
 		draw_polyline(lit, Color(0.78, 1, 0.85, _pulse), 1.8, true)
 	if reached < 1:
+		for radius in [16, 10, 6]:
+			draw_circle(lit[-1], radius, Color("a2ffe73b"), true, -1, true)
 		draw_circle(lit[-1], 3, Color("f4ffd6"), true, -1, true)
 
 
-func _bud(center: Vector2) -> void:
+func _bud(center: Vector2, delay := 0.9) -> void:
 	draw_texture_rect(BUD, Rect2(center - Vector2(5, 7), Vector2(10, 14)), false)
-	if awake:
-		for radius in [10, 7, 4]:
-			draw_circle(center, radius, Color(0.35, 1, 0.81, _pulse * 0.22), true, -1, true)
-		draw_circle(center, 2.1, Color("ebffd3"), true, -1, true)
+	var age := _time - _awakened - delay
+	if not awake or age < 0:
+		return
+	var flash := 1.0 - smoothstep(0.0, 0.65, age)
+	if flash > 0:
+		draw_arc(center, 5 + 22 * (1 - flash), 0, TAU, 32, Color(0.87, 1, 0.8, flash), 1.7, true)
+	for radius in [10, 7, 4]:
+		draw_circle(center, radius * (1 + flash), Color(0.35, 1, 0.81, _pulse * 0.22 + 0.18 * flash), true, -1, true)
+	draw_circle(center, 2.1 + flash * 1.5, Color("ebffd3"), true, -1, true)

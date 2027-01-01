@@ -83,8 +83,7 @@ func sync(plants: Array[GardenModel.Plant], sources: Array[GardenModel.Source],
 			structure[plant.id] = [plant.position, plant.planting_order, plant.variation_seed]
 		elif view is FlowerView:
 			view.sync(plant, snap or fresh, contacts.get(plant.id, Vector2.INF))
-			if plant.kind == "red":
-				view.socket_edge = _edge_offset(view, "red")
+			view.socket_edge = _edge_offset(view, plant.kind)
 	if structure != _structure:
 		_structure = structure
 		_adapt_trees(plants, ground)
@@ -156,8 +155,8 @@ func present(time: float, fraction: float) -> void:
 		var source := _attached[id]
 		var item := _materials[id]
 		var parent := item.get_parent() as Node2D
-		# The red socket already includes its edge correction, even between seeds.
-		var in_socket := parent is FlowerView and source.kind == "red"
+		# The socket includes its edge correction, even between ordinary seeds.
+		var in_socket: bool = parent is FlowerView and parent.in_socket(source.kind)
 		var edge := Vector2.INF if in_socket else _edge_offset(parent, source.kind)
 		var offset: Vector2 = edge if edge.is_finite() else parent.attachment(source.kind)
 		_anchors[id] = parent.position + offset
@@ -178,7 +177,8 @@ func _edge_offset(parent: Node2D, kind: String) -> Vector2:
 	if kind == "dew":
 		offset = Vector2(inward * 8, 14)
 	elif kind == "moonbell":
-		offset = Vector2(inward * 31, 35)
+		# A turned husk must clear the opposite dew leaf even at maximum sway.
+		offset = Vector2(inward * 46, -25) if parent.is_moonbell else Vector2(inward * 31, 35)
 	return (root + offset).clamp(safe.position, safe.end) - root
 
 
@@ -195,7 +195,7 @@ func visible_kinds() -> Array[String]:
 	return kinds
 
 
-func targets_at(point: Vector2, retained_id := "") -> Array[Target]:
+func targets_at(point: Vector2, retained_id := "", offering := false) -> Array[Target]:
 	var hits: Array[Target] = []
 	for id in _attached:
 		var source := _attached[id]
@@ -213,9 +213,11 @@ func targets_at(point: Vector2, retained_id := "") -> Array[Target]:
 	for id in _plants:
 		var view := _plants[id]
 		var local := point - view.position
-		if (view is FlowerView and view.hit_at(local)) or (view is BroadleafView and view.hit_at(local)):
+		var root_hit: bool = offering and view is BroadleafView and view.root_hit(local)
+		if root_hit or view.hit_at(local):
 			var hit := Target.new(id, view.position, point, view)
-			hits.append(hit)
+			if not offering or view is BroadleafView:
+				hits.append(hit)
 			if view is BroadleafView and (foreground == null or hit.depth > foreground.depth):
 				foreground = hit
 	if _starter.hit_at(point - _starter.position):
@@ -224,6 +226,13 @@ func targets_at(point: Vector2, retained_id := "") -> Array[Target]:
 		for hit in hits:
 			hit.covered = hit.depth < foreground.depth
 	return hits
+
+
+func has_sleeping_tree() -> bool:
+	for tree in _trees:
+		if tree.mature and not tree.awake:
+			return true
+	return false
 
 
 ## Compute hits before lifting. These offsets never feed back into the attachment query.
@@ -241,6 +250,8 @@ func focus(hovered: String, selected: String, highlight: String) -> void:
 	var focus_id := hovered if _attached.has(hovered) else selected
 	var spot := source_anchor(focus_id)
 	for tree in _trees:
+		tree.offering = _attached.has(selected) and _attached[selected].kind == "dew"
+		tree.aimed = tree.offering and _plants.get(hovered) == tree
 		# Plant can look through a covering crown. Leave every root in its normal draw order.
 		tree.self_modulate.a = 1.0
 		if spot.is_finite() and tree.hit_at(spot - tree.position):
