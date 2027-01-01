@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B through 9A built in isolation.** Bank settings are agreed.
+**3A complete. 3B through 9B built in isolation.** Bank settings are agreed.
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -212,7 +212,12 @@ contract changes in each small commit.
    dry links. Click its roots to wake it. Moonbells have six open husks.
    Reflected night blends across nearby shore reds. Daylight stays fixed
    in this bank. Full time-of-day cycling is deferred to Chapter IV.
-   **Next.** Let ordinary red seeds follow reachable rises in potential.
+   **9B built.** [Ordinary red seeds](tests/garden_walker_test.gd) follow reachable
+   rises in the pure model. A step checks the full route and material budget
+   before committing movement. The illustrated bank keeps departures off until
+   it can show and select walkers. **9C next.** Share the donor budget and
+   persist structured walker state in v2. **9D** adds rendering and picking
+   during a walk. **9E** addresses autonomous settling and sprouting.
 10. Verify the full bank experience and document its boundaries.
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
@@ -287,7 +292,7 @@ Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
 
-- Run all nine isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all ten isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

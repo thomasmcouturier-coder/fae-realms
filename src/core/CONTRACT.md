@@ -1,6 +1,6 @@
 # Core | Phase 3+ target
 
-## Built in isolation through 3B Commit 9A
+## Built in isolation through 3B Commit 9B
 - [PondBank](pond_bank.gd) owns terrain, model and [GardenClock](garden_clock.gd).
   Run up to eight steps per frame. Refusal retains time and stops the adapter.
   `pending_seconds()` includes backlog. `step_fraction()` interpolates adjacent states only.
@@ -18,10 +18,11 @@
 - `discover`, `knows` and `discoveries` work independently of sources and UI.
 - `add_plant` registers an established plant. `add_walker` registers an empty owner for
   one ordinary red seed. `add_starter_root` enables independent red and broadleaf recovery.
-- `advance_step(full_light)` checks all IDs before committing [flow](../circuit/CONTRACT.md),
-  dew, renewal, recovery and the first moonbell bud. On light steps, the first
-  eligible red in planting order can bear a bud even as it matures. Recheck for
-  any moonbell plant or source before creating it. Discoveries have no effect.
+- `advance_step(full_light)` uses [GardenStep](garden_step.gd) to preflight [flow](../circuit/CONTRACT.md),
+  dew, renewal, recovery, the first moonbell bud and [walking](../fauna/CONTRACT.md) together.
+  Recheck viability before the first eligible red bears a bud, including at maturity.
+- `walker_by_id(owner_id)` returns detached motion. Only departure replaces the seed token
+  during a walk. Reject over 0.25 on walkers. Recovery offers keep zero traits and charge.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
   returns a detached map of all current contacts keyed by plant ID.
 - `thread_segments()` copies flower endpoint pairs. Pass `true` for dry relay links.
@@ -32,7 +33,6 @@
 - [GardenSnapshot](garden_snapshot.gd) persists lifecycle, owner roles, planting order
   and `grown/` counters, wakefulness, charge and condensation. Use `to_json(model)`
   for exact electrical values. `restore(data, ground)` validates before publication.
-- Live v1 still uses `core/clearing.gd`, `core/garden_events.gd` and `save/`.
 
 ## Target responsibilities
 - Clearing-local commands, weather inputs, strike candidates, stable identity and saves.

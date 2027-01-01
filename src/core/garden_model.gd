@@ -14,6 +14,9 @@ const MAX_COUNTER := 9007199254740991
 
 var _ground: GardenGround
 var _graph: CircuitGraph
+var _navigation: WalkerNavigation
+var _automatic_departures: bool
+var _walkers: Dictionary[String, WalkerState] = {}
 var _owners: Dictionary[String, RefCounted] = {}
 var _sources: Dictionary[String, Source] = {}
 var _plants: Dictionary[String, Plant] = {}
@@ -23,8 +26,8 @@ var _next_material_id := 0
 var _recovery: Dictionary[String, int] = {}
 
 
-# An owner identity with a role. Material still lives exclusively in _sources.
-class Walker:
+# Unlike a manually registered owner, this token retires when its seed leaves.
+class AutomaticWalker:
 	pass
 
 
@@ -121,8 +124,9 @@ class ActionResult:
 		reason = rejection
 
 
-func _init(ground: GardenGround = null) -> void:
+func _init(ground: GardenGround = null, automatic_departures := true) -> void:
 	_ground = ground
+	_automatic_departures = automatic_departures
 
 
 func add_owner(id: String) -> bool:
@@ -133,14 +137,19 @@ func add_owner(id: String) -> bool:
 
 
 func add_walker(id: String) -> bool:
-	if not _available_id(id) or id.begins_with(GENERATED_PREFIX):
+	if not add_owner(id):
 		return false
-	_owners[id] = Walker.new()
+	_walkers[id] = null
 	return true
 
 
 func is_walker(id: String) -> bool:
-	return _owners.get(id) is Walker
+	return _walkers.has(id)
+
+
+func walker_by_id(id: String) -> WalkerState:
+	var state: WalkerState = _walkers.get(id)
+	return state.copy() if state != null else null
 
 
 func add_starter_root() -> bool:
@@ -157,6 +166,7 @@ func remove_owner(id: String) -> bool:
 	for key in _sources:
 		if _sources[key].owner_id == id:
 			return false
+	_walkers.erase(id)
 	return _owners.erase(id)
 
 
@@ -165,6 +175,8 @@ func add_source(id: String, owner_id: String, kind: String, traits: TraitVector,
 	if id.begins_with(GENERATED_PREFIX) or owner_id == STARTER_ROOT or is_walker(owner_id):
 		return false
 	if not _owners.has(owner_id) or not _valid_material(id, kind, traits, charge, variation_seed):
+		return false
+	if _recovery.has(kind) and _holds(STARTER_ROOT, kind):
 		return false
 	var parent: Plant = _plants.get(owner_id)
 	if kind == "dew" and not _can_hold_dew(owner_id):
@@ -207,6 +219,8 @@ func add_plant(id: String, kind: String, traits: TraitVector, charge: float,
 		variation_seed: int, spot: Vector2, awake: bool = false) -> bool:
 	if awake and kind != "broadleaf":
 		return false
+	if _recovery.has(kind) and _holds(STARTER_ROOT, kind):
+		return false
 	if id.begins_with(GENERATED_PREFIX) or not _valid_material(id, kind, traits, charge, variation_seed):
 		return false
 	if not _planting_refusal(kind, charge, spot).is_empty():
@@ -224,6 +238,8 @@ func _root(plant: Plant, spot: Vector2) -> void:
 	_next_planting_order += 1
 	_reset_recovery(plant.kind)
 	_graph = null
+	if plant.kind == "broadleaf":
+		_navigation = null
 	_plants[plant.id] = plant
 	_owners[plant.id] = RefCounted.new()
 
@@ -244,9 +260,15 @@ func _valid_charge(charge: float) -> bool:
 	return is_finite(charge) and charge >= 0.0
 
 
+func _valid_source_charge(owner_id: String, charge: float) -> bool:
+	if owner_id == STARTER_ROOT:
+		return charge == 0.0
+	return _valid_charge(charge) and (not is_walker(owner_id) or charge <= WalkerState.CAPACITY)
+
+
 func set_source_charge(id: String, charge: float) -> bool:
 	var source: Source = _sources.get(id)
-	if source == null or not _valid_charge(charge):
+	if source == null or not _valid_source_charge(source.owner_id, charge):
 		return false
 	source.charge = charge
 	return true
@@ -396,9 +418,9 @@ func _transfer_refusal(source: Source, target: String) -> StringName:
 	if source.kind == "dew" and not _can_hold_dew(target):
 		return &"invalid_attachment"
 	if is_walker(target):
-		var parent: Plant = _plants.get(source.owner_id)
-		if source.kind != "red" or parent == null or parent.lifecycle.ordinary_source_id != source.id:
-			return &"cannot_walk"
+		var reason := _departure_refusal(source)
+		if not reason.is_empty():
+			return reason
 		return &"walker_occupied" if _holds(target, "red") else &""
 	if is_walker(source.owner_id):
 		var parent: Plant = _plants.get(target)
@@ -407,6 +429,13 @@ func _transfer_refusal(source: Source, target: String) -> StringName:
 	elif GardenGround.radius(source.kind) > 0.0 and (_plants.has(source.owner_id) or _plants.has(target)):
 		return &"invalid_attachment"
 	return &""
+
+
+func _departure_refusal(source: Source) -> StringName:
+	var parent: Plant = _plants.get(source.owner_id)
+	if source.kind != "red" or parent == null or parent.lifecycle.ordinary_source_id != source.id:
+		return &"cannot_walk"
+	return &"over_capacity" if source.charge > WalkerState.CAPACITY else &""
 
 
 func _planting_refusal(kind: String, charge: float, spot: Vector2) -> StringName:
@@ -445,11 +474,15 @@ func apply(action: Action) -> ActionResult:
 			for key in action.attachments:
 				_sources.erase(key)
 				result.changed_ids.append(key)
+			if _plants[id].kind == "broadleaf":
+				_navigation = null
 			_plants.erase(id)
 			_owners.erase(id)
 			_graph = null
 		elif action is Transplant:
 			_plants[id].position = action.position
+			if _plants[id].kind == "broadleaf":
+				_navigation = null
 			if result.dissipates:
 				_plants[id].condensation = 0.0
 			_changed_root(id)
@@ -471,6 +504,11 @@ func apply(action: Action) -> ActionResult:
 				_plants[action.target_id].awake = true
 				_changed_root(action.target_id)
 			else:
+				if is_walker(action.target_id):
+					var parent := _plants[source.owner_id]
+					_walkers[action.target_id] = WalkerState.new(parent.id, parent.position)
+				elif is_walker(source.owner_id):
+					_release_walker(source.owner_id)
 				_sources[id] = source.with_owner(action.target_id)
 	action_resolved.emit(result)
 	return result
@@ -487,6 +525,7 @@ func _spend(source: Source, result: ActionResult) -> void:
 	_sources.erase(source.id)
 	var parent: Plant = _plants.get(source.owner_id)
 	if is_walker(source.owner_id):
+		_release_walker(source.owner_id)
 		# Look up the origin only on spending a departed seed. Its parent may be gone.
 		for id in _plants:
 			if _plants[id].lifecycle.ordinary_source_id == source.id:
@@ -495,6 +534,24 @@ func _spend(source: Source, result: ActionResult) -> void:
 				break
 	if parent != null and parent.lifecycle.ordinary_source_id == source.id:
 		parent.lifecycle.ordinary_source_id = ""
+
+
+func _release_walker(id: String) -> void:
+	if _owners[id] is AutomaticWalker:
+		_walkers.erase(id)
+		_owners.erase(id)
+	else:
+		_walkers[id] = null
+
+
+func _walker_navigation() -> WalkerNavigation:
+	if _navigation == null:
+		var trunks := PackedVector2Array()
+		for id in _plants:
+			if _plants[id].kind == "broadleaf":
+				trunks.append(_plants[id].position)
+		_navigation = WalkerNavigation.new(_ground, trunks)
+	return _navigation
 
 
 func _circuit() -> CircuitGraph:
@@ -540,91 +597,64 @@ func shore_contacts() -> Dictionary[String, Vector2]:
 	return contacts
 
 
-func _propose_circuit(graph: CircuitGraph, full_light: bool) -> CircuitSolver.Frame:
-	var stored := PackedFloat64Array()
-	var vacant: Dictionary[String, float] = {}
-	for site in graph.sites:
-		var plant := _plants[site.id]
-		stored.append(plant.charge)
-		if site.contact.is_finite() and not _holds(site.id, "dew"):
-			vacant[site.id] = plant.condensation
-	return CircuitSolver.step(graph, stored, full_light, vacant)
-
-
-# Rooting and restore insert in planting order. A last growth step can open a bud
-# now, although its new site won't conduct until the next circuit frame.
-func _moonbell_parent() -> Plant:
-	if has_viable_lineage("moonbell"):
-		return null
-	var contacts := shore_contacts()
-	for id in _plants:
-		var plant := _plants[id]
-		if plant.kind != "red":
-			continue
-		if contacts.has(id):
-			return plant
-		if (plant.lifecycle.growth_steps == PlantLifecycle.MATURITY_STEPS - 1
-				and CircuitGraph.contact_at(_ground, plant.position, GardenGround.radius(plant.kind)).is_finite()):
-			return plant
-	return null
-
-
 ## Propose first. No charge, progress or physical material changes before preflight.
 func advance_step(full_light: bool = true) -> bool:
-	var graph := _circuit()
-	var frame := _propose_circuit(graph, full_light)
-	var parent := _moonbell_parent() if full_light else null
-	if not _has_material_ids(frame.beads.size() + int(parent != null), full_light):
+	var step := GardenStep.preflight(self, full_light)
+	if step == null:
 		return false
+	_commit_circuit(step.frame)
+	if full_light:
+		_commit_growth(step)
+	for id in step.motion:
+		_commit_motion(_sources[id], step.motion[id])
+	return true
+
+
+func _commit_circuit(frame: CircuitSolver.Frame) -> void:
+	var graph := _circuit()
 	for i in graph.sites.size():
 		_plants[graph.sites[i].id].charge = frame.charge[i]
 	for id in frame.condensation:
 		_plants[id].condensation = frame.condensation[id]
 	for id in frame.beads:
 		_produce("dew", id, _plants[id])
-	if not full_light:
-		return true
-	for id in _plants:
-		var plant := _plants[id]
-		var mature := plant.lifecycle.is_mature()
-		if plant.lifecycle.advance_light():
-			plant.lifecycle.ordinary_source_id = _produce(plant.kind, id, plant)
-		if not mature and plant.lifecycle.is_mature():
+
+
+func _commit_growth(step: GardenStep) -> void:
+	for id in step.lifecycle:
+		if not _plants[id].lifecycle.is_mature() and step.lifecycle[id].is_mature():
 			_graph = null
-	for kind in _recovery:
-		if has_viable_lineage(kind):
-			_recovery[kind] = 0
-		else:
-			_recovery[kind] += 1
-			if _recovery[kind] == PlantLifecycle.RECOVERY_STEPS:
-				_produce(kind, STARTER_ROOT, null)
-	if parent != null and not has_viable_lineage("moonbell"):
-		_produce("moonbell", parent.id, parent)
-	return true
+		_plants[id].lifecycle = step.lifecycle[id]
+	for id in step.offspring:
+		var plant := _plants[id]
+		plant.lifecycle.ordinary_source_id = _produce(plant.kind, id, plant)
+	_recovery = step.recovery
+	for kind in step.offers:
+		_produce(kind, STARTER_ROOT, null)
+	if not step.bud_parent.is_empty() and not has_viable_lineage("moonbell"):
+		_produce("moonbell", step.bud_parent, _plants[step.bud_parent])
 
 
-# At the JSON precision limit, refuse the whole step before changing any plant.
-func _has_material_ids(beads_and_buds: int, full_light: bool) -> bool:
-	var available := MAX_COUNTER - _next_material_id - beads_and_buds
-	if not full_light or available < 0:
-		return available >= 0
-	if available >= _plants.size() + _recovery.size():
-		return true
-	for id in _plants:
-		if _plants[id].lifecycle.renewal_steps == PlantLifecycle.RENEWAL_STEPS - 1:
-			available -= 1
-	for kind in _recovery:
-		if _recovery[kind] == PlantLifecycle.RECOVERY_STEPS - 1:
-			available -= 1
-	return available >= 0
+func _commit_motion(source: Source, state: WalkerState) -> void:
+	var owner := source.owner_id
+	if not is_walker(owner):
+		# Preserve the grown/ sequence and any existing registration.
+		owner = "walker/" + source.id
+		var suffix := 0
+		while not _available_id(owner):
+			suffix += 1
+			owner = "walker/%s/%d" % [source.id, suffix]
+		_owners[owner] = AutomaticWalker.new()
+		_sources[source.id] = source.with_owner(owner)
+	_walkers[owner] = state
 
 
-func has_viable_lineage(kind: String) -> bool:
+func has_viable_lineage(kind: String, excluding_source := "") -> bool:
 	for id in _plants:
 		if _plants[id].kind == kind:
 			return true
 	for id in _sources:
-		if _sources[id].kind == kind:
+		if id != excluding_source and _sources[id].kind == kind:
 			return true
 	return false
 
@@ -638,7 +668,18 @@ func _produce(kind: String, owner_id: String, parent: Plant) -> String:
 	var id := GENERATED_PREFIX + str(_next_material_id)
 	_next_material_id += 1
 	var traits := parent.traits if parent != null else TraitVector.new(0, 0, 0, 0)
-	var origin := str(parent.variation_seed) if parent != null else STARTER_ROOT
-	var variation := ("%s/%s/%s" % [id, kind, origin]).hash()
+	var variation := _variation(id, kind, parent)
 	_store_source(Source.new(id, kind, traits, 0.0, variation), owner_id)
 	return id
+
+
+func _variation(id: String, kind: String, parent: Plant) -> int:
+	var origin := str(parent.variation_seed) if parent != null else STARTER_ROOT
+	return ("%s/%s/%s" % [id, kind, origin]).hash()
+
+
+func _valid_offer(source: Source) -> bool:
+	return (_recovery.has(source.kind) and source.id.begins_with(GENERATED_PREFIX)
+		and source.traits.to_array() == [0.0, 0.0, 0.0, 0.0]
+		and source.variation_seed == _variation(source.id, source.kind, null)
+		and not has_viable_lineage(source.kind, source.id))

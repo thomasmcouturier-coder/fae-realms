@@ -1,7 +1,22 @@
 # Fauna | Phase 3+ target
 
-**3B step 2.** [Core](../core/CONTRACT.md) can register a walker owner for one
-ordinary red seed. It holds the physical seed by ID. Movement is still planned.
+## Built in isolation through 3B Commit 9B
+- [Core](../core/CONTRACT.md) owns each ordinary red seed. Look up its owner ID
+  on the source, then use `walker_by_id` for detached [motion](walker_state.gd).
+  Empty registrations have no motion. The parent's place stays occupied.
+- [WalkerSteering](walker_steering.gd) proposes one step against the stationary
+  frame, including in darkness. Pick the highest reachable linked flower at
+  least 0.125 above the current site. Earlier planting wins ties. Continue at
+  0.0625 above the departure potential. Replan from the current position if
+  blocked. A lost destination can leave a stranded, plantable seed.
+- [WalkerNavigation](walker_navigation.gd) sweeps an 8 px disc against terrain
+  and trunks, including shortcuts and endpoint connections. Spend 6 px per
+  step across corners. Reuse the stationary circuit through the entire walk.
+- [Tests](../../tests/garden_walker_test.gd) cover both bank trips and edits.
+  Motion preserves the physical seed's charge within its 0.25 capacity.
+  Charging and structured saves wait for 9C, drawing and picking for 9D,
+  autonomous settling and sprouting for 9E.
+
 Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
 
 ## Owns
@@ -10,10 +25,8 @@ Live v1 uses `seeds/`, `creatures/` and `pond/forest_critters.gd`.
   Give each visitor an electrical role and a visible response to local conditions.
 - Reusable steering and obstacle checks. The Sovereign owns its own life cycle.
 
-## Public data and operations
-- `WalkerState` tracks destination and activity. Read traits and charge from the owned seed.
+## Later data and operations
 - `VisitIntent(site_id, actor_id, activity)` references a registered habitat.
-- `choose_destination(walker, frame, sites)` samples local gradients and reachable ground.
 - `invite_procession(altar_id)` borrows eligible walkers. `release_procession(altar_id)`
   releases them even if the altar disappears. A pilgrimage is a separate transition.
 - A wired adapter reads CircuitFrame, HabitatSite and WaterBody snapshots.

@@ -168,6 +168,8 @@ static func _restore_material(model: GardenModel, entry: Variant, rooted: bool) 
 		return _restore_plant(model, entry, plant)
 	if not entry["owner_id"] is String or not model._owners.has(entry["owner_id"]):
 		return false
+	if not model._valid_source_charge(entry["owner_id"], charge):
+		return false
 	if entry["kind"] == "dew" and not model._can_hold_dew(entry["owner_id"]):
 		return false
 	var source := GardenModel.Source.new(id, entry["kind"], traits, charge, variation)
@@ -227,7 +229,6 @@ static func _valid_origins(model: GardenModel) -> bool:
 		claimed[seed] = true
 
 	var occupied := {}
-	var offers := {}
 	for id in model._sources:
 		var source := model._sources[id]
 		var owner := source.owner_id
@@ -238,9 +239,8 @@ static func _valid_origins(model: GardenModel) -> bool:
 				return false
 			occupied[owner] = true
 		elif owner == GardenModel.STARTER_ROOT:
-			if not model._recovery.has(source.kind) or offers.has(source.kind):
+			if not model._valid_offer(source):
 				return false
-			offers[source.kind] = true
 		elif parent != null and GardenGround.radius(source.kind) > 0.0:
 			if not parent.can_bear(source.kind):
 				return false

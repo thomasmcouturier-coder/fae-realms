@@ -23,7 +23,8 @@ var _visual_time := 0.0
 func _ready() -> void:
 	var boundary := water.transform * water.polygon
 	ground = GardenGround.new(BOUNDS, boundary)
-	var garden := GardenModel.new(ground)
+	# Keep ripe seeds accessible until the bank can draw and pick walkers (9D).
+	var garden := GardenModel.new(ground, false)
 	if not _register_starters(garden):
 		set_process(false)
 		push_error("Could not establish the pond bank starters.")

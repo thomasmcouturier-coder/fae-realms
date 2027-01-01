@@ -18,7 +18,7 @@ Run one suite and check both the exit code and output. `godot --headless --path 
 | `sigil` | threads, sigils, pond ring, water | `pine` | pine discovery, pine ground cover, saving |
 | `saving` | save, backup, damaged files, restore | `lanternwing` | altar gifts, lanternwings, cocoon, Drizzelknot, ending |
 
-Nine isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
+Ten isolated suites run alongside the eight prototype suites. [garden_model](tests/garden_model_test.gd)
 covers transfers, discoveries, trait bounds, conflicting owners and v2 JSON round trips.
 [garden_planting](tests/garden_planting_test.gd) checks the real bank polygon, competing
 actions, provenance and restoration of rooted owners.
@@ -34,6 +34,8 @@ requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_te
 geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
 [garden_tending](tests/garden_tending_test.gd) checks awakening, transplants, confirmed
 losses, stale commands, recovery and v2 after editing.
+[garden_walker](tests/garden_walker_test.gd) checks gradient choices, both bank routes,
+mid-trip edits, charge limits, stale commands and atomic step refusal.
 
 - Isolate `user://`: point `APPDATA` and `LOCALAPPDATA` to the same scratch folder for the test process, so the real
   `garden.json` is never touched (`saving` writes and deletes `user://saving_test*`).
@@ -229,7 +231,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B through 9A are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B through 9B are isolated.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -259,7 +261,10 @@ the root, its owner registration and those sources. A walker owns its own seed.
 All three edits invalidate the graph before one synchronous publication.
 
 [PlantLifecycle](src/flora/plant_lifecycle.gd) tracks light steps on each plant.
-`GardenModel.advance_step()` advances established plants in planting order, then
+`GardenModel.advance_step()` asks [GardenStep](src/core/garden_step.gd) for a proposal.
+Like a Java transaction's write set, it holds the new values until all required
+IDs fit. A refusal leaves even a walker between corners at its last committed
+position. The proposal advances lifecycles in planting order, then
 checks the two starter lineages against actual plants and sources. A newly
 mature flower joins the circuit on the next step. A red that finishes growing
 can already bear the first moonbell bud. For that step the model checks the
@@ -297,6 +302,24 @@ the bud. A growing plant or existing source counts. Dew and the side bud
 each inherit the flower's traits and start uncharged with independent IDs.
 Spending or transferring dew frees the contact and explicitly zeros the
 donor's progress. A sprout can hold transferred material.
+
+[WalkerSteering](src/fauna/walker_steering.gd) reads the proposed circuit frame.
+An ordinary red seed considers linked flowers, taking the highest reachable
+rise of at least 0.125. Planting order breaks ties. Until arrival the threshold
+is 0.0625 above the original departure potential. [WalkerNavigation](src/fauna/walker_navigation.gd)
+checks the whole 8 px disc against bounds, pond edges and broadleaf trunks.
+Direct paths skip the grid. Obstructed paths use a local A* grid with swept
+edges, endpoint connections and shortcuts. Only changes to trunks invalidate
+the grid. Walking changes neither stationary links nor contacts.
+
+[WalkerState](src/fauna/walker_state.gd) carries position, activity and route progress.
+Like a detached Java value object, the copy returned by `walker_by_id(owner_id)`
+can be changed without moving the seed. The first departure replaces its ownership
+token. Further steps keep that token, including after a target disappears.
+Only explicit planting or return releases the automatic owner. A manually
+registered walker remains reusable. The bank keeps automatic departures off
+until walkers can be drawn and picked. The existing v2 owner list carries
+no position or route. Restored walker-held materials remain plantable.
 
 The v2 dictionary keeps charge and condensation numeric. For JSON text,
 `GardenSnapshot.to_json()` encodes each as `f64:` and 16 lowercase hex

@@ -60,8 +60,10 @@ planting, the compact guide, Observe and spirit pointer feedback. Step 7 added
 reflected night, the first moonbell bud and joining dew. Check how easily the
 bud can be spotted in play. Step 8 added one-bead awakening, transplanting
 and confirmed composting. Commit 9A added direct dew selection, a dry root
-preview, moonbell husks and softer night reflections. Ordinary red seed walking
-is the remaining work in step 9.
+preview, moonbell husks and softer night reflections. Commit 9B added ordinary
+red seed movement and navigation in the pure model. Step 9 continues with
+mobile charging and persistence, then walker presentation and selection,
+then autonomous settling and sprouting.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.

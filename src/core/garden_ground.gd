@@ -6,6 +6,7 @@ const FLOWER_RADIUS := 12.0
 
 var _bounds: Rect2
 var _pond: PackedVector2Array
+var _pond_bounds: Rect2
 
 
 func _init(bounds: Rect2, pond: PackedVector2Array) -> void:
@@ -18,6 +19,13 @@ func _init(bounds: Rect2, pond: PackedVector2Array) -> void:
 		return
 	_bounds = bounds
 	_pond = pond.duplicate()
+	_pond_bounds = Rect2(pond[0], Vector2.ZERO)
+	for point in pond:
+		_pond_bounds = _pond_bounds.expand(point)
+
+
+func bounds() -> Rect2:
+	return _bounds
 
 
 static func radius(kind: String) -> float:
@@ -54,6 +62,29 @@ func nearest_water(spot: Vector2) -> Vector2:
 			closest = nearest
 		start = end
 	return closest
+
+
+## Sweep a disc along the entire segment. The inset rectangle is convex, so
+## only the pond needs an edge-by-edge distance test between dry endpoints.
+func clears_segment(a: Vector2, b: Vector2, footprint: float) -> bool:
+	if _pond.is_empty() or not is_finite(footprint) or footprint <= 0.0:
+		return false
+	var inset := _bounds.grow(-footprint)
+	if not a.is_finite() or not b.is_finite() or not inset.has_point(a) or not inset.has_point(b):
+		return false
+	if not _pond_bounds.intersects(Rect2(a, Vector2.ZERO).expand(b).grow(footprint), true):
+		return true
+	if a == b:
+		return refusal(a, footprint).is_empty()
+	if Geometry2D.is_point_in_polygon(a, _pond):
+		return false
+	var start := _pond[-1]
+	for end in _pond:
+		var points := Geometry2D.get_closest_points_between_segments(a, b, start, end)
+		if points[0].distance_squared_to(points[1]) <= footprint * footprint:
+			return false
+		start = end
+	return true
 
 
 ## Electrical endpoints are already on dry ground. Include the closing edge.

@@ -20,7 +20,8 @@ and a compact [field guide](src/ui_guide/CONTRACT.md).
 
 The illustrated bank shows physical sources on their actual owners. A red seed
 rests in a lotus cup on its parent. After a transfer to a walker the empty place
-stays reserved, and the walker has no visual yet. Held dew has its own attachment.
+stays reserved. Automatic walking runs in the pure model only until the bank
+can draw and pick walkers. Held dew has its own attachment.
 The broadleaf responds to shore direction and nearby mature trees. Its hollow
 can blink while asleep. Awakened roots and crystals glow. The tree's reflection and the mapped
 highlights of mature flowers have no ecological effect.
@@ -46,7 +47,9 @@ highlights of mature flowers have no ecological effect.
 | A mature red reaches water | A patch of night surrounds its reflected shoot. When no moonbell plant or source survives, the earliest planted eligible red grows one uncharged violet bud with its traits. A crescent marks that shoot. |
 | The spirit plants the violet bud | The bud becomes a moonbell sprout. The crescent disappears and the stars remain. Dew and ordinary seeds keep their places. The moonbell ripens its own seed in an open husk. |
 | A mature plant spends its ordinary seed | A replacement takes 48 new steps. It copies the parent's traits at ripening, starts uncharged and gets its own stable ID and variation seed. |
-| A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. Movement comes later. |
+| A walker takes or returns an ordinary red seed | Ownership changes. The same seed still occupies its parent's ordinary place. Planting it frees that place. A walker can hold at most 0.25 charge. |
+| A linked flower is at least 0.125 above the current site | In the pure model an ordinary ripe red follows the strongest reachable rise at 6 px per step. Earlier planting breaks ties. A sapling, side bud or recovery offer stays attached. |
+| The route changes or the target fades | Recheck the swept path. Continue at 0.0625 or more above the departure potential. Without a reachable rise the walker waits in place with its seed. Motion preserves charge and any planting plan made after departure. |
 | A starter lineage is absent | After 16 steps the starter root offers one uncharged red seed or broadleaf sapling with zero traits. Each stays attached until planted. A sprout, mature plant or physical source including a walker prevents recovery of that kind. Discoveries have no effect. |
 
 Mature flowers exchange charge along dry 40–140 px threads. A third mature
