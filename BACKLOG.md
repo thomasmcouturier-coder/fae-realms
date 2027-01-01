@@ -50,15 +50,14 @@ earlier experiments and art references. They cannot override this work order.
 ### Agreed work order
 
 Steps 1–2 and the isolated [Phase 3A models and tests](PHASE_3.md) are complete.
-**3B is underway.** The isolated model covers atomic planting, ordinary renewal,
+**3B passed isolated bank acceptance.** The isolated model covers atomic planting, ordinary renewal,
 starter recovery and a parent's link to a departed seed. The separate
 [bank scene](pond_bank.tscn) runs a fixed clock. Step 4 added bounded conduction
 and shore discharge. A flower can hold one physical dew bead independently of
 its seed. Step 4.1 stabilised dense networks. Step 5 illustrated the bank,
 responsive broadleaf, reflected sky and physical starters. Step 6 added direct
 planting, the compact guide, Observe and spirit pointer feedback. Step 7 added
-reflected night, the first moonbell bud and joining dew. Check how easily the
-bud can be spotted in play. Step 8 added one-bead awakening, transplanting
+reflected night, the first moonbell bud and joining dew. Step 8 added one-bead awakening, transplanting
 and confirmed composting. Commit 9A added direct dew selection, a dry root
 preview, moonbell husks and softer night reflections. Commit 9B added ordinary
 red seed movement and navigation in the pure model. Commit 9C added shared
@@ -66,7 +65,8 @@ donor budgets for charging and structured walker state in the v2 model.
 Commit 9D enabled departures in the illustrated bank. The player can observe
 or plant the seed while it walks or charges. Commit 9E added a two-second
 rest in light for full visitors, followed by local rooting when soil is free.
-Step 10 is the full-bank acceptance pass.
+[Commit 10](PHASE_3.md#commit-10-acceptance) verified the full bank, fixed direct
+switching between a seed and dew, and cached the fixed shoreline layers.
 The [bank settings](PHASE_3.md#bank-playtest-settings) are agreed. The live game
 stays on v1. The 3C switch needs separate approval.
 The chapter names are working titles.
@@ -163,8 +163,9 @@ Make each feature readable at play scale before extending its art.
 
 ### Decisions still needed
 
-- Playtest the agreed bank settings. Check whether the player notices the violet
-  bud before dew, can select a walker and understands the cost of uprooting.
+- Observe a new player without prompting. Check whether they notice the violet
+  bud before dew, can select a walker behind a bloom, find wheel cycling when
+  two visitors coincide and understand the cost of uprooting.
 - How phase, distance and grounding affect transfer, overload and wireless loss.
   Compare a triangle, quadrilateral, overlapping paths and a broken circuit.
 - What defines surplus without a stored quota, when a seed commits to passage,

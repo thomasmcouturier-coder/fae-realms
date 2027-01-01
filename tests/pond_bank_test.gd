@@ -98,12 +98,17 @@ func _check_geometry(bank: PondBank) -> void:
 	var edge := expected.duplicate()
 	edge.append(expected[0])
 	var reeds := bank.get_node("Reeds")
-	var path: Curve2D = reeds._shore
+	var path: Curve2D = reeds.get_node("Canvas/Paint")._shore
 	var rim := PackedVector2Array()
 	for i in path.point_count:
 		rim.append(path.get_point_position(i))
-	_check(bank.get_node("Ground")._shore == edge and rim == edge,
+	_check(bank.get_node("Ground/Canvas/Paint")._shore == edge and rim == edge,
 		"peat, moss and sedges use the same closed shoreline in garden space")
+	var shelf := water.get_node("Shallows") as Sprite2D
+	var canvas := shelf.get_node("Canvas") as SubViewport
+	for vertex in polygon:
+		_check(Rect2(Vector2.ZERO, canvas.size).has_point(vertex + water._shallows.position),
+			"the static shelf covers the water mask")
 	_check(water.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW
 		and water.get_node("Shallows").get_index() < water.get_node("Reflection").get_index()
 		and water.get_index() < reeds.get_index() and reeds.get_index() < bank.flora.get_index(),
@@ -452,6 +457,12 @@ func _test_isolation() -> void:
 		"independent collaborators")
 	_check(first.flora != second.flora and first.flora.view_for("tree") != second.flora.view_for("tree")
 		and first.water.material != second.water.material, "independent views and shader parameters")
+	for path in ["Ground", "Water/Shallows", "Reeds"]:
+		var layer := first.get_node(path) as Sprite2D
+		var canvas := layer.get_node("Canvas") as SubViewport
+		_check(layer.texture != second.get_node(path).texture and canvas.gui_disable_input
+			and canvas.render_target_update_mode == SubViewport.UPDATE_ONCE,
+			"each bank paints its own static, noninteractive " + path)
 	_check(first.flora.source_anchor("seed") == second.flora.source_anchor("seed")
 		and first.flora.projections() == second.flora.projections(), "offset leaves local artwork unchanged")
 	var initial := GardenSnapshot.capture(second.model)

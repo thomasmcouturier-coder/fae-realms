@@ -13,7 +13,7 @@ var _night_sky := GradientTexture2D.new()
 var _time := 0.0
 var _touch := Vector2.INF
 var _ripple := -1.0
-@onready var _shallows: Node2D = $Shallows
+@onready var _shallows: Node2D = $Shallows/Canvas/Paint
 @onready var _surface: Node2D = $Reflection
 
 

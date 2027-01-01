@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B through 9E built in isolation.** Bank settings are agreed.
+**3A complete. 3B passed [isolated bank acceptance](#commit-10-acceptance).**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -238,7 +238,7 @@ contract changes in each small commit.
    charged. **9E built.** [Full visitors](tests/garden_settling_test.gd) can
    take root together. The same planting operation preserves their charge,
    releases each parent's place and starts each new sprout at zero growth.
-10. Verify the full bank experience and document its boundaries.
+10. **Verified.** See [Commit 10 acceptance](#commit-10-acceptance).
 
 **3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
 inventory, the store, collision collection, triangle prizes, the ring unlock and the
@@ -322,6 +322,72 @@ Validate identifiers, ownership, trait bounds and references before mutating a s
 Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
+
+### Commit 10 acceptance
+
+**Pass for the isolated bank.** On 1 January 2027, Godot 4.8 stable ran all
+12 isolated and 8 prototype suites from the working tree based on `7346224`.
+Each suite had a fresh directory for both APPDATA and LOCALAPPDATA. All exited
+zero with a pass line and no `SCRIPT ERROR` or `FAIL`. The prototype saving
+suite deliberately exercises invalid data and failed writes.
+
+The rendered runs used real viewport events and controlled active time.
+Local captures in `playtest/commit10/` are numbered in the order below.
+`overview.png` shows all 30 at reduced size. The original frames are 1152 × 648.
+
+| Frames | How to reproduce | What to look for |
+|---|---|---|
+| 01–09 | Choose the ripe red. Try (526, 306), then (526, 292). | The wet refusal keeps the selection. The broken shoot becomes a real contact at 8 s. A violet bud appears to the right above the bead site, with a crescent below. The inland cup refills at 12 s. The joining halves become selectable dew at 13.5 s. |
+| 10–19 | Offer that bead at the sleeping roots. Plant the bud at (610, 222). Observe the shore seed at 21.5 s and plant the charged visitor at (956, 190) at 26.5 s. | Two dashed paths become conducting roots. The stars remain after the crescent goes. The mixed triangle gives no prize. The visitor keeps its charge and the moonbell bears its own seed. No ring is needed. |
+| 20–25 | Start fresh, plant at the shore and preview a move to (526, 266) at 10 s. Cancel. Mark the bloom for compost and wait until 20 s. Review, confirm, then compost both starters. | The preview warns about unfinished dew. Review lists the bud, bead and ordinary seed. Both starter offers appear after 4 s. Planting the recovered red at the shore brings the violet bud back at maturity. |
+| 26–30 | Start fresh and follow the [walker trial](#walker-trial). Select a full visitor and aim elsewhere without clicking. | Both visitors fill at 69.75 s, then root separately at 71.75 s. Two trails lead to sprouts. The pending ghost clears and the old click cannot spend either seed again. |
+
+**Interaction.** Directly switching between dew and a bud previously ignored
+the bud in one direction and treated the bead as soil in the other. A neutral
+click now switches both ways on all six forms. Folding also clears the notice
+panel from the garden. The [input suite](tests/pond_bank_input_test.gd) covers
+overlapping hits, wheel cycling, Shift, paused or covered panels, cancellation,
+stale owners, blocked settlers and confirmed losses. The walking face can pass
+behind its parent's petals. Hover reveals it. Two visitors at the same point
+can look like one. First-time recognition of the bud and wheel gesture still
+needs observation with a new player.
+
+**Continuity.** The input suite selects the visitor in motion and holds that
+selection through charging. At 30, 60 and 120 simulated FPS and after catch-up
+the 34.5 s route produced identical v2 JSON. Reopening mid-trip reproduced
+landing and receipts. Reopening one step before simultaneous rooting gave
+the same patches, planting order and charge. Compare a Java integration test
+that deserializes a fresh object graph and runs the same next commands.
+An old preview token belongs only to its original model.
+
+On the two-visitor route, each of 287 committed states survived a JSON
+round trip. The charge balance held within 1e−12 on every step. At 71.75 s,
+23.40625 units of light accounted for 2.65 stored, 20.028508 discharged and
+0.727742 spilled (rounded). The walkers' combined 0.5 is already in sprout
+storage. The [circuit](tests/garden_circuit_test.gd) and [route](tests/garden_walker_test.gd)
+fixtures separately check the 52, 22 and 12 step bead cases and travel around trunks.
+
+**Rendered performance.** The laptop used an i7-12850HX, an RTX A1000 Laptop GPU
+and OpenGL Compatibility. Each sample measured elapsed time between completed
+draws for 120 frames after 12 warm-up frames, feeding 1/60 s per frame. Caching the
+ground, shelf and reeds cut repeated draw calls. Across all 30 before/after
+pairs the largest channel difference was 3 levels out of 255.
+
+| Scene | Draw calls before → after | Median ms before → after | Final p95 ms |
+|---|---|---|---|
+| Mixed garden, folded guide | 5,792 → 532 | 58.47 → 16.66 | 20.27 |
+| Six plants after settling | 5,874 → 614 | 59.22 → 16.64 | 17.03 |
+
+Both medians fit a 60 Hz frame. Slower frames exceed 16.7 ms. Dense gardens
+and sustained performance remain open.
+
+**Boundary.** F6 on `pond_bank.tscn` starts fresh. Book is disabled.
+`clearing.tscn`, its rewards and v1 saves remain unchanged. V2 covers in-memory
+state including a held offering fixture. Disk writes, backup recovery and
+New Garden were exercised only by the v1 suites. The clearing switch, reward
+retirement and a fresh route to the ending require separate approval.
+
+### Phase 3 checklist
 
 - Run all twelve isolated suites and all eight prototype suites. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.

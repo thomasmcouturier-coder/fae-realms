@@ -120,9 +120,7 @@ func _candidates() -> Array[FloraRenderer.Target]:
 		return hits
 	var offering := _plan is GardenModel.Awakening
 	for hit in _flora.targets_at(pointer, hovered, offering):
-		if tool == Tool.TEND or offering:
-			if tool == Tool.NEUTRAL and hit.covered and hit.id != selected_id:
-				continue
+		if tool == Tool.TEND:
 			if task == Task.AWAKEN:
 				if hit.kind == "dew" or (_plan != null and _flora.view_for(hit.id) is BroadleafView):
 					hits.append(hit)
@@ -133,8 +131,13 @@ func _candidates() -> Array[FloraRenderer.Target]:
 		# With a planting plan it already means bare ground, even under that seed.
 		if hit.covered and tool != Tool.PLANT and hit.id != selected_id and not _through:
 			continue
-		if tool == Tool.PLANT or _plan != null:
+		# A direct selection stays neutral. Any other exposed material can
+		# replace it, including a bead over otherwise plantable ground.
+		if tool == Tool.PLANT:
 			if GardenGround.radius(hit.kind) <= 0 or (filter_kind != "" and hit.kind != filter_kind):
+				continue
+		elif _plan != null and hit.owner_id.is_empty():
+			if not offering or not _flora.view_for(hit.id) is BroadleafView:
 				continue
 		hits.append(hit)
 	hits.sort_custom(_before)
@@ -316,14 +319,14 @@ func press() -> void:
 	if _stale():
 		_lost_source()
 		return
-	if tool == Tool.TEND or _plan is GardenModel.Awakening:
+	var source := _model.source_by_id(hovered)
+	if tool == Tool.TEND or (_plan is GardenModel.Awakening and (source == null or source.kind == "dew")):
 		_tend()
 		_update_guide()
 		return
 	if hovered == selected_id and _plan != null:
 		cancel()
 		return
-	var source := _model.source_by_id(hovered)
 	if tool == Tool.NEUTRAL and source != null and source.kind == "dew":
 		_reset()
 		_plan = _model.plan_awakening(source.id)

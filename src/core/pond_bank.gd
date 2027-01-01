@@ -30,8 +30,9 @@ func _ready() -> void:
 		return
 	model = garden
 	clock = GardenClock.new(model)
-	$Ground.set_shore(boundary)
-	$Reeds.set_shore(boundary)
+	# Paint the fixed shoreline once on either side of the live water.
+	$Ground/Canvas/Paint.set_shore(boundary)
+	$Reeds/Canvas/Paint.set_shore(boundary)
 	interaction.bind(model, ground, flora, guide)
 	interaction.planted.connect(_feedback.settle)
 	model.action_resolved.connect(_on_action)

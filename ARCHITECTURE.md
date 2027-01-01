@@ -29,6 +29,8 @@ ownership, recovery, chronology and deterministic continuation.
 cleanup, route interpolation and the same lifecycle and charging across frame rates.
 [pond_bank_input](tests/pond_bank_input_test.gd) routes viewport events through the guide,
 including moving and overlapping sources, transformed canvases, ownership changes and cancellation.
+Its [bank playthrough](PHASE_3.md#commit-10-acceptance) compares exact v2 JSON across frame rates,
+catch-up, mid-trip restore and the final step before two visitors take root.
 [circuit_solver](tests/circuit_solver_test.gd) checks conservation, competing
 requests, dense convergence and cycles. [garden_circuit](tests/garden_circuit_test.gd) covers
 geometry, relay roles, darkness, side buds, condensation, atomic refusal and v2 continuity.
@@ -235,7 +237,7 @@ See the [save boundary](PHASE_3.md#fresh-save-boundary).
 
 ## 11. Phase 3 slice contracts
 
-**3A and 3B through 9E are isolated.** [GardenModel](src/core/garden_model.gd)
+**3A and 3B are complete in isolation.** [GardenModel](src/core/garden_model.gd)
 owns transfers, planting, tending and discoveries. [GardenGround](src/core/garden_ground.gd)
 checks a footprint against bounds and the supplied pond polygon. The model checks
 other roots. [GardenSnapshot](src/core/garden_snapshot.gd) reuses those rules to
@@ -409,6 +411,16 @@ pictures during catch-up without losing time or rewinding. Blinks, sway and
 water use a separate pausable clock local to the bank. Static atmosphere is
 baked into the [woodland art](tools/art/README.md).
 
+The ground, shallow shelf and reeds each draw once into a bank-local
+`SubViewport`. Think of drawing an expensive Java2D background into a
+`BufferedImage` and reusing it in `paintComponent`. Godot retains drawing
+commands between redraws but replaying thousands of moss strokes still costs
+time every frame. Separate textures preserve the order of live sky, clipped
+shelf, reflection and foreground reeds. The two transparent layers use
+premultiplied alpha. All three ignore input. The shelf is centred in a
+512 × 256 texture around Water's local origin. The other layers use the bank
+bounds. A future shoreline edit would need to repaint these fixed layers.
+
 [WalkerView](src/flora/walker_view.gd) replaces the attached face under the same seed ID.
 Like a Java Swing view painting from detached records, it can draw many frames without
 advancing the model. The first frame snaps to the departed seed. For adjacent steps,
@@ -445,6 +457,9 @@ returning a detached list, `preview_relay` reads existing sites and returns
 garden positions. It uses the same `CircuitGraph.root_can_link` as the solver's
 graph. Hover can show future links without registering a site. Root hits use
 the same feeder curves as the drawing. The activation wave is local to the view.
+In neutral mode a click on another material replaces the pending command,
+even across planting and awakening. Tend keeps its task filter. Shift with a
+planting command still targets soil beneath a material.
 
 Two clearing-local counters survive reload. Planting order advances on first
 rooting. The separate `grown/` sequence names new materials, including seeds

@@ -107,7 +107,7 @@ func show_state(tool: Tool, kind: String, available: Array[String], known: Array
 	_bar.visible = not collapsed
 	_tab.visible = collapsed
 	_drawer.visible = (choosing or tending) and not collapsed
-	_note.visible = not choosing and not tending and not _text.is_empty()
+	_note.visible = not collapsed and not choosing and not tending and not _text.is_empty()
 	for button in _tasks:
 		button.visible = tending and not confirming
 	_cancel.visible = confirming

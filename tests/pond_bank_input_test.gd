@@ -45,6 +45,7 @@ func _run() -> void:
 	_test_observation()
 	_test_awaken()
 	_test_direct_dew()
+	_test_bank_journey()
 	_test_transplant()
 	_test_compost()
 	_test_overlap()
@@ -358,6 +359,12 @@ func _test_shore_clearance() -> void:
 		_click(dew + dew.direction_to(bud) * 10.9)
 		_check(bank.interaction.selected_id == ids["dew"] and bank.interaction.preview == null,
 			"the edge of dew is safe even after hovering the bud on form %d" % form)
+		var before := GardenSnapshot.capture(bank.model)
+		_click(bud)
+		_check(bank.interaction.selected_id == ids["moonbell"], "switch directly from dew to the bud")
+		_click(dew)
+		_check(bank.interaction.selected_id == ids["dew"] and GardenSnapshot.capture(bank.model) == before,
+			"switch back to dew without planting on the leaf")
 		bank.free()
 
 
@@ -605,7 +612,10 @@ func _test_settling() -> void:
 	bank._process(1.75)
 	_check(input.selected_id == id and input.preview.accepted and model.walker_by_id(owner).rest_steps == 7,
 		"the preview stays valid until the end of the rest window")
+	var copy := GardenSnapshot.restore(JSON.parse_string(GardenSnapshot.to_json(model)), bank.ground)
 	bank._process(0.25)
+	_check(copy != null and copy.advance_step() and GardenSnapshot.to_json(copy) == GardenSnapshot.to_json(model),
+		"reopening on the last rest step gives both roots identical patches, charges and orders")
 	_check(input.selected_id.is_empty() and input.preview == null and not bank._preview.visible
 		and input.notice.contains("taken root") and model.preview(plan).reason == &"source_unavailable",
 		"rooting retires the command and hides its ghost on the same publication")
@@ -787,7 +797,7 @@ func _test_awaken() -> void:
 
 
 func _test_direct_dew() -> void:
-	var offset := Vector2(14, 8)
+	var offset := Vector2(-14, 8)
 	var bank := _bank(offset)
 	var input := bank.interaction
 	var tree := bank.flora.view_for("tree") as BroadleafView
@@ -820,6 +830,10 @@ func _test_direct_dew() -> void:
 	_click(end + offset)
 	_check(tree.awake and input.notice.contains("carry light") and input.selected_id.is_empty()
 		and bank.model.knows("dew"), "direct offering at a feeder tip explains the relay")
+	_click(FOLD + offset)
+	_check(bank.guide.collapsed and not bank.guide._note.visible, "fold also uncovers the notice area")
+	_click(TAB + offset)
+	_check(bank.guide._note.visible, "unfold restores the unexpired notice")
 	var donor := bank.flora.view_for("seed") as FlowerView
 	_check(donor.shown_dew == 0 and bank.model.plant_by_id("seed").condensation == 0, "empty leaf after use")
 	for i in 25:
@@ -834,6 +848,68 @@ func _test_direct_dew() -> void:
 	_click(end + offset)
 	_check(input.selected_id == "grown/3" and bank.model._holds("seed", "dew"), "awake tree cannot take another bead")
 	bank.free()
+
+
+# Drive the same gestures through the viewport, even when several steps share a frame.
+func _play(bank: PondBank, seconds: float, fps: int) -> void:
+	if fps == 0:
+		bank._process(seconds)
+		while bank.clock.has_backlog() and bank.clock.committed_steps > 0:
+			bank._process(0)
+	else:
+		for frame in roundi(seconds * fps):
+			bank._process(1.0 / fps)
+
+
+func _test_bank_journey() -> void:
+	var expected := ""
+	for fps: int in [30, 60, 120, 0]:
+		var bank := _bank()
+		var model := bank.model
+		_click(bank.flora.source_anchor("seed"))
+		_click(WET)
+		_click(SHORE)
+		_play(bank, 13.5, fps)
+		_click(bank.flora.source_anchor("grown/2"))
+		_click(PondBank.BROADLEAF)
+		_click(bank.flora.source_anchor("grown/0"))
+		_click(Vector2(610, 222))
+		_play(bank, 8, fps)
+		var seed := model.plant_by_id("seed").lifecycle.ordinary_source_id
+		_check(model.plant_by_id("tree").awake and model.thread_segments(true).size() == 4
+			and model.thread_segments().size() == 6 and bank.water._crescent.is_empty(),
+			"one bead wakes the relay and the moonbell closes a mixed triangle")
+		_check(seed == "grown/4" and model.source_ids() == ["sapling", "grown/1", "grown/3", seed]
+			and model.source_by_id("grown/3").kind == "dew" and model.plant_by_id("seed").condensation == 0,
+			"only the shore replaces dew, with no triangle prize")
+		_click(bank.flora.source_anchor(seed))
+		var remote := Vector2(956, 190)
+		_move(remote)
+		var plan := bank.interaction._plan
+		var saved := GardenSnapshot.to_json(model)
+		var copy := GardenSnapshot.restore(JSON.parse_string(saved), bank.ground)
+		_check(plan != null and plan.source_id == seed and copy != null
+			and GardenSnapshot.to_json(copy) == saved and not copy.preview(plan).accepted,
+			"reload in flight restores the committed bank and leaves the preview behind")
+		_play(bank, 5, fps)
+		var visitor := model.source_by_id(seed)
+		_check(visitor.charge > 0 and bank.interaction._plan == plan, "same selection through landing and charging")
+		if copy != null:
+			for step in 20:
+				_check(copy.advance_step(), "advance restored bank")
+			_check(GardenSnapshot.to_json(copy) == GardenSnapshot.to_json(model), "identical landing and receipts")
+		_click(remote)
+		var sprout := model.plant_by_id(seed)
+		_check(sprout != null and sprout.position == remote and sprout.charge == visitor.charge
+			and not model.is_walker(visitor.owner_id), "one distant planting carries the live charge")
+		_play(bank, 8, fps)
+		_check(model.plant_by_id("grown/0").lifecycle.ordinary_source_id == "grown/5"
+			and model.knows("red") and model.knows("moonbell") and model.knows("dew"),
+			"moonbell renews and the three discoveries survive the journey")
+		if expected.is_empty():
+			expected = GardenSnapshot.to_json(model)
+		_check(GardenSnapshot.to_json(model) == expected, "whole journey matches at %d FPS (0 for hitches)" % fps)
+		bank.free()
 
 
 func _test_transplant() -> void:
