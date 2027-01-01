@@ -3,6 +3,7 @@ extends "res://src/flora/attachment_view.gd"
 
 const CHARGED := preload("res://art/materials/charged.png")
 const TUCKED := preload("res://art/materials/tucked.png")
+const VISUAL_SCALE := 0.70  # Garden-space anchors, stride and picking stay unscaled.
 const STRIDE := 14.0  # Garden pixels per complete left/right cycle.
 
 var celebrating := false
@@ -82,7 +83,7 @@ func present(fraction: float) -> void:
 	var fade := 1.0
 	if pond:
 		fade = smoothstep(0, 18, position.distance_to(_current.route[-1]))
-	scale = Vector2.ONE * lerpf(0.35, 1.0, fade)
+	scale = Vector2.ONE * VISUAL_SCALE * lerpf(0.35, 1.0, fade)
 	var weight := 1.0 if walking else 0.0
 	if weight == 0.0 and _length > 0:
 		weight = 1.0 - fraction
@@ -119,7 +120,9 @@ func show_count(count: int, bounds: Rect2) -> void:
 	var corner := position - Vector2(size.x + 14, 28)
 	if corner.x < bounds.position.x:
 		corner.x = position.x + 14
-	_count.position = corner.clamp(bounds.position, bounds.end - size) - position
+	# Keep type at native size even as the walker shrinks at the shore.
+	_count.scale = Vector2.ONE / scale
+	_count.position = (corner.clamp(bounds.position, bounds.end - size).round() - position) / scale
 
 
 func _draw() -> void:
@@ -137,10 +140,11 @@ func _draw() -> void:
 			var hand := face.position + Vector2(side * 13, -4)
 			var tip := face.position + Vector2(side * 17, -13 - sin(_time * 4 + _phase))
 			var arm := PackedVector2Array([hand, hand + Vector2(side * 2.8, -2.5), tip])
-			draw_polyline(arm, Color("3b3532"), 3.5, true)
-			draw_polyline(arm, Color("b6c65b"), 1.4, true)
+			# Keep the raised arm's inner stroke above one pixel at play scale.
+			draw_polyline(arm, Color("3b3532"), 4.0, true)
+			draw_polyline(arm, Color("b6c65b"), 1.8, true)
 			draw_circle(tip, 5, Color("ffda5655"), true, -1, true)
-			draw_circle(tip, 1.5, Color("fff1b6"), true, -1, true)
+			draw_circle(tip, 1.8, Color("fff1b6"), true, -1, true)
 	if tucked:
 		draw_set_transform(Vector2(0, 8), 0, Vector2(0.72, 0.49))
 	# The outer and inner root on each side plant on opposite beats.

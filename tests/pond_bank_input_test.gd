@@ -569,8 +569,9 @@ func _test_displaced_pair() -> void:
 	bank._process(0)
 	var remaining := input.hovered
 	var other := flora.view_for(remaining).get_parent() as FloraRenderer.WalkerView
-	_check(input.observation.contains("Off the path") and other.visible and other._count.text == "×2",
-		"one glow and an explicit count for two displaced visitors")
+	_check(input.observation.contains("Off the path") and other.visible and other._count.text == "×2"
+		and other._count.get_global_transform().get_scale().is_equal_approx(Vector2.ONE),
+		"one glow and a full-size count for two displaced visitors")
 	_click(high, false, MOUSE_BUTTON_WHEEL_DOWN)
 	bank._process(0)
 	var id := input.hovered
@@ -604,16 +605,23 @@ func _test_sublimation() -> void:
 		_check(model.apply(remove).accepted, "clear the charging pair")
 	_play(bank, 32, 0)
 	var walker := bank.flora.view_for("child").get_parent() as FloraRenderer.WalkerView
-	_check(walker.tucked and not walker.celebrating and walker.face.texture == walker.TUCKED,
-		"a long wait keeps the seed and softens its eyes")
+	_check(walker.tucked and not walker.celebrating and walker.face.texture == walker.TUCKED
+		and is_equal_approx(walker.face.get_rect().size.x * walker.face.global_scale.x, 14.0),
+		"a long wait tucks the seed into a 14 px pose")
 	_click(bank.flora.source_anchor("child"))
 	bank._process(0.25)
 	_check(model.walker_by_id(owner).activity == WalkerState.Activity.TO_POND
-		and bank.interaction.selected_id == "child" and not walker.tucked, "pond trip preserves the planting plan")
+		and bank.interaction.selected_id == "child" and not walker.tucked
+		and is_equal_approx(walker.face.get_rect().size.x * walker.face.global_scale.x, 15.4),
+		"pond trip restores walking size and preserves the planting plan")
+	var walking_scale := walker.scale.x
+	var shrank := false
 	for i in 60:
 		if model.source_by_id("child") == null:
 			break
+		shrank = shrank or walker.scale.x < walking_scale
 		bank._process(0.25)
+	_check(shrank, "the seed still shrinks on the final approach")
 	_check(not model.is_walker(owner) and not is_instance_valid(walker) and bank.water._returns.size() == 1
 		and bank.interaction.selected_id.is_empty() and bank.interaction.notice.contains("pond"),
 		"one spent seed retires the walker and its pending plan before the ripple")
@@ -685,7 +693,9 @@ func _test_settling() -> void:
 	_check(charge < WalkerState.CAPACITY and charge > 0.24 and bank.flora.source_anchor(id) == high,
 		"the actual visitor matches the donor within tolerance")
 	var walker := bank.flora.view_for(id).get_parent() as FloraRenderer.WalkerView
-	_check(walker.celebrating and walker.face.texture == walker.CHARGED, "full visitor raises its arms")
+	_check(walker.celebrating and walker.face.texture == walker.CHARGED
+		and is_equal_approx(walker.face.get_rect().size.x * walker.face.global_scale.x, 19.6),
+		"the charged visitor raises its arms around a 19.6 px face")
 	_move(high)
 	_check(input.observation.contains("Resting") and input.observation.contains("99%"), "read the rest window")
 	if input.hovered != id:

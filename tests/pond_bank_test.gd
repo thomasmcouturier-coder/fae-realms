@@ -305,8 +305,8 @@ func _test_walk() -> void:
 	var first := garden.walker_by_id(owner)
 	var face := flora.view_for(id) as Sprite2D
 	_check(first != null and not is_instance_valid(pod) and face != null
-		and is_equal_approx(face.get_rect().size.x * face.scale.x, 22.0)
-		and flora.source_anchor(id) == first.position, "automatic departure snaps to a full-size ground seed")
+		and is_equal_approx(face.get_rect().size.x * face.global_scale.x, 15.4)
+		and flora.source_anchor(id) == first.position, "automatic departure unfolds a 15.4 px walking seed at the same root")
 	var walker := face.get_parent() as FloraRenderer.WalkerView
 	_check(walker.get_parent() == flora and walker.z_index == 0 and not walker.y_sort_enabled,
 		"walker sorts as one independent root")

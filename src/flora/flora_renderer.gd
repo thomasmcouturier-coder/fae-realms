@@ -8,7 +8,7 @@ const MATERIALS := {
 	"broadleaf": preload("res://art/materials/sapling.png"),
 	"dew": preload("res://art/materials/dew.png"),
 }
-# Root-legs unfold at full size. Picking uses HIT_RADII throughout.
+# Socket and walker poses scale independently. Picking uses HIT_RADII throughout.
 const ATTACHED_SEED_SCALE := 0.60
 const WIDTHS := {"red": 22.0, "moonbell": 20.0, "broadleaf": 26.0, "dew": 15.0}
 const HIT_RADII := {"red": 15.0, "moonbell": 15.0, "broadleaf": 17.0, "dew": 11.0}

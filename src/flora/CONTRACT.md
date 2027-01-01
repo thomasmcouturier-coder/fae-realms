@@ -13,7 +13,8 @@ Flower footprints are 12 px, broadleaves 32 px. Live v1 uses `garden/`, `trees/`
 
 [FloraRenderer](flora_renderer.gd) sorts by root Y. `view_for(id)` returns a plant, face or cluster.
 [Attachments](attachment_view.gd) and glints follow their real owner at the same depth.
-[WalkerView](walker_view.gd) replaces the pod face at full width. Interpolated position sets
+[WalkerView](walker_view.gd) scales the whole pose to 70%. Keep the 15 px hit radius and full-size count
+through the final shrink at the pond. Interpolated position sets
 depth and picking. Coincident visitors show one face, one glow and a count.
 Keep every seed available to the wheel. Removing a seed updates the count on the same publication.
 Only active charging and weaving raise arms. Dormancy uses a tucked ember-eyed face. Burgundy petals keep the red kind and six cups.

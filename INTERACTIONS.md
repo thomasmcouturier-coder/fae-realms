@@ -20,7 +20,7 @@ and a compact [field guide](src/ui_guide/CONTRACT.md).
 
 The illustrated bank shows physical sources on their actual owners. A red seed
 rests in one of six lotus cups on its burgundy parent. After a transfer to a walker the empty place
-stays reserved. The seed unfolds its root-legs and walks at full size.
+stays reserved. The seed unfolds its root-legs and walks with a 15.4 px face and a 15 px hit radius.
 Held dew has its own attachment.
 The broadleaf responds to shore direction and nearby mature trees. Its hollow
 can blink while asleep. Awakened roots and crystals glow. The tree's reflection and the mapped
