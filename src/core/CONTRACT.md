@@ -37,6 +37,22 @@
   charge, condensation, [motion and weave targets](walker_snapshot.gd), patch ages, connected tree age, vine kind
   and ordered discoveries. Use `to_json` for exact charge. `restore` validates before publication.
 
+## Phase 3C Commit 1 · V2 disk persistence
+
+- [GardenSaveV2](garden_save_v2.gd) is a synchronous, single-writer adapter.
+  Call `GardenSaveV2.new().read(ground)` with the same fixed terrain used by the model.
+  Only `PRIMARY` and `BACKUP` return a model. Distinguish `MISSING`, `INVALID`,
+  `UNSUPPORTED` and `IO_ERROR` before deciding how to start a session.
+- `write(model)` returns true only after publication. Flush and close the staged
+  `GardenSnapshot.to_json` bytes, read them back, check equality and restore against
+  the model's terrain before rotating a valid primary. A failed stage changes
+  neither committed file. Never promote a leftover temporary file on load.
+- A missing or invalid primary allows read-only recovery. The next successful
+  write replaces the primary and keeps the recovered backup. A future schema
+  or I/O error in either slot blocks writing, even on a fresh adapter.
+- Only the three [v2 paths](../../PHASE_3.md#fresh-save-boundary) belong to this adapter.
+  No clearing startup, autosave timer, v1 lookup or migration is connected.
+
 ## Target responsibilities
 - Clearing-local commands, weather inputs, strike candidates, stable identity and saves.
 - Connect typed signals at the clearing, without global lookups.

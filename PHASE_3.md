@@ -1,12 +1,12 @@
 # Phase 3 review | The Awakening Spirit
 
-**3A complete. 3B passed [Commit 10E acceptance](#commit-10e-acceptance).**
+**3C has begun with [Commit 1 · V2 disk persistence](#3c1-v2-disk-persistence).**
 The [current prototype](ARCHITECTURE.md) runs on version 1.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
 Hovering reads the subject beside the pointer. The illustrated bank runs separately.
 A mature red at the shore can grow a moonbell bud in reflected night, even in daylight.
-The 3C switch needs separate approval.
+The clearing switch still needs separate approval.
 
 ## First experience
 
@@ -278,7 +278,8 @@ contract changes in each small commit.
     flora and climbers and tunes relay conductivity. See
     [botanical and circuit acceptance](#commit-10d-acceptance).
 
-**3C · Switch the clearing.** Wire the validated actions into the main scene. Retire
+**3C · Switch the clearing.** Commit 1 adds the standalone disk adapter.
+In a later step, wire the validated actions into the main scene. Retire
 inventory, the store, collision collection, triangle prizes, the ring unlock and the
 dismantling crystal when switching producers and consumers. Check every return path,
 including pine discovery, interrupted offerings and dismantled altars, before the switch.
@@ -302,6 +303,21 @@ Start fresh. No v1 import, hidden inventory reserve, fairy coordinates, wide-rea
 or legacy cloud conversion. Use `user://garden_v2.json` with `version = 2`
 and its own backup and New Garden paths. Never read, move or delete the v1 garden during
 startup or testing. Reject a newer unsupported version without starting autosave over it.
+
+[GardenSaveV2](src/core/garden_save_v2.gd) owns three files in the same directory.
+
+| File | Role |
+|---|---|
+| `user://garden_v2.json` | Read first. Return a validated model or refuse a newer schema. |
+| `user://garden_v2.json.backup` | Read when the primary is missing or structurally invalid. Recovery leaves both files in place. |
+| `user://garden_v2.json.tmp` | Write, flush, close and verify the exact staged bytes. Ignore on load. |
+
+Each write checks both committed files for unsupported future versions or I/O errors.
+Reopen the staged JSON with `GardenSnapshot.restore` and the model's terrain.
+Only a validated primary replaces the backup. Then rename the stage into place.
+An interruption between renames leaves the previous primary available as the backup.
+After recovery, keep that backup through the next successful write. Resume rotation
+on the following write. No scene calls this adapter yet.
 
 | Save | Rebuild on load |
 |---|---|
@@ -348,8 +364,8 @@ reload, including after the last remaining plant. Save `next_planting_order`
 separately from `next_material_id`, which allocates IDs under `grown/`.
 Each counter must exceed every corresponding assigned number. Both use exact
 nonnegative JSON integers through 2^53 − 1. A transplant keeps its order.
-Restore checks terrain and references before publication. File writes, backup
-rotation and startup integration wait for the clearing switch.
+Restore checks terrain and references before publication. Startup integration
+and New Garden remain separate from disk persistence.
 
 Step 4 also saves broadleaf wakefulness, partial condensation and held dew.
 Step 7 uses the existing source record for a bud. Its owner is the red plant.
@@ -360,8 +376,8 @@ Use `GardenSnapshot.to_json()` for exact charge, voltage, vine progress and cond
 Rebuild links and contacts on demand. A growing plant keeps its charge and first
 participates in the step after maturity.
 
-The model saves committed growth, renewal and recovery in memory. No current rule
-reads an absolute step index. Add it to the model and v2 together when needed.
+Save committed growth, renewal and recovery. Preserve weather seed, tick and cloud
+state when present, along with selection revisions and historical emergence gates.
 A new clock starts at the last committed state with zero pending time. Frame
 fractions and unprocessed catch-up time are transient. Reopening adds no time away.
 
@@ -373,6 +389,21 @@ Validate identifiers, ownership, trait bounds and references before mutating a s
 Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
+
+### 3C.1 V2 disk persistence
+
+Godot 4.8 stable passed headless import and 25 suites on the 10G working tree
+with isolated `APPDATA` and `LOCALAPPDATA`. These included 23 scripts in `tests/`
+and the 10G ecology and headless visual checks.
+
+The [disk suite](tests/garden_save_v2_test.gd) creates a disposable child profile
+with synthetic v1 files and traces every file the adapter opens. It compares exact
+JSON before and after restoration and for eight more steps, including one pond
+arrival. The 10G fixture combines dormant walkers, creeping dew, an awakened tree,
+nacreous clouds, both selector revisions and two Mythic Book entries after the
+original conditions changed. It exercises a blocked staging path, a truncated
+write, invalid model data, damage to the primary, interrupted rotation and
+version 3 in either slot. The clearing, its rewards and personal v1 saves remain unchanged.
 
 ### Commit 10E acceptance
 
@@ -649,7 +680,7 @@ retirement and a fresh route to the ending require separate approval.
 
 ### Phase 3 checklist
 
-- Run all fourteen isolated suites and all eight prototype suites. When retiring mechanics, test
+- Run all isolated and prototype suites, including the disk and 10G checks. When retiring mechanics, test
   their successors in the same change. Keep coverage of failed actions and recovery.
 - Verify a fresh start, last-source recovery, unobstructed remote placement, cancellation,
   overlapping targets, blocked seeds, one-shot transfers and disappearing sources.

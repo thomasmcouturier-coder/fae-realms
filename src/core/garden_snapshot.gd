@@ -1,6 +1,6 @@
 class_name GardenSnapshot
 extends RefCounted
-## In-memory save format. File rotation and startup still belong to v1.
+## In-memory save format. GardenSaveV2 owns disk access and backup rotation.
 
 const VERSION := 2
 const PATH := "user://garden_v2.json"
