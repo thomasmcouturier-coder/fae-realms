@@ -1,6 +1,6 @@
 # Phase 3 review | The Awakening Spirit
 
-**[3C.3](#3c3-botanical-diversity-and-vine-growth) updates botanical variety and vine growth.**
+**[3C.4](#3c4-walking-seed-route-previews) shows where a seed will walk and why.**
 The [composition root](ARCHITECTURE.md#3-f5-composition-root) inherits the illustrated bank.
 The [work order](BACKLOG.md#agreed-work-order) establishes fairy removal and planting
 without a range limit. The player clicks a ripe source and then valid ground.
@@ -392,6 +392,21 @@ Validate identifiers, ownership, trait bounds and references before mutating a s
 Validate a staged file with the reader before rotating known-good backups.
 
 ## Tests and acceptance
+
+### 3C.4 Walking seed route previews
+
+Hover a ripe Burgundy seed or walker in F5 or F6. Its card explains the next
+choice. Amber footprints and travelling sparks follow the swept path around
+trunks. The halo marks a flower or open patch in amber, soil beneath an awake
+Broadleaf in mint and a pond return in pale blue. Equal light, charging, rest
+and blocked soil have a reading without a speculative destination.
+
+[GardenModel](src/core/garden_model.gd) samples the next light step on a new
+hover or garden publication. The [walker tests](tests/garden_walker_test.gd)
+compare the corners and patch to actual movement and check v2 continuity.
+The [input tests](tests/pond_bank_input_test.gd) cover Shift, overlap cycling,
+card placement, reuse between ticks and clearing the overlay. The preview
+never steers the seed or enters a save.
 
 ### 3C.3 Botanical diversity and vine growth
 

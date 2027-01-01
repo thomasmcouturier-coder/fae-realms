@@ -41,6 +41,14 @@ func draws_visitor(site: String) -> bool:
 
 ## A detached proposal. A stranded walker retries from its actual position.
 func propose(current: WalkerState) -> WalkerState:
+	var next := evaluate(current)
+	if next.activity == WalkerState.Activity.WALKING:
+		next.advance(STEP_DISTANCE)
+	return next
+
+
+## Keep even a corner less than one step away for the route overlay.
+func evaluate(current: WalkerState) -> WalkerState:
 	var next := current.copy()
 	if next.activity == WalkerState.Activity.AT_SITE:
 		var i: int = _index.get(next.site_id, -1)
@@ -54,9 +62,22 @@ func propose(current: WalkerState) -> WalkerState:
 		_recover_site(next)
 	elif next.activity != WalkerState.Activity.WALKING:
 		_choose_destination(next)
-	if next.activity == WalkerState.Activity.WALKING:
-		next.advance(STEP_DISTANCE)
 	return next
+
+
+## Explain an attached seed that found no reachable rise in evaluate().
+func waiting_reason(state: WalkerState) -> String:
+	var neighbours: Array = _neighbours.get(state.site_id, [])
+	if neighbours.is_empty():
+		return "No nearby flower is linked. Click to plant."
+	var equal := true
+	for i: int in neighbours:
+		var rise := _potential[i] - state.departure_potential
+		if rise >= DEPARTURE_RISE:
+			return "The way to brighter flowers is blocked."
+		if not is_zero_approx(rise):
+			equal = false
+	return "The nearby flowers hold equal light." if equal else "No nearby flower is bright enough."
 
 
 # A moved or composted root has no neighbours and its former voltage no

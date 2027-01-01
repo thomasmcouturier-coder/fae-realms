@@ -36,6 +36,11 @@
   Weaves respect colony and species distances. A weave without a focal species retains its ID, charge and habitat wash. Lit steps age linked trees.
 - The bank enables departures and passes detached `walker_by_id(owner_id)` values to flora.
   Departure replaces the token once. Walkers hold up to 0.25. Recovery offers keep zero traits and charge.
+- `preview_walk(source_id)` returns a detached [WalkPreview](../fauna/walk_preview.gd)
+  for an ordinary seed eligible to depart or an occupied walker. Other IDs return null.
+  Read `origin` and the remaining `route` through `target_position`. An empty route
+  has an infinite target and a waiting reason. Only a flower has a `target_id`.
+  Previewing writes no ownership, reservation, discovery or snapshot state.
 - `shore_contact(id)` gives a garden point or Vector2.INF. `shore_contacts()`
   copies the current map by ID. `thread_segments(roots)` gives pairs, `link_signals(roots)` their mean charge and signed flow.
 - [Tending](../../tests/garden_tending_test.gd) replaces root tokens on moves and awakening.

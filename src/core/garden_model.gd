@@ -215,6 +215,17 @@ func walker_by_id(id: String) -> WalkerState:
 	return state.copy() if state != null else null
 
 
+## Physical seed ID, independent of its current owner. No intent is installed.
+func preview_walk(source_id: String) -> WalkPreview:
+	var source: Source = _sources.get(source_id)
+	if source == null or _ground == null:
+		return null
+	var walker: WalkerState = _walkers.get(source.owner_id)
+	if walker == null and (not _automatic_departures or not _departure_refusal(source).is_empty()):
+		return null
+	return GardenStep.new().preview_walk(self, source, walker)
+
+
 func add_starter_root(pines := false) -> bool:
 	if _owners.has(STARTER_ROOT):
 		return false

@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_recovery()
 	_test_trip(false, 13)
 	_test_trip(true, 16)
+	_test_preview()
 	_test_edits()
 	_test_refusal()
 	_test_clock()
@@ -176,6 +177,16 @@ func _test_trip(detour: bool, steps: int) -> void:
 	var review := model.plan_compost("shore")
 	review.confirmed = true
 	var before := GardenSnapshot.capture(model)
+	var preview := model.preview_walk("seed")
+	_check(preview != null and preview.origin == SHORE and preview.route == expected
+		and preview.destination == WalkPreview.Destination.FLOWER and preview.target_id == "inland"
+		and preview.target_position == INLAND and preview.reason == "Drawn toward a brighter flower.",
+		"preview starts at the root and includes every swept corner")
+	var detached := preview.route
+	detached.clear()
+	_check(preview.route == expected and model.preview_walk("seed").route == expected
+		and GardenSnapshot.capture(model) == before and model.preview(stale).accepted,
+		"a preview exposes no live route, handoff or v2 state")
 	var proposed := GardenStep.preflight(model, true)
 	_check(proposed.motion.has("seed") and GardenSnapshot.capture(model) == before
 		and model.preview(stale).accepted, "uncommitted departure is invisible")
@@ -199,6 +210,13 @@ func _test_trip(detour: bool, steps: int) -> void:
 			spot = SHORE.move_toward(CORNER, distance) if distance <= first else CORNER.move_toward(INLAND, distance - first)
 		_check(walker.position.distance_to(spot) < 0.001 and (walker.position == INLAND) == (i == steps),
 			"6 px including the corner remainder on step %d, expected %s got %s" % [i, spot, walker.position])
+		if i < steps:
+			var saved := GardenSnapshot.to_json(model)
+			var remaining := model.preview_walk("seed")
+			_check(remaining.origin == walker.position and remaining.target_id == walker.destination_id
+				and remaining.route == walker.route and remaining.target_position == INLAND
+				and GardenSnapshot.to_json(model) == saved and preview.route == expected,
+				"the published walk matches the remaining preview and leaves prior readings intact")
 		_check(model.preview(live).accepted and seed.charge == 0.1875 and seed.variation_seed == 3
 			and seed.traits.to_array() == traits.to_array(), "motion retains token, charge and history")
 		walker.position = Vector2.ZERO
@@ -212,13 +230,60 @@ func _test_trip(detour: bool, steps: int) -> void:
 	_check(model.walker_by_id(owner).rest_steps == 7 and model.source_by_id("seed").charge == 0.1875
 		and model.plant_by_id("shore").lifecycle.ordinary_source_id == "seed",
 		"a weaker destination cannot drain the seed or release its place during rest")
+	var patch := model.preview_walk("seed")
 	var unattended := GardenSnapshot.restore(GardenSnapshot.capture(model), ground)
-	_check(unattended != null and unattended.advance_step() and unattended.cluster_by_id("seed") != null
+	_check(unattended != null and unattended.preview_walk("seed").route == patch.route
+		and unattended.advance_step() and unattended.cluster_by_id("seed") != null
+		and patch.destination == WalkPreview.Destination.PATCH
+		and patch.target_position == unattended.cluster_by_id("seed").position
+		and unattended.preview_walk("seed") == null
 		and unattended.cluster_by_id("seed").charge == 0.1875 and not unattended.is_walker(owner)
 		and unattended.plant_by_id("shore").lifecycle.ordinary_source_id.is_empty(),
 		"without player intervention the visitor weaves on the eighth step")
 	_check(model.apply(live).accepted and not model.is_walker(owner) and model.walker_by_id(owner) == null
 		and model.plant_by_id("shore").lifecycle.ordinary_source_id.is_empty(), "explicit planting retires the walk")
+
+
+func _test_preview() -> void:
+	var model := GardenModel.new(ground)
+	var donor := Vector2(350, 165)
+	_check(model.add_plant("donor", "red", traits, 1, 0, donor)
+		and model.add_source("child", "donor", "red", traits, 0, 7)
+		and model.add_plant("peer", "red", traits, 1, 2, donor + Vector2.RIGHT * 100)
+		and model.add_source("dew", "donor", "dew", traits, 0, 1), "flat inland fixture")
+	_check(model.preview_walk("missing") == null and model.preview_walk("donor") == null
+		and model.preview_walk("dew") == null, "only physical walking seeds have a preview")
+	var flat := model.preview_walk("child")
+	_check(flat.reason == "The nearby flowers hold equal light." and flat.route.is_empty()
+		and not flat.target_position.is_finite() and model.advance_step()
+		and model.source_by_id("child").owner_id == "donor", "flat field has no phantom trip")
+	_check(model.add_plant("tree", "broadleaf", traits, 1, 1, donor + Vector2.LEFT * 108, true),
+		"an awake canopy can draw a visitor from the saturated donor")
+	var gathering := model.preview_walk("child")
+	_check(gathering.reason == "Gathering light before weaving." and gathering.route.is_empty()
+		and model.advance_step() and model.preview_walk("child").reason.contains("Charging"),
+		"no invented patch before the seed charges")
+	model.set_source_charge("child", WalkerState.CAPACITY)
+	for i in WalkerState.REST_STEPS - 1:
+		_check(model.preview_walk("child").route.is_empty() and model.advance_step(), "rest before choosing soil")
+	var before := GardenSnapshot.to_json(model)
+	var canopy := model.preview_walk("child")
+	_check(canopy.destination == WalkPreview.Destination.CANOPY and canopy.reason.contains("Broadleaf")
+		and canopy.route == PackedVector2Array([canopy.target_position]) and canopy.origin == donor
+		and canopy.target_position.x < donor.x and GardenSnapshot.to_json(model) == before,
+		"preview the actual dry patch without reserving it")
+	model.advance_step()
+	var walker := model.walker_by_id(model.source_by_id("child").owner_id)
+	_check(walker.weave_target == canopy.target_position and model.preview_walk("child").origin == walker.position
+		and model.preview_walk("child").route == canopy.route, "canopy walker follows the proposed weave")
+
+	# A rise of exactly 1/8 now falls below threshold after the first exchange.
+	model = GardenModel.new(ground)
+	model.add_plant("dim", "red", traits, 0, 3, donor)
+	model.add_plant("light", "red", traits, WalkerSteering.DEPARTURE_RISE, 2, donor + Vector2.RIGHT * 80)
+	model.add_source("child", "dim", "red", traits, 0, 5)
+	_check(model.preview_walk("child").route.is_empty() and model.advance_step()
+		and model.source_by_id("child").owner_id == "dim", "use proposed voltages, not stale charge")
 
 
 func _compost(model: GardenModel, id: String) -> void:
@@ -237,11 +302,14 @@ func _test_edits() -> void:
 	var nav := model._walker_navigation()
 	var from := model.walker_by_id(owner).position
 	_check(model.add_plant("oak", "broadleaf", traits, 0, 4, TRUNK), "new obstacle on a live route")
+	var preview := model.preview_walk("seed")
 	model.advance_step()
 	var rerouted := model.walker_by_id(owner)
+	_check(preview.origin == from and preview.route == rerouted.route, "preview replans around a new trunk")
 	_check(model._walker_navigation() != nav and rerouted.route == PackedVector2Array([CORNER, INLAND])
 		and rerouted.position.is_equal_approx(from.move_toward(CORNER, 6.0)), "replan from current position")
 	_compost(model, "inland")
+	_check(model.preview_walk("seed").route.is_empty(), "compost immediately removes the destination")
 	model.advance_step()
 	var stranded := model.walker_by_id(owner)
 	_check(stranded.activity == WalkerState.Activity.STRANDED and stranded.position == rerouted.position

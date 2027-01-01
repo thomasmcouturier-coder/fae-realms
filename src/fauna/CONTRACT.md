@@ -10,6 +10,9 @@
   With no surviving site, retry from bare soil each step. Choose the nearest
   reachable mature flower within 140 px at 0.125 or above. Accept an exact
   replacement underfoot at any voltage. Arrival still earns no charge or rest.
+- `WalkerSteering.evaluate` returns a detached decision before any progress.
+  `propose` then advances it. A hover reads the same next light frame with
+  mobile receipts and the same seed-ordered patch reservations on the last rest step.
 - [WalkerNavigation](walker_navigation.gd) sweeps an 8 px disc against terrain and trunks,
   including shortcuts and endpoints. Spend 6 px per step across corners. Reuse the graph.
 - [Trips](../../tests/garden_walker_test.gd) preserve ownership and charge during motion.

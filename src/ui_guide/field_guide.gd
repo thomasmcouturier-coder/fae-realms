@@ -43,6 +43,7 @@ var _note := Panel.new()
 var _tab := Button.new()
 var _buttons: Array[Button] = []
 var _card := false
+var _walk_bounds := Rect2()
 var _confirm := Button.new()
 var _cancel := Button.new()
 var _tool := Tool.NEUTRAL
@@ -106,7 +107,7 @@ func _button(panel: Control, button: Button, rect: Rect2) -> void:
 
 
 func show_state(tool: Tool, known: Array[String], reading: String, confirming: bool,
-		review: bool, inspect_at: Vector2) -> void:
+		review: bool, inspect_at: Vector2, walk: WalkPreview = null) -> void:
 	_entries.clear()
 	for key in known:
 		if Botany.NAMES.has(key) or key == GardenModel.CLOUDS:
@@ -124,6 +125,14 @@ func show_state(tool: Tool, known: Array[String], reading: String, confirming: b
 	_drawer.visible = confirming and not collapsed
 	_card = inspect_at.is_finite()
 	_note.visible = not _book.visible and not confirming and not _text.is_empty() and (_card or not collapsed)
+	_walk_bounds = Rect2()
+	if walk != null and walk.target_position.is_finite():
+		_walk_bounds = Rect2(walk.origin, Vector2.ZERO)
+		for corner in walk.route:
+			_walk_bounds = _walk_bounds.expand(corner)
+		if walk.destination == WalkPreview.Destination.FLOWER:
+			_walk_bounds = _walk_bounds.expand(walk.target_position + Vector2.UP * 48)
+		_walk_bounds = _walk_bounds.grow(21)
 	if _card:
 		_note.size = CARD
 		place_card(inspect_at)
@@ -143,6 +152,17 @@ func place_card(point: Vector2) -> void:
 		at.x = point.x - CARD.x - 25
 	if at.y < 8:
 		at.y = point.y + 22
+	# Keep the bends, destination halo and flower head visible together.
+	if _walk_bounds.intersects(Rect2(at, CARD)):
+		var other := Vector2(point.x - CARD.x - 25 if at.x > point.x else point.x + 25, at.y)
+		var above := minf(point.y - 16, _walk_bounds.position.y - 5) - CARD.y
+		var below := maxf(point.y + 22, _walk_bounds.end.y + 5)
+		if PondBank.BOUNDS.grow(-8).encloses(Rect2(other, CARD)) and not _walk_bounds.intersects(Rect2(other, CARD)):
+			at = other
+		elif above >= 8:
+			at.y = above
+		elif below + CARD.y <= position.y - 8:
+			at.y = below
 	var local := at - position
 	if _note.position != local:
 		_note.position = local

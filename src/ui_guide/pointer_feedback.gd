@@ -4,6 +4,8 @@ extends Node2D
 
 const TRAIL_SECONDS := 0.55
 const MOMENT_SECONDS := 1.45
+const AMBER := Color("ffbe56")
+const MINT := Color("85ffcd")
 
 class Spark:
 	var root: Vector2
@@ -33,6 +35,8 @@ var _moved := -1.0
 var _trails: Array[RootTrail] = []
 var _sparks: Array[Spark] = []
 var _glints := Node2D.new()
+var _walk_path := PackedVector2Array()
+var _halo := AMBER
 
 
 func _ready() -> void:
@@ -40,12 +44,67 @@ func _ready() -> void:
 	_glints.z_index = 5
 	add_child(_glints)
 	_glints.draw.connect(_draw_sparks)
+	_glints.draw.connect(_draw_walk)
 
 
 func clear_garden() -> void:
+	show_walk(null)
 	_trails.clear()
 	_sparks.clear()
 	_glints.queue_redraw()
+
+
+## Only replace geometry on a new reading. The glint layer keeps even a
+## sheltered route visible without changing foliage depth or pointer targets.
+func show_walk(walk: WalkPreview) -> void:
+	_walk_path.clear()
+	if walk != null and walk.target_position.is_finite():
+		_walk_path.append(walk.origin)
+		_walk_path.append_array(walk.route)
+		match walk.destination:
+			WalkPreview.Destination.CANOPY:
+				_halo = MINT
+			WalkPreview.Destination.POND:
+				_halo = Color("9ddfff")
+			_:
+				_halo = AMBER
+	_glints.queue_redraw()
+
+
+func _draw_walk() -> void:
+	if _walk_path.is_empty():
+		return
+	var end := _walk_path[-1]
+	var radius := 16.0 + 1.4 * sin(_time * 3.6)
+	_glints.draw_set_transform(end, 0, Vector2(1.0, 0.68))
+	_glints.draw_arc(Vector2.ZERO, radius, 0, TAU, 40, Color(_halo, 0.26), 5.5, true)
+	_glints.draw_arc(Vector2.ZERO, radius, 0, TAU, 40, Color(_halo, 0.95), 1.7, true)
+	_glints.draw_set_transform(Vector2.ZERO)
+
+	# Count back from the target so stationary dots never jump as the walker
+	# advances. Carry both spacings across corners without cutting the bend.
+	var dot := 9.0
+	var side := 1.6
+	var glint := fposmod(-_time * 44.0, 34.0)
+	for i in range(_walk_path.size() - 1, 0, -1):
+		var start := _walk_path[i - 1]
+		var length := end.distance_to(start)
+		var back := end.direction_to(start)
+		while dot < length:
+			var at := end + back * dot + back.orthogonal() * side
+			_glints.draw_circle(at, 2.65, Color("542c16c0"), true, -1, true)
+			_glints.draw_circle(at, 1.85, AMBER, true, -1, true)
+			dot += 8.0
+			side = -side
+		while glint < length:
+			var at := end + back * glint
+			_glints.draw_circle(at, 5.2, Color(AMBER, 0.34), true, -1, true)
+			_glints.draw_line(at, at + back * minf(5.0, length - glint), AMBER, 2.6, true)
+			_glints.draw_circle(at, 2.15, Color("fff8cd"), true, -1, true)
+			glint += 34.0
+		dot -= length
+		glint -= length
+		end = start
 
 
 func celebrate(root: Vector2, target: Vector2, color: Color) -> void:
@@ -94,6 +153,8 @@ func present(time: float, fraction: float, point: Vector2, on_moss: bool, relay_
 	_relay_root = relay_root
 	_targets = targets
 	_time = time
+	if not _walk_path.is_empty():
+		_glints.queue_redraw()
 	# Backdated weave trails can arrive after a recent player planting.
 	for i in range(_trails.size() - 1, -1, -1):
 		if time - _trails[i].started >= TRAIL_SECONDS:

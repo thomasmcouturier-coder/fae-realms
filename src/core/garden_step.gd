@@ -62,7 +62,9 @@ func _propose_circuit(model: GardenModel, graph: CircuitGraph, full_light: bool)
 		for id in model._sources:
 			var source := model._sources[id]
 			var state: WalkerState = model._walkers.get(source.owner_id)
-			if state != null and state.activity == WalkerState.Activity.AT_SITE and flowers.has(state.site_id):
+			if state != null and state.activity == WalkerState.Activity.WEAVING:
+				_weaving.append(id)
+			elif state != null and state.activity == WalkerState.Activity.AT_SITE and flowers.has(state.site_id):
 				var donor := flowers[state.site_id]
 				if state.rest_steps > 0 or WalkerState.matches_flower(source.charge, stored[donor]):
 					_weaving.append(id)
@@ -133,6 +135,66 @@ func _propose_growth(model: GardenModel) -> void:
 		recovery[kind] = progress
 
 
+# A final receipt earns no rest until the next light step. Keep the visitor
+# here if its new potential already matches the newly committed flower.
+func _final_receipt(source: GardenModel.Source) -> bool:
+	var id := source.id
+	return _donors.has(id) and WalkerState.matches_flower(
+		source.charge + frame.mobile_receipts[id], frame.charge[_donors[id]])
+
+
+## Sample the same next-frame voltages as a departure, including other visitors'
+## receipts. No growth, weather, material allocation or unrelated trips are needed.
+func preview_walk(model: GardenModel, source: GardenModel.Source, walker: WalkerState) -> WalkPreview:
+	if walker != null and walker.activity == WalkerState.Activity.TO_POND:
+		return WalkPreview.new(walker.position, "Returning to the pond. Click to plant.",
+			WalkPreview.Destination.POND, walker.route)
+	var graph := model._circuit()
+	_propose_circuit(model, graph, true)
+	if source.id in _weaving:
+		return _preview_settling(model, graph, source.id, walker)
+	var current := walker
+	if current == null:
+		current = WalkerState.new(source.owner_id, model._plants[source.owner_id].position)
+	if not _final_receipt(source):
+		var steering := WalkerSteering.new(graph, frame.charge, model._walker_navigation())
+		var next := steering.evaluate(current)
+		if next.activity == WalkerState.Activity.WALKING:
+			var reason := "Drawn toward a brighter flower."
+			if current.activity == WalkerState.Activity.STRANDED:
+				reason = "Off the path. Seeking a flower."
+			return WalkPreview.new(current.position, reason, WalkPreview.Destination.FLOWER,
+				next.route, next.destination_id)
+		if walker == null:
+			var reason := "Gathering light before weaving." if steering.draws_visitor(source.owner_id) \
+				else steering.waiting_reason(next)
+			return WalkPreview.new(current.position, reason)
+		if next.activity == WalkerState.Activity.STRANDED:
+			return WalkPreview.new(current.position, "Off the path. Click to plant this seed.")
+	if frame.mobile_receipts.get(source.id, 0.0) > WalkerState.QUIET_RECEIPT:
+		return WalkPreview.new(current.position, "Charging at the flower before weaving.")
+	if current.dormant_steps > 0:
+		return WalkPreview.new(current.position, "Dormant. Waiting for light.")
+	return WalkPreview.new(current.position, "Gathering light before weaving.")
+
+
+func _preview_settling(model: GardenModel, graph: CircuitGraph, id: String, walker: WalkerState) -> WalkPreview:
+	if walker.rest_steps + 1 < WalkerState.REST_STEPS:
+		return WalkPreview.new(walker.position, "Resting before weaving new ground cover.")
+	# Earlier seed IDs reserve their patches first, even during a simultaneous weave.
+	_propose_settling(model, graph)
+	var spot: Vector2 = clusters.get(id, Vector2.INF)
+	if motion.has(id) and motion[id].activity == WalkerState.Activity.WEAVING:
+		spot = motion[id].weave_target
+	if not spot.is_finite():
+		return WalkPreview.new(walker.position, "Waiting for room to weave. Click to plant.")
+	var origin := model._plants[walker.site_id].position
+	var canopy := model._walker_navigation().pull_towards(graph, origin).is_finite()
+	return WalkPreview.new(walker.position,
+		"Seeking open soil beneath the Broadleaf." if canopy else "Seeking open soil to weave.",
+		WalkPreview.Destination.CANOPY if canopy else WalkPreview.Destination.PATCH, PackedVector2Array([spot]))
+
+
 # Sample the proposed stationary frame. Newly ripened seeds first participate
 # on the following step. No movement or material handoff occurs in preflight.
 func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
@@ -145,15 +207,7 @@ func _propose_walkers(model: GardenModel, graph: CircuitGraph) -> void:
 		var current: WalkerState = model._walkers.get(owner)
 		if current != null and current.activity == WalkerState.Activity.TO_POND:
 			continue
-		if current != null and current.activity == WalkerState.Activity.WEAVING:
-			_weaving.append(id)
-			continue
-		if id in _weaving:
-			continue
-		# A final receipt earns no rest until the next light step. Keep the visitor
-		# here if its new potential already matches the newly committed flower.
-		if _donors.has(id) and WalkerState.matches_flower(
-				source.charge + frame.mobile_receipts[id], frame.charge[_donors[id]]):
+		if id in _weaving or _final_receipt(source):
 			continue
 		if current == null:
 			if not model._automatic_departures or not model._departure_refusal(source).is_empty():

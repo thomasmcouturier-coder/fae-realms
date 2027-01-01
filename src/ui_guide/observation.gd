@@ -1,12 +1,11 @@
 extends RefCounted
 ## Short readings of committed life. No discoveries are written here.
 
-static func subject(model: GardenModel, id: String) -> String:
+static func subject(model: GardenModel, id: String, walk: WalkPreview) -> String:
 	if id == GardenModel.STARTER_ROOT:
 		return "The old root\nKeeps a seed safe if a starter lineage vanishes."
 	var source := model.source_by_id(id)
 	if source != null:
-		var seed := model.walker_by_id(source.owner_id)
 		var name := "Burgundy flower seed"
 		var status := "Ripe in its lotus cup. Click to plant."
 		match source.kind:
@@ -19,9 +18,10 @@ static func subject(model: GardenModel, id: String) -> String:
 				var bud := parent != null and parent.kind == "red"
 				name = "Moonbell bud" if bud else "Moonbell seed"
 				status = "Formed in reflected night." if bud else "Ripe in its open husk."
-		if seed != null:
-			name = "Walking seed"
-			status = _walker(model, seed, source.charge)
+		if walk != null:
+			if model.is_walker(source.owner_id):
+				name = "Walking seed"
+			status = walk.reason
 		elif source.owner_id == GardenModel.STARTER_ROOT:
 			status = "Kept safe by the old root. Click to plant."
 		return "%s   ·   %d%% charge\n%s" % [name, roundi(100 * source.charge / WalkerState.CAPACITY), status]
@@ -58,32 +58,6 @@ static func subject(model: GardenModel, id: String) -> String:
 	if plant.lifecycle.ordinary_source_id.is_empty():
 		return bloom + "\nA new seed is ripening in the light."
 	return bloom + "\nMature petals gather sunlight."
-
-
-static func _walker(model: GardenModel, walker: WalkerState, charge: float) -> String:
-	if walker.dormant_steps > 0 and walker.rest_steps == WalkerState.REST_STEPS:
-		return "Waiting for room. Click to plant before it leaves."
-	match walker.activity:
-		WalkerState.Activity.TO_POND:
-			return "Returning to the pond. Click to plant it here."
-		WalkerState.Activity.WEAVING:
-			return "Carrying light to a new patch of ground."
-		WalkerState.Activity.WALKING:
-			return "Walking toward a brighter flower."
-		WalkerState.Activity.STRANDED:
-			if walker.site_id.is_empty():
-				return "Off the path. Seeking a flower. Click to plant."
-			return "Off the path. Click to plant this seed."
-	if walker.rest_steps == WalkerState.REST_STEPS:
-		return "Waiting for room to weave. Still plantable."
-	if walker.dormant_steps > 0:
-		return "Dormant. Seeking light before returning to water."
-	var flower := model.plant_by_id(walker.site_id)
-	if walker.rest_steps > 0 or WalkerState.matches_flower(charge, flower.charge):
-		return "Resting before weaving new ground cover."
-	if flower.charge > charge / WalkerState.CAPACITY:
-		return "Charging at the flower."
-	return "Waiting for light to gather at the flower."
 
 
 static func losses(model: GardenModel, plan: GardenModel.Compost, review: bool) -> String:

@@ -9,6 +9,10 @@
   Hover any exposed material, flower, tree or patch to see its name and status.
   Read the committed percentage on seeds and walkers. Leaving clears the reading.
   Hovering never selects, spends or discovers. Folding keeps the current hold.
+- Neutral hover resolves one physical ID for the card and [route](pointer_feedback.gd).
+  Refresh that preview on a changed hit or garden publication. Animate the cached
+  corners between steps. Keep the card clear of the route where space allows.
+  Exit, selection and garden replacement clear the overlay immediately.
 - Book unlocks on the first botanical or atmospheric discovery and shows four entries per page.
   The model owns ordered discoveries. The page stays local. Entries cannot be planted.
   Only focal patches and climbers earn new botanical entries. Preserve older discoveries.

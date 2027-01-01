@@ -4,6 +4,7 @@ extends Control
 ## The only lasting effects of a click are a model command or deliberate discovery.
 
 signal planted(origin: Vector2, root: Vector2)
+signal walk_preview_changed(walk: WalkPreview)
 
 const Tool := FieldGuide.Tool
 const Observation := preload("res://src/ui_guide/observation.gd")
@@ -19,6 +20,11 @@ var marked_root := Vector2.INF
 var relay_root := Vector2.INF
 var relay_targets := PackedVector2Array()
 var _relay_id := ""
+var walk_preview: WalkPreview:
+	set(value):
+		if walk_preview != value:
+			walk_preview = value
+			walk_preview_changed.emit(value)
 var preview: GardenModel.ActionResult
 var anticipated := Vector2.INF
 var observation := ""
@@ -241,6 +247,10 @@ func present(time: float) -> void:
 
 
 func _update_guide() -> void:
+	# _resolve only refreshes the reading when the resolved hit changes. sync()
+	# refreshes it on publication, even if the seed is still under the pointer.
+	var inspect := tool == Tool.NEUTRAL and _plan == null and not hovered.is_empty()
+	walk_preview = _model.preview_walk(hovered) if inspect else null
 	observation = ""
 	var reading := notice
 	if tool in [Tool.MOVE, Tool.COMPOST]:
@@ -249,15 +259,16 @@ func _update_guide() -> void:
 		reading = "Spend this bead to wake a broadleaf.\nTouch the golden roots of a sleeping tree."
 		if not _flora.has_sleeping_tree():
 			reading = "No sleeping broadleaf is ready.\nLet a sapling grow before offering dew."
-	elif tool == Tool.NEUTRAL and _plan == null and not hovered.is_empty():
-		observation = Observation.subject(_model, hovered)
+	elif inspect:
+		observation = Observation.subject(_model, hovered, walk_preview)
 		if not observation.is_empty():
 			reading = observation
 	_guide.show_state(tool, _model.discoveries(), reading, _plan is GardenModel.Compost,
-		_review, pointer if not observation.is_empty() else Vector2.INF)
+		_review, pointer if not observation.is_empty() else Vector2.INF, walk_preview)
 
 
 func _reset() -> void:
+	walk_preview = null
 	_clear_relay()
 	_plan = null
 	_review = false

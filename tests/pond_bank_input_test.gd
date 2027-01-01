@@ -33,6 +33,8 @@ func _run() -> void:
 	_test_husks()
 	_test_shore_clearance()
 	_test_ownership()
+	_test_walk_preview()
+	_test_canopy_preview()
 	_test_walking_seed()
 	_test_charging_seed()
 	_test_stranded_seed()
@@ -417,6 +419,71 @@ func _walk_bank() -> PondBank:
 	return bank
 
 
+func _test_walk_preview() -> void:
+	var bank := _walk_bank()
+	var input := bank.interaction
+	var feedback := bank._feedback
+	var model := bank.model
+	var before := GardenSnapshot.to_json(model)
+	var point := bank.flora.source_anchor("child")
+	_move(point)
+	var preview := input.walk_preview
+	_check(input.hovered == "child" and preview != null and preview.target_id == "high"
+		and bank.guide._text.contains(preview.reason) and input.observation.contains("0% charge")
+		and feedback._walk_path == PackedVector2Array([Vector2(650, 212), Vector2(750, 212)])
+		and feedback._halo == BankFeedback.AMBER, "the ripe seed and card share one uphill route")
+	var card := bank.guide._note.get_global_rect()
+	_check(not card.has_point(preview.target_position + Vector2.UP * 42),
+		"the card leaves the destination petals visible")
+	for i in 6:
+		_move(point + Vector2(i % 2, 0))
+		bank._process(1.0 / 60)
+	_check(input.walk_preview == preview and GardenSnapshot.to_json(model) == before,
+		"pointer motion and presentation reuse the reading without a simulation tick")
+	_move(MOVE)
+	_check(input.walk_preview == null and feedback._walk_path.is_empty() and not bank.guide._note.visible,
+		"entering a guide control clears the path, halo and card immediately")
+	_move(point)
+	_click(point)
+	_check(input.selected_id == "child" and input.walk_preview == null and feedback._walk_path.is_empty(),
+		"a planting plan suppresses the route")
+	_escape()
+	bank._process(0.25)
+	_move(bank.flora.source_anchor("child"))
+	preview = input.walk_preview
+	bank._process(0.25)
+	var walker := model.walker_by_id(model.source_by_id("child").owner_id)
+	_check(input.hovered == "child" and input.walk_preview != preview
+		and input.walk_preview.origin == walker.position and feedback._walk_path[0] == walker.position,
+		"a stationary pointer receives the next committed route")
+	input.leave()
+	_check(input.walk_preview == null and feedback._walk_path.is_empty() and input.observation.is_empty(),
+		"leaving the bank clears all walking feedback")
+	bank.free()
+
+
+func _test_canopy_preview() -> void:
+	var bank := _bank(Vector2.ZERO, true)
+	var model := bank.model
+	var input := bank.interaction
+	var donor := Vector2(495, 192)
+	_check(model.add_plant("donor", "red", traits, 1, 0, donor)
+		and model.add_source("child", "donor", "red", traits, WalkerState.CAPACITY, 7)
+		and model.add_plant("tree", "broadleaf", traits, 1, 1, Vector2(597, 156), true), "canopy fixture")
+	bank._process(2.0)
+	_move(bank.flora.source_anchor("child"), true)
+	var preview := input.walk_preview
+	_check(preview != null and preview.destination == WalkPreview.Destination.CANOPY
+		and bank._feedback._halo == BankFeedback.MINT and bank.guide._text.contains("Broadleaf")
+		and bank._feedback._walk_path == PackedVector2Array([donor, preview.target_position]),
+		"mint marks the dry patch beneath the awake tree")
+	bank._process(2.0)
+	_check(model.cluster_by_id("child").position == preview.target_position
+		and input.walk_preview == null and bank._feedback._walk_path.is_empty(),
+		"weaving retires the route even when the patch keeps the source ID")
+	bank.free()
+
+
 func _test_walking_seed() -> void:
 	var bank := _walk_bank()
 	var model := bank.model
@@ -657,12 +724,15 @@ func _test_sheltered_walkers() -> void:
 	var point := bank.flora.source_anchor("1s")
 	var tree := bank.flora.view_for("oak")
 	_move(point)
-	_check(input.hovered == "oak" and tree.self_modulate.a == 1, "a nearer canopy shields the walkers")
+	_check(input.hovered == "oak" and tree.self_modulate.a == 1 and input.walk_preview == null,
+		"a nearer canopy shields the walkers and their previews")
 	_move(point, true)
 	bank._process(0)
-	_check(input.hovered == "1s" and tree.self_modulate.a < 1, "Shift reveals a covered walker")
+	_check(input.hovered == "1s" and tree.self_modulate.a < 1 and input.walk_preview.origin.x > target.x
+		and input.walk_preview.target_position == target, "Shift reveals a covered walker and its last step")
 	_click(point, true, MOUSE_BUTTON_WHEEL_DOWN)
-	_check(input.hovered == "-1s", "cycle moving seeds through the crown")
+	_check(input.hovered == "-1s" and input.walk_preview.origin.x < target.x
+		and bank._feedback._walk_path[0] == input.walk_preview.origin, "wheel takes the other approach through the crown")
 	_click(point, true, MOUSE_BUTTON_WHEEL_UP)
 	_click(point, true)
 	_check(input.selected_id == "1s", "Shift reaches the sheltered seed in neutral")
@@ -718,7 +788,15 @@ func _test_settling() -> void:
 	_check(input.selected_id == id and input.preview.accepted and model.walker_by_id(owner).rest_steps == 7,
 		"the preview stays valid until the end of the rest window")
 	var copy := GardenSnapshot.restore(JSON.parse_string(GardenSnapshot.to_json(model)), bank.ground)
+	var patches := {}
+	for source_id in model.source_ids():
+		if model.is_walker(model.source_by_id(source_id).owner_id):
+			patches[source_id] = model.preview_walk(source_id).target_position
+	_check(patches.size() == 2 and patches.values()[0] != patches.values()[1],
+		"hover queries honour both simultaneous patch reservations")
 	bank._process(0.25)
+	for source_id in patches:
+		_check(model.cluster_by_id(source_id).position == patches[source_id], "previewed patch goes to the right seed")
 	_check(copy != null and copy.advance_step() and GardenSnapshot.to_json(copy) == GardenSnapshot.to_json(model),
 		"reopening on the last rest step gives both clusters identical patches, species and charges")
 	_check(input.selected_id.is_empty() and input.preview == null and not bank._preview.visible

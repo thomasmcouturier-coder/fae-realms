@@ -41,6 +41,7 @@ func _ready() -> void:
 	$Ground/Canvas/Paint.set_shore(boundary)
 	$Reeds/Canvas/Paint.set_shore(boundary)
 	interaction.planted.connect(_feedback.settle)
+	interaction.walk_preview_changed.connect(_feedback.show_walk)
 	_install(garden)
 
 
