@@ -12,24 +12,24 @@ def main():
     edge = np.asarray(rest.convert("L").filter(ImageFilter.MaxFilter(3))) > 225
     rest.paste("#3b3532", mask=Image.fromarray(edge & (np.asarray(rest.convert("L")) > 149)))
     rest.putalpha(Image.fromarray((255 * alpha).astype("uint8")))
-    rest = ImageEnhance.Color(rest).enhance(1.35)
+    rest = ImageEnhance.Color(rest).enhance(1.08)
     # Recolour the tucked toes in place, preserving the original ink. Keep the
     # two patches separate so the pose can attach each to its anatomical paw.
-    def ginger(path):
+    def straw(path):
         mask = Image.new("L", rest.size)
         ImageDraw.Draw(mask).polygon([(x-45, y-60) for x, y in path], 255)
         mask = mask.filter(ImageFilter.GaussianBlur(0.8))
         values = np.asarray(rest.convert("L"))
         paint = np.stack([np.interp(values, [25, 53, 80, 115, 165], channel) for channel in
-                          [(45, 149, 229, 255, 255), (26, 74, 139, 183, 221), (23, 38, 64, 107, 165)]], 2)
+                          [(45, 150, 216, 242, 255), (38, 121, 183, 216, 238), (32, 84, 127, 161, 204)]], 2)
         patched = rest.copy()
         patched.paste(Image.fromarray(paint.astype("uint8")), mask=mask)
         return patched
 
-    front = ginger([(122, 225), (137, 222), (143, 224), (148, 222), (156, 227), (159, 227),
+    front = straw([(122, 225), (137, 222), (143, 224), (148, 222), (156, 227), (159, 227),
                     (154, 231), (151, 235), (145, 238), (131, 239), (122, 235)])
-    back = ginger([(194, 212), (196, 208), (201, 207), (203, 209),
-                   (206, 212), (203, 215), (199, 216), (195, 216)])
+    back = straw([(195, 212), (197, 208), (201, 208), (203, 209),
+                  (205, 212), (203, 215), (199, 216), (196, 215)])
     # Soft cream below the muzzle. The moving paw highlights live on the rig.
     ink = Image.new("RGBA", rest.size)
     pen = ImageDraw.Draw(ink)
@@ -48,22 +48,25 @@ def main():
                       (13, 172), (20, 172), (11, 151), (17, 143), (14, 133)])
     head.putalpha(Image.fromarray(np.minimum(np.asarray(head.getchannel("A")),
         np.where(np.asarray(head.convert("L")) > 223, 0, 255)).astype("uint8")))
-    head = ImageEnhance.Color(head).enhance(1.32)
+    head = ImageEnhance.Color(head).enhance(1.12)
     for x, y in [(77, 181), (164, 198)]:
         eye = head.crop((x-20, y-18, x+20, y+18))
         mask = Image.new("L", eye.size)
         ImageDraw.Draw(mask).ellipse((5, 4, 34, 32), 255)
         head.paste(ImageEnhance.Brightness(eye).enhance(1.23), (x-20, y-18), mask)
 
-    # The alert study's orange forefoot is well defined. Leave the tail
+    # The alert study's pale forefoot is well defined. Leave the tail
     # and both hind legs out of this crop and articulate them independently.
     paw = cut(study.crop((228, 624, 318, 704)), [
         (6, 32), (9, 17), (21, 8), (38, 4), (52, 9), (62, 20), (73, 34),
         (82, 48), (78, 63), (61, 70), (40, 66), (31, 55), (20, 53)])
-    paw = ImageEnhance.Color(paw).enhance(1.6)
+    paw = ImageEnhance.Color(paw).enhance(.82)
+    gold = np.array(paw)
+    gold[:, :, 1] = np.minimum(255, gold[:, :, 1].astype(float) * 1.09)
+    paw = Image.fromarray(gold)
 
     # A separate dark foot below the body has three clean toes. Reuse only
-    # that silhouette. The far hind paw carries one small ginger fleck.
+    # that silhouette. The far hind paw carries one small straw-coloured fleck.
     foot = cut(study.crop((400, 731, 490, 801)), [
         (4, 44), (9, 32), (15, 24), (23, 19), (36, 16), (54, 10),
         (70, 7), (84, 12), (86, 38), (83, 49), (66, 56), (50, 66),
@@ -71,35 +74,25 @@ def main():
     fleck = Image.new("L", foot.size)
     ImageDraw.Draw(fleck).polygon([(23, 39), (29, 34), (34, 31), (41, 32), (45, 35),
                                    (46, 44), (40, 48), (34, 50), (26, 47)], 255)
-    ginger_foot = foot.copy()
-    ginger_foot.paste("#f4a050", mask=fleck.filter(ImageFilter.GaussianBlur(1.5)))
+    spotted_foot = foot.copy()
+    spotted_foot.paste("#edd29b", mask=fleck.filter(ImageFilter.GaussianBlur(1.5)))
 
-    # A mottled flank for the articulated leap and a soft-edged rib layer
-    # for the breath. No face or paws in either moving body part.
-    flank = study.crop((457, 523, 600, 668))
-    mask = Image.new("L", flank.size)
-    ImageDraw.Draw(mask).polygon([(3, 87), (6, 51), (17, 32), (40, 22), (71, 15),
-                                 (95, 10), (118, 13), (133, 29), (141, 53), (139, 95),
-                                 (128, 118), (112, 125), (85, 115), (70, 113), (37, 126),
-                                 (21, 121), (9, 110)], 255)
-    flank.putalpha(mask.filter(ImageFilter.GaussianBlur(1)))
-    sheet = Image.new("RGBA", (600, 440))
+    # A continuous sample from the back, wide enough to shade the whole
+    # arched spine. Keep the fur opaque all the way to the silhouette.
+    flank = study.crop((477, 505, 626, 648))
+    asleep = cut(rest, [(6, 95), (52, 82), (68, 67), (88, 54), (116, 18),
+                        (130, 44), (139, 72), (149, 88), (146, 120), (139, 147),
+                        (128, 163), (110, 166), (76, 163), (48, 148), (8, 117)])
+    sheet = Image.new("RGBA", (600, 448))
+    sheet.alpha_composite(asleep.crop((4, 15, 151, 168)), (0, 206))
     sheet.alpha_composite(foot, (505, 304))
-    sheet.alpha_composite(ginger_foot, (164, 359))
+    sheet.alpha_composite(spotted_foot, (164, 359))
     sheet.alpha_composite(front.crop((72, 159, 122, 185)), (310, 310))
     sheet.alpha_composite(back.crop((140, 141, 173, 164)), (370, 310))
     sheet.alpha_composite(paw, (414, 306))
-    # The inner foreleg supplies a continuous strip of mottled fur for the
-    # bent limbs and tapered tail. Shade both sides of the strip.
-    fur = study.crop((312, 678, 406, 706))
-    fur = ImageEnhance.Brightness(fur).enhance(1.24)
-    pixels = np.array(fur)
-    pixels[:, :, :3] = pixels[:, :, :3] * np.interp(np.arange(28), [0, 4, 15, 23, 27],
-                                                       [.4, 1.15, 1, .8, .32])[:, None, None]
-    sheet.alpha_composite(Image.fromarray(pixels), (310, 347))
     sheet.alpha_composite(rest)
     sheet.alpha_composite(head, (310, 0))
-    sheet.alpha_composite(flank, (0, 210))
+    sheet.alpha_composite(flank.resize((149, 80), Image.Resampling.LANCZOS), (0, 364))
     ribs = rest.crop((119, 0, 269, 127))
     y, x = np.indices((127, 150))
     fade = np.clip(np.minimum.reduce([x, 149 - x, 110 - y]) / 33, 0, 1)

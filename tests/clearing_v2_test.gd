@@ -134,6 +134,7 @@ func _run() -> void:
 	world.free()
 	_test_saved_pine()
 	_test_earlier_v2()
+	_test_legacy_ivy()
 	_test_protection()
 	_test_first_write_retry()
 	for path: String in LEGACY:
@@ -268,6 +269,37 @@ func _test_earlier_v2() -> void:
 		and "dew" in world.model.chronicle.seen and world.model.chronicle.entries.is_empty()
 		and cues.is_empty(), "earlier v2 gets no invented log lines or retroactive cues")
 	_check(world._save_garden(), "publish upgraded v2")
+	world.free()
+
+
+func _test_legacy_ivy() -> void:
+	var bank := _bank()
+	var data := GardenSnapshot.capture(bank.model)
+	data.chronicle = {"entries": ["rare/climbing_ivy"], "seen": ["rare"]}
+	_check(GardenSnapshot.restore(data, bank.ground) == null, "historical ivy requires its discovery")
+	data.discoveries.append("climbing_ivy")
+	for key in ["rare/unknown", "rare/yarrow", "mythic/climbing_ivy"]:
+		data.chronicle.entries[0] = key
+		_check(GardenSnapshot.restore(data, bank.ground) == null, "reject false first " + key)
+	data.chronicle.entries[0] = "rare/climbing_ivy"
+	bank.free()
+	var saved := JSON.stringify(data)
+	_put(PATH, saved)
+	_put(BACKUP, saved)
+	cues.clear()
+	var world := _open()
+	_check(world.load_status == Status.PRIMARY and world._is_saving and cues.is_empty()
+		and world.model.chronicle.capture() == data.chronicle, "open historical ivy without replay")
+	_check(world._save_garden() and FileAccess.get_file_as_string(BACKUP) == saved, "rotate valid ivy primary")
+	world.free()
+	_put(PATH, "{")
+	world = _open()
+	_check(world.load_status == Status.BACKUP and world._is_saving and world._save_garden()
+		and world.model.chronicle.capture() == data.chronicle, "recover from historical ivy backup")
+	world.free()
+	world = _open()
+	_check(world.load_status == Status.PRIMARY and world.model.chronicle.capture() == data.chronicle
+		and cues.is_empty(), "ivy history survives rewrite and reopen")
 	world.free()
 
 

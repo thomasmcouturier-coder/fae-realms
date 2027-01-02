@@ -276,7 +276,7 @@ func _draw_book() -> void:
 		if kind == GardenSanctuary.KIARA:
 			draw_texture_rect_region(FaunaView.ART, Rect2(at + Vector2(1, 3), Vector2(52, 54)), FaunaView.HEAD)
 			draw_string(_font, at + Vector2(64, 24), "Kiara", HORIZONTAL_ALIGNMENT_LEFT, 305, 17, GOLD)
-			draw_string(_font, at + Vector2(64, 44), "One orange paw reaches for a star in the pond.",
+			draw_string(_font, at + Vector2(64, 44), "A pale gold paw reaches for a star in the pond.",
 				HORIZONTAL_ALIGNMENT_LEFT, 305, 12, IVORY)
 			continue
 		if kind == GardenModel.CLOUDS:

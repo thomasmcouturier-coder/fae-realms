@@ -5,6 +5,7 @@ extends Polygon2D
 const SKY := preload("res://src/reflection/bank_sky.gdshader")
 const NIGHT_SPREAD := 1.35
 var kiara := ReflectionProxy.new()
+var _depth := Node2D.new()
 var _sky := ShaderMaterial.new()
 var _stars: Array[Vector3] = []
 var _trees: Array[Dictionary] = []
@@ -29,6 +30,10 @@ func _ready() -> void:
 	material = _sky
 	_shallows.draw.connect(_draw_shallows)
 	_surface.draw.connect(_draw_surface)
+	# Keep the night wash behind the chase and the ripples in front.
+	_depth.show_behind_parent = true
+	_depth.draw.connect(_draw_depth)
+	_surface.add_child(_depth)
 	_surface.add_child(kiara)
 	var dusk := Gradient.new()
 	dusk.offsets = PackedFloat32Array([0.0, 0.32, 0.56, 0.76, 0.9, 1.0])
@@ -85,6 +90,7 @@ func present(time: float, pointer := Vector2.INF) -> void:
 		_touch = pointer
 		_ripple = time
 	_sky.set_shader_parameter("seconds", time)
+	_depth.queue_redraw()
 	_surface.queue_redraw()
 
 
@@ -128,30 +134,30 @@ func _draw_night(anchor: Vector2, budding: bool) -> void:
 	var extent := Vector2(78 + 2 * drift, 43) if budding else Vector2(60 + 3 * drift, 33)
 	extent *= NIGHT_SPREAD
 	var tint := Color.WHITE if budding else Color("ffffffb0")
-	_surface.draw_texture_rect(_night_sky, Rect2(center - extent * 0.5, extent), false, tint)
+	_depth.draw_texture_rect(_night_sky, Rect2(center - extent * 0.5, extent), false, tint)
 	var tip := center + Vector2(drift, 0)
 	var fork := anchor.lerp(tip, 0.56) + inward.orthogonal() * 2
-	_surface.draw_polyline(PackedVector2Array([anchor, fork, tip]), Color("b9dfd9bc"), 1.4, true)
+	_depth.draw_polyline(PackedVector2Array([anchor, fork, tip]), Color("b9dfd9bc"), 1.4, true)
 	for side: int in [-1, 1]:
 		var across := inward.orthogonal() * side
-		_surface.draw_colored_polygon(PackedVector2Array([fork, fork + across * 4 + inward * 4,
+		_depth.draw_colored_polygon(PackedVector2Array([fork, fork + across * 4 + inward * 4,
 			fork + across * 9 + inward * 3, fork + across * 5]), Color("80b1c9b8"))
 	# Keep one strong cue on the shoot carrying the first bud.
 	if budding:
-		_surface.draw_circle(tip, 9, Color("bf9fff26"), true, -1, true)
-		_surface.draw_circle(tip, 5.7, Color("ffefbf"), true, -1, true)
-		_surface.draw_circle(tip + Vector2(2.2, -1.6), 4.9, Color("323564"), true, -1, true)
+		_depth.draw_circle(tip, 9, Color("bf9fff26"), true, -1, true)
+		_depth.draw_circle(tip, 5.7, Color("ffefbf"), true, -1, true)
+		_depth.draw_circle(tip + Vector2(2.2, -1.6), 4.9, Color("323564"), true, -1, true)
 	else:
-		_surface.draw_circle(tip, 3, Color("c5dfff60"), true, -1, true)
-		_surface.draw_circle(tip, 1.5, Color("fff1d6"), true, -1, true)
+		_depth.draw_circle(tip, 3, Color("c5dfff60"), true, -1, true)
+		_depth.draw_circle(tip, 1.5, Color("fff1d6"), true, -1, true)
 	for p: Vector2 in [Vector2(-16, 1), Vector2(12, -5), Vector2(18, 4), Vector2(-8, 7)]:
 		var star := center + p + Vector2(0, 2 * sin(anchor.x + p.x))
 		var r := 1.5 + 0.6 * sin(_time * 2 + star.x)
-		_surface.draw_line(star - Vector2.UP * r, star + Vector2.UP * r, Color("ffefef"), 1, true)
-		_surface.draw_line(star - Vector2.RIGHT * r, star + Vector2.RIGHT * r, Color("c1eaff"), 1, true)
+		_depth.draw_line(star - Vector2.UP * r, star + Vector2.UP * r, Color("ffefef"), 1, true)
+		_depth.draw_line(star - Vector2.RIGHT * r, star + Vector2.RIGHT * r, Color("c1eaff"), 1, true)
 	for i in 3:
 		var glint := center + Vector2((i - 1) * 15 + drift * 2, 10 - abs(i - 1) * 2)
-		_surface.draw_line(glint - Vector2(5, 0), glint + Vector2(4, 0), Color("bee8ff88"), 1, true)
+		_depth.draw_line(glint - Vector2(5, 0), glint + Vector2(4, 0), Color("bee8ff88"), 1, true)
 
 
 func _draw_returns() -> void:
@@ -183,7 +189,7 @@ func reflect_iris(shore: Vector2) -> void:
 	_iris_marks.append(transform.affine_inverse() * shore)
 
 
-func _draw_surface() -> void:
+func _draw_depth() -> void:
 	for id in _nights:
 		if id != _crescent:
 			_draw_night(transform.affine_inverse() * _nights[id], false)
@@ -198,12 +204,15 @@ func _draw_surface() -> void:
 		var depth: float = (22.0 + absf(inward.x) * 58.0) * tree.height
 		var tip := anchor + direction * depth + Vector2(tree.lean * 0.4, sin(_time) * 0.8)
 		var fork := anchor.lerp(tip, 0.62)
-		_surface.draw_polyline(PackedVector2Array([anchor, fork, tip]), Color("31496d55"), 8, true)
+		_depth.draw_polyline(PackedVector2Array([anchor, fork, tip]), Color("31496d55"), 8, true)
 		for side: int in [-1, 1]:
-			_surface.draw_line(fork, tip + Vector2(side * 21 * tree.width, -5 * tree.height), Color("31496d55"), 3, true)
+			_depth.draw_line(fork, tip + Vector2(side * 21 * tree.width, -5 * tree.height), Color("31496d55"), 3, true)
 		var size := Vector2(85 * tree.width, 31 * tree.height)
 		var extent := Vector2(-size.x if tree.flip_h else size.x, -size.y)
-		_surface.draw_texture_rect(tree.silhouette, Rect2(tip - size * 0.5, extent), false, Color("647aa079"))
+		_depth.draw_texture_rect(tree.silhouette, Rect2(tip - size * 0.5, extent), false, Color("647aa079"))
+
+
+func _draw_surface() -> void:
 	for i in 4:
 		var phase := fposmod(_time * 0.14 + i * 0.25, 1.0)
 		_surface.draw_set_transform(Vector2(-100 + i * 60, 12 * sin(i * 4.0)), 0, Vector2(1, 0.28))

@@ -29,6 +29,12 @@ A crescent marks the shoot with a physical moonbell bud. Spending the bud
 leaves the stars. The reflection has no hit target or saved state. The legacy fixture uses
 `pond/pond_life.gd` and `pond/forest_lake.gd`.
 
+[KiaraPose](../fauna/kiara_pose.gd) draws the complete kitten into one small
+transparent viewport only while she is playing. [Spirit](spirit.gdshader)
+applies translucency once to the silhouette, keeping fur and paw colour under
+moving light. Draw her above the reflected sky and below ripples and pads.
+The star follows her forepaw independently of real dew and charge.
+
 ## Owns
 - Sky, weather, moon, garden constellations, projected tree silhouettes and bounded
   Other Wood variations. Keep the sky legible even when a proxy diverges.

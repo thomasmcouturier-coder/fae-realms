@@ -78,7 +78,8 @@ their edges using garden coordinates. Only focal roots carry grass sprites.
 
 [prepare_kiara.py](prepare_kiara.py) cuts the curled study and alert face from
 `kiara-sanctuary.jpg` into `art/fauna/kiara.png`. The leg and tail strips use
-independent curves. Keep the ginger toes on the left forepaw and the small
-spot on the right hind foot. [FaunaView](../../src/fauna/fauna_view.gd) mirrors
+independent curves. Keep the pale straw toes on the left forepaw
+and the matching spot on the right hind foot.
+[FaunaView](../../src/fauna/fauna_view.gd) mirrors
 the complete pose. The [sanctuary suite](../../tests/sanctuary_test.gd) checks
 both facings, a real pearl, the live clearing and the v2 slot in isolated data.

@@ -81,7 +81,7 @@ func capture() -> Dictionary:
 	return {"entries": entries.duplicate(), "seen": seen.duplicate()}
 
 
-static func restore(data: Variant) -> GardenChronicle:
+static func restore(data: Variant, discoveries: Array[String] = []) -> GardenChronicle:
 	if not data is Dictionary or data.size() != 2 or not data.get("entries") is Array \
 			or not data.get("seen") is Array or data.entries.size() > LIMIT or data.seen.size() > FIRSTS.size():
 		return null
@@ -92,7 +92,7 @@ static func restore(data: Variant) -> GardenChronicle:
 		logbook.seen.append(key)
 	var remaining := logbook.seen.duplicate()
 	for key in data.entries:
-		if not key is String or not _valid_entry(key):
+		if not key is String or not _valid_entry(key, discoveries):
 			return null
 		var category: String = key.get_slice("/", 0)
 		if category in FIRSTS:
@@ -103,9 +103,13 @@ static func restore(data: Variant) -> GardenChronicle:
 	return logbook
 
 
-static func _valid_entry(key: String) -> bool:
+static func _valid_entry(key: String, discoveries: Array[String]) -> bool:
 	if key in ["bud", "dew", "awake", "walk", "awaken", "kiara"]:
 		return true
+	# Older v2 journals recorded ivy as the first Rare. Preserve that history
+	# only with its Book entry. New climbing ivy has no weighted draw.
+	if key == "rare/climbing_ivy":
+		return "climbing_ivy" in discoveries
 	if key.count("/") != 1:
 		return false
 	var action := key.get_slice("/", 0)

@@ -269,7 +269,7 @@ static func restore(data: Variant, ground: GardenGround = null) -> GardenModel:
 			return null
 	# Rebuilding discoveries must never enqueue a historical cue.
 	if data.has("chronicle"):
-		model.chronicle = GardenChronicle.restore(data.chronicle)
+		model.chronicle = GardenChronicle.restore(data.chronicle, model.discoveries())
 		if model.chronicle == null:
 			return null
 	if not _restore_sanctuary(model, data):

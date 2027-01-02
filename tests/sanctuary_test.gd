@@ -213,9 +213,15 @@ func _replay_timing() -> void:
 
 
 func _paws() -> void:
+	# Sample each painted plate as well as the mapping used to draw it.
+	var art := FaunaView.ART.get_image()
+	for p: Vector2i in [Vector2i(339, 324), Vector2i(384, 321), Vector2i(447, 336), Vector2i(198, 399)]:
+		var pigment := art.get_pixelv(p)
+		_check(pigment.a > 0.95 and pigment.r > 0.78 and pigment.g > 0.70 and pigment.b > 0.46
+			and pigment.r > pigment.g and pigment.g > pigment.b, "pale straw markings in both poses")
 	for limb in FaunaView.PAWS:
 		var color := FaunaView.marking(limb)
-		_check(color == (FaunaView.ORANGE if limb == &"left_front" else
+		_check(color == (FaunaView.STRAW if limb == &"left_front" else
 			(FaunaView.DOT if limb == &"right_back" else Color.TRANSPARENT)), "anatomical marking " + limb)
 		for phase in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE]:
 			_check(FaunaView.paw(limb, -1, phase.x, phase.y) == FaunaView.paw(limb, 1, phase.x, phase.y) * Vector2(-1, 1),
@@ -272,10 +278,14 @@ func _clearing() -> void:
 	_check(world.water.kiara.leap > 0.9 and world.fauna.visible and before == GardenSnapshot.to_json(world.model)
 		and world.model.source_by_id("pearl").owner_id == "shore",
 		"starlight chase has no simulation effect")
+	var spirit := world.water.kiara
+	_check(spirit.show_behind_parent and spirit.get_parent() == world.water.get_node("Reflection")
+		and spirit._spirit.material is ShaderMaterial and not spirit._spirit.flip_h,
+		"one translucent silhouette beneath the surface ripples")
 	await _capture("sunbeam")
 	world._visual_time = 5.3
 	world._present()
-	_check(world.water.kiara.facing == -1 and world.fauna.facing == 1, "only the pond turns to chase the next star")
+	_check(spirit.facing == -1 and spirit._spirit.flip_h and world.fauna.facing == 1, "only the pond turns to chase the next star")
 	_click(BOOK)
 	world.guide._turn_page(1)
 	await _capture("book")
